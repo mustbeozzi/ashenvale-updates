@@ -1,27 +1,92 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>// Standalone build: multiplayer through the Grimpyre server (instead of Claude's page), saves in the desktop app.
+<script>// Standalone build: multiplayer through the Grimpyre server (instead of Claude's page); accounts and characters are kept
+// by the server (window.SRV), with the desktop app / browser keeping a local copy.
 (function () {
-  // ---- saves: in the desktop app they live in a file on this PC (independent of which server you join) ----
+  // ---- local copy: in the desktop app it lives in a file on this PC ----
   var S = window.ashen && window.ashen.store;
+  var set = Storage.prototype.setItem, rem = Storage.prototype.removeItem;
   if (S) {
     try {
       var all = S.getAll() || {};
-      for (var k in all) localStorage.setItem(k, all[k]);
-      var set = Storage.prototype.setItem, rem = Storage.prototype.removeItem;
+      for (var k in all) set.call(localStorage, k, all[k]);
       Storage.prototype.setItem = function (k, v) { set.call(this, k, v); if (this === localStorage && /^ashenveil_/.test(k)) S.set(k, String(v)); };
       Storage.prototype.removeItem = function (k) { rem.call(this, k); if (this === localStorage && /^ashenveil_/.test(k)) S.remove(k); };
     } catch (e) { }
   }
+
+  // ---- accounts on the server ----
+  var token = null, user = null, hash = null, saveKey = null, dirty = false, timer = null, busy = null, quiet = false;
+  var activeP = fetch('/api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return !!(j && j.accounts); }).catch(function () { return false; });
+  function post(p, body, keep) {
+    return fetch(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: !!keep, cache: 'no-store' })
+      .then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { j.status = r.status; return j; }); });
+  }
+  function login(name, h) {
+    return post('/api/login', { name: name, h: h }).then(function (r) {
+      if (r.ok) { token = r.token; user = name; hash = h; saveKey = 'ashenveil_save_v1@' + name.toLowerCase(); authWs(); }
+      return r;
+    }).catch(function () { return { ok: false, err: 'Could not reach the server. Check your internet and try again.' }; });
+  }
+  function upload() {
+    if (!token || !saveKey) return Promise.resolve(false);
+    if (busy) { dirty = true; return busy.then(function () { return upload(); }); }
+    var data = localStorage.getItem(saveKey); if (data == null) return Promise.resolve(true);
+    dirty = false;
+    busy = post('/api/save', { token: token, save: data }).then(function (r) {
+      if (r.ok) { note(''); return true; }
+      if (r.status === 401 && user && hash) { // the server restarted (for an update): sign in again quietly and retry
+        return post('/api/login', { name: user, h: hash }).then(function (l) { if (l.ok) { token = l.token; authWs(); return post('/api/save', { token: token, save: data }).then(function (x) { return !!x.ok; }); } return false; });
+      }
+      return false;
+    }).catch(function () { return false; }).then(function (ok) { busy = null; if (!ok) { dirty = true; note('Not saved to the server yet — retrying…'); schedule(5000); } return ok; });
+    return busy;
+  }
+  function schedule(ms) { if (timer) return; timer = setTimeout(function () { timer = null; upload(); }, ms); }
+  // every time the game writes this account's save, send it (gathered: at most one upload every 2 seconds)
+  var set2 = Storage.prototype.setItem;
+  Storage.prototype.setItem = function (k, v) { set2.call(this, k, v); if (this === localStorage && k === saveKey && token && !quiet) { dirty = true; schedule(2000); } };
+  function flushNow() { // leaving the page: send what is left right away
+    if (!token || !saveKey || !dirty) return;
+    var data = localStorage.getItem(saveKey); if (data == null) return;
+    try { post('/api/save', { token: token, save: data }, data.length < 60000); dirty = false; } catch (e) { }
+  }
+  window.addEventListener('pagehide', function () { setTimeout(flushNow, 0); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) setTimeout(flushNow, 0); });
+  window.addEventListener('beforeunload', function (e) { if (token && (dirty || busy)) { flushNow(); } });
+
+  window.SRV = {
+    active: function () { return activeP; },
+    login: login,
+    token: function () { return token; },
+    upload: function () { if (timer) { clearTimeout(timer); timer = null; } return upload(); },
+    setLocal: function (k, v) { quiet = true; try { localStorage.setItem(k, v); } finally { quiet = false; } },
+    logout: function () { var t = token; upload().then(function () { if (t) post('/api/logout', { token: t }).catch(function () { }); }); token = null; user = null; hash = null; saveKey = null; },
+  };
+
+  // small notices at the top of the screen (saving problems, new version)
+  var bar = null;
+  function note(text, click) {
+    if (!bar) { if (!text || !document.body) return; bar = document.createElement('div'); bar.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;background:#2a1408ee;border:1px solid #c06030;color:#f0d8b0;font:14px Georgia,serif;padding:7px 14px;border-radius:6px;box-shadow:0 2px 10px #000a;cursor:default'; document.body.appendChild(bar); }
+    bar.textContent = text; bar.style.display = text ? 'block' : 'none'; bar.onclick = click || null; bar.style.cursor = click ? 'pointer' : 'default';
+  }
+
   // ---- the "room": same calls the game already uses (presence + onPeers), over a WebSocket ----
-  var cb = null, ws = null, me = null, last = null, opened = false;
+  var cb = null, ws = null, me = null, last = null, opened = false, myVer = 0;
+  fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { myVer = j.version || 0; }).catch(function () { });
+  function authWs() { if (ws && ws.readyState === 1 && token) ws.send(JSON.stringify({ t: 'auth', token: token })); }
+  function newVersion(v) {
+    if (!v || !myVer || v === myVer) return;
+    note('Grimpyre has been updated — click here (or press F5) to load the new version. Your progress is saved.', function () { if (window.SRV && token) window.SRV.upload().then(function () { location.reload(); }); else location.reload(); });
+  }
   function connect() {
     try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { setTimeout(connect, 3000); return; }
     ws.onmessage = function (e) {
       var m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.t === 'hello') { me = m.id; if (last) ws.send(JSON.stringify({ t: 'p', s: last })); }
+      if (m.t === 'hello') { me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v); }
       else if (m.t === 'peers' && cb) cb({ peers: (m.peers || []).map(function (p) { return { peer: p.id, kind: 'viewer', presence: p.s, sameTab: p.id === me }; }) });
+      else if (m.t === 'ver') newVersion(m.v);
     };
     ws.onclose = function () { if (cb) cb({ peers: [] }); setTimeout(connect, 2500); };
   }
@@ -8563,12 +8628,9 @@ const UI = {
         ${tog('autoLoot', S.autoLoot, 'Auto-loot', 'The loot window opens and takes the items into your bag one by one')}
         ${tog('confirmDestroy', S.confirmDestroy !== false, 'Confirm before destroying items', 'Ask before an item dragged out of your bags is destroyed')}
         ${choice('moveMode', S.moveMode === 'wasd' ? 'wasd' : 'click', [['click', 'Left-click'], ['wasd', 'WASD / arrow keys']], 'Movement', 'Move by clicking the ground, or with the movement keys (rebind them under Controls). Only one works at a time. Left- or right-click still talks to NPCs and opens chests.')}
-        <h4>Characters</h4>
-        <div class="srow"><span>Export my characters<small>Saves every account and character on this computer to a file (keep it private: it holds your characters and ranks)</small></span><button class="btn small" id="setExport">Export</button></div>
-        <div class="srow"><span>Import characters<small>Loads a file made with Export. It replaces the accounts and characters on this computer, then restarts the game</small></span><button class="btn small" id="setImport">Import</button></div>
         <h4>Game</h4>
         <div class="srow"><span>Reset all settings to default<small>Graphics, sound, interface and key bindings</small></span><button class="btn small" id="setResetAll">Reset</button></div>
-        <div class="sbtns"><button class="btn" id="setResume">Resume</button><button class="btn" id="setHelp">How to play</button><button class="btn" id="setExit">Save &amp; exit to menu</button></div>`;
+        <div class="sbtns"><button class="btn" id="setResume">Resume</button><button class="btn" id="setHelp">How to play</button></div>`;
     } else if (tab === 'graphics') {
       const fpsNow = $('fps').textContent || '';
       h += `<h4>Quality</h4>
@@ -8628,10 +8690,7 @@ const UI = {
     const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
     on('setResume', () => UI.close('settings'));
     on('setHelp', () => { UI.close('settings'); UI.open('help'); });
-    on('setExit', () => { UI.close('settings'); saveGame(); showTitle(); });
     on('setResetKeys', () => { resetBinds(); UI.refreshKeyLabels(); UI.refreshSettings(); log('Key bindings reset to default.', '#a8c8e8'); });
-    on('setExport', () => exportSaves());
-    on('setImport', () => importSaves());
     on('setResetAll', () => askConfirm('Reset <b>all settings</b> (graphics, sound, interface and key bindings) to their defaults?', () => {
       for (const k of Object.keys(SETTINGS)) delete SETTINGS[k];
       Object.assign(SETTINGS, SETTINGS_DEFAULTS(), { off: {}, keys: {} }); rebuildKeymap(); saveSettings(); UI.applyVisualSettings(); UI.refreshKeyLabels(); UI.refreshSettings(); log('All settings reset to default.', '#a8c8e8');
@@ -9683,6 +9742,19 @@ function importSaves() {
       if (!d || d.ashenvale !== 1 || !d.keys || typeof d.keys !== 'object') { log('That is not a Grimpyre characters file.', '#ff6040'); return; }
       const keys = Object.keys(d.keys).filter(k => /^ashenveil_[a-z0-9_@.\-]{1,80}$/i.test(k) && typeof d.keys[k] === 'string');
       if (!keys.some(k => k.startsWith('ashenveil_save_v1'))) { log('That file holds no characters.', '#ff6040'); return; }
+      if (window.SRV && window.SRV.token()) {
+        // on a game server the characters belong to the account you are logged in with: take one save from the file
+        const saves = keys.filter(k => k.startsWith('ashenveil_save_v1')), mine = saves.find(k => k === SAVE_KEY);
+        const count = k => { try { return (JSON.parse(d.keys[k]).chars || []).length; } catch (e) { return -1; } };
+        const pick = mine || saves.slice().sort((a, b) => count(b) - count(a))[0], n = count(pick);
+        if (n < 0) { log('That file holds no characters.', '#ff6040'); return; }
+        askConfirm(`Put the <b>${n}</b> character(s) from this file on your account <b>${esc(G.account || '')}</b>? This replaces the characters and stash this account has now, and restarts the game.`, () => {
+          G.mode = 'importing';
+          window.SRV.setLocal(SAVE_KEY, d.keys[pick]);
+          window.SRV.upload().then(ok => { if (ok) location.reload(); else { log('The server did not accept the import. Nothing was changed.', '#ff6040'); location.reload(); } });
+        }, 'Import');
+        return;
+      }
       askConfirm(`Import <b>${keys.filter(k => k.startsWith('ashenveil_save_v1')).length}</b> account save(s)? This replaces the accounts and characters on this computer and restarts the game.`, () => {
         G.mode = 'importing'; // stops the game from saving over the import
         for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (/^ashenveil_save_v1|^ashenveil_accounts/.test(k)) localStorage.removeItem(k); }
@@ -11597,12 +11669,32 @@ function initInput() {
   window.addEventListener('blur', () => { G.move = {}; G.mouse.down = false; });
 }
 
-// ---------- Login (accounts live in this browser) ----------
+// ---------- Login (accounts live in this browser, or on the game server when it offers that: window.SRV) ----------
 const ACC_KEY = 'ashenveil_accounts', REM_KEY = 'ashenveil_remember', LEGACY_OWNER = 'ashenveil_legacy_owner', REM_MASK = '\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022';
 async function hashPass(user, pw) {
   const d = new TextEncoder().encode('ashenveil|' + user.toLowerCase() + '|' + pw);
   try { const h = await crypto.subtle.digest('SHA-256', d); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
-  catch (e) { let h = 2166136261; for (const b of d) { h ^= b; h = Math.imul(h, 16777619) >>> 0; } return 'f' + h.toString(16); } // no WebCrypto: weaker fallback
+  catch (e) { return sha256Hex(d); } // pages on plain http have no WebCrypto: same SHA-256, computed by hand
+}
+// the weak hash that pages without WebCrypto used before; only checked so those old accounts still open
+function legacyHash(user, pw) { const d = new TextEncoder().encode('ashenveil|' + user.toLowerCase() + '|' + pw); let h = 2166136261; for (const b of d) { h ^= b; h = Math.imul(h, 16777619) >>> 0; } return 'f' + h.toString(16); }
+function sha256Hex(bytes) {
+  const K = [0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3, 0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2];
+  const H = [0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19];
+  const n = bytes.length, total = ((n + 9 + 63) >> 6) << 6, m = new Uint8Array(total); m.set(bytes); m[n] = 0x80;
+  const bits = n * 8; for (let i = 0; i < 8; i++) m[total - 1 - i] = Math.floor(bits / 2 ** (8 * i)) & 255;
+  const w = new Uint32Array(64), ror = (x, r) => (x >>> r) | (x << (32 - r));
+  for (let o = 0; o < total; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = (m[o + 4 * i] << 24) | (m[o + 4 * i + 1] << 16) | (m[o + 4 * i + 2] << 8) | m[o + 4 * i + 3];
+    for (let i = 16; i < 64; i++) { const a = w[i - 15], b = w[i - 2]; w[i] = (w[i - 16] + (ror(a, 7) ^ ror(a, 18) ^ (a >>> 3)) + w[i - 7] + (ror(b, 17) ^ ror(b, 19) ^ (b >>> 10))) >>> 0; }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const t1 = (h + (ror(e, 6) ^ ror(e, 11) ^ ror(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0, t2 = ((ror(a, 2) ^ ror(a, 13) ^ ror(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) >>> 0;
+      h = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+    }
+    H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0; H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+  }
+  return H.map(x => x.toString(16).padStart(8, '0')).join('');
 }
 const lsGet = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
@@ -11630,23 +11722,41 @@ async function doLogin() {
   const h = useRem ? rem.h : await hashPass(key, P.value);
   const accs = lsGet(ACC_KEY, {});
   let created = false;
-  if (!accs[key]) { accs[key] = { name, h, created: Date.now() }; lsSet(ACC_KEY, accs); created = true; }
-  else if (accs[key].h !== h) { msg('Wrong password for this account.'); P.value = ''; P.dataset.rem = ''; P.focus(); sfx('upfail', 0.4); return; }
-  if ($('lgRemember').checked) lsSet(REM_KEY, { u: accs[key].name, h }); else { try { localStorage.removeItem(REM_KEY); } catch (e) { } }
-  // per-account save; the first account to log in on this browser takes over the characters made before accounts existed
   SAVE_KEY = 'ashenveil_save_v1@' + key;
-  try {
-    if (!localStorage.getItem(SAVE_KEY) && localStorage.getItem('ashenveil_save_v1') && !localStorage.getItem(LEGACY_OWNER)) {
-      localStorage.setItem(SAVE_KEY, localStorage.getItem('ashenveil_save_v1')); localStorage.setItem(LEGACY_OWNER, key);
+  const srv = window.SRV && await window.SRV.active();
+  if (srv) {
+    // accounts and characters live on the game server; this browser only keeps a copy
+    const loc = accs[key], localOk = !!(loc && (loc.h === h || (!useRem && loc.h === legacyHash(key, P.value))));
+    $('lgBtn').disabled = true; msg('Connecting…');
+    const r = await window.SRV.login(name, h);
+    $('lgBtn').disabled = false;
+    if (!r.ok) { msg(r.err || 'Could not reach the server. Try again in a moment.'); if (r.wrong) { P.value = ''; P.dataset.rem = ''; P.focus(); sfx('upfail', 0.4); } return; }
+    created = !!r.isNew;
+    accs[key] = { name: r.name, h, created: r.created || Date.now() }; lsSet(ACC_KEY, accs);
+    if (r.save) window.SRV.setLocal(SAVE_KEY, r.save);
+    else if (localOk && localStorage.getItem(SAVE_KEY)) { window.SRV.setLocal(SAVE_KEY, localStorage.getItem(SAVE_KEY)); window.SRV.upload(); } // first time on this server: bring this browser's characters along
+    else { try { localStorage.removeItem(SAVE_KEY); } catch (e) { } }
+  } else {
+    if (!accs[key]) { accs[key] = { name, h, created: Date.now() }; lsSet(ACC_KEY, accs); created = true; }
+    else if (accs[key].h !== h) {
+      if (!useRem && accs[key].h === legacyHash(key, P.value)) { accs[key].h = h; lsSet(ACC_KEY, accs); } // account from before: upgrade its stored hash
+      else { msg('Wrong password for this account.'); P.value = ''; P.dataset.rem = ''; P.focus(); sfx('upfail', 0.4); return; }
     }
-  } catch (e) { }
+    // the first account to log in on this browser takes over the characters made before accounts existed
+    try {
+      if (!localStorage.getItem(SAVE_KEY) && localStorage.getItem('ashenveil_save_v1') && !localStorage.getItem(LEGACY_OWNER)) {
+        localStorage.setItem(SAVE_KEY, localStorage.getItem('ashenveil_save_v1')); localStorage.setItem(LEGACY_OWNER, key);
+      }
+    } catch (e) { }
+  }
+  if ($('lgRemember').checked) lsSet(REM_KEY, { u: accs[key].name, h }); else { try { localStorage.removeItem(REM_KEY); } catch (e) { } }
   G.save = loadSave(); G.save.stash.forEach(migrateItem3);
   G.account = accs[key].name; G.titleSel = undefined; G.charIdx = 0;
   sfx('click', 0.5);
   $('login').classList.add('hidden');
   showTitle(created ? `Welcome, ${accs[key].name}! Your account has been created.` : undefined);
 }
-function logout() { saveGame(); try { NET.party = null; NET.trade = null; } catch (e) { } showLogin('You have been logged out.'); }
+function logout() { saveGame(); try { NET.party = null; NET.trade = null; } catch (e) { } if (window.SRV) window.SRV.logout(); showLogin('You have been logged out.'); }
 function exitGame() {
   saveGame(); G.mode = 'title'; UI.closeAll();
   $('hud').classList.add('hidden'); $('title').classList.add('hidden'); $('login').classList.add('hidden'); $('farewell').classList.remove('hidden');

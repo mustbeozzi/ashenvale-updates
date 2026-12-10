@@ -1,7 +1,7 @@
 {
-"version": 1796869865,
+"version": 1796872660,
 "files": {
-"index.html": "ca437d305934b37d7d5c0ea037300f0654c69420e3dbbef7a82f0257651e8029",
+"index.html": "f05ce906f7fb4b8715d0c7cfde14d394ca7453fb69534ac542f28a0e5a43bb74",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
 "spr/m_leather_hood.webp": "beaf9db342f8c30fbbdb4828a611cdbc8b5d3f74b15e5bba5a8dd39c75d9499d",
@@ -156,5 +156,27 @@
 "spr/m_greatbow.webp": "980d1ee6ba3caabcd2a0c0f70557711644f9593e44f02e1d218451b583d75b3b",
 "spr/f_mace.webp": "cdc5eb08137d5968854c03d9b98097ba260e1bd0b4502a61511de39171b3be90",
 "spr/m_club.webp": "1da47c86d5109f975209401691874781d9d2a80e455663626198b0b85586b3b5"
+},
+"server": {
+"server.js": "012996fdc20a92491a09f6021ff5d3ccce0b48b38cd736c19dadcc62bd091a07",
+"node_modules/ws/browser.js": "010da44addea1d88b2b732540c3f1fd0cbcb28926b96623d4c64222e0ead2d0e",
+"node_modules/ws/README.md": "9fee727f0a8c7fbebca126ba23e7449ffaf6b7cfb871b7bf80a19018fe8218f4",
+"node_modules/ws/LICENSE": "2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef",
+"node_modules/ws/index.js": "924564d5be26d59b9682c4263f68320e48dde7240bd2d1ad17ec305537429dd2",
+"node_modules/ws/package.json": "b18a49c9e102ad02a167a0b9ab99e653c2e3880c749f5e96dc90a349cd836fc8",
+"node_modules/ws/wrapper.mjs": "fe154662301fd558f935f9c217fccbe7a7dac02ff39e648a000589403ff27c7f",
+"node_modules/ws/lib/limiter.js": "e0469d4b83f6ba764b15f80e1766b75c136fbff68f048f4c050f0b1c7f065f69",
+"node_modules/ws/lib/constants.js": "391e823142b8b370e55a2fd32b022deaf03b8415c56000009674ebc86a0b4f86",
+"node_modules/ws/lib/permessage-deflate.js": "56057597671f9f9062602604d4fcc83a44e61aac319d16660c18f2809aa94431",
+"node_modules/ws/lib/subprotocol.js": "be3f6323d6f549568577dcba9004c1479d95c65a7abb0fe0c582875b9fac0b7c",
+"node_modules/ws/lib/stream.js": "a56fcb6e2b152097ee820b6f5410b1f71e59819b45d08d9f8bda588fe39070ec",
+"node_modules/ws/lib/sender.js": "b343e24310aeb924e713767fb7cd445bccf4f3cc3504ceb2c56ce76b89c1cf45",
+"node_modules/ws/lib/validation.js": "ccf4c146401e00fa0e5d46ededf256e53a2b5ace832880933566f9a26d22e62e",
+"node_modules/ws/lib/extension.js": "852564f0f6b460287043803eae732666fb5610f676874354fc89f06aa4e986ed",
+"node_modules/ws/lib/receiver.js": "f649de29a73c072f9e4d1c283b14e874a2528f357cf1ba921803da41893093b0",
+"node_modules/ws/lib/event-target.js": "c45d3c6e12d170c860c0c3f1a050aa0f864d9806632b609a1e607d675aba128c",
+"node_modules/ws/lib/buffer-util.js": "623dc330f5b5893ce08d37a373a8c2009fa8bb287ded91fdd64e435457e0fcca",
+"node_modules/ws/lib/websocket-server.js": "b2beb104dd570adbf6b93c5d927b6e7c0dd4726008ec4015280b2e0f407a0c1b",
+"node_modules/ws/lib/websocket.js": "cf4c7fffcbd2d1301d02422deb4afcbdcfeeaa9d92b1c54aa5d8da19fffd8f16"
 }
 }
