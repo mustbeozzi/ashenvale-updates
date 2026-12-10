@@ -5344,6 +5344,35 @@ function armorReduction(av) { return Math.min(0.5, Math.max(0, av) / 600); }
 function fortitudeReduction(f, kind) { const k = Math.min(1, Math.max(0, f) / 400); return kind === 'melee' ? k * 0.5 : k * 2 / 3; }
 const MAGE_DMG = 0.12, MAGE_DR = 0.10;
 const NAMED_HP = 1.2, NAMED_DMG = 0.85; // on top of the elite x3 health / x1.4 damage
+// ---- Group dungeons scale to the party inside: built for a full party of 4; with fewer, monsters have less health
+// (and hit a little softer). Counted: you + party members on this dungeon map (players and party bots), at most 4.
+// When someone joins or leaves, every monster keeps its health percentage and moves to the new size.
+const GROUP_HP = [1, 0.4, 0.6, 0.8, 1.0], GROUP_DMG = [1, 0.8, 0.87, 0.94, 1.0];
+function groupDungeon(map) { return !!map && map.kind === 'dungeon' && !(DUNGEONS[map.dungeon] || {}).solo; }
+function groupCountHere() {
+  if (!P_ || !groupDungeon(G.map)) return 1;
+  const mk = NET.mapKey(); let n = 1 + COOP.mates().length;
+  for (const b of NET.bots) if (botInParty(b) && b.m === mk) n++;
+  return Math.max(1, Math.min(4, n));
+}
+function scaleMonster(m, n) {
+  if (m.baseHp === undefined) { m.baseHp = m.maxHp; m.baseDmg = m.dmg; }
+  const f = m.maxHp ? m.hp / m.maxHp : 1;
+  m.maxHp = Math.max(1, Math.round(m.baseHp * GROUP_HP[n])); m.dmg = m.baseDmg * GROUP_DMG[n];
+  if (!m.dead) m.hp = Math.max(1, Math.round(m.maxHp * f));
+  m.groupN = n;
+}
+function updateGroupScale(dt) {
+  const map = G.map; if (!groupDungeon(map)) return;
+  const n = groupCountHere();
+  if (map.groupN === undefined) { map.groupN = n; map.groupT = 0; for (const m of G.monsters) scaleMonster(m, n); log(`${DUNGEONS[map.dungeon].name} is set for ${n === 1 ? '1 player' : n + ' players'}.`, '#c8b0ff'); return; }
+  // a new size has to hold for 3 seconds (someone loading in or lagging does not flip it back and forth)
+  if (n === map.groupN) { map.groupT = 0; return; }
+  map.groupT = (map.groupT || 0) + dt; if (map.groupT < 3) return;
+  const was = map.groupN; map.groupN = n; map.groupT = 0;
+  for (const m of G.monsters) scaleMonster(m, n);
+  log(`The dungeon adjusts to your party: now set for ${n === 1 ? '1 player' : n + ' players'} (was ${was}).`, '#c8b0ff');
+}
 function spawnMonster(sp, map) {
   let def = MONSTERS[sp.type], name = def.name, size = def.size, pal = def.pal, opts = def.opts || {}, key = sp.type, namedId = null;
   if (sp.named !== undefined) { const e = ZONES[sp.named].elite; name = e.name; size = def.size * e.size; key = 'named_' + e.id; namedId = e.id; }
@@ -5362,6 +5391,7 @@ function spawnMonster(sp, map) {
     elite: !!sp.elite, named: namedId, boss: !!sp.boss, state: 'idle', atkT: rr(0, 1), stun: 0, slowT: 0, slowF: 1, dots: [], facing: 1, anim: rr(0, 4),
     dead: false, deathT: 0, wanderT: rr(1, 5), wx: null, wy: null, hitT: 0, lunge: 0, pathT: 0, path: null, mechT: 4, enraged: false, map };
   m.hp = m.maxHp; m.size = size; m.rig = monsterRig(m);
+  if (groupDungeon(map) && map.groupN) scaleMonster(m, map.groupN); // adds, respawns and joiners' copies match the party size
   if (sp.boss) { m.mech = sp.boss.mech; m.range = def.ranged ? 7 : 1.8; }
   sp.mon = m;
   return m;
@@ -6830,6 +6860,7 @@ function updateWorld(dt) {
   G.time += dt;
   updatePlayer(dt);
   updateAutoLoot(dt);
+  updateGroupScale(dt);
   // monsters: update only near player
   const act = [], follow = COOP.following(), mates = follow ? [] : COOP.mates();
   for (const m of G.monsters) {
@@ -12330,6 +12361,13 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-11b', date: '11 December 2026', title: 'Group dungeons fit your party',
+    items: [
+      'Group dungeons now scale to the number of party members inside (you, other players and party bots, up to 4). Built for a full party of 4; with fewer, monsters have less health and hit a little softer: 1 player 40% health, 2 players 60%, 3 players 80%, 4 players 100%.',
+      'When someone joins or leaves the dungeon, every monster keeps its health percentage and adjusts within a few seconds. Chat tells you how many players the dungeon is set for.',
+    ],
+  },
   {
     id: '2026-12-11a', date: '10 December 2026', title: 'Solo play and dungeons',
     items: [
