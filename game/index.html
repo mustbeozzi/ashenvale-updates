@@ -622,6 +622,7 @@ body.hudedit #fps{display:block!important}
 .hudgrab{opacity:.85}
 body.hudedit .panel[id^=p_]:not(.hidden){outline:2px dashed #e0a040;outline-offset:2px;cursor:move}body.hudedit .panel[id^=p_] .x,body.hudedit .panel[id^=p_] button,body.hudedit .panel[id^=p_] input{cursor:pointer}
 #srvbonus{position:absolute;left:calc(100% + 12px);top:6px;width:max-content;max-width:210px;text-align:left;font:600 11.5px/1.35 var(--sans);color:#ffd060;text-shadow:0 1px 2px #000,0 0 6px #000}#srvbonus small{display:block;font-weight:400;color:#e8d8b0}
+.islot.broken{box-shadow:inset 0 0 0 2px #d03020,0 0 8px rgba(220,40,20,.6)}.islot.broken img{filter:grayscale(.9) sepia(.6) hue-rotate(-40deg) saturate(3) brightness(.7)}.islot.worn{box-shadow:inset 0 0 0 2px #e08020}
 .pnote{margin:0 0 14px}.pnote .pnh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid #5a4630;padding-bottom:3px;margin-bottom:6px}.pnote .pnh b{font:600 15px var(--serif);color:var(--gold);letter-spacing:.04em}.pnote .pnh small{color:#a89880}.pnote ul{margin:0;padding-left:18px}.pnote li{margin:0 0 5px;font:13px/1.45 var(--sans);color:#e0d4bc}.pnote.newest .pnh b::after{content:'NEW';margin-left:8px;font:700 10px var(--sans);color:#1c120a;background:#ffd060;border-radius:3px;padding:1px 5px;vertical-align:2px}
 #hudeditbar .hwins{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px}#hudeditbar .hwins .btn{padding:3px 9px;font-size:12px}
 #announce{position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:79;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:min(760px,94vw);cursor:pointer}
@@ -4627,12 +4628,38 @@ function usableClasses(it) {
   return CLASS_IDS.filter(c => (it.slot === 'weapon' ? CLASSES[c].weapons : CLASSES[c].offhands).includes(it.base)).map(c => CLASSES[c].name);
 }
 
+// ---------- Durability: every gear piece wears down; at 0 it is broken and gives nothing until repaired (Town Crier) ----------
+// Normal 50 … Godly 90 points. Taking hits wears a random piece you wear, attacking wears your weapon, dying costs every
+// worn piece 10% (all of this is halved below level 10, so new players hardly notice it).
+function maxDur(it) { return it && it.kind === 'gear' ? 50 + 10 * clamp(it.rarity | 0, 0, 4) : 0; }
+function durOf(it) { const m = maxDur(it); return it.dur === undefined || it.dur === null ? m : clamp(Math.round(it.dur), 0, m); }
+function isBroken(it) { return !!it && it.kind === 'gear' && it.dur !== undefined && it.dur !== null && it.dur <= 0; }
+// gold to bring one piece back to full: grows with item level and quality, for the part that is missing
+function repairCostOf(it) { const m = maxDur(it); if (!m) return 0; const miss = m - durOf(it); if (miss <= 0) return 0; return Math.max(1, Math.round((3 + Math.pow(clamp(it.ilvl | 0, 1, 100), 1.5) * 0.35) * (1 + clamp(it.rarity | 0, 0, 4) * 0.25) * miss / m)); }
+function gearWear(p, kind) {
+  if (!p || p.god || p.dead && kind !== 'death') return;
+  const low = p.level < 10 ? 0.5 : 1, hurt = [];
+  const wear = (sl, n) => { const it = p.equip[sl]; if (!it || it.kind !== 'gear') return; const m = maxDur(it), before = durOf(it); if (!before) return; it.dur = Math.max(0, before - n); hurt.push([it, before, m]); };
+  if (kind === 'hit') { if (Math.random() < 0.10 * low) /* ~1 point per 10 hits, spread over everything you wear */ { const worn = SLOTS.filter(s => s !== 'weapon' && p.equip[s]); if (worn.length) wear(worn[Math.floor(Math.random() * worn.length)], 1); } }
+  else if (kind === 'attack') { if (Math.random() < 0.008 * low) wear('weapon', 1); } // ~1 point per 125 attacks: hours of fighting before it breaks
+  else if (kind === 'death') for (const s of SLOTS) { const it = p.equip[s]; if (it) wear(s, Math.max(1, Math.ceil(maxDur(it) * 0.10 * low))); }
+  let broke = false;
+  for (const [it, before, m] of hurt) {
+    const now = durOf(it);
+    if (now <= 0 && before > 0) { broke = true; log(`Your ${itemName(it)} is broken! It gives no stats until it is repaired at the Town Crier.`, '#ff5040'); }
+    else if (now <= m * 0.2 && before > m * 0.2) log(`Your ${itemName(it)} is badly damaged (${now}/${m}). Repair it at the Town Crier.`, '#ffa040');
+  }
+  if (broke) { calcStats(p); p.hp = Math.min(p.hp, p.st.maxHp); p.mp = Math.min(p.mp, p.st.maxMp); }
+  if (hurt.length && typeof UI !== 'undefined') { if (UI.open_ && UI.open_.char) UI.refreshChar(); if (UI.open_ && UI.open_.bag) UI.refreshBag(); }
+}
+function repairAllCost(p) { let c = 0; for (const s of SLOTS) if (p.equip[s]) c += repairCostOf(p.equip[s]); for (const it of p.bag) if (it && it.kind === 'gear') c += repairCostOf(it); return c; }
+function repairAll(p) { for (const s of SLOTS) { const it = p.equip[s]; if (it && it.kind === 'gear') it.dur = maxDur(it); } for (const it of p.bag) if (it && it.kind === 'gear') it.dur = maxDur(it); calcStats(p); }
 function calcStats(p) {
   const C = CLASSES[p.cls], s = {};
   for (const k of STAT_KEYS) s[k] = C.base[k] + C.grow[k] * (p.level - 1) + (p.alloc[k] || 0);
   const ex = { hp: 0, mp: 0, armor: 0, crit: 0, haste: 0, speed: 0, regen: 0, gold: 0, mf: 0, med: 0, wskill: 0, sskill: 0, mcrit: 0, rcrit: 0, scrit: 0, dodge: 0, rfire: 0, rfrost: 0, rshadow: 0, rholy: 0 };
   for (const sl of SLOTS) {
-    const it = p.equip[sl]; if (!it) continue;
+    const it = p.equip[sl]; if (!it || isBroken(it)) continue; // a broken piece gives nothing
     const um = upgMul(it);
     if (it.armor) ex.armor += it.armor + (it.plus || 0); // +1 Armor Value per upgrade
     for (const k in it.stats) { if (!AFFIXES[k] || AFFIXES[k].kind === 'old') continue; if (k in s) s[k] += it.stats[k] * um; else ex[k] += it.stats[k] * um; }
@@ -4678,18 +4705,18 @@ function calcStats(p) {
   st.scritR = Math.round(bq('scrit') + ex.scrit + (s.int + s.vit) * 0.3);
   st.critMelee = ratingChance(st.mcritR, L, 0.75) + st.crit; st.critRanged = ratingChance(st.rcritR, L, 0.75) + st.crit; st.critSpell = ratingChance(st.scritR, L, 0.75) + st.crit;
   st.dodgeR = Math.round(bq('dodge') + ex.dodge + s.agi * 0.15); st.dodge = ratingChance(st.dodgeR, L, 0.5);
-  st.blockR = bq('block'); st.hasShield = !!(p.equip.offhand && p.equip.offhand.base === 'shield'); st.blockC = st.hasShield ? ratingChance(st.blockR, L, 0.5) : 0;
+  st.blockR = bq('block'); st.hasShield = !!(p.equip.offhand && p.equip.offhand.base === 'shield' && !isBroken(p.equip.offhand)); st.blockC = st.hasShield ? ratingChance(st.blockR, L, 0.5) : 0;
   const resB = (s.vit + s.wil + s.int) * 0.3; // +0.3 resistances per CUR/WIL/INT
   st.resistR = { frost: Math.round(bq('rfrost') + ex.rfrost + resB), fire: Math.round(bq('rfire') + ex.rfire + resB), shadow: Math.round(bq('rshadow') + ex.rshadow + resB), holy: Math.round(bq('rholy') + ex.rholy + resB) };
   st.wskillG = ex.wskill; st.sskillG = ex.sskill;
   st.resist = {}; for (const k in st.resistR) st.resist[k] = ratingChance(st.resistR[k], L, 0.75);
-  const w = p.equip.weapon;
+  const w = isBroken(p.equip.weapon) ? null : p.equip.weapon; // a broken weapon hits like bare hands
   st.wdmg = w ? w.dmg.map(v => Math.round(v * upgMul(w))) : [1 + Math.round(p.level * 0.8), 2 + Math.round(p.level * 1.2)];
   st.wspd = w ? w.spd : 1.6;
   { let wp = 0; for (const b of p.buffs || []) if (b.mods && b.mods.wdmgPct) wp += b.mods.wdmgPct; if (wp) st.wdmg = st.wdmg.map(v => Math.round(v * (1 + wp))); } // Sharpening Stone
   // Ranger: a dagger in the off hand next to a bow is used for melee abilities
   const od = p.equip.offhand;
-  if (p.cls === 'hunter' && od && od.base === 'dagger' && w && w.base === 'bow') { st.mdmg = od.dmg.map(v => Math.round(v * upgMul(od))); st.mspd = od.spd; }
+  if (p.cls === 'hunter' && od && !isBroken(od) && od.base === 'dagger' && w && w.base === 'bow') { st.mdmg = od.dmg.map(v => Math.round(v * upgMul(od))); st.mspd = od.spd; }
   else { st.mdmg = null; st.mspd = null; }
   st.atkInterval = st.wspd / (1 + st.haste);
   // main stat is weighed against level so damage grows steadily instead of exploding
@@ -5723,7 +5750,7 @@ function hurtPlayer(amt, src) {
   amt = Math.max(1, Math.round(amt));
   if (p.absorb > 0) { const a = Math.min(p.absorb, amt); p.absorb -= a; amt -= a; if (a > 0 && !amt) { ftext(p.x, p.y, 'Absorbed', '#80b0ff', 13, 60); } }
   if (amt <= 0) return;
-  p.hp -= amt; p.combatT = 0; p.recall = null; sfx('hurt', 0.5);
+  p.hp -= amt; p.combatT = 0; p.recall = null; sfx('hurt', 0.5); gearWear(p, 'hit');
   if (SETTINGS.dmgNums) ftext(p.x, p.y, '-' + amt, '#ff4040', 15, 60);
   if (src && !src.dead && src.state !== 'chase') aggro(src);
   if (p.hp <= 0) playerDie();
@@ -5743,7 +5770,7 @@ function playerDie() {
     addBuff({ id: 'rezshield', name: 'Reborn', dur: 3, mods: { immune: 1 }, icon: ABIL_BY_ID.reincarn });
     return;
   }
-  p.dead = true; p.hp = 0; p.target = null; p.attacking = false; p.path = null;
+  p.dead = true; p.hp = 0; p.target = null; p.attacking = false; p.path = null; gearWear(p, 'death');
   log('You have been slain.', '#ff4040'); sfx('pdeath');
   UI.showDeath(true);
 }
@@ -6171,6 +6198,7 @@ function useAbility(i) {
 function castAbility(ab) {
   ab = rollAb(ab);
   const p = P_, t = p.target;
+  if (!['buff', 'heal', 'rez'].includes(ab.type) && !(ab.type === 'dash' && !ab.toTarget)) gearWear(p, 'attack');
   if (p.cls === 'hunter') rangerWeaponFor(ab);
   // which critical rating applies: melee strikes, arrows/physical shots, or spells
   p.critCat = hitCat(ab);
@@ -8442,6 +8470,7 @@ const UI = {
     if (it.flavor) h += `<div class="tt-flavor">"${it.flavor}"</div>`;
     const uc = usableClasses(it);
     if (uc) h += `<div class="${uc.includes(CLASSES[p.cls].name) ? 'tt-subt' : 'tt-req'}">Classes: ${uc.join(', ')}</div>`;
+    { const m = maxDur(it), d = durOf(it); h += `<div class="${d <= 0 ? 'tt-req' : d <= m * 0.2 ? 'tt-req' : 'tt-subt'}">Durability ${d} / ${m}${d <= 0 ? ' — Broken: gives no stats until repaired (Town Crier)' : ''}</div>`; }
     h += `<div class="${it.req > p.level ? 'tt-req' : 'tt-subt'}">Requires Level ${it.req}</div>`;
     if (where !== 'equip') {
       const cmp = compareGear(it);
@@ -8495,7 +8524,7 @@ const UI = {
     if (!it) return `<div class="islot empty" ${extra}></div>`;
     const col = it.kind === 'gear' ? RARITY[it.rarity].color : '#5a4a3a';
     const qty = it.qty > 1 ? `<span class="qty">${it.qty}</span>` : '';
-    const unusable = it.kind === 'gear' && !canUse(P_, it) ? ' unusable' : '';
+    const unusable = (it.kind === 'gear' && !canUse(P_, it) ? ' unusable' : '') + (isBroken(it) ? ' broken' : it.kind === 'gear' && durOf(it) <= maxDur(it) * 0.2 ? ' worn' : '');
     const gems = it.kind === 'gear' ? `<span class="sockets">${it.sockets.map(g => `<i style="background:${g ? GEMS[g.gem].color : 'transparent'}"></i>`).join('')}</span>` : '';
     const plus = it.kind === 'gear' && it.plus ? `<span class="plus">+${it.plus}</span>` : '';
     return `<div class="islot r${it.kind === 'gear' ? it.rarity : 'x'}${unusable}" style="--rc:${col}" ${extra}><img src="${itemIcon(it)}">${qty}${gems}${plus}</div>`;
@@ -8742,8 +8771,19 @@ const UI = {
         + (o.role === 'crier' ? (() => { const r = trainingSpent(P_), c = resetCost(); return `<div class="crierbox"><h4 class="sub">Unlearn your training</h4>
           <p class="hint">"Not happy with the path you chose? For a fee I'll have the town record forget it — every point of EXP you spent comes back to you, to spend again."</p>
           <div class="hint">Returns <b style="color:#c080ff">${fmt(r)} EXP</b> spent on attributes, skills, health and mana · Fee: <b style="color:#f0d060">${c ? fmt(c) + ' gold' : 'free up to level 25'}</b>${c ? ' <span style="opacity:.75">(the more EXP you spent, the higher the fee)</span>' : ''}</div>
-          <button class="btn" id="resetTrain" ${r ? '' : 'disabled'}>Reset all spent EXP</button></div>`; })() : '');
+          <button class="btn" id="resetTrain" ${r ? '' : 'disabled'}>Reset all spent EXP</button></div>`; })() : '')
+        + (o.role === 'crier' ? (() => { const c = repairAllCost(P_); let worst = null; for (const s of SLOTS) { const it = P_.equip[s]; if (it && (!worst || durOf(it) / maxDur(it) < durOf(worst) / maxDur(worst))) worst = it; }
+          return `<div class="crierbox"><h4 class="sub">Repair your gear</h4>
+          <p class="hint">"Dents, cracks and frayed straps — the town smiths fix it all, for a fair price."</p>
+          <div class="hint">${c ? `Repairs everything you wear and carry · Cost: <b style="color:#f0d060">${fmt(c)} gold</b>` : 'All your gear is in perfect condition.'}${worst ? ` · Most worn: ${esc(itemName(worst))} ${durOf(worst)}/${maxDur(worst)}` : ''}</div>
+          <button class="btn" id="repairAll" ${c ? '' : 'disabled'}>Repair all${c ? ` (${fmt(c)} gold)` : ''}</button></div>`; })() : '');
       if (o.role === 'inn') $('restBtn').onclick = () => { P_.hp = P_.st.maxHp; P_.mp = P_.st.maxMp; log('You feel well rested.', '#80e080'); UI.close('dialog'); };
+      if (o.role === 'crier') $('repairAll').onclick = () => {
+        const c = repairAllCost(P_); if (!c) return;
+        if (P_.gold < c) { log(`You need ${fmt(c)} gold to repair your gear (you have ${fmt(P_.gold)}).`, '#ff6040'); return; }
+        P_.gold -= c; repairAll(P_); sfx('anvil' in SOUNDS ? 'anvil' : 'coin'); log(`Your gear has been repaired for ${fmt(c)} gold.`, '#f0d060');
+        UI.refreshBag(); UI.refreshChar(); UI.updateHUD(); saveGame(); UI.openNpc(o);
+      };
       if (o.role === 'crier') $('resetTrain').onclick = () => {
         const r = trainingSpent(P_), c = resetCost(); if (!r) return;
         if (P_.gold < c) { log(`You need ${fmt(c)} gold to reset your training.`, '#ff6040'); return; }
@@ -12163,6 +12203,15 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-10c', date: '10 December 2026', title: 'Gear durability',
+    items: [
+      'Every piece of gear now has durability (Normal 50 up to Godly 90), shown in its tooltip.',
+      'Taking hits slowly wears the gear you wear, attacking slowly wears your weapon, and dying costs every worn piece 10% of its durability. Below level 10 everything wears half as fast.',
+      'Gear at 20% or less gets an orange border and a warning in chat. Broken gear (0) gets a red border and gives no stats until repaired; a broken weapon hits like bare hands.',
+      'Repair everything you wear and carry at the Town Crier in Cinderhallow. The price depends on item level, quality and how worn it is (a fully broken level 10 piece costs about 20 gold, a level 100 piece a few hundred).',
+    ],
+  },
   {
     id: '2026-12-10b', date: '10 December 2026', title: 'Smoother play and fairer rules',
     items: [
