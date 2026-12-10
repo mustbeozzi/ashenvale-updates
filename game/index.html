@@ -17,6 +17,7 @@
   }
 
   // ---- accounts on the server ----
+  var owner = false, updMin = 1, myRank = null;
   var token = null, user = null, hash = null, saveKey = null, dirty = false, timer = null, busy = null, quiet = false;
   var activeP = fetch('/api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return !!(j && j.accounts); }).catch(function () { return false; });
   function post(p, body, keep) {
@@ -25,7 +26,7 @@
   }
   function login(name, h) {
     return post('/api/login', { name: name, h: h }).then(function (r) {
-      if (r.ok) { token = r.token; user = name; hash = h; saveKey = 'ashenveil_save_v1@' + name.toLowerCase(); authWs(); }
+      if (r.ok) { token = r.token; user = name; hash = h; saveKey = 'ashenveil_save_v1@' + name.toLowerCase(); owner = !!r.owner; updMin = r.updMin || 1; myRank = r.rank || null; authWs(); }
       return r;
     }).catch(function () { return { ok: false, err: 'Could not reach the server. Check your internet and try again.' }; });
   }
@@ -62,7 +63,13 @@
     token: function () { return token; },
     upload: function () { if (timer) { clearTimeout(timer); timer = null; } return upload(); },
     setLocal: function (k, v) { quiet = true; try { localStorage.setItem(k, v); } finally { quiet = false; } },
-    logout: function () { var t = token; upload().then(function () { if (t) post('/api/logout', { token: t }).catch(function () { }); }); token = null; user = null; hash = null; saveKey = null; },
+    isOwner: function () { return !!token && owner; },
+    rank: function () { return token ? myRank : null; },
+    staff: function (act, target, rank) { return post('/api/staff', { token: token, act: act, target: target, rank: rank }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
+    staffList: function () { return post('/api/staff/list', { token: token }).catch(function () { return { ok: false }; }); },
+    updateMinutes: function () { return updMin; },
+    setUpdateMinutes: function (m) { return post('/api/admin/update-countdown', { token: token, minutes: m }).then(function (r) { if (r.ok) updMin = r.minutes; return r; }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
+    logout: function () { var t = token; upload().then(function () { if (t) post('/api/logout', { token: t }).catch(function () { }); }); token = null; user = null; hash = null; saveKey = null; owner = false; myRank = null; },
   };
 
   // small notices at the top of the screen (saving problems, new version)
@@ -74,19 +81,24 @@
 
   // ---- the "room": same calls the game already uses (presence + onPeers), over a WebSocket ----
   var cb = null, ws = null, me = null, last = null, opened = false, myVer = 0;
-  fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { myVer = j.version || 0; }).catch(function () { });
+  var pendingVer = null;
+  fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { myVer = j.version || 0; if (pendingVer) newVersion(pendingVer[0], pendingVer[1]); }).catch(function () { });
   function authWs() { if (ws && ws.readyState === 1 && token) ws.send(JSON.stringify({ t: 'auth', token: token })); }
-  function newVersion(v) {
-    if (!v || !myVer || v === myVer) return;
+  function newVersion(v, left) {
+    if (!myVer) { pendingVer = [v, Math.max(0, (+left || 0) - 0)]; return; }
+    if (!v || v === myVer) return;
+    // the game shows the System update countdown and logs everyone out at zero (at least a few seconds' warning)
+    if (typeof window.systemUpdate === 'function') return window.systemUpdate(Math.max(8000, +left || 0));
     note('Grimpyre has been updated — click here (or press F5) to load the new version. Your progress is saved.', function () { if (window.SRV && token) window.SRV.upload().then(function () { location.reload(); }); else location.reload(); });
   }
   function connect() {
     try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { setTimeout(connect, 3000); return; }
     ws.onmessage = function (e) {
       var m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.t === 'hello') { me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v); }
+      if (m.t === 'hello') { me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v, m.left); }
       else if (m.t === 'peers' && cb) cb({ peers: (m.peers || []).map(function (p) { return { peer: p.id, kind: 'viewer', presence: p.s, sameTab: p.id === me }; }) });
-      else if (m.t === 'ver') newVersion(m.v);
+      else if (m.t === 'ver') newVersion(m.v, m.left);
+      else if (m.t === 'staff') { if (m.act === 'rank') myRank = m.rank || null; if (typeof window.onStaffEvent === 'function') window.onStaffEvent(m); }
     };
     ws.onclose = function () { if (cb) cb({ peers: [] }); setTimeout(connect, 2500); };
   }
@@ -347,7 +359,7 @@ body.dragging .ench-slot{border-color:#d9a441}
 @keyframes fl{from{transform:scale(1.6);opacity:0}to{transform:scale(1);opacity:1}}
 #chatInput{display:block;width:100%;margin-top:4px;height:22px;background:rgba(0,0,0,.55);border:1px solid #4a3a28;color:#f0ead8;font:12px var(--sans);padding:0 6px;outline:none;opacity:.55}#chatInput.on,#chatInput:focus{opacity:1;border-color:#d9a441}
 #chat{pointer-events:auto}
-.crown{width:15px;height:11px;vertical-align:-1px;margin-right:3px;filter:drop-shadow(0 0 2px rgba(240,190,60,.6))}
+.crown.rbadge{width:11px;height:13px;vertical-align:-2px}.crown{width:15px;height:11px;vertical-align:-1px;margin-right:3px;filter:drop-shadow(0 0 2px rgba(240,190,60,.6))}
 .staffbtn{color:#f2c443;border-color:#a07c30}
 .sform{display:grid;grid-template-columns:110px 1fr;gap:7px 10px;align-items:center;margin-top:6px}.sform label{color:#c8b890;font:600 12px var(--serif)}
 .sform select,.sform input{background:#0c0c10;border:1px solid #4a3a28;color:#f0d8a0;font:13px var(--sans);padding:5px 6px;outline:none;width:100%}
@@ -569,6 +581,24 @@ canvas,body,html{outline:none}
 .lgban::before{top:12px}.lgban::after{bottom:6px}
 .lgban h1{margin:0;font:600 clamp(42px,6vw,72px) var(--serif);letter-spacing:.06em;color:#eee2d2;text-transform:uppercase;text-shadow:0 3px 0 #2a1a10,0 6px 14px rgba(0,0,0,.9)}
 .lgsub{font:600 clamp(15px,1.6vw,20px) var(--serif);letter-spacing:.18em;text-transform:uppercase;color:#d8c8b0;margin-top:2px}
+#hudeditbar{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:95;width:min(430px,92vw);padding:14px 18px;text-align:center}
+#hudeditbar h3{margin:0 0 6px;font:600 18px var(--serif);letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+#hudeditbar p{margin:0 0 12px;font:13px/1.45 var(--sans);color:#d8ccb8}
+#hudeditbar .btns{display:flex;gap:10px;justify-content:center}
+body.hudedit .hudmov{outline:2px dashed #e0a040;outline-offset:3px;pointer-events:auto!important;cursor:move;box-shadow:0 0 0 9999px rgba(0,0,0,0) ,0 0 18px rgba(255,170,60,.45)}
+body.hudedit .hudmov *{pointer-events:none!important}
+body.hudedit .hudmov::after{content:attr(data-hudlabel);position:absolute;left:4px;top:4px;z-index:2;font:600 11px var(--serif);letter-spacing:.08em;color:#ffd890;background:#1c120a;border:1px solid #8a5a20;padding:1px 7px;white-space:nowrap;pointer-events:none;text-transform:uppercase}
+body.hudedit #tframe.hidden,body.hudedit #tframe{display:flex!important;min-width:300px;min-height:74px}
+body.hudedit #partyframes{display:flex!important;min-width:230px;min-height:64px}
+body.hudedit #tracker{display:block!important;min-height:70px;min-width:200px}
+body.hudedit #fps{display:block!important}
+.hudgrab{opacity:.85}
+.panel>.ph{cursor:move}.panel>.ph .x{cursor:pointer}
+#sysupd{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:80;pointer-events:none;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:94vw}
+#sysupd .lgban{padding:12px 58px 10px}#sysupd .lgban::before{top:7px}#sysupd .lgban::after{bottom:4px}
+#sysupd h1{font-size:clamp(20px,2.4vw,30px);letter-spacing:.12em}
+#sysupdT{font:600 clamp(26px,3vw,38px) var(--serif);color:#ffcf70;letter-spacing:.08em;text-shadow:0 2px 0 #2a1a10,0 4px 12px rgba(0,0,0,.9);margin-top:2px}
+#sysupdMsg{font:600 13px var(--serif);color:#e8dcc8;letter-spacing:.06em;margin-top:6px;padding:5px 14px;background:rgba(10,6,4,.78);border:1px solid #6a3a20;border-radius:4px;text-shadow:0 1px 2px #000}
 .lgfield{width:min(430px,88vw);background:url(spr/ui_brush_dark.png) center/100% 100% no-repeat;padding:16px 40px;margin:6px 0}
 .lgfield input{width:100%;background:transparent;border:0;color:#e8dccb;font:500 20px Georgia,serif;letter-spacing:.03em;padding:4px 0;caret-color:#e8b080}
 .lgfield input::placeholder{color:#7a6c5c}
@@ -670,6 +700,8 @@ canvas,body,html{outline:none}
   <div id="lgMsg" class="lgmsg"></div>
   <div class="lgnote">New username? An account is created the first time you log in. Accounts and characters are kept in this browser.</div>
 </div></div>
+<div id="hudeditbar" class="panel frame hidden"><h3>Edit interface</h3><p>Drag the glowing parts of the screen to where you want them. Windows (character, bags, map…) can be moved any time by dragging their title bar. Press <b>Done</b> or Esc when you are finished.</p><div class="btns"><button class="btn" id="hudReset">Reset all</button><button class="btn" id="hudDone">Done</button></div></div>
+<div id="sysupd" class="hidden"><div class="lgban"><h1>System update</h1><div class="lgsub">Grimpyre is updating</div></div><div id="sysupdT">1:00</div><div id="sysupdMsg">You will be logged out when the timer ends. Your progress is saved.</div></div>
 <div id="farewell" class="hidden"><div class="lgbox"><div class="lglogo"><div class="lgban"><h1>Grimpyre</h1><div class="lgsub">Online</div></div></div><p class="fwtext">Your progress has been saved.<br>You can close this tab now.</p><button class="brushbtn" id="fwBack">Back to login</button></div></div>
 <div id="confirm" class="hidden"><div class="frame cbox"><p id="confirmText"></p><button class="btn" id="confirmYes">Confirm</button> <button class="btn" id="confirmNo">Cancel</button></div></div>
 <div id="loading">FORGING THE WORLD…</div>
@@ -5038,7 +5070,7 @@ let P_ = null; // player
 
 // ---------- Player ----------
 function newCharacter(name, cls, gender, spec) {
-  const c = { name, rank: undefined, cls, gender, bar: defaultBar(cls, spec), level: 1, xp: 0, alloc: { str: 0, agi: 0, int: 0, wil: 0, vit: 0 }, statPts: 0, gold: 25,
+  const c = { name, rank: G.srvRank || undefined, muted: !!G.srvMuted, cls, gender, bar: defaultBar(cls, spec), level: 1, xp: 0, alloc: { str: 0, agi: 0, int: 0, wil: 0, vit: 0 }, statPts: 0, gold: 25,
     equip: {}, bag: new Array(BAG_SIZE).fill(null), quests: { main: 0, active: [], done: [] }, ws: ['town'], pos: null, created: Date.now() };
   SLOTS.forEach(s => c.equip[s] = null);
   const C = CLASSES[cls];
@@ -6949,6 +6981,7 @@ function applyGfx() {
   const P = GFX_PRESETS[SETTINGS.gfx] || GFX_PRESETS.high;
   GFX.preset = SETTINGS.gfx in GFX_PRESETS ? SETTINGS.gfx : 'high';
   GFX.shadows = SETTINGS.shadows !== false;
+  try { if (typeof ART !== 'undefined' && ART.decor) syncBakedShadows(); } catch (e) { }
   GFX.light = P.light;
   GFX.parts = SETTINGS.particles === 'low' ? 120 : SETTINGS.particles === 'medium' ? 320 : SETTINGS.particles === 'high' ? 600 : P.parts;
   const rs = SETTINGS.rscale && SETTINGS.rscale !== 'auto' ? +SETTINGS.rscale : P.rs;
@@ -6957,10 +6990,26 @@ function applyGfx() {
 }
 // WCTX draws the world (WebGL when available), OVX draws text/labels on a transparent canvas on top
 let GLX = null, WCTX = null, OVX = null, ovl = null;
+// Is WebGL drawn by the processor instead of a graphics card (old/blocked drivers on many laptops)? Then the plain
+// Canvas renderer is more than twice as fast, so 'Auto' picks it.
+function softwareGL() {
+  try {
+    const c = document.createElement('canvas');
+    if (!c.getContext('webgl', { failIfMajorPerformanceCaveat: true }) && !c.getContext('experimental-webgl', { failIfMajorPerformanceCaveat: true })) return 'no hardware acceleration';
+    const g = document.createElement('canvas').getContext('webgl'); if (!g) return 'no WebGL';
+    const e = g.getExtension('WEBGL_debug_renderer_info'), name = String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER) || '');
+    const lose = g.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render|microsoft basic/i.test(name) ? name : '';
+  } catch (e) { return ''; }
+}
 function initRender() {
   cv = document.getElementById('game');
   ovl = document.getElementById('ovl');
-  if (SETTINGS.renderer !== 'canvas') { try { GLX = new GL2D(cv); } catch (e) { GLX = null; console.warn('WebGL unavailable, using Canvas 2D', e); } }
+  const want = SETTINGS.renderer || 'auto';
+  GFX.software = want === 'auto' || want === 'canvas' ? softwareGL() : '';
+  if (GFX.software && !SETTINGS.swTuned) { SETTINGS.swTuned = 1; SETTINGS.gfx = 'low'; SETTINGS.rscale = 'auto'; SETTINGS.particles = 'auto'; saveSettings(); } // first time on such a computer: start light
+  GFX.renderer = want === 'canvas' || (want === 'auto' && GFX.software) ? 'canvas' : 'webgl';
+  if (GFX.renderer === 'webgl') { try { GLX = new GL2D(cv); } catch (e) { GLX = null; console.warn('WebGL unavailable, using Canvas 2D', e); } }
   if (GLX) {
     WCTX = GLX; OVX = ovl.getContext('2d');
     cv.addEventListener('webglcontextlost', e => e.preventDefault());
@@ -6994,7 +7043,9 @@ function isoEllipse(c, x, y, r, fill, stroke, lw = 2) {
 function w2s(x, y, z = 0) { const s = toScreen(x, y); return { x: s.x * G.zoom - G.cam.x, y: (s.y - z) * G.zoom - G.cam.y }; }
 
 const DRAW = [], VISD = [];
+let BAKED_TICK = 0;
 function render() {
+  if (++BAKED_TICK % 30 === 0 || GFX.shadows !== BAKED_SH) syncBakedShadows();
   const W = VW, H = VH, z = G.zoom, p = P_, map = G.map, t = G.time;
   ctx = WCTX;
   if (GLX) GLX.begin(5 / 255, 5 / 255, 6 / 255);
@@ -7051,7 +7102,7 @@ function render() {
     if (d.gold) { ctx.fillStyle = '#f0c040'; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(s.x + (i % 2) * 4 - 2, s.y - hz - (i >> 1) * 3, 3.5, 2, 0, 0, Math.PI * 2); ctx.fill(); } continue; }
     const it = d.item, col = itemColor(it);
     if (it.kind === 'gear' && it.rarity >= 2) { ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(0, s.y - 70, 0, s.y); g.addColorStop(0, rgb(hex2rgb(col), 1, 0)); g.addColorStop(1, rgb(hex2rgb(col), 1, 0.35)); ctx.fillStyle = g; ctx.fillRect(s.x - 4, s.y - 70 - hz, 8, 70); ctx.globalCompositeOperation = 'source-over'; }
-    ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+    if (GFX.shadows) { ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 7, 3.5, 0, 0, Math.PI * 2); ctx.fill(); }
     ctx.fillStyle = col; ctx.strokeStyle = '#000'; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(s.x, s.y - 9 - hz); ctx.lineTo(s.x + 6, s.y - 4 - hz); ctx.lineTo(s.x, s.y + 1 - hz); ctx.lineTo(s.x - 6, s.y - 4 - hz); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
@@ -7177,6 +7228,32 @@ function drawFlame(x, y, sc, seed, col) {
   }
   ctx.fillStyle = 'rgba(255,240,200,0.7)'; ctx.beginPath(); ctx.ellipse(x, y - 4, 2.5, 5, 0, 0, Math.PI * 2); ctx.fill();
   ctx.globalCompositeOperation = 'source-over';
+}
+// Settings → Graphics → Shadows also removes the shadows baked into the world art (houses, trees, walls, props...):
+// those are the see-through pure-black pixels of each sprite. Every sprite keeps both versions and swaps between them.
+let BAKED_SH = true, BAKED_N = 0;
+function stripShadow(src) {
+  const c = makeCanvas(src.width, src.height), x = c.getContext('2d'); x.drawImage(src, 0, 0);
+  try {
+    const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 255 && d[i] <= 8 && d[i + 1] <= 8 && d[i + 2] <= 8) d[i + 3] = 0;
+    x.putImageData(im, 0, 0);
+  } catch (e) { return src; }
+  return c;
+}
+function syncBakedShadows(force) {
+  const on = GFX.shadows, recs = Object.values(ART.decor || {});
+  if (!force && on === BAKED_SH && recs.length === BAKED_N) return;
+  let changed = on !== BAKED_SH;
+  for (const r of recs) {
+    if (!r || !r.c || !r.c.getContext) continue;
+    if (!r.cs) r.cs = r.c;
+    const want = on ? r.cs : (r.cn || (r.cn = stripShadow(r.cs)));
+    if (r.c !== want) { r.c = want; changed = true; }
+  }
+  BAKED_SH = on; BAKED_N = recs.length;
+  // ground clutter is painted into the cached ground tiles: repaint them
+  if (changed) for (const m of [G.world, G.map]) if (m && m.chunks) m.chunks.clear();
 }
 // soft ground shadow under characters (Settings → Graphics → Shadows)
 let SHADOW_SPR = null;
@@ -7549,8 +7626,8 @@ function drawOverlay() {
   const ps = nameAnchor(p, !!P_.guild);
   ctx.font = '600 12px Georgia, serif';
   const rk = rankOf(p), nw = ctx.measureText(p.name).width;
-  textOutlined(p.name, ps.x + (rk === 'owner' ? 9 : 0), ps.y, rk ? RANKS[rk].color : '#7ad0ff');
-  if (rk === 'owner') drawCrown(ps.x - nw / 2 - 5, ps.y - 6);
+  textOutlined(p.name, ps.x + (rk ? 9 : 0), ps.y, rk ? RANKS[rk].color : '#7ad0ff');
+  if (rk) drawRankBadge(rk, ps.x - nw / 2 - 5, ps.y - 6);
   if (P_.guild) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(`<${P_.guild.name}>`, ps.x, ps.y + 12, GUILD_COL); ctx.font = '600 12px Georgia, serif'; }
   drawRemoteNames(); ctx.font = '600 12px Georgia, serif';
   if (p.bubble) { p.bubble.t += 1 / 60; if (p.bubble.t > 5) p.bubble = null; else drawBubble(ps.x, ps.y - 20, p.bubble.text); }
@@ -7796,6 +7873,15 @@ function drawBuffAuras(p, s, behind) {
   }
 }
 
+// staff badge in front of a name: crown for the Owner, a shield for Admins (orange) and Moderators (blue)
+function drawRankBadge(rk, x, y) {
+  if (rk === 'owner') return drawCrown(x, y);
+  ctx.save(); ctx.translate(x, y - 1);
+  ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(6, -5); ctx.lineTo(6, -0.5); ctx.quadraticCurveTo(6, 5, 0, 8); ctx.quadraticCurveTo(-6, 5, -6, -0.5); ctx.lineTo(-6, -5); ctx.closePath();
+  ctx.fillStyle = rk === 'admin' ? '#ff7040' : '#60c0ff'; ctx.strokeStyle = '#1a0e06'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fill();
+  ctx.fillStyle = '#fff4e0'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 1.3 : 3; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr + 0.3); } ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
 function drawCrown(x, y) {
   ctx.save(); ctx.translate(x, y);
   ctx.beginPath(); ctx.moveTo(-8, 5); ctx.lineTo(8, 5); ctx.lineTo(9, -4); ctx.lineTo(4.5, -0.5); ctx.lineTo(0, -6); ctx.lineTo(-4.5, -0.5); ctx.lineTo(-9, -4); ctx.closePath();
@@ -8279,8 +8365,22 @@ const UI = {
   layout() {
     // left column panels / right column bag
     const right = ['bag'], left = ['char', 'stash', 'vendor', 'jeweler', 'enchant', 'gemsock', 'dialog', 'spells', 'quests', 'ways', 'social', 'guild'];
-    let x = 14; for (const n of left) if (UI.open_[n]) { const el = $('p_' + n); el.style.left = x + 'px'; el.style.right = 'auto'; x += el.offsetWidth + 10; }
-    for (const n of right) if (UI.open_[n]) { const el = $('p_' + n); el.style.right = '14px'; el.style.left = 'auto'; }
+    // left column windows start just below the player frame (its health/mana bars and buffs), never on top of it
+    const pf = $('pframe'), pfr = pf && !pf.classList.contains('hidden') ? pf.getBoundingClientRect() : null, zs = +SETTINGS.uiScale || 1;
+    const topPx = Math.max(100, pfr && pfr.bottom > 0 ? Math.round(pfr.bottom) + 12 : 100);
+    const saved = n => typeof LAYOUT !== 'undefined' && LAYOUT.has('p_' + n);
+    let x = 14; for (const n of left) if (UI.open_[n] && !saved(n)) { const el = $('p_' + n); el.style.left = x + 'px'; el.style.right = 'auto'; el.style.top = Math.round(topPx / zs) + 'px'; el.style.maxHeight = `calc(${100 / zs}vh - ${Math.round((topPx + 24) / zs)}px)`; x += el.offsetWidth + 10; }
+    // Professions opens in the middle of the screen
+    if (UI.open_.prof && !saved('prof')) {
+      const el = $('p_prof'), z = zs, w = el.offsetWidth * z;
+      el.style.maxHeight = `calc(${100 / z}vh - ${Math.round(140 / z)}px)`;
+      const h = el.offsetHeight * z, L = Math.max(8, (innerWidth - w) / 2);
+      let T = Math.max(8, (innerHeight - h) / 2);
+      if (pfr && L < pfr.right + 8 && T < pfr.bottom + 8) T = pfr.bottom + 12; // small screens: stay clear of the player frame
+      el.style.left = Math.round(L / z) + 'px'; el.style.right = 'auto'; el.style.top = Math.round(T / z) + 'px';
+    }
+    for (const n of right) if (UI.open_[n] && !saved(n)) { const el = $('p_' + n); el.style.right = '14px'; el.style.left = 'auto'; }
+    if (typeof LAYOUT !== 'undefined') for (const n of UI.panels) if (UI.open_[n] && n !== 'loot' && saved(n)) LAYOUT.place($('p_' + n), 'p_' + n);
     $('tracker').classList.toggle('hidden', !!UI.open_.bag);
     if (UI.open_.loot) UI.fitLoot(false);
   },
@@ -8639,7 +8739,7 @@ const UI = {
         ${choice('rscale', S.rscale || 'auto', [['auto', 'Auto'], ['0.5', '50%'], ['0.67', '67%'], ['0.8', '80%'], ['1', '100%']], 'Resolution scale', 'Auto follows the quality setting. Lower = faster')}
         ${choice('particles', S.particles || 'auto', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'Particle effects')}
         <h4>Performance</h4>
-        ${choice('renderer', S.renderer || 'webgl', [['webgl', 'WebGL (fast)'], ['canvas', 'Canvas (compatibility)']], 'Renderer', GLX ? 'Running on WebGL (graphics card). Changing this reloads the game.' : 'Running on Canvas 2D' + (S.renderer === 'canvas' ? '.' : ' — WebGL is not available in this browser.') + ' Changing this reloads the game.')}
+        ${choice('renderer', S.renderer || 'auto', [['auto', 'Auto'], ['webgl', 'WebGL'], ['canvas', 'Canvas']], 'Renderer', (GLX ? 'Running on WebGL (graphics card).' : GFX.software ? 'Running on Canvas: this browser draws 3D on the processor instead of the graphics card, and Canvas is about twice as fast there.' : 'Running on Canvas' + (S.renderer === 'canvas' ? '.' : ' — WebGL is not available in this browser.')) + ' Auto picks the fastest for this computer. Changing this reloads the game.')}
         ${choice('fpsCap', S.fpsCap || '300', [['vsync', 'VSync'], ['60', '60'], ['144', '144'], ['240', '240'], ['300', '300'], ['unlimited', 'Unlimited']], 'Frame rate limit', 'VSync matches your monitor. Higher limits respond faster but use more power')}
         ${tog('fps', S.fps, 'Show FPS counter')}
         <div class="hint">Current: <b id="setFps">${fpsNow || '—'}</b> · rendering at ${Math.round(RS * 100)}% (${cv.width}×${cv.height}). Your screen can only display as many frames per second as its refresh rate (60/144/240 Hz…); frames above that still make controls feel more responsive.</div>`;
@@ -8655,7 +8755,9 @@ const UI = {
         ${Object.keys(SOUND_CAT).map(n => { const on = !S.off[n]; return `<div class="srow small"><span>${SOUND_LABEL[n] || n}</span><button class="btn small" data-play="${n}" title="Preview">▶</button><button class="btn small tog ${on ? 'on' : ''}" data-snd="${n}">${onoff(on)}</button></div>`; }).join('')}
         </div></details>`;
     } else if (tab === 'interface') {
-      h += `<h4>In the world</h4>
+      h += `<h4>Layout</h4>
+        <div class="srow"><span>Edit interface<small>Move your frame, party, target, minimap, objectives, chat, action bars and windows wherever you like</small></span><button class="btn small" id="setEditHud">Edit</button></div>
+        <h4>In the world</h4>
         ${tog('plates', S.plates, 'Monster names & health bars')}
         ${tog('dmgNums', S.dmgNums, 'Floating damage numbers')}
         <h4>Screen</h4>
@@ -8681,7 +8783,7 @@ const UI = {
     B.querySelectorAll('[data-vol="sfx"]').forEach(el => el.onchange = () => sfx('loot', 1, undefined, undefined, true));
     B.querySelectorAll('[data-tog]').forEach(el => el.onclick = () => { const k = el.dataset.tog; const cur = k === 'shadows' || k === 'confirmDestroy' || k === 'tracker' || k === 'bars34' ? SETTINGS[k] !== false : !!SETTINGS[k]; SETTINGS[k] = !cur; saveSettings(); UI.applyVisualSettings(); UI.refreshSettings(); });
     B.querySelectorAll('[data-set]').forEach(el => el.onclick = () => { const k = el.dataset.set; let v = el.dataset.v;
-      if (k === 'renderer') { if ((SETTINGS.renderer || 'webgl') === v) return; SETTINGS[k] = v; saveSettings(); saveGame(); location.reload(); return; }
+      if (k === 'renderer') { if ((SETTINGS.renderer || 'auto') === v) return; SETTINGS[k] = v; saveSettings(); saveGame(); location.reload(); return; }
       SETTINGS[k] = v; if (k === 'gfx') { SETTINGS.rscale = 'auto'; SETTINGS.particles = 'auto'; } if (k === 'moveMode') { G.move = {}; if (P_) P_.path = null; G.mouse.down = false; G.mouse.holdMove = false; } saveSettings(); UI.applyVisualSettings(); UI.refreshSettings(); });
     B.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => { const k = 'cat:' + el.dataset.cat; if (SETTINGS.off[k]) delete SETTINGS.off[k]; else SETTINGS.off[k] = true; saveSettings(); UI.refreshSettings(); });
     B.querySelectorAll('[data-snd]').forEach(el => el.onclick = () => { const k = el.dataset.snd; if (SETTINGS.off[k]) delete SETTINGS.off[k]; else SETTINGS.off[k] = true; saveSettings(); UI.refreshSettings(); });
@@ -8689,6 +8791,7 @@ const UI = {
     B.querySelectorAll('[data-bind]').forEach(el => el.onclick = () => { UI.capturing = { id: el.dataset.bind, idx: +el.dataset.j }; UI.refreshSettings(); });
     const on = (id, f) => { const el = $(id); if (el) el.onclick = f; };
     on('setResume', () => UI.close('settings'));
+    on('setEditHud', () => { UI.close('settings'); LAYOUT.enter(); });
     on('setHelp', () => { UI.close('settings'); UI.open('help'); });
     on('setResetKeys', () => { resetBinds(); UI.refreshKeyLabels(); UI.refreshSettings(); log('Key bindings reset to default.', '#a8c8e8'); });
     on('setResetAll', () => askConfirm('Reset <b>all settings</b> (graphics, sound, interface and key bindings) to their defaults?', () => {
@@ -8715,6 +8818,7 @@ const UI = {
     applyGfx();
     document.documentElement.style.setProperty('--ui', SETTINGS.uiScale || 1);
     const hud = $('hud'); if (hud) hud.style.zoom = SETTINGS.uiScale || 1;
+    if (typeof LAYOUT !== 'undefined') setTimeout(() => LAYOUT.apply(), 0);
     document.body.classList.toggle('nobars34', SETTINGS.bars34 === false);
     document.querySelectorAll('.panel').forEach(p => p.style.zoom = SETTINGS.uiScale || 1);
     const tr = $('tracker'); if (tr) tr.style.display = SETTINGS.tracker === false ? 'none' : '';
@@ -8821,7 +8925,7 @@ const UI = {
     if (ft) {
       const pk = 'pl:' + ft.name + ':' + (ft.rig ? ft.rig.key : '');
       if (UI._tp !== pk || !UI._tpOk) { UI._tp = pk; const u = remotePortrait(ft); $('tport').src = u.url; UI._tpOk = u.ok; }
-      $('tname').textContent = ft.name; $('tname').style.color = CLASSES[ft.cls].color;
+      $('tname').innerHTML = (ft.bot ? '' : rankBadge(ft.rank)) + esc(ft.name); $('tname').style.color = CLASSES[ft.cls].color;
       $('tlvl').textContent = ft.lvl; $('tlvl').style.color = '';
       $('thp').style.width = (ft.dead ? 0 : ft.hp) + '%'; $('thpt').textContent = ft.dead ? 'Dead' : ''; $('thpp').textContent = (ft.dead ? 0 : ft.hp) + '%';
       const mp = ft.mp === undefined ? 100 : ft.mp; $('tmp').style.width = mp + '%'; $('tmpp').textContent = mp + '%';
@@ -9774,7 +9878,14 @@ const CROWN_SVG = '<svg class="crown" viewBox="0 0 18 13" aria-hidden="true"><pa
 // normal player. Other players' ranks are only what they report (shown as a crown/tag, gives them nothing here).
 function rankOf(c) { return c && RANKS[c.rank] ? c.rank : null; }
 function isStaff(c) { return !!rankOf(c); }
-function charLabel(c) { return (rankOf(c) === 'owner' ? CROWN_SVG : '') + esc(c.name); }
+// power: Owner 3 > Admin 2 > Moderator 1. Moderators mute and kick; Admins also ban, spawn, edit and promote Moderators;
+// only the Owner makes Admins. On the game server these ranks come from the server and are checked there too.
+const RANK_LV = { owner: 3, admin: 2, mod: 1 };
+function staffLevel(c) { return RANK_LV[rankOf(c)] || 0; }
+const SHIELD_SVG = col => `<svg class="crown rbadge" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 1l6 2.2v4.6c0 3.6-2.6 6.3-6 7.2C3.6 14.1 1 11.4 1 7.8V3.2z" fill="${col}" stroke="#1a0e06" stroke-width="1.2"/><path d="M7 4.3l.95 2 2.2.3-1.6 1.55.38 2.2L7 9.3l-1.95 1.05.38-2.2-1.6-1.55 2.2-.3z" fill="#fff4e0"/></svg>`;
+const RANK_BADGE = { owner: CROWN_SVG, admin: SHIELD_SVG('#ff7040'), mod: SHIELD_SVG('#60c0ff') };
+function rankBadge(r) { return RANK_BADGE[r] || ''; }
+function charLabel(c) { return rankBadge(rankOf(c)) + esc(c.name); }
 
 // ---------- Chat ----------
 function chatSay(text) {
@@ -9788,23 +9899,30 @@ function chatSay(text) {
 UI.chat = function (c, text) {
   const el = $('chatlog'), d = document.createElement('div');
   const r = rankOf(c), col = r ? RANKS[r].color : '#7ad0ff';
-  d.innerHTML = `<span style="color:${col}">${r === 'owner' ? CROWN_SVG : ''}${r ? `[${RANKS[r].name}] ` : ''}${esc(c.name)}:</span> <span style="color:#f0ead8">${esc(text)}</span>`;
+  d.innerHTML = `<span style="color:${col}">${rankBadge(r)}${r ? `[${RANKS[r].name}] ` : ''}${esc(c.name)}:</span> <span style="color:#f0ead8">${esc(text)}</span>`;
   el.appendChild(d); while (el.children.length > 80) el.removeChild(el.firstChild); el.scrollTop = el.scrollHeight;
 };
 function findChar(name) { const n = String(name || '').toLowerCase(); return G.save.chars.findIndex(c => c.name.toLowerCase() === n); }
 function chatCommand(text) {
-  const [cmd, ...args] = text.slice(1).split(/\s+/), staff = isStaff(P_);
+  const [cmd, ...args] = text.slice(1).split(/\s+/), lv = staffLevel(P_);
   if (netCommand((cmd || '').toLowerCase(), args, text)) return;
-  const need = () => { if (!staff) { log('You do not have permission to use that command.', '#ff6040'); return false; } return true; };
+  const need = (min = 2) => { if (lv < min) { log(lv ? 'Your staff rank cannot use that command.' : 'You do not have permission to use that command.', '#ff6040'); return false; } return true; };
+  const srv = window.SRV && window.SRV.token && window.SRV.token(), c0 = (cmd || '').toLowerCase();
+  if (srv && ['kick', 'ban', 'unban', 'mute', 'unmute', 'mod', 'admin', 'demote'].includes(c0)) {
+    const lvl = { kick: 1, mute: 1, unmute: 1, ban: 2, unban: 2, mod: 2, demote: 2, admin: 3 }[c0], name = args.join(' ');
+    if (need(lvl)) { if (!name) log(`Usage: /${c0} <character or account name>`, '#ff8060'); else staffNet(c0 === 'mod' || c0 === 'admin' || c0 === 'demote' ? 'rank' : c0, name, c0 === 'mod' ? 'mod' : c0 === 'admin' ? 'admin' : null); }
+    return;
+  }
   switch ((cmd || '').toLowerCase()) {
-    case 'help': log('Commands: /w <name> <msg> (whisper) · /r <msg> (reply) · /p <msg> (party) · /g <msg> (guild) · /invite <name> · /pkick <name> · /leave · /friend <name> · /unfriend <name> · /trade <name> · /gcreate <guild name> · /ginvite <name> · /gkick <name> · /gleave · /who', '#a8c8e8'); log('More: /help' + (staff ? ' · /staff · /gold <amount> [name] · /level <1-100> [name] · /god · /exp <amount> · /kick <name> · /ban <name> · /unban <name> · /mute <name> · /unmute <name>' : ''), '#a8c8e8'); break;
-    case 'staff': if (need()) UI.open('staff'); break;
-    case 'gold': if (need()) { const amt = parseInt(args[0], 10); const i = args[1] ? findChar(args[1]) : G.charIdx; if (!(amt > 0) || i < 0) log('Usage: /gold <amount> [character name]', '#ff8060'); else staffGold(i, amt); } break;
-    case 'god': if (need()) toggleGod(); break;
-    case 'exp': if (need()) { const amt = parseInt(args[0], 10); if (!(amt > 0)) log('Usage: /exp <amount>', '#ff8060'); else { P_.expBank = (P_.expBank || 0) + amt; log(`Added ${fmt(amt)} EXP to spend.`, '#f0c040'); UI.refreshChar(); saveGame(); } } break;
-    case 'level': if (need()) { const L = parseInt(args[0], 10); const i = args[1] ? findChar(args.slice(1).join(' ')) : G.charIdx; if (!(L >= 1) || i < 0) log('Usage: /level <1-100> [character name]', '#ff8060'); else staffSetLevel(i, L); } break;
+    case 'help': log('Commands: /w <name> <msg> (whisper) · /r <msg> (reply) · /p <msg> (party) · /g <msg> (guild) · /invite <name> · /pkick <name> · /leave · /friend <name> · /unfriend <name> · /trade <name> · /gcreate <guild name> · /ginvite <name> · /gkick <name> · /gleave · /players', '#a8c8e8');
+      if (lv) log('Staff: /staff · /kick <name> · /mute <name> · /unmute <name>' + (lv >= 2 ? ' · /ban <name> · /unban <name> · /mod <name> · /demote <name> · /gold <amount> [name] · /level <1-100> [name] · /god · /exp <amount>' : '') + (lv >= 3 ? ' · /admin <name>' : ''), '#a8c8e8'); break;
+    case 'staff': if (need(1)) UI.open('staff'); break;
+    case 'gold': if (need(2)) { const amt = parseInt(args[0], 10); const i = args[1] ? findChar(args[1]) : G.charIdx; if (!(amt > 0) || i < 0) log('Usage: /gold <amount> [character name]', '#ff8060'); else staffGold(i, amt); } break;
+    case 'god': if (need(2)) toggleGod(); break;
+    case 'exp': if (need(2)) { const amt = parseInt(args[0], 10); if (!(amt > 0)) log('Usage: /exp <amount>', '#ff8060'); else { P_.expBank = (P_.expBank || 0) + amt; log(`Added ${fmt(amt)} EXP to spend.`, '#f0c040'); UI.refreshChar(); saveGame(); } } break;
+    case 'level': if (need(2)) { const L = parseInt(args[0], 10); const i = args[1] ? findChar(args.slice(1).join(' ')) : G.charIdx; if (!(L >= 1) || i < 0) log('Usage: /level <1-100> [character name]', '#ff8060'); else staffSetLevel(i, L); } break;
     case 'kick': case 'ban': case 'unban': case 'mute': case 'unmute':
-      if (need()) { const i = findChar(args.join(' ')); if (i < 0) log(`No character named "${args.join(' ')}".`, '#ff8060'); else staffAction(cmd.toLowerCase(), i); }
+      if (need(['kick', 'mute', 'unmute'].includes(c0) ? 1 : 2)) { const i = findChar(args.join(' ')); if (i < 0) log(`No character named "${args.join(' ')}".`, '#ff8060'); else staffAction(cmd.toLowerCase(), i); }
       break;
     default: log(`Unknown command /${cmd}. Type /help.`, '#ff8060');
   }
@@ -9835,7 +9953,7 @@ function staffGold(i, amt) {
 }
 function updateStaffTags() { const t = [P_.god ? 'GOD MODE' : '', P_.ohk ? 'ONE-HIT KILL' : ''].filter(Boolean).join(' · '); $('godTag').textContent = t; $('godTag').classList.toggle('hidden', !t); }
 function toggleGod() {
-  if (!isStaff(P_)) return;
+  if (staffLevel(P_) < 2) return;
   P_.god = !P_.god; if (P_.god) { P_.hp = P_.st.maxHp; P_.mp = P_.st.maxMp; }
   updateStaffTags();
   log(`God mode ${P_.god ? 'ON — unlimited health and mana' : 'OFF'}.`, P_.god ? '#f0c040' : '#a0a0a0'); sfx(P_.god ? 'holy' : 'click');
@@ -9884,7 +10002,7 @@ function deliverItem(target, it) {
 
 // staff: jump to any spot of the world (the nearest open ground to where the map was clicked)
 function staffTeleport(wx, wy) {
-  const W = G.world; if (!P_ || !isStaff(P_)) return;
+  const W = G.world; if (!P_ || staffLevel(P_) < 2) return;
   let best = null;
   for (let r = 0; r <= 14 && !best; r++) for (let dy = -r; dy <= r && !best; dy++) for (let dx = -r; dx <= r; dx++) { if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue; const x = Math.floor(wx) + dx, y = Math.floor(wy) + dy; if (W.inb(x, y) && !W.blocked(x + 0.5, y + 0.5) && W.zone[W.idx(x, y)] !== -2) { best = [x + 0.5, y + 0.5]; break; } }
   if (!best) { log('Nothing to stand on there.', '#ff8060'); return; }
@@ -9896,18 +10014,25 @@ function staffTeleport(wx, wy) {
   UI.close('map'); saveGame();
 }
 // ---------- Staff panel ----------
-UI.staffTab = 'items';
+UI.staffTab = 'online';
 UI.refreshStaff = function () {
   if (!UI.open_.staff) return;
   if (!isStaff(P_)) { UI.close('staff'); return; }
   const S = G.save, tab = UI.staffTab, sp = UI.sp || (UI.sp = { cat: 'gear', base: 'sword', rar: 4, ilvl: P_.level, plus: 0, gem: 'ruby', gtier: 5, otype: 'weapon', otier: 4, mat: 'pelt', pot: 'hp', qty: 1, target: 'bag' });
   const targets = `<option value="bag">My inventory</option><option value="bank">My bank (stash)</option>` + S.chars.map((c, i) => i === G.charIdx ? '' : `<option value="char:${i}">${esc(c.name)}'s inventory</option>`).join('');
   const sel = (id, opts, val) => `<select data-sp="${id}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  let h = `<div class="godrow"><span><b>God mode</b> — unlimited health &amp; mana (only for you)</span><button class="btn small tog ${P_.god ? 'on' : ''}" id="godBtn">${P_.god ? 'On' : 'Off'}</button></div>`;
-  h += `<div class="godrow"><span><b>One-hit kill</b> — every hit kills the monster (only for you)</span><button class="btn small tog ${P_.ohk ? 'on' : ''}" id="ohkBtn">${P_.ohk ? 'On' : 'Off'}</button></div>`;
-  h += `<div class="godrow"><span><b>Map teleport</b> — click anywhere on the world map (M) to go there</span><button class="btn small tog ${SETTINGS.staffMapTp !== false ? 'on' : ''}" id="mapTpBtn">${SETTINGS.staffMapTp !== false ? 'On' : 'Off'}</button></div>`;
-  h += `<div class="spelltabs">${[['items', 'Spawn items'], ['gold', 'Gold'], ['edit', 'Edit character'], ['players', 'Players']].map(([k, l]) => `<button class="btn small ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
-  if (tab === 'items') {
+  const lv = staffLevel(P_), srvOn = !!(window.SRV && window.SRV.token && window.SRV.token());
+  if (lv < 2 && tab !== 'online') UI.staffTab = 'online';
+  let h = '';
+  if (lv >= 2) h += `<div class="godrow"><span><b>God mode</b> — unlimited health &amp; mana (only for you)</span><button class="btn small tog ${P_.god ? 'on' : ''}" id="godBtn">${P_.god ? 'On' : 'Off'}</button></div>`;
+  if (lv >= 2) h += `<div class="godrow"><span><b>One-hit kill</b> — every hit kills the monster (only for you)</span><button class="btn small tog ${P_.ohk ? 'on' : ''}" id="ohkBtn">${P_.ohk ? 'On' : 'Off'}</button></div>`;
+  if (lv >= 2) h += `<div class="godrow"><span><b>Map teleport</b> — click anywhere on the world map (M) to go there</span><button class="btn small tog ${SETTINGS.staffMapTp !== false ? 'on' : ''}" id="mapTpBtn">${SETTINGS.staffMapTp !== false ? 'On' : 'Off'}</button></div>`;
+  // only for the owner of the game server: how long the System update countdown lasts
+  if (window.SRV && window.SRV.isOwner && window.SRV.isOwner()) h += `<div class="godrow"><span><b>System update countdown</b> — minutes players get before an update logs everyone out. Changing it while a countdown is running changes that countdown too.</span><span style="display:flex;gap:6px;align-items:center"><input type="number" id="updMin" min="1" max="120" step="1" value="${window.SRV.updateMinutes()}" style="width:64px"><button class="btn small" id="updMinBtn">Save</button></span></div>`;
+  h += `<div class="spelltabs">${(lv >= 2 ? [['online', 'Online players'], ['items', 'Spawn items'], ['gold', 'Gold'], ['edit', 'Edit character'], ['players', 'My characters']] : [['online', 'Online players']]).map(([k, l]) => `<button class="btn small ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
+  const tabNow = UI.staffTab;
+  if (tabNow === 'online') h += staffOnlineHTML(lv, srvOn);
+  else if (tab === 'items') {
     h += `<div class="sform"><label>Type</label>${sel('cat', [['gear', 'Gear'], ['orb', 'Upgrade orb'], ['gem', 'Gem'], ['potion', 'Potion'], ['mat', 'Material'], ['key', 'Dungeon key']], sp.cat)}`;
     if (sp.cat === 'gear') {
       h += `<label>Item</label>${sel('base', Object.keys(BASES).map(b => [b, baseLabel(b) + ' (' + SLOT_NAMES[BASES[b].slot === 'ring' ? 'ring1' : BASES[b].slot] + ')']), sp.base)}
@@ -9955,14 +10080,19 @@ UI.refreshStaff = function () {
       const r = rankOf(c), self = i === G.charIdx, prot = r === 'owner';
       return `<tr><td>${charLabel(c)}${r ? ` <small style="color:${RANKS[r].color}">${RANKS[r].name}</small>` : ''}</td><td>${i === G.charIdx ? P_.level : c.level} ${CLASSES[c.cls].name}</td>
         <td>${self ? '<span style="color:#60e060">Online</span>' : '<span style="color:#8a8070">Offline</span>'}${c.banned ? ' · <span style="color:#ff5040">Banned</span>' : ''}${c.muted ? ' · <span style="color:#ff9040">Muted</span>' : ''}</td>
-        <td class="pact">${prot ? '' : `<button class="btn small" data-act="${c.muted ? 'unmute' : 'mute'}" data-i="${i}">${c.muted ? 'Unmute' : 'Mute'}</button><button class="btn small ${c.banned ? '' : 'danger'}" data-act="${c.banned ? 'unban' : 'ban'}" data-i="${i}">${c.banned ? 'Unban' : 'Ban'}</button>`}${self || !prot ? `<button class="btn small" data-act="kick" data-i="${i}" ${self ? '' : 'disabled title="Offline"'}>Kick</button>` : ''}</td></tr>`;
+        <td class="pact">${prot || srvOn ? '' : `<button class="btn small" data-act="${c.muted ? 'unmute' : 'mute'}" data-i="${i}">${c.muted ? 'Unmute' : 'Mute'}</button><button class="btn small ${c.banned ? '' : 'danger'}" data-act="${c.banned ? 'unban' : 'ban'}" data-i="${i}">${c.banned ? 'Unban' : 'Ban'}</button>`}${self || !prot ? `<button class="btn small" data-act="kick" data-i="${i}" ${self ? '' : 'disabled title="Offline"'}>Kick</button>` : ''}</td></tr>`;
     }).join('')}</table>
-    <div class="hint">Banned characters cannot log in. Muted characters cannot chat. Kick sends an online player back to the character screen. The Owner is protected.</div>`;
+    <div class="hint">${srvOn ? 'Ban, mute and kick other players in the Online players tab.' : 'Banned characters cannot log in. Muted characters cannot chat. Kick sends an online player back to the character screen. The Owner is protected.'}</div>`;
   }
   const B = $('staffBody'); B.innerHTML = h;
-  $('godBtn').onclick = toggleGod;
-  $('ohkBtn').onclick = () => { if (!isStaff(P_)) return; P_.ohk = !P_.ohk; updateStaffTags(); log(`One-hit kill ${P_.ohk ? 'ON' : 'OFF'}.`, P_.ohk ? '#f0c040' : '#a0a0a0'); sfx(P_.ohk ? 'holy' : 'click'); UI.refreshStaff(); };
-  $('mapTpBtn').onclick = () => { SETTINGS.staffMapTp = SETTINGS.staffMapTp === false; saveSettings(); UI.refreshStaff(); };
+  if ($('godBtn')) $('godBtn').onclick = toggleGod;
+  if ($('updMinBtn')) $('updMinBtn').onclick = () => {
+    const m = Math.round(+$('updMin').value);
+    if (!(m >= 1 && m <= 120)) { log('Enter between 1 and 120 minutes.', '#ff8060'); return; }
+    window.SRV.setUpdateMinutes(m).then(r => log(r.ok ? (r.running ? `Update countdown set to ${m} minute(s) — the countdown running now was changed too.` : `Update countdown set to ${m} minute(s) for the next update.`) : 'The server did not accept that' + (r.err ? ': ' + r.err : '.'), r.ok ? '#f0c040' : '#ff8060'));
+  };
+  if ($('ohkBtn')) $('ohkBtn').onclick = () => { if (staffLevel(P_) < 2) return; P_.ohk = !P_.ohk; updateStaffTags(); log(`One-hit kill ${P_.ohk ? 'ON' : 'OFF'}.`, P_.ohk ? '#f0c040' : '#a0a0a0'); sfx(P_.ohk ? 'holy' : 'click'); UI.refreshStaff(); };
+  if ($('mapTpBtn')) $('mapTpBtn').onclick = () => { SETTINGS.staffMapTp = SETTINGS.staffMapTp === false; saveSettings(); UI.refreshStaff(); };
   B.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { UI.staffTab = b.dataset.tab; UI.refreshStaff(); });
   B.querySelectorAll('[data-sp]').forEach(el => el.onchange = () => { const k = el.dataset.sp; sp[k] = ['rar', 'ilvl', 'plus', 'gtier', 'otier', 'qty'].includes(k) ? +el.value : k === 'socks' ? (el.value === 'r' ? 'r' : +el.value) : el.value; if (k === 'rar' && sp.socks !== 'r' && sp.socks > RARITY[sp.rar].sockets[1]) sp.socks = RARITY[sp.rar].sockets[1]; UI.refreshStaff(); });
   const mk = () => {
@@ -9983,6 +10113,7 @@ UI.refreshStaff = function () {
     $('goldGo').onclick = () => { const a = parseInt($('goldAmt').value, 10); if (a > 0) staffGold(+$('goldTo').value, a); };
   }
   B.querySelectorAll('[data-act]').forEach(b => b.onclick = () => staffAction(b.dataset.act, +b.dataset.i));
+  staffOnlineWire(B);
   if ($('edGo')) {
     const sl = +$('edChar').value;
     $('edChar').onchange = () => { UI.slChar = +$('edChar').value; UI.refreshStaff(); };
@@ -10048,6 +10179,73 @@ UI.refreshDrops = function () {
   const B = $('dropsBody'); B.innerHTML = dropRatesHTML();
   $('drLvl').onchange = () => { UI.drLvl = clamp(parseInt($('drLvl').value, 10) || 1, 1, 110); UI.refreshDrops(); };
   B.querySelectorAll('[data-drsec]').forEach(b => b.onclick = () => { UI.drSec = b.dataset.drsec; UI.refreshDrops(); });
+};
+
+// ---------- Online players: moderation and staff ranks (on the game server, checked there) ----------
+function staffNet(act, name, rank) {
+  window.SRV.staff(act, name, rank).then(r => { log(r.ok ? r.msg : (r.err || 'That did not work.'), r.ok ? '#f0c040' : '#ff8060'); if (r.ok && UI.open_.staff) setTimeout(() => UI.refreshStaff(), 300); });
+}
+function staffOnlineHTML(lv, srvOn) {
+  if (!srvOn) return `<div class="hint" style="margin-top:10px">Moderating other players (mute, kick, ban) and giving staff ranks works on the game server — play on grimpyre.com.</div>`;
+  const list = [...NET.peers.values()].filter(r => r && r.name && !r.bot).sort((a, b) => (RANK_LV[b.rank] || 0) - (RANK_LV[a.rank] || 0) || a.name.localeCompare(b.name));
+  const rankSel = r => {
+    const opts = [['', 'Player'], ['mod', 'Moderator']].concat(lv >= 3 ? [['admin', 'Admin']] : []);
+    return `<select data-rk="${esc(r.name)}">${opts.map(([v, l]) => `<option value="${v}" ${(r.rank || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  };
+  let h = `<table class="ptable" style="margin-top:8px"><tr><th>Player online</th><th>Level</th><th>Rank</th><th></th></tr>`;
+  if (!list.length) h += `<tr><td colspan="4" style="color:#8a8070">Nobody else is online right now.</td></tr>`;
+  for (const r of list) {
+    const their = RANK_LV[r.rank] || 0, can = their < lv;
+    h += `<tr><td>${rankBadge(r.rank)}${esc(r.name)}</td><td>${r.lvl || '?'} ${CLASSES[r.cls] ? CLASSES[r.cls].name : ''}</td>
+      <td>${can && lv >= 2 ? rankSel(r) : `<span style="color:${r.rank ? RANKS[r.rank].color : '#a89880'}">${r.rank ? RANKS[r.rank].name : 'Player'}</span>`}</td>
+      <td class="pact">${can ? `<button class="btn small" data-na="mute" data-n="${esc(r.name)}">Mute</button><button class="btn small" data-na="unmute" data-n="${esc(r.name)}">Unmute</button><button class="btn small" data-na="kick" data-n="${esc(r.name)}">Kick</button>${lv >= 2 ? `<button class="btn small danger" data-na="ban" data-n="${esc(r.name)}">Ban</button>` : ''}` : '<small style="color:#8a8070">protected</small>'}</td></tr>`;
+  }
+  h += `</table>`;
+  const acts = [['mute', 'Mute'], ['unmute', 'Unmute'], ['kick', 'Kick']].concat(lv >= 2 ? [['ban', 'Ban'], ['unban', 'Unban'], ['rank:mod', 'Make Moderator'], ['rank:', 'Remove staff rank']] : []).concat(lv >= 3 ? [['rank:admin', 'Make Admin']] : []);
+  h += `<div class="lvbox"><b>By name (also when they are offline)</b><div class="sform"><label>Character or account</label><input id="naName" maxlength="20" placeholder="Name"><label>Action</label><select id="naAct">${acts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div><button class="btn" id="naGo">Do it</button></div>`;
+  h += `<div class="lvbox"><b>Staff team and bans</b><div id="staffTeam" class="hint">Loading…</div></div>`;
+  h += `<div class="hint">${lv >= 3 ? 'As the Owner you can make Admins and Moderators.' : lv >= 2 ? 'Admins can mute, kick, ban and make Moderators. Only the Owner makes Admins.' : 'Moderators can mute and kick players. Ask an Admin to ban.'} You can only act on players with a lower rank than yours.</div>`;
+  return h;
+}
+function staffOnlineWire(B) {
+  if (!$('naGo')) return;
+  B.querySelectorAll('[data-na]').forEach(b => b.onclick = () => { const act = b.dataset.na, n = b.dataset.n; if (act === 'ban') askConfirm(`Ban <b>${esc(n)}</b>? They are logged out and cannot log in until unbanned.`, () => staffNet('ban', n), 'Ban'); else staffNet(act, n); });
+  B.querySelectorAll('[data-rk]').forEach(sl => sl.onchange = () => { const n = sl.dataset.rk, v = sl.value; askConfirm(v ? `Make <b>${esc(n)}</b> ${v === 'admin' ? 'an <b>Admin</b>' : 'a <b>Moderator</b>'}?` : `Remove the staff rank of <b>${esc(n)}</b>?`, () => staffNet('rank', n, v || null), 'Confirm'); });
+  $('naGo').onclick = () => {
+    const n = $('naName').value.trim(), a = $('naAct').value; if (!n) { log('Type a character or account name.', '#ff8060'); return; }
+    if (a.startsWith('rank:')) staffNet('rank', n, a.slice(5) || null); else if (a === 'ban') askConfirm(`Ban <b>${esc(n)}</b>?`, () => staffNet('ban', n), 'Ban'); else staffNet(a, n);
+  };
+  window.SRV.staffList().then(r => {
+    const el = $('staffTeam'); if (!el) return;
+    if (!r || !r.ok) { el.textContent = 'Could not load the list.'; return; }
+    const team = r.staff.map(x => `${rankBadge(x.rank)}<b style="color:${RANKS[x.rank].color}">${esc(x.name)}</b> <small>${RANKS[x.rank].name}</small>`).join(' · ') || 'No staff yet.';
+    const bans = r.banned.length ? r.banned.map(x => `${esc(x.name)}${staffLevel(P_) >= 2 ? ` <button class="btn small" data-unban="${esc(x.name)}">Unban</button>` : ''}`).join(' · ') : 'Nobody is banned.';
+    el.innerHTML = `<div>${team}</div><div style="margin-top:6px"><b>Banned:</b> ${bans}</div>`;
+    el.querySelectorAll('[data-unban]').forEach(b => b.onclick = () => staffNet('unban', b.dataset.unban));
+  });
+}
+// the server tells this player that a staff member changed something about them
+window.onStaffEvent = function (m) {
+  const by = esc(m.by || 'Staff');
+  if (m.act === 'rank') {
+    G.srvRank = m.rank || null;
+    for (const c of (G.save && G.save.chars) || []) { if (m.rank) c.rank = m.rank; else delete c.rank; }
+    if (P_) { if (m.rank) P_.rank = m.rank; else { delete P_.rank; P_.god = false; P_.ohk = false; updateStaffTags(); } $('pname').innerHTML = charLabel(P_); }
+    if (m.rank) { banner(RANKS[m.rank].name, 'Given by ' + (m.by || 'staff'), RANKS[m.rank].color); log(`${by} made you ${m.rank === 'admin' ? 'an Admin' : 'a Moderator'}. Type /staff or open the Staff panel.`, RANKS[m.rank].color); }
+    else { log(`${by} removed your staff rank.`, '#ff9040'); if (UI.open_.staff) UI.close('staff'); }
+    if (P_ && G.mode === 'play') saveGame();
+    if (UI.open_.staff) UI.refreshStaff();
+  } else if (m.act === 'mute' || m.act === 'unmute') {
+    for (const c of (G.save && G.save.chars) || []) c.muted = m.act === 'mute'; G.srvMuted = m.act === 'mute'; if (P_) P_.muted = G.srvMuted;
+    log(m.act === 'mute' ? `You have been muted by ${by}.` : `${by} unmuted you.`, m.act === 'mute' ? '#ff9040' : '#60e060');
+    if (P_ && G.mode === 'play') saveGame();
+  } else if (m.act === 'kick' || m.act === 'ban') {
+    try { if (P_ && G.mode === 'play') saveGame(); } catch (e) { }
+    const msg = m.act === 'ban' ? `Your account has been banned by ${m.by || 'staff'}.` : `You were kicked from the game by ${m.by || 'staff'}.`;
+    Promise.race([window.SRV ? window.SRV.upload() : Promise.resolve(), new Promise(r => setTimeout(r, 2000))]).then(() => {
+      try { NET.party = null; NET.trade = null; } catch (e) { } if (window.SRV) window.SRV.logout(); UI.closeAll(); showLogin(msg);
+    });
+  }
 };
 
 // ===== Online play: other players in the world, chat, whispers, party, friends, trade and guilds =====
@@ -10544,7 +10742,11 @@ function netCommand(cmd, args, raw) {
     case 'gkick': if (!args[0]) log('Usage: /gkick <name>', '#ff8060'); else NET.guildKick(NET.key(args[0])); return true;
     case 'gleave': NET.leaveGuild(); return true;
     case 'bots': { const on = args[0] ? args[0] === 'on' : !NET.bots.length; SETTINGS.bots = on; saveSettings(); on ? NET.startBots() : NET.stopBots(); log(on ? 'Test bots added.' : 'Test bots removed.', '#a8c8e8'); return true; }
-    case 'who': { const l = [...NET.peers.values()]; log(l.length ? 'Online: ' + l.map(r => `${r.name} (${r.lvl} ${CLASSES[r.cls].name})`).join(', ') : (NET.on ? 'Nobody else is online right now.' : 'You are not connected to other players.'), '#a8c8e8'); return true; }
+    case 'players': {
+      if (!NET.on) { log('You are not connected to the game server.', '#a8c8e8'); return true; }
+      const n = [...NET.peers.values()].filter(r => r && r.name && !r.bot).length + 1;
+      log(`Players online: ${n}`, '#a8c8e8'); return true;
+    }
   }
   return false;
 }
@@ -10665,7 +10867,7 @@ UI.refreshParty = function (tick) {
       const r = NET.byName(k), C = r ? CLASSES[r.cls] : null;
       const por = r ? remotePortrait(r) : null;
       return `<div class="pfm ${r ? '' : 'off'}" data-k="${esc(k)}"><div class="portrait"><img src="${por ? por.url : ''}" alt=""><div class="lvl">${r ? r.lvl : '?'}</div></div>
-        <div class="pbars"><div class="uname" style="color:${C ? C.color : '#a09080'}">${k === p.ld ? '★ ' : ''}${esc(r ? r.name : NET.nameOf(k))}</div>
+        <div class="pbars"><div class="uname" style="color:${C ? C.color : '#a09080'}">${k === p.ld ? '★ ' : ''}${r ? rankBadge(r.rank) : ''}${esc(r ? r.name : NET.nameOf(k))}</div>
         <div class="bar hp"><div class="fill"></div><b></b><span></span></div>
         <div class="bar mp"><div class="fill"></div><b></b></div>
         <div class="pbuffs">${r ? peerBuffs(r).map((bf, i) => `<div class="buff" data-bi="${i}"><img src="${bf.img}"><span></span></div>`).join('') : ''}</div></div></div>`;
@@ -10760,7 +10962,9 @@ function drawRemoteNames() {
     const ps = nameAnchor(r, !!r.gn);
     if (ps.x < -80 || ps.x > VW + 80 || ps.y < -40 || ps.y > VH + 40) continue;
     const party = NET.party && NET.party.mem.includes(NET.key(r.name));
-    ctx.font = '600 12px Georgia, serif'; textOutlined(r.name, ps.x, ps.y, party ? PARTY_COL : '#e8e0c8');
+    ctx.font = '600 12px Georgia, serif'; const rrk = r.bot ? null : rankOf(r), rnw = ctx.measureText(r.name).width;
+    textOutlined(r.name, ps.x + (rrk ? 9 : 0), ps.y, party ? PARTY_COL : rrk ? RANKS[rrk].color : '#e8e0c8');
+    if (rrk) drawRankBadge(rrk, ps.x - rnw / 2 - 5, ps.y - 6);
     if (r.gn) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(`<${r.gn}>`, ps.x, ps.y + 12, P_.guild && r.gi === P_.guild.id ? GUILD_COL : '#c8b890'); }
     if (r.bubble) drawBubble(ps.x, ps.y - 20, r.bubble.text);
     if (r.bot && (party || (r.hp < 100 && !r.dead))) { const w = 34, x = ps.x - w / 2, y = ps.y + (r.gn ? 16 : 5); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 1, y - 1, w + 2, 5); ctx.fillStyle = r.hp > 50 ? '#50c050' : r.hp > 25 ? '#d0b040' : '#d04030'; ctx.fillRect(x, y, w * Math.max(0, r.hp) / 100, 3); }
@@ -11346,6 +11550,9 @@ function drawStation(st) {
   }
 }
 
+// keep the Professions window centred when its content (tab, recipes) changes height
+{ const _rp = UI.refreshProf; UI.refreshProf = function () { _rp.apply(this, arguments); if (UI.open_.prof) UI.layout(); }; }
+
 // ===== Co-op: party members on the same map share ONE set of monsters =====
 // One player runs the monsters for the map (the host): the party leader if they are on that map, otherwise the party
 // member on it whose name sorts first. Everyone computes the same host, so nobody needs to agree on anything.
@@ -11600,6 +11807,102 @@ const COOP = {
   },
 };
 
+// ===== Edit interface: players move the HUD (their frame, party, target, minimap, objectives, chat, action bars, FPS)
+// and every window wherever they like. Settings → Interface → Edit interface. Windows can also be dragged by their
+// title bar at any time. Positions are saved per player (SETTINGS.layout) as distances from the nearest screen edges,
+// so they stay sensible on other screen sizes.
+const HUD_MOVABLE = [['pframe', 'Your frame'], ['partyframes', 'Party'], ['tframe', 'Target'], ['mmwrap', 'Minimap'], ['tracker', 'Objectives'], ['chat', 'Chat'], ['actionbar', 'Action bars'], ['fps', 'FPS counter']];
+const LAYOUT = {
+  editing: false, drag: null,
+  pos() { return SETTINGS.layout || (SETTINGS.layout = {}); },
+  zoom() { return +SETTINGS.uiScale || 1; },
+  has(id) { return !!(SETTINGS.layout && SETTINGS.layout[id]); },
+  // put one element where it was saved (kept fully on screen)
+  place(el, id) {
+    const p = SETTINGS.layout && SETTINGS.layout[id]; if (!el || !p) return false;
+    const z = this.zoom(), r = el.getBoundingClientRect(), w = r.width, h = r.height;
+    if (!w && !h) return false; // not on screen yet (size unknown): placed when it shows up
+    let x = p.ax === 'r' ? innerWidth - p.x - w : p.x, y = p.ay === 'b' ? innerHeight - p.y - h : p.y;
+    x = Math.max(0, Math.min(innerWidth - Math.min(w, innerWidth), x)); y = Math.max(0, Math.min(innerHeight - Math.min(h, innerHeight), y));
+    el.style.transform = 'none'; el.style.right = 'auto'; el.style.bottom = 'auto';
+    el.style.left = Math.round(x / z) + 'px'; el.style.top = Math.round(y / z) + 'px';
+    return true;
+  },
+  apply() {
+    for (const [id] of HUD_MOVABLE) { const el = $(id); if (el) this.place(el, id); }
+    for (const n of UI.panels || []) if (UI.open_[n]) this.place($('p_' + n), 'p_' + n);
+  },
+  // remember where an element is now, measured from the closest edges
+  store(el, id) {
+    const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const ax = cx > innerWidth / 2 ? 'r' : 'l', ay = cy > innerHeight / 2 ? 'b' : 't';
+    this.pos()[id] = { ax, ay, x: Math.round(ax === 'r' ? innerWidth - r.right : r.left), y: Math.round(ay === 'b' ? innerHeight - r.bottom : r.top) };
+    saveSettings();
+  },
+  reset() {
+    SETTINGS.layout = {}; saveSettings();
+    for (const [id] of HUD_MOVABLE) { const el = $(id); if (el) for (const k of ['left', 'top', 'right', 'bottom', 'transform']) el.style[k] = ''; }
+    for (const n of UI.panels || []) { const el = $('p_' + n); if (el) for (const k of ['left', 'top', 'right', 'bottom', 'transform']) el.style[k] = ''; }
+    UI.layout(); log('Interface reset to the default layout.', '#a8c8e8');
+  },
+  startDrag(e, el, id) {
+    if (e.button !== 0) return;
+    const r = el.getBoundingClientRect();
+    this.drag = { el, id, dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+    el.classList.add('hudgrab');
+    e.preventDefault(); e.stopPropagation();
+  },
+  move(e) {
+    const d = this.drag; if (!d) return;
+    const z = this.zoom(), r = d.el.getBoundingClientRect();
+    const x = Math.max(0, Math.min(innerWidth - r.width, e.clientX - d.dx)), y = Math.max(0, Math.min(innerHeight - r.height, e.clientY - d.dy));
+    d.el.style.transform = 'none'; d.el.style.right = 'auto'; d.el.style.bottom = 'auto';
+    d.el.style.left = Math.round(x / z) + 'px'; d.el.style.top = Math.round(y / z) + 'px'; d.moved = true;
+    e.preventDefault(); e.stopPropagation();
+  },
+  end(e) {
+    const d = this.drag; if (!d) return; this.drag = null;
+    d.el.classList.remove('hudgrab');
+    if (d.moved) this.store(d.el, d.id);
+    e.stopPropagation();
+  },
+  enter() {
+    if (this.editing) return; this.editing = true;
+    UI.closeAll(); document.body.classList.add('hudedit');
+    for (const [id, label] of HUD_MOVABLE) { const el = $(id); if (el) { el.classList.add('hudmov'); el.dataset.hudlabel = label; } }
+    $('hudeditbar').classList.remove('hidden');
+  },
+  exit() {
+    if (!this.editing) return; this.editing = false;
+    document.body.classList.remove('hudedit');
+    for (const [id] of HUD_MOVABLE) { const el = $(id); if (el) el.classList.remove('hudmov'); }
+    $('hudeditbar').classList.add('hidden');
+    log('Interface saved. Windows can still be moved any time by dragging their title bar.', '#a8c8e8');
+  },
+  init() {
+    // HUD parts: only while editing. Windows: by their title bar, any time.
+    window.addEventListener('mousedown', e => {
+      if (e.target.closest('#hudeditbar')) return;
+      if (this.editing) {
+        const el = e.target.closest('.hudmov');
+        if (el) return this.startDrag(e, el, el.id);
+        if (!e.target.closest('.panel')) { e.preventDefault(); e.stopPropagation(); return; } // no walking / attacking while arranging
+      }
+      const ph = e.target.closest('.panel > .ph');
+      if (ph && !e.target.closest('.x, button, input, select, a')) { const pn = ph.parentElement; if (pn.id && pn.id.startsWith('p_')) this.startDrag(e, pn, pn.id); }
+    }, true);
+    window.addEventListener('mousemove', e => this.move(e), true);
+    window.addEventListener('mouseup', e => this.end(e), true);
+    window.addEventListener('keydown', e => { if (this.editing && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); this.exit(); } }, true);
+    window.addEventListener('resize', () => this.apply());
+    // a part that changes size (party members joining, more buffs, a target appearing) keeps the edge it was saved by
+    if (window.ResizeObserver) { const ro = new ResizeObserver(es => { if (this.drag) return; for (const e of es) if (this.has(e.target.id)) this.place(e.target, e.target.id); }); for (const [id] of HUD_MOVABLE) { const el = $(id); if (el) ro.observe(el); } }
+    $('hudDone').onclick = () => this.exit();
+    $('hudReset').onclick = () => askConfirm('Put every part of the interface and every window back where it was at the start?', () => this.reset(), 'Reset');
+    this.apply();
+  },
+};
+
 // ===== Input, title screen, main loop =====
 function initInput() {
   const c = cv;
@@ -11731,7 +12034,7 @@ async function doLogin() {
     const r = await window.SRV.login(name, h);
     $('lgBtn').disabled = false;
     if (!r.ok) { msg(r.err || 'Could not reach the server. Try again in a moment.'); if (r.wrong) { P.value = ''; P.dataset.rem = ''; P.focus(); sfx('upfail', 0.4); } return; }
-    created = !!r.isNew;
+    created = !!r.isNew; G.srvRank = r.rank || null; G.srvMuted = !!r.muted;
     accs[key] = { name: r.name, h, created: r.created || Date.now() }; lsSet(ACC_KEY, accs);
     if (r.save) window.SRV.setLocal(SAVE_KEY, r.save);
     else if (localOk && localStorage.getItem(SAVE_KEY)) { window.SRV.setLocal(SAVE_KEY, localStorage.getItem(SAVE_KEY)); window.SRV.upload(); } // first time on this server: bring this browser's characters along
@@ -11751,11 +12054,31 @@ async function doLogin() {
   }
   if ($('lgRemember').checked) lsSet(REM_KEY, { u: accs[key].name, h }); else { try { localStorage.removeItem(REM_KEY); } catch (e) { } }
   G.save = loadSave(); G.save.stash.forEach(migrateItem3);
+  if (srv) for (const c of G.save.chars) { if (G.srvRank) c.rank = G.srvRank; else delete c.rank; c.muted = G.srvMuted; } // the server decides rank and mute
+  else { G.srvRank = null; G.srvMuted = false; }
   G.account = accs[key].name; G.titleSel = undefined; G.charIdx = 0;
   sfx('click', 0.5);
   $('login').classList.add('hidden');
   showTitle(created ? `Welcome, ${accs[key].name}! Your account has been created.` : undefined);
 }
+// ---------- System update (game server): a countdown for everyone, then all players log in again on the new version ----------
+let SYSUPD = null;
+function systemUpdate(ms) {
+  const end = Date.now() + Math.max(5000, ms | 0);
+  if (SYSUPD) { SYSUPD.end = end; SYSUPD.tick(); return; } // the owner changed the countdown: follow the new time
+  $('sysupd').classList.remove('hidden');
+  const finish = async () => {
+    clearInterval(SYSUPD.t); $('sysupdT').textContent = '0:00'; $('sysupdMsg').textContent = 'Updating now — saving your progress…';
+    try { saveGame(); } catch (e) { }
+    try { if (window.SRV) await Promise.race([window.SRV.upload(), new Promise(r => setTimeout(r, 5000))]); } catch (e) { }
+    try { sessionStorage.setItem('grimpyre_updated', '1'); } catch (e) { }
+    location.reload();
+  };
+  const tick = () => { if (SYSUPD.done) return; const s = Math.max(0, Math.ceil((SYSUPD.end - Date.now()) / 1000)); $('sysupdT').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (s <= 0) { SYSUPD.done = true; finish(); } };
+  SYSUPD = { end, tick, done: false }; SYSUPD.t = setInterval(tick, 250); tick();
+  try { sfx('click', 0.4); } catch (e) { }
+}
+window.systemUpdate = systemUpdate;
 function logout() { saveGame(); try { NET.party = null; NET.trade = null; } catch (e) { } if (window.SRV) window.SRV.logout(); showLogin('You have been logged out.'); }
 function exitGame() {
   saveGame(); G.mode = 'title'; UI.closeAll();
@@ -11872,7 +12195,7 @@ function startGame(i, fresh) {
   normalizeStacks(P_.bag); normalizeStacks(G.save.stash);
   for (const it of [...Object.values(P_.equip), ...P_.bag, ...G.save.stash]) fixSockets(it, P_.bag, G.save.stash);
   G.mode = 'play'; G.firstFrame = true; NET.start(); NET.party = null; NET.trade = null;
-  $('title').classList.add('hidden'); $('hud').classList.remove('hidden');
+  $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); requestAnimationFrame(() => LAYOUT.apply());
   $('pport').src = portraitURL(P_.cls, P_.gender, P_); $('pport').dataset.por = 'me'; $('pname').innerHTML = charLabel(P_);
   $('staffBtn').classList.toggle('hidden', !isStaff(P_)); updateStaffTags();
   if (isStaff(P_)) log(`Welcome, ${RANKS[rankOf(P_)].name}. Press F8 or the Staff button for the Staff menu. Type /help for commands.`, '#f0c040');
@@ -11969,7 +12292,7 @@ async function boot() {
   placeProfNodes(G.world); // ore veins and herbs for the professions
   G.worldMons = G.world.spawns.map(sp => spawnMonster(sp, G.world));
   UI.init();
-  UI.refreshKeyLabels(); UI.applyVisualSettings();
+  UI.refreshKeyLabels(); UI.applyVisualSettings(); LAYOUT.init();
   initInput();
   $('respawnBtn').onclick = respawn;
   window.addEventListener('resize', () => { if (UI.open_.loot) UI.fitLoot(false); });
@@ -11986,7 +12309,8 @@ async function boot() {
   $('escExit').onclick = () => { UI.close('escmenu'); exitGame(); };
   $('escResume').onclick = () => UI.close('escmenu');
   $('loading').classList.add('hidden');
-  showLogin();
+  let upd = false; try { upd = sessionStorage.getItem('grimpyre_updated') === '1'; sessionStorage.removeItem('grimpyre_updated'); } catch (e) { }
+  showLogin(upd ? 'Grimpyre has been updated. Log in again to continue playing.' : undefined);
   scheduleFrame();
 }
 window.addEventListener('load', () => setTimeout(boot, 30));
