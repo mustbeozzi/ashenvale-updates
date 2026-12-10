@@ -586,6 +586,17 @@ canvas,body,html{outline:none}
 .lgban::before{top:12px}.lgban::after{bottom:6px}
 .lgban h1{margin:0;font:600 clamp(42px,6vw,72px) var(--serif);letter-spacing:.06em;color:#eee2d2;text-transform:uppercase;text-shadow:0 3px 0 #2a1a10,0 6px 14px rgba(0,0,0,.9)}
 .lgsub{font:600 clamp(15px,1.6vw,20px) var(--serif);letter-spacing:.18em;text-transform:uppercase;color:#d8c8b0;margin-top:2px}
+#castbar{position:fixed;left:50%;bottom:230px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;pointer-events:none;z-index:6}
+#castbar .cbicon{width:34px;height:34px;flex:none;background:#000;border:2px solid #8a6a3a;box-shadow:0 0 0 1px #000,0 3px 10px rgba(0,0,0,.85)}
+#castbar .cbicon img{display:block;width:100%;height:100%}
+#castbar .cbframe{position:relative;width:300px;height:26px;background:linear-gradient(180deg,#171211,#090707);border:2px solid #6e5430;border-radius:3px;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #2a1e12,0 3px 12px rgba(0,0,0,.85);overflow:hidden}
+#castbar .cbfill{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(180deg,#ffe48c 0%,#e6a92e 48%,#a06810 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+#castbar .cbfill::after{content:'';position:absolute;right:-4px;top:-3px;bottom:-3px;width:8px;background:radial-gradient(ellipse at center,rgba(255,250,215,.95),rgba(255,230,150,.35) 45%,transparent 70%)}
+#castbar.cb-work .cbfill{background:linear-gradient(180deg,#d8e890 0%,#8fae3a 48%,#4e6a14 100%)}
+#castbar.cb-recall .cbfill{background:linear-gradient(180deg,#a8d8ff 0%,#4a8ad0 48%,#1e4a86 100%)}
+#castbar #cbName{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 14px var(--serif);letter-spacing:.03em;color:#fff7e2;text-shadow:0 1px 2px #000,0 0 4px #000}
+#castbar #cbTime{position:absolute;right:8px;top:0;bottom:0;display:flex;align-items:center;font:600 11px var(--sans);color:#f4e4c4;text-shadow:0 1px 2px #000}
+body.hudedit #castbar{display:flex!important}
 #hudeditbar{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:95;width:min(430px,92vw);padding:14px 18px;text-align:center}
 #hudeditbar h3{margin:0 0 6px;font:600 18px var(--serif);letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
 #hudeditbar p{margin:0 0 12px;font:13px/1.45 var(--sans);color:#d8ccb8}
@@ -599,13 +610,13 @@ body.hudedit #tracker{display:block!important;min-height:70px;min-width:200px}
 body.hudedit #fps{display:block!important}
 .hudgrab{opacity:.85}
 .panel>.ph{cursor:move}.panel>.ph .x{cursor:pointer}
-#announce{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:79;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:min(760px,94vw);cursor:pointer}
+#announce{position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:79;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:min(760px,94vw);cursor:pointer}
 #announce .lgban{padding:12px 58px 10px}#announce .lgban::before{top:7px}#announce .lgban::after{bottom:4px}
 #announce h1{font-size:clamp(20px,2.4vw,30px);letter-spacing:.12em}
 #annText{font:600 clamp(15px,1.5vw,19px)/1.4 var(--serif);color:#f4e6c8;margin-top:6px;padding:8px 18px;background:rgba(10,6,4,.82);border:1px solid #8a4a20;border-radius:4px;text-shadow:0 1px 2px #000;white-space:pre-wrap;word-break:break-word}
 #annBy{font:italic 12px var(--serif);color:#c8a878;margin-top:4px;text-shadow:0 1px 2px #000}
-#announce.below{top:150px}
-#sysupd{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:80;pointer-events:none;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:94vw}
+#announce.below{top:290px}
+#sysupd{position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:80;pointer-events:none;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:94vw}
 #sysupd .lgban{padding:12px 58px 10px}#sysupd .lgban::before{top:7px}#sysupd .lgban::after{bottom:4px}
 #sysupd h1{font-size:clamp(20px,2.4vw,30px);letter-spacing:.12em}
 #sysupdT{font:600 clamp(26px,3vw,38px) var(--serif);color:#ffcf70;letter-spacing:.08em;text-shadow:0 2px 0 #2a1a10,0 4px 12px rgba(0,0,0,.9);margin-top:2px}
@@ -644,7 +655,8 @@ body.hudedit #fps{display:block!important}
   <div id="mmwrap"><div id="mmring"><canvas id="minimap" width="368" height="368"></canvas></div><button class="mmz" id="mmIn" title="Zoom in">+</button><button class="mmz" id="mmOut" title="Zoom out">&minus;</button><button class="mmz" id="mmReset" title="Reset dungeon" style="display:none" onclick="resetDungeon()">&#x27F2;</button><div id="zonename"></div><div id="coords"></div></div>
   <div id="tracker"><h4>Objectives</h4><div id="trackq"></div></div>
   <div id="chat"><div class="chatside"><button data-cs="up" title="Scroll up">&#9650;</button><button data-cs="down" title="Scroll down">&#9660;</button><button data-cs="end" title="Latest">&#8615;</button></div><div class="chatmain"><div id="chatlog"></div><input id="chatInput" maxlength="200" placeholder="Press Enter to chat · /help for commands" autocomplete="off"></div></div>
-  <div id="actionbar">
+  <div id="castbar" class="hidden"><div class="cbicon"><img id="cbImg" alt=""></div><div class="cbframe"><div class="cbfill" id="cbFill"></div><span id="cbName">Cast bar</span><b id="cbTime"></b></div></div>
+<div id="actionbar">
     <div class="abside" id="abL">
       <button class="rbtn" data-panel="char" data-ic="29" title="Character (C)"></button>
       <button class="rbtn" data-panel="bag" data-ic="30" title="Inventory (I)"></button>
@@ -3125,7 +3137,7 @@ function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
   const arr = map.flatGrid.get(cx + ',' + cy); if (!arr || !arr.length) return null;
   const c = makeCanvas(W + DECOR_PAD.x * 2, H + DECOR_PAD.t + DECOR_PAD.b), x = c.getContext('2d');
   x.translate(-ox + DECOR_PAD.x, -oy + DECOR_PAD.t);
-  for (const pr of arr.slice().sort((a, b) => (a.x + a.y) - (b.x + b.y))) { const s = toScreen(pr.x, pr.y); x.drawImage(pr.spr.c, s.x - pr.spr.ax, s.y - pr.spr.ay); }
+  for (const pr of arr.slice().sort((a, b) => (a.x + a.y) - (b.x + b.y))) { const s = toScreen(pr.x, pr.y); x.drawImage(decorImg(pr.spr), s.x - pr.spr.ax, s.y - pr.spr.ay); }
   return { c, ox: ox - DECOR_PAD.x, oy: oy - DECOR_PAD.t };
 }
 function getChunk(map, cx, cy, allowBuild) {
@@ -7258,15 +7270,17 @@ function stripShadow(src) {
   } catch (e) { return src; }
   return c;
 }
+// the version of a world image to paint right now (used when ground tiles are painted)
+function decorImg(r) { if (GFX.shadows || !r || !r.c || !r.c.getContext) return r && r.c; if (!r.cs) r.cs = r.c; return r.cn || (r.cn = stripShadow(r.cs)); }
 function syncBakedShadows(force) {
   const on = GFX.shadows, recs = Object.values(ART.decor || {});
   if (!force && on === BAKED_SH && recs.length === BAKED_N) return;
-  let changed = on !== BAKED_SH;
+  const changed = on !== BAKED_SH; // only a real switch of the setting repaints the ground (new images never do)
   for (const r of recs) {
     if (!r || !r.c || !r.c.getContext) continue;
     if (!r.cs) r.cs = r.c;
     const want = on ? r.cs : (r.cn || (r.cn = stripShadow(r.cs)));
-    if (r.c !== want) { r.c = want; changed = true; }
+    if (r.c !== want) r.c = want;
   }
   BAKED_SH = on; BAKED_N = recs.length;
   // ground clutter is painted into the cached ground tiles: repaint them
@@ -7676,25 +7690,7 @@ function drawOverlay() {
     textOutlined(t.text, s.x + t.vx * t.t * 40, s.y, t.col);
   }
   ctx.globalAlpha = 1;
-  if (p.casting) {
-    const c = p.casting, k = Math.min(1, c.t / c.dur), bw = 240, x = W / 2 - bw / 2, y = H - 190;
-    ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(x - 3, y - 3, bw + 6, 20); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 1; ctx.strokeRect(x - 3.5, y - 3.5, bw + 7, 21);
-    const g = ctx.createLinearGradient(0, y, 0, y + 14); g.addColorStop(0, c.ab.color || '#ffd060'); g.addColorStop(1, shade(c.ab.color || '#ffd060', 0.5)); ctx.fillStyle = g; ctx.fillRect(x, y, bw * k, 14);
-    ctx.font = '600 12px Georgia, serif'; textOutlined(`${c.ab.name}  ${Math.max(0, c.dur - c.t).toFixed(1)}s`, W / 2, y + 11, '#fff');
-  }
-  // gathering / crafting bar (lockpicking shows only the character working the lock)
-  if (p.picking && p.picking.kind) {
-    const c = p.picking, k = Math.min(1, c.t / c.dur), bw = 240, x = W / 2 - bw / 2, y = H - 190;
-    ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(x - 3, y - 3, bw + 6, 20); ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 1; ctx.strokeRect(x - 3.5, y - 3.5, bw + 7, 21);
-    const g = ctx.createLinearGradient(0, y, 0, y + 14); g.addColorStop(0, '#d8c070'); g.addColorStop(1, '#7a6020'); ctx.fillStyle = g; ctx.fillRect(x, y, bw * k, 14);
-    ctx.font = '600 12px Georgia, serif'; textOutlined(`${c.label ? c.label + (c.label === 'Crafting' ? ' ' + c.o.name : '') : 'Lockpicking ' + lockReq(c.o)}  ${Math.max(0, c.dur - c.t).toFixed(1)}s`, W / 2, y + 11, '#fff');
-  }
-  // recall bar
-  if (p.recall) {
-    const k = p.recall.t / p.recall.dur, bw = 220, x = W / 2 - bw / 2, y = H - 190;
-    ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(x - 2, y - 2, bw + 4, 18); ctx.fillStyle = '#4a8ad0'; ctx.fillRect(x, y, bw * k, 14);
-    ctx.font = '12px Georgia, serif'; textOutlined('Recall — move or press Esc to cancel', W / 2, y + 11, '#fff');
-  }
+  updateCastBar(p);
   // banner
   if (G.banner) {
     const bnr = G.banner, a = bnr.t < 0.4 ? bnr.t / 0.4 : bnr.t > 2.8 ? Math.max(0, 1 - (bnr.t - 2.8) / 0.7) : 1;
@@ -7890,6 +7886,36 @@ function drawBuffAuras(p, s, behind) {
   }
 }
 
+// cast / gathering / recall bar (an interface element, so it is never hidden behind the action bar). By default it sits
+// just above the action bar wherever that is (2-4 rows, can be moved); players can also move it in Edit interface.
+let CB_STATE = '', CB_T = 0;
+function updateCastBar(p) {
+  const el = document.getElementById('castbar'); if (!el) return;
+  let kind = '', name = '', k = 0, left = 0, icon = '';
+  if (p.casting && p.casting.ab) { const c = p.casting; kind = 'cast'; name = c.ab.name; k = c.t / c.dur; left = c.dur - c.t; icon = abilityIcon(c.ab); }
+  else if (p.picking && p.picking.kind) { const c = p.picking; kind = 'work'; name = c.label ? c.label + (c.label === 'Crafting' && c.o ? ' ' + c.o.name : '') : 'Lockpicking'; k = c.t / c.dur; left = c.dur - c.t; icon = c.o && c.o.icon ? c.o.icon : ''; }
+  else if (p.recall) { kind = 'recall'; name = 'Recall — move or press Esc to cancel'; k = p.recall.t / p.recall.dur; left = p.recall.dur - p.recall.t; }
+  if (!kind) { if (CB_STATE) { CB_STATE = ''; if (!document.body.classList.contains('hudedit')) el.classList.add('hidden'); } return; }
+  const st = kind + '|' + name;
+  if (st !== CB_STATE) {
+    CB_STATE = st; el.classList.remove('hidden', 'cb-cast', 'cb-work', 'cb-recall'); el.classList.add('cb-' + kind);
+    document.getElementById('cbName').textContent = name;
+    const im = document.getElementById('cbImg'); if (icon) { im.src = icon; im.parentElement.style.display = ''; } else im.parentElement.style.display = 'none';
+    CB_T = 0;
+  }
+  document.getElementById('cbFill').style.width = (Math.max(0, Math.min(1, k)) * 100).toFixed(1) + '%';
+  document.getElementById('cbTime').textContent = Math.max(0, left).toFixed(1) + 's';
+  // follow the action bar (measured twice a second), unless the player placed the cast bar themselves
+  const now = performance.now();
+  if (now - CB_T > 500 && !(typeof LAYOUT !== 'undefined' && LAYOUT.has('castbar'))) {
+    CB_T = now; const ab = document.getElementById('actionbar'), r = ab && ab.getBoundingClientRect(), z = +SETTINGS.uiScale || 1;
+    if (r && r.width) {
+      el.style.left = Math.round((r.left + r.width / 2) / z) + 'px'; el.style.transform = 'translateX(-50%)';
+      if (r.top > innerHeight / 2) { el.style.top = 'auto'; el.style.bottom = Math.round((innerHeight - r.top + 12) / z) + 'px'; }
+      else { el.style.bottom = 'auto'; el.style.top = Math.round((r.bottom + 12) / z) + 'px'; }
+    }
+  }
+}
 // staff badge in front of a name: crown for the Owner, a shield for Admins (orange) and Moderators (blue)
 function drawRankBadge(rk, x, y) {
   if (rk === 'owner') return drawCrown(x, y);
@@ -11847,7 +11873,7 @@ const COOP = {
 // and every window wherever they like. Settings → Interface → Edit interface. Windows can also be dragged by their
 // title bar at any time. Positions are saved per player (SETTINGS.layout) as distances from the nearest screen edges,
 // so they stay sensible on other screen sizes.
-const HUD_MOVABLE = [['pframe', 'Your frame'], ['partyframes', 'Party'], ['tframe', 'Target'], ['mmwrap', 'Minimap'], ['tracker', 'Objectives'], ['chat', 'Chat'], ['actionbar', 'Action bars'], ['fps', 'FPS counter']];
+const HUD_MOVABLE = [['pframe', 'Your frame'], ['partyframes', 'Party'], ['tframe', 'Target'], ['mmwrap', 'Minimap'], ['tracker', 'Objectives'], ['chat', 'Chat'], ['actionbar', 'Action bars'], ['castbar', 'Cast bar'], ['fps', 'FPS counter']];
 const LAYOUT = {
   editing: false, drag: null,
   pos() { return SETTINGS.layout || (SETTINGS.layout = {}); },
