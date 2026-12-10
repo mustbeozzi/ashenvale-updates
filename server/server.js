@@ -10,6 +10,38 @@ const { WebSocketServer } = require('ws');
 
 let GAME_DIR = path.join(__dirname, 'game');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.json': 'application/json', '.ogg': 'audio/ogg', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+// ---- game files: kept in memory, with an ETag so a returning browser gets a tiny "not changed" (304) instead of the
+// whole file again, and text files (the game page, art lists) sent gzip-compressed. 'no-cache' still makes the browser
+// check every visit, so a new game version is picked up at once.
+const zlib = require('zlib');
+const STATIC = new Map(); // file -> { mtime, size, etag, data, gz }
+let STATIC_BYTES = 0;
+function serveStatic(req, res, file) {
+  fs.stat(file, (err, st) => {
+    if (err || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+    const send = (e) => {
+      const type = TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
+      const head = { 'Content-Type': type, 'Cache-Control': 'no-cache', 'ETag': e.etag, 'Vary': 'Accept-Encoding' };
+      const inm = req.headers['if-none-match'];
+      if (inm && inm.split(/\s*,\s*/).includes(e.etag)) { res.writeHead(304, head); return res.end(); }
+      const gz = e.gz && /\bgzip\b/.test(req.headers['accept-encoding'] || '');
+      if (gz) head['Content-Encoding'] = 'gzip';
+      const body = gz ? e.gz : e.data; head['Content-Length'] = body.length;
+      res.writeHead(200, head); res.end(req.method === 'HEAD' ? undefined : body);
+    };
+    const c = STATIC.get(file);
+    if (c && c.mtime === st.mtimeMs && c.size === st.size) return send(c);
+    fs.readFile(file, (err2, data) => {
+      if (err2) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
+      const etag = '"' + crypto.createHash('sha1').update(data).digest('base64').slice(0, 20) + '"';
+      const ext = path.extname(file).toLowerCase(), text = ['.html', '.js', '.json', '.css', '.txt', '.svg'].includes(ext);
+      const e = { mtime: st.mtimeMs, size: st.size, etag, data, gz: text && data.length > 1024 ? zlib.gzipSync(data, { level: 6 }) : null };
+      if (c) STATIC_BYTES -= c.data.length + (c.gz ? c.gz.length : 0);
+      if (STATIC_BYTES < 300 * 1024 * 1024) { STATIC.set(file, e); STATIC_BYTES += data.length + (e.gz ? e.gz.length : 0); } // the whole game is ~40 MB
+      send(e);
+    });
+  });
+}
 const MAX_MSG = 512 * 1024;          // one player's state, generous
 const MAX_BODY = 12 * 1024 * 1024;   // one account's save
 const NAME_RE = /^[A-Za-z0-9_\-]{3,16}$/;
@@ -406,11 +438,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
       if (p === '/' || p === '') p = '/index.html';
       const root = gameRoot(), file = path.normalize(path.join(root, p));
       if (!file.startsWith(path.normalize(root + path.sep))) { res.writeHead(403); return res.end(); }
-      fs.readFile(file, (err, data) => {
-        if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
-        res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-        res.end(data);
-      });
+      serveStatic(req, res, file);
     };
     const server = http.createServer(onRequest);
     let secureServer = null, secure = false;

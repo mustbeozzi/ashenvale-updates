@@ -12366,6 +12366,7 @@ const PATCH_NOTES = [
     items: [
       'Group dungeons now scale to the number of party members inside (you, other players and party bots, up to 4). Built for a full party of 4; with fewer, monsters have less health and hit a little softer: 1 player 40% health, 2 players 60%, 3 players 80%, 4 players 100%.',
       'When someone joins or leaves the dungeon, every monster keeps its health percentage and adjusts within a few seconds. Chat tells you how many players the dungeon is set for.',
+      'Faster loading: your browser now keeps the game files between visits, and your characters\' portraits load while you are on the login screen, so the character screen shows them right away.',
     ],
   },
   {
@@ -12863,6 +12864,21 @@ async function boot() {
     return false;
   };
   flWhen(porSwap); setInterval(porSwap, 1000);
+  // while the login screen is open, load the art the character screen will need (portraits and the hero in their gear)
+  // for the account this browser remembers, from its local copy of the characters - so they show at once after login
+  flWhen(() => {
+    if (!FL.meta) return false;
+    try {
+      const rem = lsGet(REM_KEY, null); if (!rem || !rem.u) return true;
+      const s = JSON.parse(localStorage.getItem('ashenveil_save_v1@' + String(rem.u).toLowerCase()) || 'null');
+      for (const c of (s && s.chars) || []) {
+        if (!c || !CLASSES[c.cls]) continue;
+        try { rigReady({ outfit: classOutfit(c.cls, c.gender) }); } catch (e) { }
+        try { rigReady({ outfit: playerOutfit(c) }); } catch (e) { }
+      }
+    } catch (e) { }
+    return true;
+  });
   G.save = { v: 1, chars: [], stash: new Array(STASH_SIZE).fill(null) }; // filled in on login
   G.world = tidyOverlaps(genOverworld());
   placeProfNodes(G.world); // ore veins and herbs for the professions
