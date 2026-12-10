@@ -4170,7 +4170,10 @@ function soloWalls(map, D) {
     let adj = false; for (let dy = -1; dy <= 1 && !adj; dy++) for (let dx = -1; dx <= 1; dx++) if (open(x + dx, y + dy)) { adj = true; break; }
     if (!adj) continue;
     const S = open(x, y + 1), E = open(x + 1, y), Nn = open(x, y - 1), W = open(x - 1, y);
-    if ((S || E) && !(Nn || W)) {
+    // full-height wall wherever a side facing the camera has floor in front of it (back walls and thin dividers alike, so a
+    // divider is never a short ledge between two tall pieces); a tall piece turns see-through when you walk behind it.
+    // Only the outer rim on the near side of a room (floor only behind it) stays a short ledge.
+    if (S || E) {
       const h = ((x * 73856093) ^ (y * 19349663)) >>> 0, v = h % 9 === 0 ? 2 : h % 9 === 4 ? 3 : (x + y) % 5 === 0 ? 1 : 0;
       map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'wall', spr: sp3(D.wall + (S ? 'x' : 'y'), v) || buildWallBlock(10, (x * 7 + y * 13) % 6), wall: true, tall: true });
       if (v === 1) map.lights.push({ x: x + 0.5 + (E && !S ? 0.9 : 0), y: y + 0.5 + (S ? 0.9 : 0), r: 4.5, col: D.torch, fire: true });
@@ -12204,11 +12207,12 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
-    id: '2026-12-10c', date: '10 December 2026', title: 'Gear durability',
+    id: '2026-12-10d', date: '10 December 2026', title: 'Gear durability and dungeon walls',
     items: [
       'Every piece of gear now has durability (Normal 50 up to Godly 90), shown in its tooltip.',
       'Taking hits slowly wears the gear you wear, attacking slowly wears your weapon, and dying costs every worn piece 10% of its durability. Below level 10 everything wears half as fast.',
       'Gear at 20% or less gets an orange border and a warning in chat. Broken gear (0) gets a red border and gives no stats until repaired; a broken weapon hits like bare hands.',
+      'Dungeons: thin wall strips inside rooms are now full-height walls instead of short ledges between two tall pieces. Like other tall walls, they turn see-through when you walk behind them.',
       'Repair everything you wear and carry at the Town Crier in Cinderhallow. The price depends on item level, quality and how worn it is (a fully broken level 10 piece costs about 20 gold, a level 100 piece a few hundred).',
     ],
   },
