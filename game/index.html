@@ -7729,7 +7729,7 @@ function drawOverlay() {
     if (o.type === 'portal') { const D = DUNGEONS[o.dungeon]; label = `${D.name} · Group · Lv ${D.lvl}`; col = p.level >= D.lvl ? '#e8c470' : '#a05040'; }
     if (o.type === 'solo') { const D = DUNGEONS[o.dungeon]; label = `${o.name} · Solo · Lv ${D.range[0]}–${D.range[1]}`; col = '#e8c470'; }
     if (o.type === 'chest') col = o.kind === 'large' ? '#ffb040' : '#d8c8a0';
-    if (o.type === 'station') { col = '#ffd890'; ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${PROFS.find(x => x.id === o.prof).name} · crafting`, s.x, s.y + 13, '#c8e0ff'); ctx.font = '600 12px Georgia, serif'; }
+    if (o.type === 'station') col = '#ffd890'; // just the station's name (no profession line under it)
     if (o.type === 'node') { col = o.col; const rq = nodeReq(o), have = profSkill(p, o.prof); ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${o.prof === 'mining' ? 'Mining' : 'Herbalism'} ${rq}`, s.x, s.y + 13, have >= rq || rq === 1 ? '#8ad070' : '#ff7060'); ctx.font = '600 12px Georgia, serif'; }
     if (o.type === 'igate') { const g = G.igates.find(g => g.id === o.gid); col = '#d8c0ff'; if (g) { const sec = Math.max(0, Math.ceil(g.life)); ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${g.by} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, s.x, s.y + 13, '#b8a8d8'); ctx.font = '600 12px Georgia, serif'; } }
     if (o.type === 'wchest') { label = `${o.name} Lv${o.lvl}`; col = ['#e8e0d0', '#e8e0d0', '#c8d0e0', '#ffd860', '#e8f4ff', '#c890ff'][o.tier]; }
