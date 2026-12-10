@@ -626,6 +626,8 @@ body.hudedit .panel[id^=p_]:not(.hidden){outline:2px dashed #e0a040;outline-offs
 .pnote{margin:0 0 14px}.pnote .pnh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid #5a4630;padding-bottom:3px;margin-bottom:6px}.pnote .pnh b{font:600 15px var(--serif);color:var(--gold);letter-spacing:.04em}.pnote .pnh small{color:#a89880}.pnote ul{margin:0;padding-left:18px}.pnote li{margin:0 0 5px;font:13px/1.45 var(--sans);color:#e0d4bc}.pnote.newest .pnh b::after{content:'NEW';margin-left:8px;font:700 10px var(--sans);color:#1c120a;background:#ffd060;border-radius:3px;padding:1px 5px;vertical-align:2px}
 #hudeditbar .hwins{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px}#hudeditbar .hwins .btn{padding:3px 9px;font-size:12px}
 body.playing #announce,body.playing #sysupd{z-index:4} /* in the game: under every window (windows are 5), above the HUD */
+/* in the game the banners are compact: scaled (by fitBanners) to at most ~30% of the screen's width and ~17% of its height */
+body.playing #announce,body.playing #sysupd{transform:translateX(-50%) scale(var(--bs,.6));transform-origin:top center}
 #announce{position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:79;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:min(760px,94vw);cursor:pointer}
 #announce .lgban{padding:12px 58px 10px}#announce .lgban::before{top:7px}#announce .lgban::after{bottom:4px}
 #announce h1{font-size:clamp(20px,2.4vw,30px);letter-spacing:.12em}
@@ -12329,7 +12331,7 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
-    id: '2026-12-10h', date: '10 December 2026', title: 'Solo play and dungeons',
+    id: '2026-12-11a', date: '10 December 2026', title: 'Solo play and dungeons',
     items: [
       'Solo dungeons: every monster inside is now the softer solo version (before, only the boss was), so one player can clear them.',
       'The sealed gate to the treasure is one big iron gate across the whole opening. It slides open the moment the boss falls.',
@@ -12337,6 +12339,7 @@ const PATCH_NOTES = [
       'Monsters no longer stand inside braziers, statues, trees or other decoration, and no chest has decoration on top of it.',
       'Mage: new passive Arcane Ward: +12% damage and 10% less damage taken.',
       'Character screen: character pictures always show the painted portrait (the old drawn picture no longer appears while the art is loading).',
+      'The System update countdown and other messages at the top of the screen are now compact on every screen size, so they never cover your view.',
       'Scorched Dunes: herbs are plants again instead of looking like a stone pillar.',
       'Zone elites (the Goblin King and the other stronghold leaders) are easier to beat alone at their quest level, and their two guards are no longer elites.',
     ],
@@ -12574,7 +12577,7 @@ let SYSUPD = null;
 function systemUpdate(ms, kind) {
   const end = Date.now() + Math.max(5000, ms | 0), rs = kind === 'restart';
   // the same countdown for updates and for the twice-daily server restart, with its own wording
-  $('sysupd').querySelector('h1').textContent = rs ? 'Server restart' : 'System update';
+  $('sysupd').querySelector('h1').textContent = 'System update';
   $('sysupd').querySelector('.lgsub').textContent = rs ? 'Grimpyre is restarting' : 'Grimpyre is updating';
   if (SYSUPD) { SYSUPD.end = end; SYSUPD.kind = kind; SYSUPD.tick(); return; } // the owner changed the countdown: follow the new time
   $('sysupd').classList.remove('hidden');
@@ -12590,6 +12593,21 @@ function systemUpdate(ms, kind) {
   try { sfx('click', 0.4); } catch (e) { }
 }
 window.systemUpdate = systemUpdate;
+// keep the System update / announcement banners small on every screen: measure them at full size, then scale them to fit
+function fitBanners() {
+  for (const id of ['sysupd', 'announce']) {
+    const el = $(id); if (!el || el.classList.contains('hidden')) continue;
+    if (!document.body.classList.contains('playing')) { el.style.removeProperty('--bs'); continue; }
+    const w = el.offsetWidth, h = el.offsetHeight; if (!w || !h) continue; // layout size (not affected by the scale)
+    const z = el.closest('#hud') ? (+SETTINGS.uiScale || 1) : 1; // Interface size zooms the HUD: count it in
+    const s = Math.max(0.4 / z, Math.min(0.85, (innerWidth * 0.30) / (w * z), (innerHeight * 0.17) / (h * z)));
+    if (Math.abs((+el.style.getPropertyValue('--bs') || 0) - s) > 0.01) el.style.setProperty('--bs', s.toFixed(3));
+  }
+  // both showing: the announcement sits right under the (now smaller) countdown
+  const su = $('sysupd'), an = $('announce');
+  if (an) { if (document.body.classList.contains('playing') && su && !su.classList.contains('hidden') && !an.classList.contains('hidden')) an.style.top = Math.round(su.getBoundingClientRect().bottom + 10) + 'px'; else an.style.top = ''; }
+}
+setInterval(fitBanners, 250); addEventListener('resize', fitBanners);
 // banners (System update, announcements) sit under the game's windows while playing, and on top of the title / login screens
 setInterval(() => { const on = G.mode === 'play'; if (document.body.classList.contains('playing') !== on) document.body.classList.toggle('playing', on); }, 200);
 // rank of one of my characters on the game server: Owner only for the owner's own character(s), staff ranks per account
