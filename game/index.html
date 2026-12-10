@@ -65,11 +65,13 @@
     setLocal: function (k, v) { quiet = true; try { localStorage.setItem(k, v); } finally { quiet = false; } },
     isOwner: function () { return !!token && owner; },
     rank: function () { return token ? myRank : null; },
-    staff: function (act, target, rank) { return post('/api/staff', { token: token, char: myChar, act: act, target: target, rank: rank }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
+    staff: function (act, target, rank, extra) { return post('/api/staff', Object.assign({ token: token, char: myChar, act: act, target: target, rank: rank }, extra || {})).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
     announce: function (text, seconds) { return post('/api/admin/announce', { token: token, char: myChar, text: text, seconds: seconds }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
     setChar: function (n) { myChar = String(n || ''); },
     bonusNow: function () { return lastBonus; },
     bonus: function (o) { return post('/api/admin/bonus', Object.assign({ token: token, char: myChar }, o)).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
+    // gifts from staff waiting for this character (taken off the server once fetched)
+    claimInbox: function (charName) { if (!token) return Promise.resolve({ ok: false }); return post('/api/inbox', { token: token, char: charName }).catch(function () { return { ok: false }; }); },
     staffList: function () { return post('/api/staff/list', { token: token, char: myChar }).catch(function () { return { ok: false }; }); },
     updateMinutes: function () { return updMin; },
     setUpdateMinutes: function (m) { return post('/api/admin/update-countdown', { token: token, char: myChar, minutes: m }).then(function (r) { if (r.ok) updMin = r.minutes; return r; }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
@@ -106,6 +108,7 @@
       else if (m.t === 'ver') newVersion(m.v, m.left, m.force);
       else if (m.t === 'bonus') { lastBonus = m; if (typeof window.setServerBonus === 'function') window.setServerBonus(m); }
       else if (m.t === 'announce') { if (typeof window.showAnnouncement === 'function') window.showAnnouncement(m); }
+      else if (m.t === 'inbox') { if (typeof window.onInbox === 'function') window.onInbox(); }
       else if (m.t === 'staff') { if (m.act === 'rank') myRank = m.rank || null; if (typeof window.onStaffEvent === 'function') window.onStaffEvent(m); }
     };
     ws.onclose = function () { if (cb) cb({ peers: [] }); setTimeout(connect, 2500); };
@@ -618,7 +621,8 @@ body.hudedit #tracker{display:block!important;min-height:70px;min-width:200px}
 body.hudedit #fps{display:block!important}
 .hudgrab{opacity:.85}
 body.hudedit .panel[id^=p_]:not(.hidden){outline:2px dashed #e0a040;outline-offset:2px;cursor:move}body.hudedit .panel[id^=p_] .x,body.hudedit .panel[id^=p_] button,body.hudedit .panel[id^=p_] input{cursor:pointer}
-#srvbonus{margin:5px auto 0;max-width:196px;font:600 11.5px/1.35 var(--sans);color:#ffd060;text-shadow:0 1px 2px #000,0 0 6px #000}#srvbonus small{display:block;font-weight:400;color:#e8d8b0}
+#srvbonus{position:absolute;left:calc(100% + 12px);top:6px;width:max-content;max-width:210px;text-align:left;font:600 11.5px/1.35 var(--sans);color:#ffd060;text-shadow:0 1px 2px #000,0 0 6px #000}#srvbonus small{display:block;font-weight:400;color:#e8d8b0}
+.pnote{margin:0 0 14px}.pnote .pnh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid #5a4630;padding-bottom:3px;margin-bottom:6px}.pnote .pnh b{font:600 15px var(--serif);color:var(--gold);letter-spacing:.04em}.pnote .pnh small{color:#a89880}.pnote ul{margin:0;padding-left:18px}.pnote li{margin:0 0 5px;font:13px/1.45 var(--sans);color:#e0d4bc}.pnote.newest .pnh b::after{content:'NEW';margin-left:8px;font:700 10px var(--sans);color:#1c120a;background:#ffd060;border-radius:3px;padding:1px 5px;vertical-align:2px}
 #hudeditbar .hwins{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px}#hudeditbar .hwins .btn{padding:3px 9px;font-size:12px}
 #announce{position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:79;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:min(760px,94vw);cursor:pointer}
 #announce .lgban{padding:12px 58px 10px}#announce .lgban::before{top:7px}#announce .lgban::after{bottom:4px}
@@ -656,13 +660,14 @@ body.hudedit .panel[id^=p_]:not(.hidden){outline:2px dashed #e0a040;outline-offs
       <div class="bar hp"><div class="fill" id="php"></div><b id="phpp"></b><span id="phpt"></span></div>
       <div class="bar mp"><div class="fill" id="pmp"></div><b id="pmpp"></b><span id="pmpt"></span></div>
       <div id="buffs"></div></div>
+    <div id="srvbonus" class="hidden"></div>
   </div>
   <div id="partyframes"></div>
   <div id="tframe" class="unitframe hidden">
     <div class="portrait"><img id="tport" alt=""><span id="tlvl">1</span></div>
     <div class="tinfo"><div class="uname" id="tname"></div><div class="bar hp"><div class="fill" id="thp"></div><b id="thpp"></b><span id="thpt"></span></div><div class="bar mp hidden" id="tmpbar"><div class="fill" id="tmp"></div><b id="tmpp"></b></div><div id="ttype"></div><div id="tdebuffs"></div></div>
   </div>
-  <div id="mmwrap"><div id="mmring"><canvas id="minimap" width="368" height="368"></canvas></div><button class="mmz" id="mmIn" title="Zoom in">+</button><button class="mmz" id="mmOut" title="Zoom out">&minus;</button><button class="mmz" id="mmReset" title="Reset dungeon" style="display:none" onclick="resetDungeon()">&#x27F2;</button><div id="zonename"></div><div id="coords"></div><div id="srvbonus" class="hidden"></div></div>
+  <div id="mmwrap"><div id="mmring"><canvas id="minimap" width="368" height="368"></canvas></div><button class="mmz" id="mmIn" title="Zoom in">+</button><button class="mmz" id="mmOut" title="Zoom out">&minus;</button><button class="mmz" id="mmReset" title="Reset dungeon" style="display:none" onclick="resetDungeon()">&#x27F2;</button><div id="zonename"></div><div id="coords"></div></div>
   <div id="tracker"><h4>Objectives</h4><div id="trackq"></div></div>
   <div id="chat"><div class="chatside"><button data-cs="up" title="Scroll up">&#9650;</button><button data-cs="down" title="Scroll down">&#9660;</button><button data-cs="end" title="Latest">&#8615;</button></div><div class="chatmain"><div id="chatlog"></div><input id="chatInput" maxlength="200" placeholder="Press Enter to chat · /help for commands" autocomplete="off"></div></div>
   <div id="castbar" class="hidden"><div class="cbicon"><img id="cbImg" alt=""></div><div class="cbframe"><div class="cbfill" id="cbFill"></div><span id="cbName">Cast bar</span><b id="cbTime"></b></div></div>
@@ -699,6 +704,7 @@ body.hudedit .panel[id^=p_]:not(.hidden){outline:2px dashed #e0a040;outline-offs
 <div id="p_quests" class="panel frame hidden" style="width:360px"><div class="ph"><h3>Quest Log</h3><span class="x" onclick="UI.close('quests')">✕</span></div><div class="pb" id="questBody"></div></div>
 <div id="p_ways" class="panel frame hidden" style="width:300px"><div class="ph"><h3>Waystones</h3><span class="x" onclick="UI.close('ways')">✕</span></div><div class="pb" id="waysBody"></div></div>
 <div id="p_map" class="panel frame hidden mapwin"><div class="ph"><h3 id="mapTitle">Isle of Grimpyre</h3><span class="x" onclick="UI.close('map')">✕</span></div><div class="mapbody"><div class="mapcv"><canvas id="bigmap" width="1180" height="740"></canvas></div><div id="mapguide"></div></div><div class="mapfoot"><button class="btn" onclick="UI.close('map')">Close</button></div></div>
+<div id="p_notes" class="panel frame hidden" style="left:50%;top:70px;transform:translateX(-50%);width:560px;max-width:94vw"><div class="ph"><h3>Update Log</h3><span class="x" onclick="UI.close('notes')">✕</span></div><div class="pb" id="notesBody" style="overflow-y:auto;max-height:calc(100vh - 190px)"></div></div>
 <div id="p_help" class="panel frame hidden" style="left:50%;top:80px;transform:translateX(-50%);width:440px"><div class="ph"><h3>How to Play</h3><span class="x" onclick="UI.close('help')">✕</span></div><div class="pb"><div class="keys">
 <b>Left-click</b><span>Move (hold to keep walking) · select an enemy · use NPCs, chests and portals</span>
 <b>Right-click</b><span>On an enemy: select it (no spell is cast) · on a player: trade / party / friend menu</span>
@@ -708,7 +714,7 @@ body.hudedit .panel[id^=p_]:not(.hidden){outline:2px dashed #e0a040;outline-offs
 <b>U</b><span>Drop rates for monsters, chests and dungeons</span><b>Mouse wheel</b><span>Zoom</span><b>Esc</b><span>Close windows · clear your target · then open the menu (Resume / Settings / Quit)</span></div>
 <p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Cinderhallow open at levels 40, 60, 80 and 100. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt).</div></div></div>
 
-<div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Exit Game</button><button class="brushbtn" id="escResume">Resume Game</button></div>
+<div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escNotes">Update Log</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Exit Game</button><button class="brushbtn" id="escResume">Resume Game</button></div>
 <div id="p_settings" class="panel frame hidden" style="left:50%;top:60px;transform:translateX(-50%);width:640px;max-height:calc(100vh - 90px)"><div class="ph"><h3>Settings</h3><span class="x" onclick="UI.close('settings')">✕</span></div><div class="pb" id="settingsBody"></div></div>
 <div id="p_gemsock" class="panel frame hidden" style="width:420px"><div class="ph"><h3>Gem Socketing</h3><span class="x" onclick="UI.close('gemsock')">✕</span></div><div class="pb" id="gsBody"></div></div>
 <div id="p_enchant" class="panel frame hidden" style="width:400px"><div class="ph"><h3>Enchanting</h3><span class="x" onclick="UI.close('enchant')">✕</span></div><div class="pb" id="enchBody"></div></div>
@@ -8451,11 +8457,11 @@ const UI = {
     return h;
   },
   // ---------- panels ----------
-  panels: ['loot', 'bag', 'char', 'stash', 'vendor', 'jeweler', 'dialog', 'spells', 'quests', 'map', 'ways', 'help', 'settings', 'enchant', 'staff', 'drops', 'social', 'guild', 'trade', 'escmenu', 'gemsock', 'prof'],
+  panels: ['loot', 'bag', 'char', 'stash', 'vendor', 'jeweler', 'dialog', 'spells', 'quests', 'map', 'ways', 'help', 'settings', 'enchant', 'staff', 'drops', 'social', 'guild', 'trade', 'escmenu', 'gemsock', 'prof', 'notes'],
   open(n) {
     const el = $('p_' + n); if (!el) return; el.classList.remove('hidden'); UI.open_[n] = true;
     if (n === 'bag') UI.refreshBag(); if (n === 'char') UI.refreshChar(); if (n === 'stash') UI.refreshStash();
-    if (n === 'spells') UI.refreshSpells(); if (n === 'quests') UI.refreshQuestLog(); if (n === 'map') UI.drawBigMap();
+    if (n === 'notes') refreshNotes(); if (n === 'spells') UI.refreshSpells(); if (n === 'quests') UI.refreshQuestLog(); if (n === 'map') UI.drawBigMap();
     if (n === 'vendor') UI.refreshVendor(); if (n === 'enchant') UI.refreshEnchant(); if (n === 'staff') UI.refreshStaff(); if (n === 'drops') UI.refreshDrops(); if (n === 'settings') UI.refreshSettings(); if (n === 'jeweler') UI.refreshJeweler(); if (n === 'prof') UI.refreshProf(); if (n === 'help') { } if (n === 'loot') UI.refreshLoot(true); if (n === 'social') UI.refreshSocial(); if (n === 'guild') UI.refreshGuild(); if (n === 'trade') UI.refreshTrade(); if (n === 'gemsock') UI.refreshGemSock();
     UI.layout();
   },
@@ -8735,7 +8741,7 @@ const UI = {
       $('dlgBody').innerHTML = `<p class="npctext">${FLAVOR[o.role]}</p>` + (o.role === 'inn' ? '<button class="btn" id="restBtn">Rest (restore health &amp; mana)</button>' : '')
         + (o.role === 'crier' ? (() => { const r = trainingSpent(P_), c = resetCost(); return `<div class="crierbox"><h4 class="sub">Unlearn your training</h4>
           <p class="hint">"Not happy with the path you chose? For a fee I'll have the town record forget it — every point of EXP you spent comes back to you, to spend again."</p>
-          <div class="hint">Returns <b style="color:#c080ff">${fmt(r)} EXP</b> spent on attributes, skills, health and mana · Fee: <b style="color:#f0d060">${c ? fmt(c) + ' gold' : 'free below level 10'}</b>${c ? ' <span style="opacity:.75">(the more EXP you spent, the higher the fee)</span>' : ''}</div>
+          <div class="hint">Returns <b style="color:#c080ff">${fmt(r)} EXP</b> spent on attributes, skills, health and mana · Fee: <b style="color:#f0d060">${c ? fmt(c) + ' gold' : 'free up to level 25'}</b>${c ? ' <span style="opacity:.75">(the more EXP you spent, the higher the fee)</span>' : ''}</div>
           <button class="btn" id="resetTrain" ${r ? '' : 'disabled'}>Reset all spent EXP</button></div>`; })() : '');
       if (o.role === 'inn') $('restBtn').onclick = () => { P_.hp = P_.st.maxHp; P_.mp = P_.st.maxMp; log('You feel well rested.', '#80e080'); UI.close('dialog'); };
       if (o.role === 'crier') $('resetTrain').onclick = () => {
@@ -9467,9 +9473,9 @@ function fmtDur(sec, short) {
 function matValue(it) { const order = Object.keys(MATS); return 2 + Math.floor(order.indexOf(it.id) / 2) * 4; }
 function potionPrice() { return 8 + P_.level * 3; }
 function cachePrice() { return 150 + P_.level * 45; }
-// Town Crier reset fee: free below level 10, then it grows with the EXP being returned (square root, so it climbs steeply at
-// first and keeps rising for big builds): ~1.3k gold for 50k EXP, ~19k for 10M, ~196k for 1,000M+ — never under level x 40.
-function resetCost(spent) { const p = P_; if (p.level < 10) return 0; const s = spent === undefined ? trainingSpent(p) : spent; return Math.max(p.level * 40, Math.round(Math.sqrt(Math.max(0, s)) * 6 / 10) * 10); }
+// Town Crier reset fee: free up to level 25, then it grows with the EXP being returned (EXP^0.75): about 35k gold for a
+// fully spent level 30, 104k at level 50 and 500k for a fully spent level 100 (7.7M EXP); never under 1,000 gold.
+function resetCost(spent) { const p = P_; if (p.level <= 25) return 0; const s = spent === undefined ? trainingSpent(p) : spent; return Math.max(1000, Math.round(3.42 * Math.pow(Math.max(0, s), 0.75) / 100) * 100); }
 function extractCost() { return 10 + P_.level * 6; }
 // Compare by really wearing the item for a moment: full stats incl. upgrade level, gems, main stat and skills
 function gearSnapshot(p) { const st = p.st, red = armorReduction(st.armor); return { dps: st.dps * (1 + weaponSkillBonus(p)), power: st.powerMul, hp: st.maxHp, mp: st.maxMp, armor: st.armor, crit: st.crit, ehp: st.maxHp / (1 - Math.min(0.75, red)) }; }
@@ -9994,7 +10000,7 @@ function charLabel(c) { return rankBadge(rankOf(c)) + esc(c.name); }
 function chatSay(text) {
   const p = P_; text = text.trim().slice(0, 200); if (!text) return;
   if (text[0] === '/') { chatCommand(text); return; }
-  if (G.save.chars[G.charIdx].muted) { log('You are muted and cannot chat.', '#ff6040'); return; }
+  if (G.save.chars[G.charIdx].muted && !(G.srvMuteUntil && Date.now() >= G.srvMuteUntil)) { log(G.srvMuteUntil ? `You are muted for ${durText(G.srvMuteUntil - Date.now())} more and cannot chat.` : 'You are muted and cannot chat.', '#ff6040'); return; }
   UI.chat(p, text);
   p.bubble = { text, t: 0 };
   NET.say(text);
@@ -10012,13 +10018,17 @@ function chatCommand(text) {
   const need = (min = 2) => { if (lv < min) { log(lv ? 'Your staff rank cannot use that command.' : 'You do not have permission to use that command.', '#ff6040'); return false; } return true; };
   const srv = window.SRV && window.SRV.token && window.SRV.token(), c0 = (cmd || '').toLowerCase();
   if (srv && ['kick', 'ban', 'unban', 'mute', 'unmute', 'mod', 'admin', 'demote'].includes(c0)) {
-    const lvl = { kick: 1, mute: 1, unmute: 1, ban: 2, unban: 2, mod: 2, demote: 2, admin: 3 }[c0], name = args.join(' ');
-    if (need(lvl)) { if (!name) log(`Usage: /${c0} <character or account name>`, '#ff8060'); else staffNet(c0 === 'mod' || c0 === 'admin' || c0 === 'demote' ? 'rank' : c0, name, c0 === 'mod' ? 'mod' : c0 === 'admin' ? 'admin' : null); }
+    const lvl = { kick: 1, mute: 1, unmute: 1, ban: 2, unban: 2, mod: 2, demote: 2, admin: 3 }[c0];
+    // /mute and /ban take an optional length at the end: 30m, 2h, 3d, 1w or perm (no length = permanent)
+    let a2 = args.slice(), extra;
+    if ((c0 === 'mute' || c0 === 'ban') && a2.length > 1) { const mt = /^(\d+)([mhdw])$|^(perm|permanent)$/i.exec(a2[a2.length - 1]); if (mt) { a2.pop(); extra = { minutes: mt[3] ? 0 : +mt[1] * { m: 1, h: 60, d: 1440, w: 10080 }[mt[2].toLowerCase()] }; } }
+    const name = a2.join(' ');
+    if (need(lvl)) { if (!name) log(`Usage: /${c0} <character or account name>${c0 === 'mute' || c0 === 'ban' ? ' [30m / 2h / 3d / 1w / perm]' : ''}`, '#ff8060'); else staffNet(c0 === 'mod' || c0 === 'admin' || c0 === 'demote' ? 'rank' : c0, name, c0 === 'mod' ? 'mod' : c0 === 'admin' ? 'admin' : null, extra || ((c0 === 'mute' || c0 === 'ban') ? { minutes: 0 } : undefined)); }
     return;
   }
   switch ((cmd || '').toLowerCase()) {
     case 'help': log('Commands: /w <name> <msg> (whisper) · /r <msg> (reply) · /p <msg> (party) · /g <msg> (guild) · /invite <name> · /pkick <name> · /leave · /friend <name> · /unfriend <name> · /trade <name> · /gcreate <guild name> · /ginvite <name> · /gkick <name> · /gleave · /players', '#a8c8e8');
-      if (lv) log('Staff: /staff · /kick <name> · /mute <name> · /unmute <name>' + (lv >= 2 ? ' · /ban <name> · /unban <name> · /mod <name> · /demote <name> · /gold <amount> [name] · /level <1-100> [name] · /god · /exp <amount>' : '') + (lv >= 3 ? ' · /admin <name> · /announce <message>' : ''), '#a8c8e8'); break;
+      if (lv) log('Staff: /staff · /kick <name> · /mute <name> [30m/2h/3d/1w] · /unmute <name>' + (lv >= 2 ? ' · /ban <name> [30m/2h/3d/1w] · /unban <name> · /mod <name> · /demote <name> · /gold <amount> [name] · /level <1-100> [name] · /god · /exp <amount>' : '') + (lv >= 3 ? ' · /admin <name> · /announce <message>' : ''), '#a8c8e8'); break;
     case 'staff': if (need(1)) UI.open('staff'); break;
     case 'announce': case 'ann': if (need(3)) { const t = text.replace(/^\/\S+\s*/, ''); if (!t) log('Usage: /announce <message>', '#ff8060'); else sendAnnouncement(t, 20); } break;
     case 'gold': if (need(2)) { const amt = parseInt(args[0], 10); const i = args[1] ? findChar(args[1]) : G.charIdx; if (!(amt > 0) || i < 0) log('Usage: /gold <amount> [character name]', '#ff8060'); else staffGold(i, amt); } break;
@@ -10126,6 +10136,7 @@ UI.refreshStaff = function () {
   const targets = `<option value="bag">My inventory</option><option value="bank">My bank (stash)</option>` + S.chars.map((c, i) => i === G.charIdx ? '' : `<option value="char:${i}">${esc(c.name)}'s inventory</option>`).join('');
   const sel = (id, opts, val) => `<select data-sp="${id}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const lv = staffLevel(P_), srvOn = !!(window.SRV && window.SRV.token && window.SRV.token());
+  const toPlayer = srvOn ? `<option value="player">Another player (by name, also offline)</option>` : '';
   if (lv < 2 && tab !== 'online') UI.staffTab = 'online';
   let h = '';
   if (lv >= 2) h += `<div class="godrow"><span><b>God mode</b> — unlimited health &amp; mana (only for you)</span><button class="btn small tog ${P_.god ? 'on' : ''}" id="godBtn">${P_.god ? 'On' : 'Off'}</button></div>`;
@@ -10155,11 +10166,11 @@ UI.refreshStaff = function () {
     else if (sp.cat === 'key') h += `<label>Key</label>${sel('key', Object.keys(KEYS).map(k => [k, KEYS[k].name + ' (' + DUNGEONS[keyDungeon(k)].range.join('–') + ')']), sp.key || 'barracks')}`;
     else if (sp.cat === 'mat') h += `<label>Material</label>${sel('mat', Object.keys(MATS).map(m => [m, MATS[m].name]), sp.mat)}`;
     if (sp.cat !== 'gear') h += `<label>Quantity</label><input type="number" min="1" max="999" data-sp="qty" value="${sp.qty}">`;
-    h += `<label>Send to</label><select data-sp="target">${targets.replace(`value="${sp.target}"`, `value="${sp.target}" selected`)}</select></div>
+    h += `<label>Send to</label><select data-sp="target">${(targets + toPlayer).replace(`value="${sp.target}"`, `value="${sp.target}" selected`)}</select>${sp.target === 'player' && srvOn ? `<label>Player</label><input id="spTo" maxlength="20" placeholder="Character or account name" value="${esc(UI.giveTo || '')}">` : ''}</div>
       <div id="spPreview" class="sprev"></div><button class="btn big" id="spGo" style="display:block;margin:10px auto 0">Spawn item</button>`;
   } else if (tab === 'gold') {
     h += `<div class="sform"><label>Amount</label><input type="number" min="1" max="1000000000" id="goldAmt" value="10000">
-      <label>Give to</label><select id="goldTo">${S.chars.map((c, i) => `<option value="${i}" ${i === G.charIdx ? 'selected' : ''}>${esc(c.name)}${i === G.charIdx ? ' (you)' : ''}</option>`).join('')}</select></div>
+      <label>Give to</label><select id="goldTo">${S.chars.map((c, i) => `<option value="${i}" ${i === G.charIdx && UI.goldToP !== true ? 'selected' : ''}>${esc(c.name)}${i === G.charIdx ? ' (you)' : ''}</option>`).join('')}${toPlayer.replace('<option value="player"', `<option value="player" ${UI.goldToP === true ? 'selected' : ''}`)}</select>${UI.goldToP === true && srvOn ? `<label>Player</label><input id="goldToName" maxlength="20" placeholder="Character or account name" value="${esc(UI.giveTo || '')}">` : ''}</div>
       <div class="qbtns">${[1000, 10000, 100000, 1000000].map(v => `<button class="btn small" data-qg="${v}">+${fmt(v)}</button>`).join('')}</div>
       <button class="btn big" id="goldGo" style="display:block;margin:10px auto 0">Spawn gold</button>`;
   } else if (tab === 'edit') {
@@ -10218,11 +10229,22 @@ UI.refreshStaff = function () {
   };
   if ($('spGo')) {
     const prev = mk(); $('spPreview').innerHTML = `<img src="${itemIcon(prev)}"><span style="color:${itemColor(prev)}">${esc(itemName(prev))}${prev.qty > 1 ? ' x' + prev.qty : ''}</span><small>${prev.kind === 'gear' ? 'Stats are rolled when spawned' : ''}</small>`;
-    $('spGo').onclick = () => { const it = mk(); if (deliverItem(sp.target, it)) log(`Spawned [${itemName(it)}]${it.qty > 1 ? ' x' + it.qty : ''}.`, itemColor(it)); };
+    if ($('spTo')) $('spTo').oninput = () => { UI.giveTo = $('spTo').value; };
+    $('spGo').onclick = () => {
+      const it = mk();
+      if (sp.target === 'player') { const n = ($('spTo') ? $('spTo').value : '').trim(); if (!n) { log('Type the name of the player to send it to.', '#ff8060'); return; } staffNet('give', n, null, { item: it }); return; }
+      if (deliverItem(sp.target, it)) log(`Spawned [${itemName(it)}]${it.qty > 1 ? ' x' + it.qty : ''}.`, itemColor(it));
+    };
   }
   if ($('goldGo')) {
     B.querySelectorAll('[data-qg]').forEach(b => b.onclick = () => $('goldAmt').value = b.dataset.qg);
-    $('goldGo').onclick = () => { const a = parseInt($('goldAmt').value, 10); if (a > 0) staffGold(+$('goldTo').value, a); };
+    $('goldTo').onchange = () => { UI.goldToP = $('goldTo').value === 'player'; UI.refreshStaff(); };
+    if ($('goldToName')) $('goldToName').oninput = () => { UI.giveTo = $('goldToName').value; };
+    $('goldGo').onclick = () => {
+      const a = parseInt($('goldAmt').value, 10); if (!(a > 0)) return;
+      if ($('goldTo').value === 'player') { const n = ($('goldToName') ? $('goldToName').value : '').trim(); if (!n) { log('Type the name of the player to give gold to.', '#ff8060'); return; } staffNet('give', n, null, { gold: Math.min(1e9, a) }); return; }
+      staffGold(+$('goldTo').value, a);
+    };
   }
   B.querySelectorAll('[data-act]').forEach(b => b.onclick = () => staffAction(b.dataset.act, +b.dataset.i));
   staffOnlineWire(B);
@@ -10294,8 +10316,14 @@ UI.refreshDrops = function () {
 };
 
 // ---------- Online players: moderation and staff ranks (on the game server, checked there) ----------
-function staffNet(act, name, rank) {
-  window.SRV.staff(act, name, rank).then(r => { log(r.ok ? r.msg : (r.err || 'That did not work.'), r.ok ? '#f0c040' : '#ff8060'); if (r.ok && UI.open_.staff) setTimeout(() => UI.refreshStaff(), 300); });
+// how long: "3 days 4 hours", "2 hours 5 min", "12 minutes"
+function durText(ms) { const m = Math.max(1, Math.ceil(ms / 60e3)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? `${d} day${d === 1 ? '' : 's'}${h ? ` ${h} hour${h === 1 ? '' : 's'}` : ''}` : h ? `${h} hour${h === 1 ? '' : 's'}${m % 60 ? ` ${m % 60} min` : ''}` : `${m} minute${m === 1 ? '' : 's'}`; }
+// the length picked in the Staff menu for mutes and bans, in minutes (0 = permanent)
+function staffDurMin() { const u = $('durU'), n = $('durN'); if (!u || !n) return 0; const k = +u.value; if (!k) return 0; return Math.max(1, Math.round((Math.max(0, +n.value || 0) || 1) * k)); }
+function staffDurLabel() { const m = staffDurMin(); return m ? 'for ' + durText(m * 60e3) : 'permanently'; }
+function staffNet(act, name, rank, extra) {
+  if ((act === 'mute' || act === 'ban') && !(extra && 'minutes' in extra)) extra = Object.assign({}, extra, { minutes: staffDurMin() });
+  window.SRV.staff(act, name, rank, extra).then(r => { log(r.ok ? r.msg : (r.err || 'That did not work.'), r.ok ? '#f0c040' : '#ff8060'); if (r.ok && UI.open_.staff) setTimeout(() => UI.refreshStaff(), 300); });
 }
 function staffOnlineHTML(lv, srvOn) {
   if (!srvOn) return `<div class="hint" style="margin-top:10px">Moderating other players (mute, kick, ban) and giving staff ranks works on the game server — play on grimpyre.com.</div>`;
@@ -10304,7 +10332,10 @@ function staffOnlineHTML(lv, srvOn) {
     const opts = [['', 'Player'], ['mod', 'Moderator']].concat(lv >= 3 ? [['admin', 'Admin']] : []);
     return `<select data-rk="${esc(r.name)}">${opts.map(([v, l]) => `<option value="${v}" ${(r.rank || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   };
-  let h = `<table class="ptable" style="margin-top:8px"><tr><th>Player online</th><th>Level</th><th>Rank</th><th></th></tr>`;
+  // how long Mute and Ban last (the buttons below and the By name box use this)
+  const du = UI.staffDur || (UI.staffDur = { n: 1, u: 1440 });
+  let h = `<div class="lvbox"><b>Mute / ban length</b><div class="sform"><label>Length</label><span style="display:flex;gap:6px"><input type="number" id="durN" min="1" max="999" value="${du.n}" style="width:70px"${du.u ? '' : ' disabled'}><select id="durU">${[[1, 'Minutes'], [60, 'Hours'], [1440, 'Days'], [10080, 'Weeks'], [0, 'Permanent']].map(([v, l]) => `<option value="${v}" ${du.u === v ? 'selected' : ''}>${l}</option>`).join('')}</select></span></div></div>`;
+  h += `<table class="ptable" style="margin-top:8px"><tr><th>Player online</th><th>Level</th><th>Rank</th><th></th></tr>`;
   if (!list.length) h += `<tr><td colspan="4" style="color:#8a8070">Nobody else is online right now.</td></tr>`;
   for (const r of list) {
     const their = RANK_LV[r.rank] || 0, can = their < lv;
@@ -10315,25 +10346,29 @@ function staffOnlineHTML(lv, srvOn) {
   h += `</table>`;
   const acts = [['mute', 'Mute'], ['unmute', 'Unmute'], ['kick', 'Kick']].concat(lv >= 2 ? [['ban', 'Ban'], ['unban', 'Unban'], ['rank:mod', 'Make Moderator'], ['rank:', 'Remove staff rank']] : []).concat(lv >= 3 ? [['rank:admin', 'Make Admin']] : []);
   h += `<div class="lvbox"><b>By name (also when they are offline)</b><div class="sform"><label>Character or account</label><input id="naName" maxlength="20" placeholder="Name"><label>Action</label><select id="naAct">${acts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div><button class="btn" id="naGo">Do it</button></div>`;
-  h += `<div class="lvbox"><b>Staff team and bans</b><div id="staffTeam" class="hint">Loading…</div></div>`;
+  h += `<div class="lvbox"><b>Staff team, bans and mutes</b><div id="staffTeam" class="hint">Loading…</div></div>`;
   h += `<div class="hint">${lv >= 3 ? 'As the Owner you can make Admins and Moderators.' : lv >= 2 ? 'Admins can mute, kick, ban and make Moderators. Only the Owner makes Admins.' : 'Moderators can mute and kick players. Ask an Admin to ban.'} You can only act on players with a lower rank than yours.</div>`;
   return h;
 }
 function staffOnlineWire(B) {
   if (!$('naGo')) return;
-  B.querySelectorAll('[data-na]').forEach(b => b.onclick = () => { const act = b.dataset.na, n = b.dataset.n; if (act === 'ban') askConfirm(`Ban <b>${esc(n)}</b>? They are logged out and cannot log in until unbanned.`, () => staffNet('ban', n), 'Ban'); else staffNet(act, n); });
+  if ($('durU')) { const keep = () => { UI.staffDur = { n: Math.max(1, Math.min(999, Math.round(+$('durN').value || 1))), u: +$('durU').value }; $('durN').disabled = !UI.staffDur.u; }; $('durU').onchange = keep; $('durN').onchange = keep; $('durN').oninput = keep; }
+  B.querySelectorAll('[data-na]').forEach(b => b.onclick = () => { const act = b.dataset.na, n = b.dataset.n; if (act === 'ban') askConfirm(`Ban <b>${esc(n)}</b> ${staffDurLabel()}? They are logged out and cannot log in until the ban ends or is lifted.`, () => staffNet('ban', n), 'Ban'); else if (act === 'mute') askConfirm(`Mute <b>${esc(n)}</b> ${staffDurLabel()}?`, () => staffNet('mute', n), 'Mute'); else staffNet(act, n); });
   B.querySelectorAll('[data-rk]').forEach(sl => sl.onchange = () => { const n = sl.dataset.rk, v = sl.value; askConfirm(v ? `Make <b>${esc(n)}</b> ${v === 'admin' ? 'an <b>Admin</b>' : 'a <b>Moderator</b>'}?` : `Remove the staff rank of <b>${esc(n)}</b>?`, () => staffNet('rank', n, v || null), 'Confirm'); });
   $('naGo').onclick = () => {
     const n = $('naName').value.trim(), a = $('naAct').value; if (!n) { log('Type a character or account name.', '#ff8060'); return; }
-    if (a.startsWith('rank:')) staffNet('rank', n, a.slice(5) || null); else if (a === 'ban') askConfirm(`Ban <b>${esc(n)}</b>?`, () => staffNet('ban', n), 'Ban'); else staffNet(a, n);
+    if (a.startsWith('rank:')) staffNet('rank', n, a.slice(5) || null); else if (a === 'ban') askConfirm(`Ban <b>${esc(n)}</b> ${staffDurLabel()}?`, () => staffNet('ban', n), 'Ban'); else if (a === 'mute') askConfirm(`Mute <b>${esc(n)}</b> ${staffDurLabel()}?`, () => staffNet('mute', n), 'Mute'); else staffNet(a, n);
   };
   window.SRV.staffList().then(r => {
     const el = $('staffTeam'); if (!el) return;
     if (!r || !r.ok) { el.textContent = 'Could not load the list.'; return; }
     const team = r.staff.map(x => `${rankBadge(x.rank)}<b style="color:${RANKS[x.rank].color}">${esc(x.name)}</b> <small>${RANKS[x.rank].name}</small>`).join(' · ') || 'No staff yet.';
-    const bans = r.banned.length ? r.banned.map(x => `${esc(x.name)}${staffLevel(P_) >= 2 ? ` <button class="btn small" data-unban="${esc(x.name)}">Unban</button>` : ''}`).join(' · ') : 'Nobody is banned.';
-    el.innerHTML = `<div>${team}</div><div style="margin-top:6px"><b>Banned:</b> ${bans}</div>`;
+    const skew = (r.now || Date.now()) - Date.now(), left = x => x.until ? `<small>(${durText(x.until - skew - Date.now())} left)</small>` : '<small>(permanent)</small>';
+    const bans = r.banned.length ? r.banned.map(x => `${esc(x.name)} ${left(x)}${staffLevel(P_) >= 2 ? ` <button class="btn small" data-unban="${esc(x.name)}">Unban</button>` : ''}`).join(' · ') : 'Nobody is banned.';
+    const mutes = (r.muted || []).length ? r.muted.map(x => `${esc(x.name)} ${left(x)} <button class="btn small" data-unmute="${esc(x.name)}">Unmute</button>`).join(' · ') : 'Nobody is muted.';
+    el.innerHTML = `<div>${team}</div><div style="margin-top:6px"><b>Banned:</b> ${bans}</div><div style="margin-top:6px"><b>Muted:</b> ${mutes}</div>`;
     el.querySelectorAll('[data-unban]').forEach(b => b.onclick = () => staffNet('unban', b.dataset.unban));
+    el.querySelectorAll('[data-unmute]').forEach(b => b.onclick = () => staffNet('unmute', b.dataset.unmute));
   });
 }
 // the server tells this player that a staff member changed something about them
@@ -10348,17 +10383,41 @@ window.onStaffEvent = function (m) {
     if (P_ && G.mode === 'play') saveGame();
     if (UI.open_.staff) UI.refreshStaff();
   } else if (m.act === 'mute' || m.act === 'unmute') {
-    for (const c of (G.save && G.save.chars) || []) c.muted = m.act === 'mute'; G.srvMuted = m.act === 'mute'; if (P_) P_.muted = G.srvMuted;
-    log(m.act === 'mute' ? `You have been muted by ${by}.` : `${by} unmuted you.`, m.act === 'mute' ? '#ff9040' : '#60e060');
+    for (const c of (G.save && G.save.chars) || []) c.muted = m.act === 'mute'; G.srvMuted = m.act === 'mute'; G.srvMuteUntil = m.act === 'mute' ? +m.until || 0 : 0; if (P_) P_.muted = G.srvMuted;
+    log(m.act === 'mute' ? `You have been muted by ${by}${m.until ? ' for ' + durText(m.until - Date.now()) : ''}.` : `${by} unmuted you.`, m.act === 'mute' ? '#ff9040' : '#60e060');
     if (P_ && G.mode === 'play') saveGame();
   } else if (m.act === 'kick' || m.act === 'ban') {
     try { if (P_ && G.mode === 'play') saveGame(); } catch (e) { }
-    const msg = m.act === 'ban' ? `Your account has been banned by ${m.by || 'staff'}.` : `You were kicked from the game by ${m.by || 'staff'}.`;
+    const msg = m.act === 'ban' ? `Your account has been banned by ${m.by || 'staff'}${m.until ? ' for ' + durText(m.until - Date.now()) : ''}.` : `You were kicked from the game by ${m.by || 'staff'}.`;
     Promise.race([window.SRV ? window.SRV.upload() : Promise.resolve(), new Promise(r => setTimeout(r, 2000))]).then(() => {
       try { NET.party = null; NET.trade = null; } catch (e) { } if (window.SRV) window.SRV.logout(); UI.closeAll(); showLogin(msg);
     });
   }
 };
+
+// ---------- Gifts from staff (gold / items), sent while you were online or offline ----------
+let INBOX_BUSY = false;
+function claimInbox() {
+  if (INBOX_BUSY || !(window.SRV && window.SRV.claimInbox && window.SRV.token && window.SRV.token()) || !P_ || G.mode !== 'play') return;
+  INBOX_BUSY = true;
+  window.SRV.claimInbox(P_.name).then(r => {
+    INBOX_BUSY = false; if (!r || !r.ok || !r.items || !r.items.length || !P_) return;
+    for (const e of r.items) {
+      const by = e.by ? ` from ${e.by}` : '';
+      if (e.gold > 0) { P_.gold += Math.floor(e.gold); log(`You received ${fmt(Math.floor(e.gold))} gold${by}.`, '#ffd060'); }
+      if (e.item && typeof e.item === 'object') {
+        const it = Object.assign({}, e.item, { uid: uid() }), name = itemName(it) + (it.qty > 1 ? ' x' + it.qty : '');
+        if (addToContainer(P_.bag, it)) log(`You received [${name}]${by}.`, itemColor(it));
+        else if (addToContainer(G.save.stash, it)) log(`You received [${name}]${by} — your bag was full, so it is in your bank.`, itemColor(it));
+        else { dropAt(P_.x, P_.y, { item: it }); log(`You received [${name}]${by} — your bag and bank are full, so it lies at your feet.`, itemColor(it)); }
+      }
+    }
+    sfx('loot'); UI.refreshBag(); UI.refreshStash(); UI.updateHUD(); saveGame();
+    try { window.SRV.upload(); } catch (e) { }
+  }, () => { INBOX_BUSY = false; });
+}
+window.onInbox = claimInbox;
+setInterval(claimInbox, 120e3);
 
 // ---------- Server-wide bonus from the Owner: extra % EXP, drop rate and gold for every player ----------
 function bonusOn() { return !!(SRV_BONUS.xp || SRV_BONUS.drop || SRV_BONUS.gold) && (!SRV_BONUS.end || Date.now() < SRV_BONUS.end); }
@@ -10371,6 +10430,9 @@ function updateBonusHud() {
   el.classList.toggle('hidden', !on); if (!on) return;
   const t = `Server bonus: ${bonusText()}`, lt = bonusLeftText(), html = `${esc(t)}${lt ? `<small>${lt}</small>` : ''}`;
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
+  // stay clear of the target frame: only as wide as the gap between the player frame and the target frame
+  const pf = $('pframe'), tf = $('tframe');
+  if (pf && tf) { const a = pf.getBoundingClientRect(), b = tf.getBoundingClientRect(), z = +SETTINGS.uiScale || 1; const free = b.width && b.left > a.right && b.top < a.bottom ? b.left - a.right - 24 : 210 * z; el.style.maxWidth = Math.round(Math.max(110, Math.min(210 * z, free)) / z) + 'px'; }
 }
 setInterval(updateBonusHud, 1000);
 window.setServerBonus = function (m) {
@@ -12098,6 +12160,51 @@ const LAYOUT = {
   },
 };
 
+// ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
+// once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
+const PATCH_NOTES = [
+  {
+    id: '2026-12-10b', date: '10 December 2026', title: 'Smoother play and fairer rules',
+    items: [
+      'Zooming in and out is smooth now: new ground is painted a little at a time instead of freezing the game.',
+      'Teleports, Recall and waystones never show black ground any more.',
+      'You can move the inventory and every other window anywhere you like in Settings → Interface → Edit interface. Windows and the HUD now only move while Edit interface is open, so nothing slides away by accident. Edit interface has buttons to open your windows.',
+      'Buffs and debuffs: renewing a buff now refreshes its full time and strength; Elixirs and Sharpening Stones update your stats the moment they start and end.',
+      'Boon of Clairvoyance now adds spell critical chance only (as its tooltip says).',
+      'Focused Evasion and Arrow Flurry show their own name when cast.',
+      'Damage reduction against melee and against spells now checks the right kind of attack, also for bosses.',
+      'A weaker slow no longer replaces a stronger one on an enemy; slowing an enemy again renews the slow.',
+      'Buff and debuff tooltips are corrected (negative values, Pacify, Evasion, Dark Resolve).',
+      'Town Crier — reset spent EXP: free up to level 25. After that the fee grows with the EXP you get back (about 100k gold at level 50, about 500k gold for a fully trained level 100).',
+      'Event bonuses: when the server runs a bonus (extra EXP, drop rate or gold), it is shown next to your character frame with the time left. A drop rate bonus above 100% can now give extra items.',
+      'System updates give you a 5-minute warning before everyone is logged out. Your progress is saved.',
+    ],
+  },
+  {
+    id: '2026-12-10a', date: '10 December 2026', title: 'Crafting, casting and visuals',
+    items: [
+      'Alchemy, Blacksmithing and Cooking: type how many to make (for example 40) or press All. A Stop button ends a long series; walking away stops it too.',
+      'The cast bar is back above the action bars, for spells, gathering and Recall.',
+      'Turning shadows off in Settings removes every shadow right away, without reloading the world.',
+      'The Character window opens below your health and mana bars; Professions opens in the middle of the screen.',
+      'Use /players to see how many players are online.',
+      'grimpyre.com now has its own site icon.',
+    ],
+  },
+];
+function notesHTML() {
+  return PATCH_NOTES.map((n, i) => `<div class="pnote${i ? '' : ' newest'}"><div class="pnh"><b>${esc(n.title)}</b><small>${esc(n.date)}</small></div><ul>${n.items.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>`).join('');
+}
+function refreshNotes() { const b = $('notesBody'); if (b) b.innerHTML = notesHTML(); try { SETTINGS.notesSeen = PATCH_NOTES[0].id; saveSettings(); } catch (e) { } }
+// after an update: show the log once (not to brand-new players, who have nothing to compare with)
+function maybeShowNotes() {
+  if (!P_ || G.mode !== 'play' || !PATCH_NOTES.length) return;
+  const seen = SETTINGS.notesSeen;
+  if (seen === PATCH_NOTES[0].id) return;
+  if (!seen && (P_.level || 1) <= 1 && !(G.save && G.save.chars && G.save.chars.length > 1)) { SETTINGS.notesSeen = PATCH_NOTES[0].id; saveSettings(); return; }
+  UI.open('notes');
+}
+
 // ===== Input, title screen, main loop =====
 function initInput() {
   const c = cv;
@@ -12229,7 +12336,7 @@ async function doLogin() {
     const r = await window.SRV.login(name, h);
     $('lgBtn').disabled = false;
     if (!r.ok) { msg(r.err || 'Could not reach the server. Try again in a moment.'); if (r.wrong) { P.value = ''; P.dataset.rem = ''; P.focus(); sfx('upfail', 0.4); } return; }
-    created = !!r.isNew; G.srvAcctRank = r.acctRank || null; G.srvOwnerChars = r.ownerChars || []; G.srvMuted = !!r.muted;
+    created = !!r.isNew; G.srvAcctRank = r.acctRank || null; G.srvOwnerChars = r.ownerChars || []; G.srvMuted = !!r.muted; G.srvMuteUntil = +r.muteUntil || 0;
     accs[key] = { name: r.name, h, created: r.created || Date.now() }; lsSet(ACC_KEY, accs);
     if (r.save) window.SRV.setLocal(SAVE_KEY, r.save);
     else if (localOk && localStorage.getItem(SAVE_KEY)) { window.SRV.setLocal(SAVE_KEY, localStorage.getItem(SAVE_KEY)); window.SRV.upload(); } // first time on this server: bring this browser's characters along
@@ -12392,7 +12499,7 @@ function startGame(i, fresh) {
   normalizeStacks(P_.bag); normalizeStacks(G.save.stash);
   for (const it of [...Object.values(P_.equip), ...P_.bag, ...G.save.stash]) fixSockets(it, P_.bag, G.save.stash);
   G.mode = 'play'; G.firstFrame = true; NET.start(); NET.party = null; NET.trade = null;
-  $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); if (window.SRV) window.SRV.setChar(P_.name); requestAnimationFrame(() => LAYOUT.apply());
+  $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); if (window.SRV) window.SRV.setChar(P_.name); requestAnimationFrame(() => LAYOUT.apply()); setTimeout(claimInbox, 1500); setTimeout(maybeShowNotes, 2500);
   $('pport').src = portraitURL(P_.cls, P_.gender, P_); $('pport').dataset.por = 'me'; $('pname').innerHTML = charLabel(P_);
   $('staffBtn').classList.toggle('hidden', !isStaff(P_)); updateStaffTags();
   if (isStaff(P_)) log(`Welcome, ${RANKS[rankOf(P_)].name}. Press F8 or the Staff button for the Staff menu. Type /help for commands.`, '#f0c040');
@@ -12502,6 +12609,7 @@ async function boot() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
   // escape menu buttons
   $('escOptions').onclick = () => { UI.close('escmenu'); UI.open('settings'); };
+  $('escNotes').onclick = () => { UI.close('escmenu'); UI.open('notes'); };
   $('escLogout').onclick = () => { UI.close('escmenu'); logout(); };
   $('escExit').onclick = () => { UI.close('escmenu'); exitGame(); };
   $('escResume').onclick = () => UI.close('escmenu');

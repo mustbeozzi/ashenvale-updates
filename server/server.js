@@ -64,12 +64,16 @@ function Accounts(dir, log) {
   const levelFor = (key, charName) => LV[rankFor(key, charName)] && (!isOwner(key) || hasChar(key, charName)) ? LV[rankFor(key, charName)] : 0;
   // how protected an account is as a target: the owner's account always is
   const targetLevel = key => isOwner(key) ? 3 : LV[acctRank(key)] || 0;
+  // a mute or ban lasts until a moment (…Until, ms) or for good (0)
+  const untilOf = (a, f) => +(a && a[f + 'Until']) || 0;
+  const flagOn = (a, f) => !!(a && a[f] && (!untilOf(a, f) || untilOf(a, f) > Date.now()));
+  const leftText = ms => { const m = Math.max(1, Math.ceil(ms / 60e3)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? `${d} day${d === 1 ? '' : 's'}${h ? ` ${h} hour${h === 1 ? '' : 's'}` : ''}` : h ? `${h} hour${h === 1 ? '' : 's'}${m % 60 ? ` ${m % 60} min` : ''}` : `${m} minute${m === 1 ? '' : 's'}`; };
   // the server's word on rank, mute and ban goes into every character of the account (whatever the browser sent)
   function cleanSave(key, text) {
     const s = JSON.parse(text);
     if (!s || typeof s !== 'object' || !Array.isArray(s.chars)) throw new Error('not a save');
     const a = read(key) || {};
-    for (const c of s.chars) if (c && typeof c === 'object') { const r = rankFor(key, c.name); if (r) c.rank = r; else delete c.rank; c.muted = !!a.muted; c.banned = false; }
+    for (const c of s.chars) if (c && typeof c === 'object') { const r = rankFor(key, c.name); if (r) c.rank = r; else delete c.rank; c.muted = flagOn(a, 'muted'); if (c.muted && untilOf(a, 'muted')) c.mutedUntil = untilOf(a, 'muted'); else delete c.mutedUntil; c.banned = false; }
     return JSON.stringify(s);
   }
   return {
@@ -88,10 +92,10 @@ function Accounts(dir, log) {
         const ph = scrypt(h, a.salt);
         if (!crypto.timingSafeEqual(Buffer.from(ph, 'hex'), Buffer.from(a.ph, 'hex'))) { fails.get(ip).push(Date.now()); return { ok: false, wrong: true, err: 'Wrong password for this account.' }; }
       }
-      if (a.banned) return { ok: false, err: 'This account has been banned.' };
+      if (flagOn(a, 'banned')) return { ok: false, err: untilOf(a, 'banned') ? `This account is banned for ${leftText(untilOf(a, 'banned') - Date.now())} more.` : 'This account has been banned.' };
       if (a.save) { try { a.save = cleanSave(key, a.save); } catch (e) { } } // rank / mute changed while away
       const token = crypto.randomBytes(24).toString('hex'); sessions.set(token, key);
-      return { ok: true, isNew, name: a.name, created: a.created, token, save: a.save, owner: isOwner(key), acctRank: acctRank(key), ownerChars: isOwner(key) ? ownerChars() : [], muted: !!a.muted, updMin: isOwner(key) ? Math.round((+cfg().updateCountdown || 300) / 60) || 1 : undefined };
+      return { ok: true, isNew, name: a.name, created: a.created, token, save: a.save, owner: isOwner(key), acctRank: acctRank(key), ownerChars: isOwner(key) ? ownerChars() : [], muted: flagOn(a, 'muted'), muteUntil: flagOn(a, 'muted') ? untilOf(a, 'muted') : 0, updMin: isOwner(key) ? Math.round((+cfg().updateCountdown || 300) / 60) || 1 : undefined };
     },
     save(token, text) {
       const key = sessions.get(token); if (!key) return { ok: false, auth: true };
@@ -103,7 +107,17 @@ function Accounts(dir, log) {
     logout(token) { sessions.delete(token); return { ok: true }; },
     whoIs(token) { return sessions.get(token) || null; },
     rankFor, levelFor, targetLevel, acctRank, cfgReload() { cfgC = null; },
-    isMuted(key) { const a = key && read(key); return !!(a && a.muted); },
+    isMuted(key) { const a = key && read(key); return flagOn(a, 'muted'); },
+    leftText,
+    // the character a name points at on that account (lower case), or null when it is the account name itself
+    charOn(key, name) { const n = String(name || '').trim().toLowerCase(), a = read(key); if (!a || !a.save) return null; try { const c = (JSON.parse(a.save).chars || []).find(c => c && String(c.name || '').toLowerCase() === n); return c ? n : null; } catch (e) { return null; } },
+    // gifts from staff wait in the account until the right character is played
+    addInbox(key, entry) { const a = read(key); if (!a) return false; a.inbox = (a.inbox || []).concat([entry]).slice(-300); write(key, a); return true; },
+    takeInbox(key, charName) {
+      const a = read(key); if (!a || !a.inbox || !a.inbox.length) return [];
+      const n = String(charName || '').toLowerCase(), take = a.inbox.filter(e => !e.char || e.char === n);
+      if (!take.length) return []; a.inbox = a.inbox.filter(e => !take.includes(e)); write(key, a); return take;
+    },
     nameOf(key) { const a = read(key); return a ? a.name : key; },
     // an account by its login name or the name of one of its characters
     find(name) {
@@ -121,8 +135,8 @@ function Accounts(dir, log) {
       writeAtomic(staffFile, JSON.stringify(m, null, 2)); staffC = m;
       const a = read(key); if (a && a.save) { try { a.save = cleanSave(key, a.save); write(key, a); } catch (e) { } }
     },
-    setFlag(key, flag, on) {
-      const a = read(key); if (!a) return false; a[flag] = !!on;
+    setFlag(key, flag, on, until) {
+      const a = read(key); if (!a) return false; a[flag] = !!on; a[flag + 'Until'] = on ? +until || 0 : 0;
       if (a.save) { try { a.save = cleanSave(key, a.save); } catch (e) { } }
       write(key, a); if (flag === 'banned' && on) for (const [t, k] of sessions) if (k === key) sessions.delete(t);
       return true;
@@ -130,9 +144,11 @@ function Accounts(dir, log) {
     staffList() {
       const out = ownerChars().map(n => ({ key: null, name: n, rank: 'owner' }));
       for (const [k, r] of Object.entries(staffMap())) if (!isOwner(k)) out.push({ key: k, rank: r });
-      const banned = [];
-      for (const f of fs.readdirSync(UDIR)) { if (!f.startsWith('u_')) continue; const k = f.slice(2, -5), a = read(k); if (a && a.banned) banned.push({ key: k, name: a.name }); }
-      return { staff: out.map(o => ({ rank: o.rank, name: o.key ? (read(o.key) || {}).name || o.key : o.name.charAt(0).toUpperCase() + o.name.slice(1) })), banned };
+      const banned = [], muted = [];
+      for (const f of fs.readdirSync(UDIR)) { if (!f.startsWith('u_') || !f.endsWith('.json')) continue; const k = f.slice(2, -5), a = read(k); if (!a) continue;
+        if (flagOn(a, 'banned')) banned.push({ key: k, name: a.name, until: untilOf(a, 'banned') });
+        if (flagOn(a, 'muted')) muted.push({ key: k, name: a.name, until: untilOf(a, 'muted') }); }
+      return { staff: out.map(o => ({ rank: o.rank, name: o.key ? (read(o.key) || {}).name || o.key : o.name.charAt(0).toUpperCase() + o.name.slice(1) })), banned, muted, now: Date.now() };
     },
     // characters files dropped into data\import (only someone with access to the server can do that) are put on the
     // server: missing accounts are created with their own password, existing accounts get the file's characters
@@ -292,30 +308,49 @@ function start(port, log = console.log, gameDir, opts = {}) {
           if (p === '/api/login') { const r = acc.login(String(b.name || ''), String(b.h || ''), ip); return send(res, r.ok ? 200 : (r.wrong ? 401 : 400), r); }
           if (p === '/api/save') { if (typeof b.save !== 'string') return send(res, 400, { ok: false }); const r = acc.save(String(b.token || ''), b.save); return send(res, r.ok ? 200 : (r.auth ? 401 : 400), r); }
           if (p === '/api/logout') return send(res, 200, acc.logout(String(b.token || '')));
+          if (p === '/api/inbox') { const k = acc.whoIs(String(b.token || '')); if (!k) return send(res, 401, { ok: false }); return send(res, 200, { ok: true, items: acc.takeInbox(k, b.char) }); }
           if (p === '/api/staff' || p === '/api/staff/list') {
             const me = acc.whoIs(String(b.token || '')), my = acc.levelFor(me, b.char);
             if (!me || !my) return send(res, 403, { ok: false, err: 'You are not staff.' });
             if (p === '/api/staff/list') return send(res, 200, Object.assign({ ok: true }, acc.staffList()));
             const act = String(b.act || ''), tk = acc.find(b.target);
             if (!tk) return send(res, 404, { ok: false, err: `No account or character called "${String(b.target || '').slice(0, 30)}".` });
-            if (tk === me) return send(res, 400, { ok: false, err: 'You cannot do that to yourself.' });
             const their = acc.targetLevel(tk), tname = acc.nameOf(tk), by = String(b.char || acc.nameOf(me)).slice(0, 20);
-            if (their >= my) return send(res, 403, { ok: false, err: `${tname} has the same or a higher staff rank than you.` });
-            const need = { mute: 1, unmute: 1, kick: 1, ban: 2, unban: 2, rank: 2 }[act];
+            const need = { mute: 1, unmute: 1, kick: 1, ban: 2, unban: 2, rank: 2, give: 2 }[act];
             if (!need) return send(res, 400, { ok: false, err: 'Unknown action.' });
             if (my < need) return send(res, 403, { ok: false, err: 'Moderators can only mute and kick. Ask an Admin.' });
+            if (act === 'give') { // gold and/or an item for any player, online or offline (it waits until they play that character)
+              const gold = Math.max(0, Math.min(1e10, Math.floor(+b.gold || 0)));
+              let item = null;
+              if (b.item !== undefined && b.item !== null) {
+                const txt = JSON.stringify(b.item);
+                if (!b.item || typeof b.item !== 'object' || Array.isArray(b.item) || txt.length > 6000 || !['gear', 'orb', 'gem', 'potion', 'key', 'mat'].includes(b.item.kind)) return send(res, 400, { ok: false, err: 'That is not a valid item.' });
+                item = JSON.parse(txt);
+              }
+              if (!gold && !item) return send(res, 400, { ok: false, err: 'Nothing to give.' });
+              const ch = acc.charOn(tk, b.target), shown = ch ? String(b.target).trim() : tname;
+              acc.addInbox(tk, { id: crypto.randomBytes(8).toString('hex'), char: ch, gold, item, by, at: Date.now() });
+              let on = false; for (const [, pr] of peers) if (pr.key === tk && pr.ws.readyState === 1) { pr.ws.send(JSON.stringify({ t: 'inbox' })); on = true; }
+              log(`Staff: ${by} — give ${gold ? gold + ' gold ' : ''}${item ? 'item ' + (item.kind) : ''} to ${shown}`);
+              return send(res, 200, { ok: true, msg: `${gold ? Number(gold).toLocaleString('en-US') + ' gold' : ''}${gold && item ? ' and ' : ''}${item ? 'the item' : ''} sent to ${shown}${on ? '.' : ' — they get it the next time they play' + (ch ? ' that character.' : '.')}` });
+            }
+            if (tk === me) return send(res, 400, { ok: false, err: 'You cannot do that to yourself.' });
+            if (their >= my) return send(res, 403, { ok: false, err: `${tname} has the same or a higher staff rank than you.` });
+            // mutes and bans: minutes (0 or nothing = permanent, at most a year)
+            const mins = Math.max(0, Math.min(525600, Math.round(+b.minutes || 0))), until = mins ? Date.now() + mins * 60e3 : 0;
+            const forTxt = mins ? ` for ${acc.leftText(mins * 60e3)}` : ' permanently';
             let rank = null, msg;
             if (act === 'rank') {
               rank = ['admin', 'mod'].includes(b.rank) ? b.rank : null;
               if (rank === 'admin' && my < 3) return send(res, 403, { ok: false, err: 'Only the Owner can make Admins.' });
               acc.setRank(tk, rank); msg = rank ? `${tname} is now ${rank === 'admin' ? 'an Admin' : 'a Moderator'}.` : `${tname} is no longer staff.`;
-            } else if (act === 'mute' || act === 'unmute') { acc.setFlag(tk, 'muted', act === 'mute'); msg = `${tname} has been ${act}d.`; }
-            else if (act === 'ban' || act === 'unban') { acc.setFlag(tk, 'banned', act === 'ban'); msg = `${tname} has been ${act === 'ban' ? 'banned' : 'unbanned'}.`; }
+            } else if (act === 'mute' || act === 'unmute') { acc.setFlag(tk, 'muted', act === 'mute', until); msg = act === 'mute' ? `${tname} has been muted${forTxt}.` : `${tname} has been unmuted.`; }
+            else if (act === 'ban' || act === 'unban') { acc.setFlag(tk, 'banned', act === 'ban', until); msg = act === 'ban' ? `${tname} has been banned${forTxt}.` : `${tname} has been unbanned.`; }
             else { let on = false; for (const [, pr] of peers) if (pr.key === tk) on = true; if (!on) return send(res, 400, { ok: false, err: `${tname} is not online.` }); msg = `${tname} has been kicked.`; }
             // tell the player (every tab they have open)
-            const note = JSON.stringify({ t: 'staff', act, by, rank, muted: act === 'mute' });
+            const note = JSON.stringify({ t: 'staff', act, by, rank, muted: act === 'mute', until: (act === 'mute' || act === 'ban') ? until : 0 });
             for (const [, pr] of peers) if (pr.key === tk && pr.ws.readyState === 1) { pr.ws.send(note); if (act === 'ban' || act === 'kick') setTimeout(() => { try { pr.ws.close(); } catch (e) { } }, 3000); }
-            log(`Staff: ${by} — ${act}${rank ? ' ' + rank : ''} ${tname}`);
+            log(`Staff: ${by} — ${act}${rank ? ' ' + rank : ''} ${tname}${act === 'mute' || act === 'ban' ? forTxt : ''}`);
             return send(res, 200, { ok: true, msg });
           }
           if (p === '/api/admin/bonus') { // owner only: extra % EXP / drop rate / gold for every player, optionally for a while
