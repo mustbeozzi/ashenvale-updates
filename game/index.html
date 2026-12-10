@@ -625,6 +625,7 @@ body.hudedit .panel[id^=p_]:not(.hidden){outline:2px dashed #e0a040;outline-offs
 .islot.broken{box-shadow:inset 0 0 0 2px #d03020,0 0 8px rgba(220,40,20,.6)}.islot.broken img{filter:grayscale(.9) sepia(.6) hue-rotate(-40deg) saturate(3) brightness(.7)}.islot.worn{box-shadow:inset 0 0 0 2px #e08020}
 .pnote{margin:0 0 14px}.pnote .pnh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid #5a4630;padding-bottom:3px;margin-bottom:6px}.pnote .pnh b{font:600 15px var(--serif);color:var(--gold);letter-spacing:.04em}.pnote .pnh small{color:#a89880}.pnote ul{margin:0;padding-left:18px}.pnote li{margin:0 0 5px;font:13px/1.45 var(--sans);color:#e0d4bc}.pnote.newest .pnh b::after{content:'NEW';margin-left:8px;font:700 10px var(--sans);color:#1c120a;background:#ffd060;border-radius:3px;padding:1px 5px;vertical-align:2px}
 #hudeditbar .hwins{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px}#hudeditbar .hwins .btn{padding:3px 9px;font-size:12px}
+body.playing #announce,body.playing #sysupd{z-index:4} /* in the game: under every window (windows are 5), above the HUD */
 #announce{position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:79;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:min(760px,94vw);cursor:pointer}
 #announce .lgban{padding:12px 58px 10px}#announce .lgban::before{top:7px}#announce .lgban::after{bottom:4px}
 #announce h1{font-size:clamp(20px,2.4vw,30px);letter-spacing:.12em}
@@ -5170,9 +5171,19 @@ function newCharacter(name, cls, gender, spec) {
   c.equip.weapon = genItem(1, { base: C.weapons[0], rarity: 0 });
   c.equip.chest = genItem(1, { base: 'chest', rarity: 0 });
   c.bag[0] = { uid: uid(), kind: 'potion', id: 'hp', qty: 5 };
-  c.bag[1] = { uid: uid(), kind: 'potion', id: 'mp', qty: 3 };
-  c.bag[2] = { uid: uid(), kind: 'gem', gem: 'ruby', tier: 0, qty: 1 };
+  c.bag[1] = { uid: uid(), kind: 'potion', id: 'mp', qty: 5 };
   return c;
+}
+// the first time ever an account makes a class it also gets one Rough gem of that class's stat:
+// Cleric Strength (Ruby), Ranger Agility (Emerald), Mage Intelligence (Amethyst), Paladin Courage (Topaz)
+const STARTER_GEM = { oracle: 'ruby', hunter: 'emerald', arcanist: 'amethyst', vanguard: 'topaz' };
+// every class this account has ever had (characters made before this list existed count too, and deleting one does not reset it)
+function markMadeClasses(save) { if (!save) return []; const s = new Set(save.madeCls || []); for (const c of save.chars || []) if (c && c.cls) s.add(c.cls); save.madeCls = [...s]; return save.madeCls; }
+function giveStarterGem(save, c) {
+  const made = markMadeClasses(save); // before adding the new character
+  if (made.includes(c.cls) || !STARTER_GEM[c.cls]) return false;
+  const i = c.bag.findIndex(x => !x); if (i >= 0) c.bag[i] = { uid: uid(), kind: 'gem', gem: STARTER_GEM[c.cls], tier: 0, qty: 1 };
+  save.madeCls.push(c.cls); return true;
 }
 function makePlayer(c) {
   const p = Object.assign({}, c);
@@ -12207,6 +12218,15 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-10e', date: '10 December 2026', title: 'Starter kit and small fixes',
+    items: [
+      'Every new character starts with 5 Healing and 5 Mana Draughts.',
+      'The first time you ever make a class, that character also gets a Rough gem for its main attribute: Cleric a Ruby (Strength), Ranger an Emerald (Agility), Mage an Amethyst (Intelligence), Paladin a Topaz (Courage).',
+      'Esc now also clears a selected player or bot, the same way it does for monsters.',
+      'Windows and menus now always open on top of the System update message and other messages at the top of the screen.',
+    ],
+  },
+  {
     id: '2026-12-10d', date: '10 December 2026', title: 'Gear durability and dungeon walls',
     items: [
       'Every piece of gear now has durability (Normal 50 up to Godly 90), shown in its tooltip.',
@@ -12299,7 +12319,7 @@ function initInput() {
       if (cancelRecall()) return;
       if (G.socketMode || G.extractMode) { G.socketMode = null; G.extractMode = false; document.body.classList.remove('socketing'); UI.refreshJeweler(); }
       else if (UI.anyOpen()) UI.closeAll();
-      else if (P_.target) { P_.target = null; P_.attacking = false; P_.queued = null; } // first Esc drops the target
+      else if (P_.target || friendTarget()) { P_.target = null; P_.attacking = false; P_.queued = null; G.ftarget = null; } // first Esc drops the target (a monster, a player or a bot)
       else UI.open('escmenu');
       return;
     }
@@ -12408,7 +12428,7 @@ async function doLogin() {
     } catch (e) { }
   }
   if ($('lgRemember').checked) lsSet(REM_KEY, { u: accs[key].name, h }); else { try { localStorage.removeItem(REM_KEY); } catch (e) { } }
-  G.save = loadSave(); G.save.stash.forEach(migrateItem3);
+  G.save = loadSave(); G.save.stash.forEach(migrateItem3); markMadeClasses(G.save);
   if (srv) for (const c of G.save.chars) { const rk = srvRankFor(c.name); if (rk) c.rank = rk; else delete c.rank; c.muted = G.srvMuted; } // the server decides rank and mute
   else { G.srvAcctRank = null; G.srvOwnerChars = []; G.srvMuted = false; }
   G.account = accs[key].name; G.titleSel = undefined; G.charIdx = 0;
@@ -12434,6 +12454,8 @@ function systemUpdate(ms) {
   try { sfx('click', 0.4); } catch (e) { }
 }
 window.systemUpdate = systemUpdate;
+// banners (System update, announcements) sit under the game's windows while playing, and on top of the title / login screens
+setInterval(() => { const on = G.mode === 'play'; if (document.body.classList.contains('playing') !== on) document.body.classList.toggle('playing', on); }, 200);
 // rank of one of my characters on the game server: Owner only for the owner's own character(s), staff ranks per account
 function srvRankFor(name) { return (G.srvOwnerChars || []).includes(String(name || '').toLowerCase()) ? 'owner' : G.srvAcctRank || null; }
 function logout() { saveGame(); try { NET.party = null; NET.trade = null; } catch (e) { } if (window.SRV) window.SRV.logout(); showLogin('You have been logged out.'); }
@@ -12507,7 +12529,7 @@ function showCreate() {
     $('doCreate').onclick = () => {
       const name = ($('cname').value || '').trim().replace(/[^\w \-']/g, '');
       if (name.length < 2) { $('cname').focus(); $('cname').classList.add('err'); return; }
-      G.save.chars.push(newCharacter(name, cls, gender, spec));
+      { const nc = newCharacter(name, cls, gender, spec); giveStarterGem(G.save, nc); G.save.chars.push(nc); markMadeClasses(G.save); }
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch (e) { }
       G.titleSel = G.save.chars.length - 1;
       startGame(G.save.chars.length - 1, true);
