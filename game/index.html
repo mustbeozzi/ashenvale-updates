@@ -632,6 +632,9 @@ body.playing #announce,body.playing #sysupd{z-index:4} /* in the game: under eve
 #annText{font:600 clamp(15px,1.5vw,19px)/1.4 var(--serif);color:#f4e6c8;margin-top:6px;padding:8px 18px;background:rgba(10,6,4,.82);border:1px solid #8a4a20;border-radius:4px;text-shadow:0 1px 2px #000;white-space:pre-wrap;word-break:break-word}
 #annBy{font:italic 12px var(--serif);color:#c8a878;margin-top:4px;text-shadow:0 1px 2px #000}
 #announce.below{top:290px}
+/* login, character select and character creation: in the top-right corner, clear of the logo, the forms and the class list */
+body:not(.playing) #sysupd,body:not(.playing) #announce{left:auto;right:22px;top:18px;transform:scale(.82);transform-origin:top right;max-width:min(520px,60vw)}
+body:not(.playing) #announce.below{top:200px}
 #sysupd{position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:80;pointer-events:none;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:94vw}
 #sysupd .lgban{padding:12px 58px 10px}#sysupd .lgban::before{top:7px}#sysupd .lgban::after{bottom:4px}
 #sysupd h1{font-size:clamp(20px,2.4vw,30px);letter-spacing:.12em}
