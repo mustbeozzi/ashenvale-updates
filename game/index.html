@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script>// Standalone build: multiplayer through the Ashenvale server (instead of Claude's page), saves in the desktop app.
+<script>// Standalone build: multiplayer through the Grimpyre server (instead of Claude's page), saves in the desktop app.
 (function () {
   // ---- saves: in the desktop app they live in a file on this PC (independent of which server you join) ----
   var S = window.ashen && window.ashen.store;
@@ -35,8 +35,8 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ashenvale</title>
-<meta name="claude:search" content="Ashenvale is a dark-fantasy isometric action RPG played in the browser. Players create a hero from four classes, fight monsters across an island of zones, run dungeons, collect and upgrade gear with orbs and gems, and store loot in a town stash. It uses pre-rendered 3D-style character sprites in a Diablo-like or MMORPG-like look.">
+<title>Grimpyre</title>
+<meta name="claude:search" content="Grimpyre is a dark-fantasy isometric action RPG played in the browser. Players create a hero from four classes, fight monsters across an island of zones, run dungeons, collect and upgrade gear with orbs and gems, and store loot in a town stash. It uses pre-rendered 3D-style character sprites in a Diablo-like or MMORPG-like look.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -570,7 +570,7 @@ canvas,body,html{outline:none}
 <div id="p_spells" class="panel frame hidden" style="width:380px"><div class="ph"><h3>Abilities</h3><span class="x" onclick="UI.close('spells')">✕</span></div><div class="pb" id="spellBody"></div></div>
 <div id="p_quests" class="panel frame hidden" style="width:360px"><div class="ph"><h3>Quest Log</h3><span class="x" onclick="UI.close('quests')">✕</span></div><div class="pb" id="questBody"></div></div>
 <div id="p_ways" class="panel frame hidden" style="width:300px"><div class="ph"><h3>Waystones</h3><span class="x" onclick="UI.close('ways')">✕</span></div><div class="pb" id="waysBody"></div></div>
-<div id="p_map" class="panel frame hidden mapwin"><div class="ph"><h3 id="mapTitle">Isle of Ashenvale</h3><span class="x" onclick="UI.close('map')">✕</span></div><div class="mapbody"><div class="mapcv"><canvas id="bigmap" width="1180" height="740"></canvas></div><div id="mapguide"></div></div><div class="mapfoot"><button class="btn" onclick="UI.close('map')">Close</button></div></div>
+<div id="p_map" class="panel frame hidden mapwin"><div class="ph"><h3 id="mapTitle">Isle of Grimpyre</h3><span class="x" onclick="UI.close('map')">✕</span></div><div class="mapbody"><div class="mapcv"><canvas id="bigmap" width="1180" height="740"></canvas></div><div id="mapguide"></div></div><div class="mapfoot"><button class="btn" onclick="UI.close('map')">Close</button></div></div>
 <div id="p_help" class="panel frame hidden" style="left:50%;top:80px;transform:translateX(-50%);width:440px"><div class="ph"><h3>How to Play</h3><span class="x" onclick="UI.close('help')">✕</span></div><div class="pb"><div class="keys">
 <b>Left-click</b><span>Move (hold to keep walking) · select an enemy · use NPCs, chests and portals</span>
 <b>Right-click</b><span>On an enemy: select it (no spell is cast) · on a player: trade / party / friend menu</span>
@@ -578,7 +578,7 @@ canvas,body,html{outline:none}
 <b>Tab</b><span>Cycle nearest target</span><b>Q / E</b><span>Healing / Mana draught</span>
 <b>H</b><span>Recall to town</span><b>C · I · K · L · M</b><span>Character · Inventory · Abilities · Quests · Map</span>
 <b>U</b><span>Drop rates for monsters, chests and dungeons</span><b>Mouse wheel</b><span>Zoom</span><b>Esc</b><span>Close windows · clear your target · then open the menu (Resume / Settings / Quit)</span></div>
-<p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Ashford open at levels 40, 60, 80 and 100. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Ashenvale; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt).</div></div></div>
+<p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Ashford open at levels 40, 60, 80 and 100. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt).</div></div></div>
 
 <div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Exit Game</button><button class="brushbtn" id="escResume">Resume Game</button></div>
 <div id="p_settings" class="panel frame hidden" style="left:50%;top:60px;transform:translateX(-50%);width:640px;max-height:calc(100vh - 90px)"><div class="ph"><h3>Settings</h3><span class="x" onclick="UI.close('settings')">✕</span></div><div class="pb" id="settingsBody"></div></div>
@@ -597,7 +597,7 @@ canvas,body,html{outline:none}
 <div id="title" class="hidden"><div id="titleInner"></div></div>
 <div id="login" class="hidden"><div class="lgbox">
   <div class="lglogo"><svg class="lgemb" viewBox="0 0 64 80" aria-hidden="true"><defs><radialGradient id="lgg" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#fff2c0"/><stop offset=".35" stop-color="#ff8a30"/><stop offset="1" stop-color="#7a1606"/></radialGradient></defs><path d="M32 4 L50 34 L32 76 L14 34 Z" fill="url(#lgg)" stroke="#2a0a04" stroke-width="2.5"/><path d="M32 4 L50 34 L32 40 Z" fill="#ffe0a0" opacity=".45"/><path d="M14 34 L32 40 L32 76 Z" fill="#000" opacity=".25"/></svg>
-    <div class="lgban"><h1>Ashenvale</h1><div class="lgsub">Online</div></div></div>
+    <div class="lgban"><h1>Grimpyre</h1><div class="lgsub">Online</div></div></div>
   <div class="lgfield"><input id="lgUser" maxlength="16" placeholder="Username" autocomplete="username" spellcheck="false"></div>
   <div class="lgfield"><input id="lgPass" type="password" maxlength="64" placeholder="Password" autocomplete="current-password"></div>
   <label class="lgrem"><input type="checkbox" id="lgRemember"><span class="lgchk"></span>Remember me</label>
@@ -605,7 +605,7 @@ canvas,body,html{outline:none}
   <div id="lgMsg" class="lgmsg"></div>
   <div class="lgnote">New username? An account is created the first time you log in. Accounts and characters are kept in this browser.</div>
 </div></div>
-<div id="farewell" class="hidden"><div class="lgbox"><div class="lglogo"><div class="lgban"><h1>Ashenvale</h1><div class="lgsub">Online</div></div></div><p class="fwtext">Your progress has been saved.<br>You can close this tab now.</p><button class="brushbtn" id="fwBack">Back to login</button></div></div>
+<div id="farewell" class="hidden"><div class="lgbox"><div class="lglogo"><div class="lgban"><h1>Grimpyre</h1><div class="lgsub">Online</div></div></div><p class="fwtext">Your progress has been saved.<br>You can close this tab now.</p><button class="brushbtn" id="fwBack">Back to login</button></div></div>
 <div id="confirm" class="hidden"><div class="frame cbox"><p id="confirmText"></p><button class="btn" id="confirmYes">Confirm</button> <button class="btn" id="confirmNo">Cancel</button></div></div>
 <div id="loading">FORGING THE WORLD…</div>
 <script>
@@ -8979,7 +8979,7 @@ const UI = {
   },
   drawWorldMap() {
     const c = $('bigmap'), x = c.getContext('2d'), map = G.world, W = c.width, H = c.height, p = P_;
-    $('mapTitle').textContent = 'Isle of Ashenvale';
+    $('mapTitle').textContent = 'Isle of Grimpyre';
     // zoom (mouse wheel) and pan (drag): the painted map is built at 2x so it stays sharp when zoomed in
     const Z = UI.curMapZ(), img = UI.worldMapImage(W * 2, H * 2), base = UI.wmm;
     x.fillStyle = '#03070b'; x.fillRect(0, 0, W, H);
@@ -9662,7 +9662,7 @@ function exportSaves() {
   saveGame();
   const out = { ashenvale: 1, at: Date.now(), keys: {} };
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^ashenveil_/.test(k)) out.keys[k] = localStorage.getItem(k); }
-  const text = JSON.stringify(out), name = 'ashenvale-characters.json';
+  const text = JSON.stringify(out), name = 'grimpyre-characters.json';
   const plain = () => { const blob = new Blob([text], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); log('Your characters were exported to ' + name + '.', '#80d0ff'); };
   // inside Claude's page a file can only be offered through its downloads permission; elsewhere (desktop app, browser) a normal download
   const C = window.claude;
@@ -9677,10 +9677,10 @@ function importSaves() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
   inp.onchange = () => {
     const f = inp.files && inp.files[0]; if (!f) return;
-    if (f.size > 20 * 1024 * 1024) { log('That file is too big to be an Ashenvale save.', '#ff6040'); return; }
+    if (f.size > 20 * 1024 * 1024) { log('That file is too big to be a Grimpyre save.', '#ff6040'); return; }
     f.text().then(t => {
       let d; try { d = JSON.parse(t); } catch (e) { d = null; }
-      if (!d || d.ashenvale !== 1 || !d.keys || typeof d.keys !== 'object') { log('That is not an Ashenvale characters file.', '#ff6040'); return; }
+      if (!d || d.ashenvale !== 1 || !d.keys || typeof d.keys !== 'object') { log('That is not a Grimpyre characters file.', '#ff6040'); return; }
       const keys = Object.keys(d.keys).filter(k => /^ashenveil_[a-z0-9_@.\-]{1,80}$/i.test(k) && typeof d.keys[k] === 'string');
       if (!keys.some(k => k.startsWith('ashenveil_save_v1'))) { log('That file holds no characters.', '#ff6040'); return; }
       askConfirm(`Import <b>${keys.filter(k => k.startsWith('ashenveil_save_v1')).length}</b> account save(s)? This replaces the accounts and characters on this computer and restarts the game.`, () => {
@@ -11656,7 +11656,7 @@ function exitGame() {
 // ---------- Title / character select ----------
 function titleShell(left, bottom, notice) {
   return `<div class="tvig"></div>
-    <div class="tlogo"><h1>Ashenvale</h1><div class="tag">A dark fantasy action RPG</div></div>
+    <div class="tlogo"><h1>Grimpyre</h1><div class="tag">A dark fantasy action RPG</div></div>
     ${notice ? `<div class="notice tnotice">${esc(notice)}</div>` : ''}
     <div class="tleft frame">${left}</div>
     <div class="tbottom">${bottom}</div>
@@ -11706,7 +11706,7 @@ function showCreate() {
       <div class="abilprev">${classAbilities(cls).map(a => `<div class="ap" title="${a.name} (level ${a.lvl}): ${a.desc}"><img src="${abilityIcon(a)}"><span>${a.lvl}</span></div>`).join('')}</div>
       <div class="hint">Every class learns 20 abilities, all unlocked by level 50.</div>`;
     const bottom = `<div class="gender"><button class="btn small ${gender === 'm' ? 'on' : ''}" data-g="m">♂ Male</button><button class="btn small ${gender === 'f' ? 'on' : ''}" data-g="f">♀ Female</button></div>
-      <div class="namerow"><input id="cname" maxlength="16" placeholder="Character name" value="${esc(nm)}"><button class="btn big tplay" id="doCreate">Enter Ashenvale</button></div>
+      <div class="namerow"><input id="cname" maxlength="16" placeholder="Character name" value="${esc(nm)}"><button class="btn big tplay" id="doCreate">Enter Grimpyre</button></div>
       <div class="tsub"><button class="btn small" id="back">◂ Back</button></div>`;
     $('titleInner').innerHTML = titleShell(left, bottom);
     G.titleName = { name: esc(nm.trim() || 'Your hero'), sub: C.name };
@@ -11754,7 +11754,7 @@ function updateTitleScene(dt) {
   for (let i = G.parts.length - 1; i >= 0; i--) { const q = G.parts[i]; q.t += dt; if (q.t >= q.life) { G.parts.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
 }
 function startGame(i, fresh) {
-  if (G.save.chars[i].banned) { showTitle(`${G.save.chars[i].name} is banned from Ashenvale.`); return; }
+  if (G.save.chars[i].banned) { showTitle(`${G.save.chars[i].name} is banned from Grimpyre.`); return; }
   G.charIdx = i; G.titleScene = false;
   if (G.zoomPlay !== undefined) { G.zoom = G.zoomPlay; G.zoomPlay = undefined; }
   P_ = makePlayer(G.save.chars[i]);
