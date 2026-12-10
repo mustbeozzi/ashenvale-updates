@@ -7102,14 +7102,16 @@ function render() {
     if (ox - DECOR_PAD.x > r || ox + CHUNK * TW + DECOR_PAD.x < l || oy - DECOR_PAD.t > b || oy + CHUNK * TH < tp) continue;
     nVis++;
     let ch = getChunk(map, cx, cy, false);
-    if (!ch) pend.push([cx, cy, Math.abs(cx * CHUNK - p.x) + Math.abs(cy * CHUNK - p.y)]);
+    if (!ch) pend.push([cx, cy, Math.abs(cx * CHUNK - p.x) + Math.abs(cy * CHUNK - p.y), !(ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp)]);
     else { if (!(ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp)) ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); if ((ch.gen | 0) !== (map.chunkGen | 0)) stale.push([cx, cy]); }
   }
   // tiles painted before a settings change (shadows): repaint a few per frame, the old one stays visible until then
   for (const [cx, cy] of stale.slice(0, 3)) { const nc = renderChunk(map, cx, cy); nc.gen = map.chunkGen | 0; map.chunks.set(cx + ',' + cy, nc); }
   map.chunkCap = Math.ceil(nVis * 1.6) + 16;
   pend.sort((a, b2) => a[2] - b2[2]);
-  for (const [cx, cy] of pend) { if (budget-- <= 0) break; const ch = getChunk(map, cx, cy, true); ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); }
+  // ground that is actually on screen is always built right away (teleports, recalls, zooming out: never a black screen);
+  // only the padding just outside the screen is spread over frames
+  for (const [cx, cy, , onScr] of pend) { if (!onScr && budget-- <= 0) continue; const ch = getChunk(map, cx, cy, true); ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); }
   // ground clutter layers, back to front
   VISD.sort((a, b2) => a.oy - b2.oy);
   for (const d of VISD) ctx.drawImage(d.c, d.ox, d.oy);
