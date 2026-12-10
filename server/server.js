@@ -53,15 +53,23 @@ function Accounts(dir, log) {
   const staffFile = path.join(dir, 'staff.json');
   let staffC = null;
   const staffMap = () => { if (staffC) return staffC; try { staffC = JSON.parse(fs.readFileSync(staffFile, 'utf8')) || {}; } catch (e) { staffC = {}; } return staffC; };
-  const rankOf = key => key ? (isOwner(key) ? 'owner' : ({ admin: 'admin', mod: 'mod' })[staffMap()[key]] || null) : null;
+  // the Owner rank belongs to the owner's own character(s) only (config "ownerCharacters", default Mustbeozzi); the
+  // owner's other characters are normal players. Admin and Moderator ranks are for the whole account.
+  const ownerChars = () => (Array.isArray(cfg().ownerCharacters) ? cfg().ownerCharacters : ['mustbeozzi']).map(n => String(n).toLowerCase());
+  const acctRank = key => key && !isOwner(key) ? ({ admin: 'admin', mod: 'mod' })[staffMap()[key]] || null : null;
+  const rankFor = (key, charName) => !key ? null : isOwner(key) ? (ownerChars().includes(String(charName || '').toLowerCase()) ? 'owner' : null) : acctRank(key);
   const LV = { owner: 3, admin: 2, mod: 1 };
-  const levelOf = key => LV[rankOf(key)] || 0;
+  // what someone may do right now: the character they play must really be one of theirs
+  const hasChar = (key, charName) => { const a = read(key); if (!a || !a.save) return false; try { return (JSON.parse(a.save).chars || []).some(c => c && String(c.name || '').toLowerCase() === String(charName || '').toLowerCase()); } catch (e) { return false; } };
+  const levelFor = (key, charName) => LV[rankFor(key, charName)] && (!isOwner(key) || hasChar(key, charName)) ? LV[rankFor(key, charName)] : 0;
+  // how protected an account is as a target: the owner's account always is
+  const targetLevel = key => isOwner(key) ? 3 : LV[acctRank(key)] || 0;
   // the server's word on rank, mute and ban goes into every character of the account (whatever the browser sent)
   function cleanSave(key, text) {
     const s = JSON.parse(text);
     if (!s || typeof s !== 'object' || !Array.isArray(s.chars)) throw new Error('not a save');
-    const r = rankOf(key), a = read(key) || {};
-    for (const c of s.chars) if (c && typeof c === 'object') { if (r) c.rank = r; else delete c.rank; c.muted = !!a.muted; c.banned = false; }
+    const a = read(key) || {};
+    for (const c of s.chars) if (c && typeof c === 'object') { const r = rankFor(key, c.name); if (r) c.rank = r; else delete c.rank; c.muted = !!a.muted; c.banned = false; }
     return JSON.stringify(s);
   }
   return {
@@ -83,7 +91,7 @@ function Accounts(dir, log) {
       if (a.banned) return { ok: false, err: 'This account has been banned.' };
       if (a.save) { try { a.save = cleanSave(key, a.save); } catch (e) { } } // rank / mute changed while away
       const token = crypto.randomBytes(24).toString('hex'); sessions.set(token, key);
-      return { ok: true, isNew, name: a.name, created: a.created, token, save: a.save, owner: isOwner(key), rank: rankOf(key), muted: !!a.muted, updMin: isOwner(key) ? Math.round((+cfg().updateCountdown || 60) / 60) || 1 : undefined };
+      return { ok: true, isNew, name: a.name, created: a.created, token, save: a.save, owner: isOwner(key), acctRank: acctRank(key), ownerChars: isOwner(key) ? ownerChars() : [], muted: !!a.muted, updMin: isOwner(key) ? Math.round((+cfg().updateCountdown || 60) / 60) || 1 : undefined };
     },
     save(token, text) {
       const key = sessions.get(token); if (!key) return { ok: false, auth: true };
@@ -94,7 +102,7 @@ function Accounts(dir, log) {
     },
     logout(token) { sessions.delete(token); return { ok: true }; },
     whoIs(token) { return sessions.get(token) || null; },
-    rankOf, levelOf, cfgReload() { cfgC = null; },
+    rankFor, levelFor, targetLevel, acctRank, cfgReload() { cfgC = null; },
     isMuted(key) { const a = key && read(key); return !!(a && a.muted); },
     nameOf(key) { const a = read(key); return a ? a.name : key; },
     // an account by its login name or the name of one of its characters
@@ -120,11 +128,11 @@ function Accounts(dir, log) {
       return true;
     },
     staffList() {
-      const out = (cfg().owners || []).map(k => ({ key: String(k).toLowerCase(), rank: 'owner' }));
-      for (const [k, r] of Object.entries(staffMap())) if (!out.some(o => o.key === k)) out.push({ key: k, rank: r });
+      const out = ownerChars().map(n => ({ key: null, name: n, rank: 'owner' }));
+      for (const [k, r] of Object.entries(staffMap())) if (!isOwner(k)) out.push({ key: k, rank: r });
       const banned = [];
       for (const f of fs.readdirSync(UDIR)) { if (!f.startsWith('u_')) continue; const k = f.slice(2, -5), a = read(k); if (a && a.banned) banned.push({ key: k, name: a.name }); }
-      return { staff: out.map(o => Object.assign(o, { name: (read(o.key) || {}).name || o.key })), banned };
+      return { staff: out.map(o => ({ rank: o.rank, name: o.key ? (read(o.key) || {}).name || o.key : o.name.charAt(0).toUpperCase() + o.name.slice(1) })), banned };
     },
     // characters files dropped into data\import (only someone with access to the server can do that) are put on the
     // server: missing accounts are created with their own password, existing accounts get the file's characters
@@ -264,13 +272,13 @@ function start(port, log = console.log, gameDir, opts = {}) {
           if (p === '/api/save') { if (typeof b.save !== 'string') return send(res, 400, { ok: false }); const r = acc.save(String(b.token || ''), b.save); return send(res, r.ok ? 200 : (r.auth ? 401 : 400), r); }
           if (p === '/api/logout') return send(res, 200, acc.logout(String(b.token || '')));
           if (p === '/api/staff' || p === '/api/staff/list') {
-            const me = acc.whoIs(String(b.token || '')), my = acc.levelOf(me);
+            const me = acc.whoIs(String(b.token || '')), my = acc.levelFor(me, b.char);
             if (!me || !my) return send(res, 403, { ok: false, err: 'You are not staff.' });
             if (p === '/api/staff/list') return send(res, 200, Object.assign({ ok: true }, acc.staffList()));
             const act = String(b.act || ''), tk = acc.find(b.target);
             if (!tk) return send(res, 404, { ok: false, err: `No account or character called "${String(b.target || '').slice(0, 30)}".` });
             if (tk === me) return send(res, 400, { ok: false, err: 'You cannot do that to yourself.' });
-            const their = acc.levelOf(tk), tname = acc.nameOf(tk), by = acc.nameOf(me);
+            const their = acc.targetLevel(tk), tname = acc.nameOf(tk), by = String(b.char || acc.nameOf(me)).slice(0, 20);
             if (their >= my) return send(res, 403, { ok: false, err: `${tname} has the same or a higher staff rank than you.` });
             const need = { mute: 1, unmute: 1, kick: 1, ban: 2, unban: 2, rank: 2 }[act];
             if (!need) return send(res, 400, { ok: false, err: 'Unknown action.' });
@@ -289,12 +297,23 @@ function start(port, log = console.log, gameDir, opts = {}) {
             log(`Staff: ${by} — ${act}${rank ? ' ' + rank : ''} ${tname}`);
             return send(res, 200, { ok: true, msg });
           }
+          if (p === '/api/admin/bonus') { // owner only: extra % EXP / drop rate / gold for every player, optionally for a while
+            const key = acc.whoIs(String(b.token || ''));
+            if (!key || acc.levelFor(key, b.char) < 3) return send(res, 403, { ok: false, err: 'Only the owner can set server bonuses.' });
+            const pc = v => Math.max(0, Math.min(1000, Math.round(+v || 0)));
+            const hours = Math.max(0, Math.min(24 * 30, +b.hours || 0));
+            const bonus = { xp: pc(b.xp), drop: pc(b.drop), gold: pc(b.gold), until: hours ? Date.now() + hours * 3600e3 : 0, by: String(b.char || acc.nameOf(key)).slice(0, 20) };
+            const c = Object.assign({}, acc.cfg()); c.bonus = bonus; writeAtomic(path.join(dataDir, 'config.json'), JSON.stringify(c, null, 2)); acc.cfgReload();
+            const msg = JSON.stringify(Object.assign({ t: 'bonus' }, bonusMsg())); for (const [, pr] of peers) if (pr.ws.readyState === 1) pr.ws.send(msg);
+            log(`Server bonus by ${bonus.by}: +${bonus.xp}% EXP, +${bonus.drop}% drops, +${bonus.gold}% gold${hours ? ` for ${hours}h` : ''}`);
+            return send(res, 200, Object.assign({ ok: true }, bonusMsg()));
+          }
           if (p === '/api/admin/announce') { // owner only: a message every player sees (and who logs in while it is showing)
             const key = acc.whoIs(String(b.token || ''));
-            if (!key || !acc.isOwner(key)) return send(res, 403, { ok: false, err: 'Only the owner can send announcements.' });
+            if (!key || acc.levelFor(key, b.char) < 3) return send(res, 403, { ok: false, err: 'Only the owner can send announcements.' });
             const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 300), secs = Math.max(5, Math.min(600, Math.round(+b.seconds || 20)));
             if (!text) return send(res, 400, { ok: false, err: 'Type a message first.' });
-            lastAnn = { text, by: acc.nameOf(key), until: Date.now() + secs * 1000 };
+            lastAnn = { text, by: String(b.char || acc.nameOf(key)).slice(0, 20), until: Date.now() + secs * 1000 };
             const msg = JSON.stringify({ t: 'announce', text, by: lastAnn.by, left: secs * 1000 }); let n = 0;
             for (const [, pr] of peers) if (pr.ws.readyState === 1) { pr.ws.send(msg); n++; }
             log(`Announcement by ${lastAnn.by}: ${text}`);
@@ -302,12 +321,12 @@ function start(port, log = console.log, gameDir, opts = {}) {
           }
           if (p === '/api/admin/update-countdown') { // owner only: minutes of the System update countdown (changes a running one too)
             const key = acc.whoIs(String(b.token || ''));
-            if (!key || !acc.isOwner(key)) return send(res, 403, { ok: false, err: 'Only the owner can change this.' });
+            if (!key || acc.levelFor(key, b.char) < 3) return send(res, 403, { ok: false, err: 'Only the owner can change this.' });
             const m = Math.round(+b.minutes); if (!(m >= 1 && m <= 120)) return send(res, 400, { ok: false, err: 'Enter between 1 and 120 minutes.' });
             const c = Object.assign({}, acc.cfg()); c.updateCountdown = m * 60; writeAtomic(path.join(dataDir, 'config.json'), JSON.stringify(c, null, 2)); acc.cfgReload();
             let running = false;
             if (ann.at > Date.now()) { running = true; ann.at = Date.now() + m * 60e3; try { writeAtomic(annFile, JSON.stringify(ann)); } catch (e) { } const msg = JSON.stringify(Object.assign({ t: 'ver' }, verMsg())); for (const [, pr] of peers) if (pr.ws.readyState === 1) pr.ws.send(msg); }
-            log(`Owner ${key} set the update countdown to ${m} minute(s)${running ? ' (running countdown changed)' : ''}`);
+            log(`Owner ${b.char || key} set the update countdown to ${m} minute(s)${running ? ' (running countdown changed)' : ''}`);
             return send(res, 200, { ok: true, minutes: m, running });
           }
         } catch (e) { log('API error: ' + e.message); return send(res, 500, { ok: false, err: 'Server error' }); }
@@ -342,6 +361,8 @@ function start(port, log = console.log, gameDir, opts = {}) {
     server.on('upgrade', onUpgrade);
     const peers = new Map(); // id -> { ws, s, key }
     let seq = 0, pending = false;
+    // the server-wide bonus right now (config.json "bonus"), with the time left; nothing once it has run out
+    const bonusMsg = () => { const x = acc.cfg().bonus || {}; const on = (x.xp || x.drop || x.gold) && (!x.until || x.until > Date.now()); return on ? { xp: x.xp | 0, drop: x.drop | 0, gold: x.gold | 0, left: x.until ? x.until - Date.now() : 0, by: x.by || '' } : { xp: 0, drop: 0, gold: 0, left: 0 }; };
     let lastAnn = null; // the announcement on screen right now (shown to players who arrive while it lasts)
     // System update: when the game version on disk changes, everyone gets a countdown (config.json "updateCountdown",
     // seconds, default 60), then is logged out and loads the new version. Remembered on disk so a restart keeps the timer.
@@ -371,6 +392,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
       const id = 'p' + (++seq) + '_' + Math.random().toString(36).slice(2, 8);
       peers.set(id, { ws, s: null, key: null });
       ws.send(JSON.stringify(Object.assign({ t: 'hello', id }, verMsg())));
+      ws.send(JSON.stringify(Object.assign({ t: 'bonus', quiet: true }, bonusMsg())));
       if (lastAnn && lastAnn.until > Date.now()) ws.send(JSON.stringify({ t: 'announce', text: lastAnn.text, by: lastAnn.by, left: lastAnn.until - Date.now() }));
       log(`Player connected (${(req.socket.remoteAddress || '').replace(/^::ffff:/, '')}) — ${peers.size} online`);
       ws.on('message', raw => {
@@ -379,7 +401,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
         if (m.t === 'auth') { me.key = acc.whoIs(String(m.token || '')); return; }
         if (m.t === 'p' && m.s && typeof m.s === 'object') {
           // the staff badge others see is the one the server knows for this account
-          const rk = acc.rankOf(me.key); if (rk) m.s.rk = rk; else delete m.s.rk;
+          const rk = acc.rankFor(me.key, m.s.n); if (rk) m.s.rk = rk; else delete m.s.rk;
           // a muted account's chat never reaches anyone (say, whisper, party, guild), whatever its game sends
           if (Array.isArray(m.s.q) && acc.isMuted(me.key)) m.s.q = m.s.q.filter(x => !(x && ['say', 'w', 'pc', 'gc'].includes(x.k)));
           me.s = m.s; broadcast();

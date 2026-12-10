@@ -17,7 +17,7 @@
   }
 
   // ---- accounts on the server ----
-  var owner = false, updMin = 1, myRank = null;
+  var owner = false, updMin = 1, myRank = null, myChar = '';
   var token = null, user = null, hash = null, saveKey = null, dirty = false, timer = null, busy = null, quiet = false;
   var activeP = fetch('/api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return !!(j && j.accounts); }).catch(function () { return false; });
   function post(p, body, keep) {
@@ -65,11 +65,13 @@
     setLocal: function (k, v) { quiet = true; try { localStorage.setItem(k, v); } finally { quiet = false; } },
     isOwner: function () { return !!token && owner; },
     rank: function () { return token ? myRank : null; },
-    staff: function (act, target, rank) { return post('/api/staff', { token: token, act: act, target: target, rank: rank }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
-    announce: function (text, seconds) { return post('/api/admin/announce', { token: token, text: text, seconds: seconds }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
-    staffList: function () { return post('/api/staff/list', { token: token }).catch(function () { return { ok: false }; }); },
+    staff: function (act, target, rank) { return post('/api/staff', { token: token, char: myChar, act: act, target: target, rank: rank }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
+    announce: function (text, seconds) { return post('/api/admin/announce', { token: token, char: myChar, text: text, seconds: seconds }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
+    setChar: function (n) { myChar = String(n || ''); },
+    bonus: function (o) { return post('/api/admin/bonus', Object.assign({ token: token, char: myChar }, o)).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
+    staffList: function () { return post('/api/staff/list', { token: token, char: myChar }).catch(function () { return { ok: false }; }); },
     updateMinutes: function () { return updMin; },
-    setUpdateMinutes: function (m) { return post('/api/admin/update-countdown', { token: token, minutes: m }).then(function (r) { if (r.ok) updMin = r.minutes; return r; }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
+    setUpdateMinutes: function (m) { return post('/api/admin/update-countdown', { token: token, char: myChar, minutes: m }).then(function (r) { if (r.ok) updMin = r.minutes; return r; }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
     logout: function () { var t = token; upload().then(function () { if (t) post('/api/logout', { token: t }).catch(function () { }); }); token = null; user = null; hash = null; saveKey = null; owner = false; myRank = null; },
   };
 
@@ -99,6 +101,7 @@
       if (m.t === 'hello') { me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v, m.left); }
       else if (m.t === 'peers' && cb) cb({ peers: (m.peers || []).map(function (p) { return { peer: p.id, kind: 'viewer', presence: p.s, sameTab: p.id === me }; }) });
       else if (m.t === 'ver') newVersion(m.v, m.left);
+      else if (m.t === 'bonus') { if (typeof window.setServerBonus === 'function') window.setServerBonus(m); }
       else if (m.t === 'announce') { if (typeof window.showAnnouncement === 'function') window.showAnnouncement(m); }
       else if (m.t === 'staff') { if (m.act === 'rank') myRank = m.rank || null; if (typeof window.onStaffEvent === 'function') window.onStaffEvent(m); }
     };
@@ -601,7 +604,7 @@ body.hudedit #fps{display:block!important}
 #announce h1{font-size:clamp(20px,2.4vw,30px);letter-spacing:.12em}
 #annText{font:600 clamp(15px,1.5vw,19px)/1.4 var(--serif);color:#f4e6c8;margin-top:6px;padding:8px 18px;background:rgba(10,6,4,.82);border:1px solid #8a4a20;border-radius:4px;text-shadow:0 1px 2px #000;white-space:pre-wrap;word-break:break-word}
 #annBy{font:italic 12px var(--serif);color:#c8a878;margin-top:4px;text-shadow:0 1px 2px #000}
-body:has(#sysupd:not(.hidden)) #announce{top:150px}
+#announce.below{top:150px}
 #sysupd{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:80;pointer-events:none;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:94vw}
 #sysupd .lgban{padding:12px 58px 10px}#sysupd .lgban::before{top:7px}#sysupd .lgban::after{bottom:4px}
 #sysupd h1{font-size:clamp(20px,2.4vw,30px);letter-spacing:.12em}
@@ -3130,7 +3133,7 @@ function getChunk(map, cx, cy, allowBuild) {
   let ch = map.chunks.get(k);
   if (ch) { map.chunks.delete(k); map.chunks.set(k, ch); return ch; }
   if (!allowBuild) return null;
-  ch = renderChunk(map, cx, cy);
+  ch = renderChunk(map, cx, cy); ch.gen = map.chunkGen | 0;
   map.chunks.set(k, ch);
   // keep every chunk that is on screen (big / zoomed-out screens need far more than 56) so ground is never rebuilt every frame
   while (map.chunks.size > Math.max(56, map.chunkCap || 0)) map.chunks.delete(map.chunks.keys().next().value);
@@ -5079,7 +5082,7 @@ let P_ = null; // player
 
 // ---------- Player ----------
 function newCharacter(name, cls, gender, spec) {
-  const c = { name, rank: G.srvRank || undefined, muted: !!G.srvMuted, cls, gender, bar: defaultBar(cls, spec), level: 1, xp: 0, alloc: { str: 0, agi: 0, int: 0, wil: 0, vit: 0 }, statPts: 0, gold: 25,
+  const c = { name, rank: (typeof srvRankFor === 'function' && srvRankFor(name)) || undefined, muted: !!G.srvMuted, cls, gender, bar: defaultBar(cls, spec), level: 1, xp: 0, alloc: { str: 0, agi: 0, int: 0, wil: 0, vit: 0 }, statPts: 0, gold: 25,
     equip: {}, bag: new Array(BAG_SIZE).fill(null), quests: { main: 0, active: [], done: [] }, ws: ['town'], pos: null, created: Date.now() };
   SLOTS.forEach(s => c.equip[s] = null);
   const C = CLASSES[cls];
@@ -5761,37 +5764,40 @@ function dropAt(x, y, obj) {
 }
 // Farming far-lower-level monsters pays less: from 6 levels under you, gold and drop chances fall 12% per level (to 15%)
 function lootLvlMul(L) { if (G.map && G.map.solo) return 1; /* you paid a key: no low-level penalty in the barracks */ const d = P_.level - L; return d > 6 ? Math.max(0.15, 1 - (d - 6) * 0.12) : 1; }
+// server-wide bonus set by the Owner (extra % EXP, drop rate and gold for everyone), see setServerBonus
+const SRV_BONUS = { xp: 0, drop: 0, gold: 0, end: 0 };
+function bonusMul(k) { return SRV_BONUS[k] && (!SRV_BONUS.end || Date.now() < SRV_BONUS.end) ? 1 + SRV_BONUS[k] / 100 : 1; }
 function dropLoot(m) {
-  const p = P_, L = m.lvl, mf = p.st.mf / 100, lm = lootLvlMul(L), gm = (1 + p.st.gold / 100) * lm;
+  const p = P_, L = m.lvl, mf = p.st.mf / 100, lm = lootLvlMul(L) * bonusMul('drop'), gm = (1 + p.st.gold / 100) * lootLvlMul(L) * bonusMul('gold'), dm = bonusMul('drop');
   const dg = G.map.kind === 'dungeon', solo = dg && DUNGEONS[G.map.dungeon].solo;
   const C = LOOT[m.named ? 'named' : m.elite ? (solo ? 'belite' : dg ? 'delite' : 'elite') : (solo ? 'bmob' : dg ? 'dmob' : 'mob')];
   if (Math.random() < C.gold) dropAt(m.x, m.y, { gold: Math.round(rr(1, 2.2) * (2 + L * 1.6) * C.goldMul * gm) });
   // solo dungeon keys: each from monsters around its dungeon's level range, never inside a solo dungeon
-  if (!solo) for (const id in KEYS) if (Math.random() < keyChance(id, m)) dropAt(m.x, m.y, { item: KEY_ITEM(id) });
+  if (!solo) for (const id in KEYS) if (Math.random() < keyChance(id, m) * dm) dropAt(m.x, m.y, { item: KEY_ITEM(id) });
   // materials (quest-boosted)
   const qMat = questWantsMat(m.type);
   if (qMat && Math.random() < 0.55) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'mat', id: qMat, qty: 1 } });
-  else if (Math.random() < C.mat) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'mat', id: pick(m.def.mats), qty: 1 } });
+  else if (Math.random() < C.mat * dm) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'mat', id: pick(m.def.mats), qty: 1 } });
   if (m.boss) return; // boss loot handled separately
   const iL = solo ? G.map.lvl : L + (C.ilvl || 0); // solo dungeons: gear at the dungeon's level
   if (Math.random() < lm * C.gear) dropAt(m.x, m.y, { item: genItem(iL, { cls: Math.random() < 0.5 ? p.cls : null, rarity: dropQuality(C.q, L, mf) }) });
   if (Math.random() < lm * C.gear2) dropAt(m.x, m.y, { item: genItem(iL, { cls: p.cls, rarity: dropQuality(C.q2 || C.q, L, mf) }) });
   if (Math.random() < lm * C.gem) dropAt(m.x, m.y, { item: genGem(L, null, gemBonus(C)) });
   if (Math.random() < lm * C.orb) dropAt(m.x, m.y, { item: genOrb(L, { bonus: C.orbBonus, dungeon: !!C.orbDungeon }) });
-  if (Math.random() < C.potion) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'potion', id: Math.random() < 0.6 ? 'hp' : 'mp', qty: 1 } });
+  if (Math.random() < C.potion * dm) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'potion', id: Math.random() < 0.6 ? 'hp' : 'mp', qty: 1 } });
 }
 // chests and bosses share one loot roller
 function rollLoot(C, L, x, y) {
-  const p = P_, mf = p.st.mf / 100, lm = lootLvlMul(L);
+  const p = P_, mf = p.st.mf / 100, dm = bonusMul('drop'), lm = lootLvlMul(L) * dm;
   const n = ri(C.gearN[0], C.gearN[1]);
-  for (let i = 0; i < n; i++) if (C.gear === undefined || Math.random() < C.gear) dropAt(x, y, { item: genItem(G.map && G.map.solo ? G.map.lvl : L, { cls: Math.random() < 0.65 ? p.cls : null, rarity: Math.max(C.minQ || 0, dropQuality(C.q, L, mf, C.boost || 0)) }) });
+  for (let i = 0; i < n; i++) if (C.gear === undefined || Math.random() < C.gear * dm) dropAt(x, y, { item: genItem(G.map && G.map.solo ? G.map.lvl : L, { cls: Math.random() < 0.65 ? p.cls : null, rarity: Math.max(C.minQ || 0, dropQuality(C.q, L, mf, C.boost || 0)) }) });
   // sources that list 2 gems and 2 orbs give 3 in total: either 2 gems + 1 orb or 1 gem + 2 orbs (50/50), never both pairs
   let gN = C.gemN || 1, oN = C.orbN || 1;
   if (gN >= 2 && oN >= 2) { if (Math.random() < 0.5) oN = 1; else gN = 1; }
   for (let i = 0; i < gN; i++) if (Math.random() < lm * C.gem) dropAt(x, y, { item: genGem(L, null, gemBonus(C)) });
   for (let i = 0; i < oN; i++) if (Math.random() < lm * C.orb) dropAt(x, y, { item: genOrb(L, { dungeon: !!C.orbDungeon, bonus: C.orbBonus }) });
   if (C.potion && Math.random() < C.potion) dropAt(x, y, { item: { uid: uid(), kind: 'potion', id: Math.random() < 0.6 ? 'hp' : 'mp', qty: ri(1, 2) } });
-  if (C.goldK) dropAt(x, y, { gold: Math.round(chestGold(L) * C.goldK * rr(0.85, 1.15) * (1 + p.st.gold / 100) * lm) });
+  if (C.goldK) dropAt(x, y, { gold: Math.round(chestGold(L) * C.goldK * rr(0.85, 1.15) * (1 + p.st.gold / 100) * lootLvlMul(L) * bonusMul('gold')) });
   if (C.vault) dropAt(x, y, { gold: Math.round(vaultGold(L, C.vault) * rr(0.9, 1.1) * (1 + p.st.gold / 100)) }); // never reduced: always worth several normal chests
 }
 function openChest(o) {
@@ -7072,7 +7078,7 @@ function render() {
   let budget = G.firstFrame ? 999 : 2;
   G.firstFrame = false;
   // ---- ground
-  const pend = []; let nVis = 0;
+  const pend = [], stale = []; let nVis = 0;
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
     const x0 = cx * CHUNK, y0 = cy * CHUNK, ox = (x0 - y0 - CHUNK) * HW, oy = (x0 + y0) * HH;
     // (bounds padded so ground clutter from chunks just below/beside the screen still shows)
@@ -7080,8 +7086,10 @@ function render() {
     nVis++;
     let ch = getChunk(map, cx, cy, false);
     if (!ch) pend.push([cx, cy, Math.abs(cx * CHUNK - p.x) + Math.abs(cy * CHUNK - p.y)]);
-    else { if (!(ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp)) ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); }
+    else { if (!(ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp)) ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); if ((ch.gen | 0) !== (map.chunkGen | 0)) stale.push([cx, cy]); }
   }
+  // tiles painted before a settings change (shadows): repaint a few per frame, the old one stays visible until then
+  for (const [cx, cy] of stale.slice(0, 3)) { const nc = renderChunk(map, cx, cy); nc.gen = map.chunkGen | 0; map.chunks.set(cx + ',' + cy, nc); }
   map.chunkCap = Math.ceil(nVis * 1.6) + 16;
   pend.sort((a, b2) => a[2] - b2[2]);
   for (const [cx, cy] of pend) { if (budget-- <= 0) break; const ch = getChunk(map, cx, cy, true); ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); }
@@ -7262,7 +7270,7 @@ function syncBakedShadows(force) {
   }
   BAKED_SH = on; BAKED_N = recs.length;
   // ground clutter is painted into the cached ground tiles: repaint them
-  if (changed) for (const m of [G.world, G.map]) if (m && m.chunks) m.chunks.clear();
+  if (changed) for (const m of [G.world, G.map]) if (m) m.chunkGen = (m.chunkGen | 0) + 1; // ground tiles refresh in the background, old ones stay on screen meanwhile
 }
 // soft ground shadow under characters (Settings → Graphics → Shadows)
 let SHADOW_SPR = null;
@@ -8748,7 +8756,7 @@ const UI = {
         ${choice('rscale', S.rscale || 'auto', [['auto', 'Auto'], ['0.5', '50%'], ['0.67', '67%'], ['0.8', '80%'], ['1', '100%']], 'Resolution scale', 'Auto follows the quality setting. Lower = faster')}
         ${choice('particles', S.particles || 'auto', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'Particle effects')}
         <h4>Performance</h4>
-        ${choice('renderer', S.renderer || 'auto', [['auto', 'Auto'], ['webgl', 'WebGL'], ['canvas', 'Canvas']], 'Renderer', (GLX ? 'Running on WebGL (graphics card).' : GFX.software ? 'Running on Canvas: this browser draws 3D on the processor instead of the graphics card, and Canvas is about twice as fast there.' : 'Running on Canvas' + (S.renderer === 'canvas' ? '.' : ' — WebGL is not available in this browser.')) + ' Auto picks the fastest for this computer. Changing this reloads the game.')}
+        ${choice('renderer', S.renderer || 'auto', [['auto', 'Auto'], ['webgl', 'WebGL'], ['canvas', 'Canvas']], 'Renderer', (GLX ? 'Running on WebGL (graphics card).' : GFX.software ? 'Running on Canvas: this browser draws 3D on the processor instead of the graphics card, and Canvas is about twice as fast there.' : S.renderer === 'canvas' ? '<b style="color:#ff9050">Running on Canvas, which is much slower on this computer: it has a graphics card. Choose Auto or WebGL for full speed.</b>' : 'Running on Canvas — WebGL is not available in this browser.') + ' Auto picks the fastest for this computer. Changing this reloads the game.')}
         ${choice('fpsCap', S.fpsCap || '300', [['vsync', 'VSync'], ['60', '60'], ['144', '144'], ['240', '240'], ['300', '300'], ['unlimited', 'Unlimited']], 'Frame rate limit', 'VSync matches your monitor. Higher limits respond faster but use more power')}
         ${tog('fps', S.fps, 'Show FPS counter')}
         <div class="hint">Current: <b id="setFps">${fpsNow || '—'}</b> · rendering at ${Math.round(RS * 100)}% (${cv.width}×${cv.height}). Your screen can only display as many frames per second as its refresh rate (60/144/240 Hz…); frames above that still make controls feel more responsive.</div>`;
@@ -10038,8 +10046,8 @@ UI.refreshStaff = function () {
   if (lv >= 2) h += `<div class="godrow"><span><b>One-hit kill</b> — every hit kills the monster (only for you)</span><button class="btn small tog ${P_.ohk ? 'on' : ''}" id="ohkBtn">${P_.ohk ? 'On' : 'Off'}</button></div>`;
   if (lv >= 2) h += `<div class="godrow"><span><b>Map teleport</b> — click anywhere on the world map (M) to go there</span><button class="btn small tog ${SETTINGS.staffMapTp !== false ? 'on' : ''}" id="mapTpBtn">${SETTINGS.staffMapTp !== false ? 'On' : 'Off'}</button></div>`;
   // only for the owner of the game server: how long the System update countdown lasts
-  if (window.SRV && window.SRV.isOwner && window.SRV.isOwner()) h += `<div class="godrow"><span><b>System update countdown</b> — minutes players get before an update logs everyone out. Changing it while a countdown is running changes that countdown too.</span><span style="display:flex;gap:6px;align-items:center"><input type="number" id="updMin" min="1" max="120" step="1" value="${window.SRV.updateMinutes()}" style="width:64px"><button class="btn small" id="updMinBtn">Save</button></span></div>`;
-  if (window.SRV && window.SRV.isOwner && window.SRV.isOwner()) h += `<div class="godrow" style="flex-direction:column;align-items:stretch;gap:6px"><span><b>Announcement</b> — a message every player sees at the top of their screen (and in chat)</span><textarea id="annMsg" maxlength="300" rows="2" placeholder="For example: Double EXP weekend starts tonight at 20:00!" style="width:100%;resize:vertical;font:13px var(--sans);background:rgba(0,0,0,.45);color:#f0e8d8;border:1px solid #4a3a28;padding:6px"></textarea><span style="display:flex;gap:8px;align-items:center;justify-content:flex-end"><small>Show for</small><select id="annSecs"><option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select><button class="btn small" id="annGo">Send to everyone</button></span></div>`;
+  if (window.SRV && window.SRV.token && window.SRV.token() && staffLevel(P_) >= 3) h += `<div class="godrow"><span><b>System update countdown</b> — minutes players get before an update logs everyone out. Changing it while a countdown is running changes that countdown too.</span><span style="display:flex;gap:6px;align-items:center"><input type="number" id="updMin" min="1" max="120" step="1" value="${window.SRV.updateMinutes()}" style="width:64px"><button class="btn small" id="updMinBtn">Save</button></span></div>`;
+  if (window.SRV && window.SRV.token && window.SRV.token() && staffLevel(P_) >= 3) h += `<div class="godrow" style="flex-direction:column;align-items:stretch;gap:6px"><span><b>Announcement</b> — a message every player sees at the top of their screen (and in chat)</span><textarea id="annMsg" maxlength="300" rows="2" placeholder="For example: Double EXP weekend starts tonight at 20:00!" style="width:100%;resize:vertical;font:13px var(--sans);background:rgba(0,0,0,.45);color:#f0e8d8;border:1px solid #4a3a28;padding:6px"></textarea><span style="display:flex;gap:8px;align-items:center;justify-content:flex-end"><small>Show for</small><select id="annSecs"><option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select><button class="btn small" id="annGo">Send to everyone</button></span></div>`;
   h += `<div class="spelltabs">${(lv >= 2 ? [['online', 'Online players'], ['items', 'Spawn items'], ['gold', 'Gold'], ['edit', 'Edit character'], ['players', 'My characters']] : [['online', 'Online players']]).map(([k, l]) => `<button class="btn small ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
   const tabNow = UI.staffTab;
   if (tabNow === 'online') h += staffOnlineHTML(lv, srvOn);
@@ -10265,12 +10273,13 @@ let ANN_T = null;
 window.showAnnouncement = function (m) {
   const el = $('announce'); if (!el || !m || !m.text) return;
   $('annText').textContent = m.text; $('annBy').textContent = m.by ? '— ' + m.by : '';
+  el.classList.toggle('below', !$('sysupd').classList.contains('hidden'));
   el.classList.remove('hidden'); el.onclick = () => el.classList.add('hidden');
   clearTimeout(ANN_T); ANN_T = setTimeout(() => el.classList.add('hidden'), Math.max(4000, +m.left || 20000));
   try { log(`[Announcement] ${m.text}${m.by ? ' — ' + m.by : ''}`, '#ffd060'); sfx('levelup', 0.35); } catch (e) { }
 };
 function sendAnnouncement(text, seconds) {
-  if (!(window.SRV && window.SRV.isOwner && window.SRV.isOwner())) { log('Announcements are for the Owner, on the game server (grimpyre.com).', '#ff8060'); return; }
+  if (!(window.SRV && window.SRV.token && window.SRV.token() && staffLevel(P_) >= 3)) { log('Announcements are for the Owner, on the game server (grimpyre.com).', '#ff8060'); return; }
   text = String(text || '').trim(); if (!text) { log('Type the announcement first.', '#ff8060'); return; }
   window.SRV.announce(text, seconds).then(r => log(r.ok ? `Announcement sent to ${r.sent} player(s) online.` : (r.err || 'The announcement was not sent.'), r.ok ? '#f0c040' : '#ff8060'));
 }
@@ -11964,7 +11973,7 @@ function initInput() {
   c.addEventListener('wheel', e => { G.zoom = clamp(G.zoom * (e.deltaY > 0 ? 0.92 : 1.08), 0.6, 1.6); e.preventDefault(); }, { passive: false });
   window.addEventListener('keydown', e => {
     if (G.mode !== 'play') return;
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA' || e.target.isContentEditable) return;
     if (UI.capturing) return; // Settings → Controls is waiting for a key
     if (e.code === 'Escape') {
       e.preventDefault();
@@ -12061,7 +12070,7 @@ async function doLogin() {
     const r = await window.SRV.login(name, h);
     $('lgBtn').disabled = false;
     if (!r.ok) { msg(r.err || 'Could not reach the server. Try again in a moment.'); if (r.wrong) { P.value = ''; P.dataset.rem = ''; P.focus(); sfx('upfail', 0.4); } return; }
-    created = !!r.isNew; G.srvRank = r.rank || null; G.srvMuted = !!r.muted;
+    created = !!r.isNew; G.srvAcctRank = r.acctRank || null; G.srvOwnerChars = r.ownerChars || []; G.srvMuted = !!r.muted;
     accs[key] = { name: r.name, h, created: r.created || Date.now() }; lsSet(ACC_KEY, accs);
     if (r.save) window.SRV.setLocal(SAVE_KEY, r.save);
     else if (localOk && localStorage.getItem(SAVE_KEY)) { window.SRV.setLocal(SAVE_KEY, localStorage.getItem(SAVE_KEY)); window.SRV.upload(); } // first time on this server: bring this browser's characters along
@@ -12081,8 +12090,8 @@ async function doLogin() {
   }
   if ($('lgRemember').checked) lsSet(REM_KEY, { u: accs[key].name, h }); else { try { localStorage.removeItem(REM_KEY); } catch (e) { } }
   G.save = loadSave(); G.save.stash.forEach(migrateItem3);
-  if (srv) for (const c of G.save.chars) { if (G.srvRank) c.rank = G.srvRank; else delete c.rank; c.muted = G.srvMuted; } // the server decides rank and mute
-  else { G.srvRank = null; G.srvMuted = false; }
+  if (srv) for (const c of G.save.chars) { const rk = srvRankFor(c.name); if (rk) c.rank = rk; else delete c.rank; c.muted = G.srvMuted; } // the server decides rank and mute
+  else { G.srvAcctRank = null; G.srvOwnerChars = []; G.srvMuted = false; }
   G.account = accs[key].name; G.titleSel = undefined; G.charIdx = 0;
   sfx('click', 0.5);
   $('login').classList.add('hidden');
@@ -12106,6 +12115,8 @@ function systemUpdate(ms) {
   try { sfx('click', 0.4); } catch (e) { }
 }
 window.systemUpdate = systemUpdate;
+// rank of one of my characters on the game server: Owner only for the owner's own character(s), staff ranks per account
+function srvRankFor(name) { return (G.srvOwnerChars || []).includes(String(name || '').toLowerCase()) ? 'owner' : G.srvAcctRank || null; }
 function logout() { saveGame(); try { NET.party = null; NET.trade = null; } catch (e) { } if (window.SRV) window.SRV.logout(); showLogin('You have been logged out.'); }
 function exitGame() {
   saveGame(); G.mode = 'title'; UI.closeAll();
@@ -12222,7 +12233,7 @@ function startGame(i, fresh) {
   normalizeStacks(P_.bag); normalizeStacks(G.save.stash);
   for (const it of [...Object.values(P_.equip), ...P_.bag, ...G.save.stash]) fixSockets(it, P_.bag, G.save.stash);
   G.mode = 'play'; G.firstFrame = true; NET.start(); NET.party = null; NET.trade = null;
-  $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); requestAnimationFrame(() => LAYOUT.apply());
+  $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); if (window.SRV) window.SRV.setChar(P_.name); requestAnimationFrame(() => LAYOUT.apply());
   $('pport').src = portraitURL(P_.cls, P_.gender, P_); $('pport').dataset.por = 'me'; $('pname').innerHTML = charLabel(P_);
   $('staffBtn').classList.toggle('hidden', !isStaff(P_)); updateStaffTags();
   if (isStaff(P_)) log(`Welcome, ${RANKS[rankOf(P_)].name}. Press F8 or the Staff button for the Staff menu. Type /help for commands.`, '#f0c040');
