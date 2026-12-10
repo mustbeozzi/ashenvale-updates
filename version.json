@@ -1,5 +1,5 @@
 {
-"version": 1796872660,
+"version": 1796873650,
 "files": {
 "index.html": "f05ce906f7fb4b8715d0c7cfde14d394ca7453fb69534ac542f28a0e5a43bb74",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
@@ -158,7 +158,8 @@
 "spr/m_club.webp": "1da47c86d5109f975209401691874781d9d2a80e455663626198b0b85586b3b5"
 },
 "server": {
-"server.js": "012996fdc20a92491a09f6021ff5d3ccce0b48b38cd736c19dadcc62bd091a07",
+"acme.js": "0a3dc66e9447e9f4d82377af6d3b53e59ccdb1a1d65ae983779f82f41166471d",
+"server.js": "05b6a02ce1d32bc5a3a2fbd389800d42868d9338d0031e9a8e124f717cb2c65e",
 "node_modules/ws/browser.js": "010da44addea1d88b2b732540c3f1fd0cbcb28926b96623d4c64222e0ead2d0e",
 "node_modules/ws/README.md": "9fee727f0a8c7fbebca126ba23e7449ffaf6b7cfb871b7bf80a19018fe8218f4",
 "node_modules/ws/LICENSE": "2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef",
