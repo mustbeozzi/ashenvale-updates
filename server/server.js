@@ -267,6 +267,8 @@ function start(port, log = console.log, gameDir, opts = {}) {
       req.on('end', () => {
         let b; try { b = JSON.parse(Buffer.concat(parts).toString('utf8')); } catch (e) { return send(res, 400, { ok: false, err: 'Bad request' }); }
         const ip = (req.socket.remoteAddress || '').replace(/^::ffff:/, '');
+        // the character this account is playing: sent by the game, or (older game pages) the one it is online with
+        if (!b.char) { const k = acc.whoIs(String(b.token || '')); if (k) for (const [, pr] of peers) if (pr.key === k && pr.s && pr.s.n) { b.char = String(pr.s.n); break; } }
         try {
           if (p === '/api/login') { const r = acc.login(String(b.name || ''), String(b.h || ''), ip); return send(res, r.ok ? 200 : (r.wrong ? 401 : 400), r); }
           if (p === '/api/save') { if (typeof b.save !== 'string') return send(res, 400, { ok: false }); const r = acc.save(String(b.token || ''), b.save); return send(res, r.ok ? 200 : (r.auth ? 401 : 400), r); }
