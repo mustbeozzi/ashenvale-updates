@@ -66,6 +66,7 @@
     isOwner: function () { return !!token && owner; },
     rank: function () { return token ? myRank : null; },
     staff: function (act, target, rank) { return post('/api/staff', { token: token, act: act, target: target, rank: rank }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
+    announce: function (text, seconds) { return post('/api/admin/announce', { token: token, text: text, seconds: seconds }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
     staffList: function () { return post('/api/staff/list', { token: token }).catch(function () { return { ok: false }; }); },
     updateMinutes: function () { return updMin; },
     setUpdateMinutes: function (m) { return post('/api/admin/update-countdown', { token: token, minutes: m }).then(function (r) { if (r.ok) updMin = r.minutes; return r; }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
@@ -98,6 +99,7 @@
       if (m.t === 'hello') { me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v, m.left); }
       else if (m.t === 'peers' && cb) cb({ peers: (m.peers || []).map(function (p) { return { peer: p.id, kind: 'viewer', presence: p.s, sameTab: p.id === me }; }) });
       else if (m.t === 'ver') newVersion(m.v, m.left);
+      else if (m.t === 'announce') { if (typeof window.showAnnouncement === 'function') window.showAnnouncement(m); }
       else if (m.t === 'staff') { if (m.act === 'rank') myRank = m.rank || null; if (typeof window.onStaffEvent === 'function') window.onStaffEvent(m); }
     };
     ws.onclose = function () { if (cb) cb({ peers: [] }); setTimeout(connect, 2500); };
@@ -594,6 +596,12 @@ body.hudedit #tracker{display:block!important;min-height:70px;min-width:200px}
 body.hudedit #fps{display:block!important}
 .hudgrab{opacity:.85}
 .panel>.ph{cursor:move}.panel>.ph .x{cursor:pointer}
+#announce{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:79;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:min(760px,94vw);cursor:pointer}
+#announce .lgban{padding:12px 58px 10px}#announce .lgban::before{top:7px}#announce .lgban::after{bottom:4px}
+#announce h1{font-size:clamp(20px,2.4vw,30px);letter-spacing:.12em}
+#annText{font:600 clamp(15px,1.5vw,19px)/1.4 var(--serif);color:#f4e6c8;margin-top:6px;padding:8px 18px;background:rgba(10,6,4,.82);border:1px solid #8a4a20;border-radius:4px;text-shadow:0 1px 2px #000;white-space:pre-wrap;word-break:break-word}
+#annBy{font:italic 12px var(--serif);color:#c8a878;margin-top:4px;text-shadow:0 1px 2px #000}
+body:has(#sysupd:not(.hidden)) #announce{top:150px}
 #sysupd{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:80;pointer-events:none;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:94vw}
 #sysupd .lgban{padding:12px 58px 10px}#sysupd .lgban::before{top:7px}#sysupd .lgban::after{bottom:4px}
 #sysupd h1{font-size:clamp(20px,2.4vw,30px);letter-spacing:.12em}
@@ -701,6 +709,7 @@ body.hudedit #fps{display:block!important}
   <div class="lgnote">New username? An account is created the first time you log in. Accounts and characters are kept in this browser.</div>
 </div></div>
 <div id="hudeditbar" class="panel frame hidden"><h3>Edit interface</h3><p>Drag the glowing parts of the screen to where you want them. Windows (character, bags, map…) can be moved any time by dragging their title bar. Press <b>Done</b> or Esc when you are finished.</p><div class="btns"><button class="btn" id="hudReset">Reset all</button><button class="btn" id="hudDone">Done</button></div></div>
+<div id="announce" class="hidden" title="Click to close"><div class="lgban"><h1>Announcement</h1></div><div id="annText"></div><div id="annBy"></div></div>
 <div id="sysupd" class="hidden"><div class="lgban"><h1>System update</h1><div class="lgsub">Grimpyre is updating</div></div><div id="sysupdT">1:00</div><div id="sysupdMsg">You will be logged out when the timer ends. Your progress is saved.</div></div>
 <div id="farewell" class="hidden"><div class="lgbox"><div class="lglogo"><div class="lgban"><h1>Grimpyre</h1><div class="lgsub">Online</div></div></div><p class="fwtext">Your progress has been saved.<br>You can close this tab now.</p><button class="brushbtn" id="fwBack">Back to login</button></div></div>
 <div id="confirm" class="hidden"><div class="frame cbox"><p id="confirmText"></p><button class="btn" id="confirmYes">Confirm</button> <button class="btn" id="confirmNo">Cancel</button></div></div>
@@ -9915,8 +9924,9 @@ function chatCommand(text) {
   }
   switch ((cmd || '').toLowerCase()) {
     case 'help': log('Commands: /w <name> <msg> (whisper) · /r <msg> (reply) · /p <msg> (party) · /g <msg> (guild) · /invite <name> · /pkick <name> · /leave · /friend <name> · /unfriend <name> · /trade <name> · /gcreate <guild name> · /ginvite <name> · /gkick <name> · /gleave · /players', '#a8c8e8');
-      if (lv) log('Staff: /staff · /kick <name> · /mute <name> · /unmute <name>' + (lv >= 2 ? ' · /ban <name> · /unban <name> · /mod <name> · /demote <name> · /gold <amount> [name] · /level <1-100> [name] · /god · /exp <amount>' : '') + (lv >= 3 ? ' · /admin <name>' : ''), '#a8c8e8'); break;
+      if (lv) log('Staff: /staff · /kick <name> · /mute <name> · /unmute <name>' + (lv >= 2 ? ' · /ban <name> · /unban <name> · /mod <name> · /demote <name> · /gold <amount> [name] · /level <1-100> [name] · /god · /exp <amount>' : '') + (lv >= 3 ? ' · /admin <name> · /announce <message>' : ''), '#a8c8e8'); break;
     case 'staff': if (need(1)) UI.open('staff'); break;
+    case 'announce': case 'ann': if (need(3)) { const t = text.replace(/^\/\S+\s*/, ''); if (!t) log('Usage: /announce <message>', '#ff8060'); else sendAnnouncement(t, 20); } break;
     case 'gold': if (need(2)) { const amt = parseInt(args[0], 10); const i = args[1] ? findChar(args[1]) : G.charIdx; if (!(amt > 0) || i < 0) log('Usage: /gold <amount> [character name]', '#ff8060'); else staffGold(i, amt); } break;
     case 'god': if (need(2)) toggleGod(); break;
     case 'exp': if (need(2)) { const amt = parseInt(args[0], 10); if (!(amt > 0)) log('Usage: /exp <amount>', '#ff8060'); else { P_.expBank = (P_.expBank || 0) + amt; log(`Added ${fmt(amt)} EXP to spend.`, '#f0c040'); UI.refreshChar(); saveGame(); } } break;
@@ -10029,6 +10039,7 @@ UI.refreshStaff = function () {
   if (lv >= 2) h += `<div class="godrow"><span><b>Map teleport</b> — click anywhere on the world map (M) to go there</span><button class="btn small tog ${SETTINGS.staffMapTp !== false ? 'on' : ''}" id="mapTpBtn">${SETTINGS.staffMapTp !== false ? 'On' : 'Off'}</button></div>`;
   // only for the owner of the game server: how long the System update countdown lasts
   if (window.SRV && window.SRV.isOwner && window.SRV.isOwner()) h += `<div class="godrow"><span><b>System update countdown</b> — minutes players get before an update logs everyone out. Changing it while a countdown is running changes that countdown too.</span><span style="display:flex;gap:6px;align-items:center"><input type="number" id="updMin" min="1" max="120" step="1" value="${window.SRV.updateMinutes()}" style="width:64px"><button class="btn small" id="updMinBtn">Save</button></span></div>`;
+  if (window.SRV && window.SRV.isOwner && window.SRV.isOwner()) h += `<div class="godrow" style="flex-direction:column;align-items:stretch;gap:6px"><span><b>Announcement</b> — a message every player sees at the top of their screen (and in chat)</span><textarea id="annMsg" maxlength="300" rows="2" placeholder="For example: Double EXP weekend starts tonight at 20:00!" style="width:100%;resize:vertical;font:13px var(--sans);background:rgba(0,0,0,.45);color:#f0e8d8;border:1px solid #4a3a28;padding:6px"></textarea><span style="display:flex;gap:8px;align-items:center;justify-content:flex-end"><small>Show for</small><select id="annSecs"><option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select><button class="btn small" id="annGo">Send to everyone</button></span></div>`;
   h += `<div class="spelltabs">${(lv >= 2 ? [['online', 'Online players'], ['items', 'Spawn items'], ['gold', 'Gold'], ['edit', 'Edit character'], ['players', 'My characters']] : [['online', 'Online players']]).map(([k, l]) => `<button class="btn small ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
   const tabNow = UI.staffTab;
   if (tabNow === 'online') h += staffOnlineHTML(lv, srvOn);
@@ -10086,6 +10097,7 @@ UI.refreshStaff = function () {
   }
   const B = $('staffBody'); B.innerHTML = h;
   if ($('godBtn')) $('godBtn').onclick = toggleGod;
+  if ($('annGo')) $('annGo').onclick = () => { const t = $('annMsg').value; if (!t.trim()) { log('Type the announcement first.', '#ff8060'); return; } askConfirm(`Send this announcement to everyone online?<br><br><i>${esc(t)}</i>`, () => { sendAnnouncement(t, +$('annSecs').value); $('annMsg').value = ''; }, 'Send'); };
   if ($('updMinBtn')) $('updMinBtn').onclick = () => {
     const m = Math.round(+$('updMin').value);
     if (!(m >= 1 && m <= 120)) { log('Enter between 1 and 120 minutes.', '#ff8060'); return; }
@@ -10247,6 +10259,21 @@ window.onStaffEvent = function (m) {
     });
   }
 };
+
+// ---------- Announcements from the Owner: a banner for every player, plus a line in chat ----------
+let ANN_T = null;
+window.showAnnouncement = function (m) {
+  const el = $('announce'); if (!el || !m || !m.text) return;
+  $('annText').textContent = m.text; $('annBy').textContent = m.by ? '— ' + m.by : '';
+  el.classList.remove('hidden'); el.onclick = () => el.classList.add('hidden');
+  clearTimeout(ANN_T); ANN_T = setTimeout(() => el.classList.add('hidden'), Math.max(4000, +m.left || 20000));
+  try { log(`[Announcement] ${m.text}${m.by ? ' — ' + m.by : ''}`, '#ffd060'); sfx('levelup', 0.35); } catch (e) { }
+};
+function sendAnnouncement(text, seconds) {
+  if (!(window.SRV && window.SRV.isOwner && window.SRV.isOwner())) { log('Announcements are for the Owner, on the game server (grimpyre.com).', '#ff8060'); return; }
+  text = String(text || '').trim(); if (!text) { log('Type the announcement first.', '#ff8060'); return; }
+  window.SRV.announce(text, seconds).then(r => log(r.ok ? `Announcement sent to ${r.sent} player(s) online.` : (r.err || 'The announcement was not sent.'), r.ok ? '#f0c040' : '#ff8060'));
+}
 
 // ===== Online play: other players in the world, chat, whispers, party, friends, trade and guilds =====
 // Everything travels through the page's shared room. Each player keeps ONE presence object up to date

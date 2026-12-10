@@ -1,7 +1,7 @@
 {
-"version": 1796875896,
+"version": 1796876075,
 "files": {
-"index.html": "fec2c7e74b376fdd583854194a66db14f9cddd78937d43b180eb4749da7fbed6",
+"index.html": "4a77128b56226fea2255772be6e6fb14b2cf9961542dedc8d436e13f8b09c897",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
 "spr/m_leather_hood.webp": "beaf9db342f8c30fbbdb4828a611cdbc8b5d3f74b15e5bba5a8dd39c75d9499d",
@@ -159,7 +159,7 @@
 },
 "server": {
 "acme.js": "0a3dc66e9447e9f4d82377af6d3b53e59ccdb1a1d65ae983779f82f41166471d",
-"server.js": "23fd814933e2b09dcfeebe990802c58061e8a61b39c0643841ab463ab57d6566",
+"server.js": "84dc74ddae9d73a4cab35163f74650a13e89f9dddd14fce26bd8849b6a826b81",
 "node_modules/ws/browser.js": "010da44addea1d88b2b732540c3f1fd0cbcb28926b96623d4c64222e0ead2d0e",
 "node_modules/ws/README.md": "9fee727f0a8c7fbebca126ba23e7449ffaf6b7cfb871b7bf80a19018fe8218f4",
 "node_modules/ws/LICENSE": "2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef",

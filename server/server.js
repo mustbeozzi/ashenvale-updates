@@ -289,6 +289,17 @@ function start(port, log = console.log, gameDir, opts = {}) {
             log(`Staff: ${by} — ${act}${rank ? ' ' + rank : ''} ${tname}`);
             return send(res, 200, { ok: true, msg });
           }
+          if (p === '/api/admin/announce') { // owner only: a message every player sees (and who logs in while it is showing)
+            const key = acc.whoIs(String(b.token || ''));
+            if (!key || !acc.isOwner(key)) return send(res, 403, { ok: false, err: 'Only the owner can send announcements.' });
+            const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 300), secs = Math.max(5, Math.min(600, Math.round(+b.seconds || 20)));
+            if (!text) return send(res, 400, { ok: false, err: 'Type a message first.' });
+            lastAnn = { text, by: acc.nameOf(key), until: Date.now() + secs * 1000 };
+            const msg = JSON.stringify({ t: 'announce', text, by: lastAnn.by, left: secs * 1000 }); let n = 0;
+            for (const [, pr] of peers) if (pr.ws.readyState === 1) { pr.ws.send(msg); n++; }
+            log(`Announcement by ${lastAnn.by}: ${text}`);
+            return send(res, 200, { ok: true, sent: n });
+          }
           if (p === '/api/admin/update-countdown') { // owner only: minutes of the System update countdown (changes a running one too)
             const key = acc.whoIs(String(b.token || ''));
             if (!key || !acc.isOwner(key)) return send(res, 403, { ok: false, err: 'Only the owner can change this.' });
@@ -331,6 +342,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
     server.on('upgrade', onUpgrade);
     const peers = new Map(); // id -> { ws, s, key }
     let seq = 0, pending = false;
+    let lastAnn = null; // the announcement on screen right now (shown to players who arrive while it lasts)
     // System update: when the game version on disk changes, everyone gets a countdown (config.json "updateCountdown",
     // seconds, default 60), then is logged out and loads the new version. Remembered on disk so a restart keeps the timer.
     const annFile = path.join(dataDir, 'update.json');
@@ -359,6 +371,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
       const id = 'p' + (++seq) + '_' + Math.random().toString(36).slice(2, 8);
       peers.set(id, { ws, s: null, key: null });
       ws.send(JSON.stringify(Object.assign({ t: 'hello', id }, verMsg())));
+      if (lastAnn && lastAnn.until > Date.now()) ws.send(JSON.stringify({ t: 'announce', text: lastAnn.text, by: lastAnn.by, left: lastAnn.until - Date.now() }));
       log(`Player connected (${(req.socket.remoteAddress || '').replace(/^::ffff:/, '')}) — ${peers.size} online`);
       ws.on('message', raw => {
         let m; try { m = JSON.parse(raw); } catch (e) { return; }
