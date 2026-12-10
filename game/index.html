@@ -2248,11 +2248,15 @@ function itemIcon(it) {
   }
   ART.iconURL[key] = c.toDataURL(); return ART.iconURL[key];
 }
-function portraitURL(cls, gender, p, full) {
+// realOnly: give the painted portrait or null (never the old drawn stand-in) - pictures that show null keep an empty
+// frame and get the portrait as soon as its art has loaded
+const BLANK_POR = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+function portraitURL(cls, gender, p, full, realOnly) {
   const fk = 'fpor_' + (p ? JSON.stringify(playerOutfit(p)) : cls + gender) + (full ? 'F' : '');
   if (ART.iconURL[fk]) return ART.iconURL[fk];
   const fu = FL.meta && rigPortrait({ outfit: p ? playerOutfit(p) : classOutfit(cls, gender), k: 1 }, full ? 220 : 160, shade(CLASSES[cls].color, 0.45), full);
   if (fu) return (ART.iconURL[fk] = fu);
+  if (realOnly) return null;
   const key = 'por_' + cls + gender; if (ART.iconURL[key]) return ART.iconURL[key];
   const s = 80, c = makeCanvas(s, s), ctx = c.getContext('2d');
   const g = ctx.createRadialGradient(40, 34, 4, 40, 40, 44); g.addColorStop(0, shade(CLASSES[cls].color, 0.45)); g.addColorStop(1, '#0a0808');
@@ -8751,7 +8755,7 @@ const UI = {
             <div class="eqcol">${['head', 'neck', 'chest', 'belt', 'hands', 'weapon'].map(eq).join('')}</div>
             <div class="cinfo">
               <div class="cname">${esc(p.name)}</div><div class="csub">Level ${p.level} ${C.name}</div>
-              <img class="cport" src="${portraitURL(p.cls, p.gender, p, true)}">
+              <img class="cport" src="${portraitURL(p.cls, p.gender, p, true, true) || BLANK_POR}">
               <div class="clbl">Progression</div><div class="cval">${p.level >= MAX_LEVEL ? 'Max level' : fmt(p.xp) + ' / ' + fmt(xn)}</div>
               <div class="clbl">Experience</div><div class="cval exp">${fmt(Math.max(0, left))}</div>
               ${sm ? `<div class="clbl">Cost</div><div class="cval ${cost ? 'cost' : ''}">${fmt(cost)}</div>` : ''}
@@ -11717,7 +11721,7 @@ function takeFor(p, r) {
   }
 }
 // ---------- gathering nodes in the open world ----------
-const NODE_SPR = { mining: ['rock', 'rock', 'rock', 'rock', 'rock', 'icerock', 'lavarock', 'rock_void'], herbalism: ['flowers', 'flowers', 'mushroom', 'cactus', 'flowers', 'flowers', 'mushroom', 'flowers'] };
+const NODE_SPR = { mining: ['rock', 'rock', 'rock', 'rock', 'rock', 'icerock', 'lavarock', 'rock_void'], herbalism: ['flowers', 'flowers', 'mushroom', 'flowers', 'flowers', 'flowers', 'mushroom', 'flowers'] }; // (the desert cactus art looks like a stone pillar, so desert herbs are flowers too)
 // crafting stations in Cinderhallow: blacksmithing at the anvil, alchemy at the alchemy table, cooking at the cooking fire
 const STATIONS = { blacksmithing: { name: 'Anvil & Forge', short: 'Anvil' }, alchemy: { name: 'Alchemy Table', short: 'Alchemy Table' }, cooking: { name: 'Cooking Fire', short: 'Cooking Fire' } };
 const STATION_R = 4.5;
@@ -12325,13 +12329,15 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
-    id: '2026-12-10g', date: '10 December 2026', title: 'Solo play and dungeons',
+    id: '2026-12-10h', date: '10 December 2026', title: 'Solo play and dungeons',
     items: [
       'Solo dungeons: every monster inside is now the softer solo version (before, only the boss was), so one player can clear them.',
       'The sealed gate to the treasure is one big iron gate across the whole opening. It slides open the moment the boss falls.',
       'The Leave Dungeon portal now appears a few steps beside the fallen boss, never on top of its body or loot.',
       'Monsters no longer stand inside braziers, statues, trees or other decoration, and no chest has decoration on top of it.',
       'Mage: new passive Arcane Ward: +12% damage and 10% less damage taken.',
+      'Character screen: character pictures always show the painted portrait (the old drawn picture no longer appears while the art is loading).',
+      'Scorched Dunes: herbs are plants again instead of looking like a stone pillar.',
       'Zone elites (the Goblin King and the other stronghold leaders) are easier to beat alone at their quest level, and their two guards are no longer elites.',
     ],
   },
@@ -12615,7 +12621,7 @@ function showTitle(notice) {
   setTitleHero(sel || null);
   let left = `<div class="thead">Characters <span>${n} / 8</span></div>`;
   if (n) left += `<div class="tchars">${S.chars.map((c, i) => `<div class="tchar ${i === G.titleSel ? 'on' : ''}" data-sel="${i}">
-      <div class="tpor"><img data-por="${c.cls}|${c.gender}" src="${portraitURL(c.cls, c.gender)}"></div>
+      <div class="tpor"><img data-por="${c.cls}|${c.gender}" src="${portraitURL(c.cls, c.gender, null, false, true) || BLANK_POR}"></div>
       <div class="tinfo"><b>${charLabel(c)}${c.banned ? ' <span class="bantag">BANNED</span>' : ''}</b><small>Level ${c.level} ${CLASSES[c.cls].name}</small></div>
       <div class="tlvl">${c.level}</div></div>`).join('')}</div>`;
   else left += `<div class="tempty">No heroes yet.<br>Forge your first one below.</div>`;
@@ -12705,7 +12711,7 @@ function startGame(i, fresh) {
   for (const it of [...Object.values(P_.equip), ...P_.bag, ...G.save.stash]) fixSockets(it, P_.bag, G.save.stash);
   G.mode = 'play'; G.firstFrame = true; NET.start(); NET.party = null; NET.trade = null;
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); if (window.SRV) window.SRV.setChar(P_.name); requestAnimationFrame(() => LAYOUT.apply()); setTimeout(claimInbox, 1500); setTimeout(maybeShowNotes, 2500);
-  $('pport').src = portraitURL(P_.cls, P_.gender, P_); $('pport').dataset.por = 'me'; $('pname').innerHTML = charLabel(P_);
+  $('pport').src = portraitURL(P_.cls, P_.gender, P_, false, true) || BLANK_POR; $('pport').dataset.por = 'me'; $('pname').innerHTML = charLabel(P_);
   $('staffBtn').classList.toggle('hidden', !isStaff(P_)); updateStaffTags();
   if (isStaff(P_)) log(`Welcome, ${RANKS[rankOf(P_)].name}. Press F8 or the Staff button for the Staff menu. Type /help for commands.`, '#f0c040');
   $('chatlog').innerHTML = '';
@@ -12788,16 +12794,19 @@ async function boot() {
   initRender();
   try { makeCursors(); } catch (e) { }
   flareInit();
-  flWhen(() => { // swap in rendered portraits as art arrives
+  // swap in the painted portraits as their art arrives - on every art load and once a second as well, so a picture that
+  // was drawn before its art finished loading is always replaced
+  const porSwap = () => {
     for (const im of document.querySelectorAll('img[data-por]')) {
       const v = im.dataset.por; let u;
-      if (v === 'me') { if (P_) u = portraitURL(P_.cls, P_.gender, P_); }
-      else { const [c, g, f] = v.split('|'); u = portraitURL(c, g, null, !!f); }
+      if (v === 'me') { if (P_) u = portraitURL(P_.cls, P_.gender, P_, false, true); }
+      else { const [c, g, f] = v.split('|'); u = portraitURL(c, g, null, !!f, true); }
       if (u && im.src !== u) im.src = u;
     }
-    const cp = document.querySelector('.cport'); if (cp && P_) { const u = portraitURL(P_.cls, P_.gender, P_, true); if (u && cp.src !== u) cp.src = u; }
+    const cp = document.querySelector('.cport'); if (cp && P_) { const u = portraitURL(P_.cls, P_.gender, P_, true, true); if (u && cp.src !== u) cp.src = u; }
     return false;
-  });
+  };
+  flWhen(porSwap); setInterval(porSwap, 1000);
   G.save = { v: 1, chars: [], stash: new Array(STASH_SIZE).fill(null) }; // filled in on login
   G.world = tidyOverlaps(genOverworld());
   placeProfNodes(G.world); // ore veins and herbs for the professions
