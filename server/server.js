@@ -91,7 +91,7 @@ function Accounts(dir, log) {
       if (a.banned) return { ok: false, err: 'This account has been banned.' };
       if (a.save) { try { a.save = cleanSave(key, a.save); } catch (e) { } } // rank / mute changed while away
       const token = crypto.randomBytes(24).toString('hex'); sessions.set(token, key);
-      return { ok: true, isNew, name: a.name, created: a.created, token, save: a.save, owner: isOwner(key), acctRank: acctRank(key), ownerChars: isOwner(key) ? ownerChars() : [], muted: !!a.muted, updMin: isOwner(key) ? Math.round((+cfg().updateCountdown || 60) / 60) || 1 : undefined };
+      return { ok: true, isNew, name: a.name, created: a.created, token, save: a.save, owner: isOwner(key), acctRank: acctRank(key), ownerChars: isOwner(key) ? ownerChars() : [], muted: !!a.muted, updMin: isOwner(key) ? Math.round((+cfg().updateCountdown || 300) / 60) || 1 : undefined };
     },
     save(token, text) {
       const key = sessions.get(token); if (!key) return { ok: false, auth: true };
@@ -248,7 +248,26 @@ function start(port, log = console.log, gameDir, opts = {}) {
   const imp = () => { try { acc.importFolder(); } catch (e) { log('Import folder: ' + e.message); } };
   imp(); const impTimer = setInterval(imp, 15e3);
   const maxPlayers = opts.maxPlayers || acc.cfg().maxPlayers || 50;
-  const gameVersion = () => { try { return JSON.parse(fs.readFileSync(path.join(GAME_DIR, 'version.json'), 'utf8')).version || 0; } catch (e) { return 0; } };
+  // The game players get is a copy (data\game-live). A newly downloaded version waits in GAME_DIR and only goes live
+  // when a System update countdown reaches zero, at the same moment everyone is logged out.
+  const SERVE_DIR = path.join(dataDir, 'game-live');
+  const verOf = d => { try { return JSON.parse(fs.readFileSync(path.join(d, 'version.json'), 'utf8')).version || 0; } catch (e) { return 0; } };
+  const gameVersion = () => verOf(GAME_DIR);          // newest version on disk (waiting)
+  const servedVersion = () => verOf(SERVE_DIR);       // version players get right now
+  const publishGame = () => {
+    const v = gameVersion(); if (!v) throw new Error('no game files to publish');
+    const next = SERVE_DIR + '-next', old = SERVE_DIR + '-old';
+    fs.rmSync(next, { recursive: true, force: true });
+    fs.cpSync(GAME_DIR, next, { recursive: true });
+    if (verOf(next) !== v || !fs.existsSync(path.join(next, 'index.html'))) { fs.rmSync(next, { recursive: true, force: true }); throw new Error('the game files changed while copying'); }
+    fs.rmSync(old, { recursive: true, force: true });
+    if (fs.existsSync(SERVE_DIR)) fs.renameSync(SERVE_DIR, old);
+    fs.renameSync(next, SERVE_DIR);
+    fs.rmSync(old, { recursive: true, force: true });
+    return v;
+  };
+  if (!servedVersion() || !fs.existsSync(path.join(SERVE_DIR, 'index.html'))) { try { log(`Game version ${publishGame()} is live`); } catch (e) { log('Could not set up the live game folder: ' + e.message); } }
+  const gameRoot = () => fs.existsSync(path.join(SERVE_DIR, 'index.html')) ? SERVE_DIR : GAME_DIR;
   // HTTPS only for the public server: port 80 with domain names (config.json "domains"; grimpyre.com by default there)
   let domains = null, H = null;
   if (port === 80 && acc.cfg().https !== false) {
@@ -326,10 +345,11 @@ function start(port, log = console.log, gameDir, opts = {}) {
             if (!key || acc.levelFor(key, b.char) < 3) return send(res, 403, { ok: false, err: 'Only the owner can change this.' });
             const m = Math.round(+b.minutes); if (!(m >= 1 && m <= 120)) return send(res, 400, { ok: false, err: 'Enter between 1 and 120 minutes.' });
             const c = Object.assign({}, acc.cfg()); c.updateCountdown = m * 60; writeAtomic(path.join(dataDir, 'config.json'), JSON.stringify(c, null, 2)); acc.cfgReload();
-            let running = false;
-            if (ann.at > Date.now()) { running = true; ann.at = Date.now() + m * 60e3; try { writeAtomic(annFile, JSON.stringify(ann)); } catch (e) { } const msg = JSON.stringify(Object.assign({ t: 'ver' }, verMsg())); for (const [, pr] of peers) if (pr.ws.readyState === 1) pr.ws.send(msg); }
-            log(`Owner ${b.char || key} set the update countdown to ${m} minute(s)${running ? ' (running countdown changed)' : ''}`);
-            return send(res, 200, { ok: true, minutes: m, running });
+            // saving always (re)starts the countdown right away, with or without an update waiting
+            const wasRunning = running();
+            ann = { at: Date.now() + m * 60e3 }; saveAnn(); sendVer();
+            log(`Owner ${b.char || key} ${wasRunning ? 'changed the running' : 'started a'} System update countdown: ${m} minute(s)${gameVersion() !== servedVersion() ? ` (new version ${gameVersion()} goes live at zero)` : ''}`);
+            return send(res, 200, { ok: true, minutes: m, running: true, changed: wasRunning });
           }
         } catch (e) { log('API error: ' + e.message); return send(res, 500, { ok: false, err: 'Server error' }); }
         send(res, 404, { ok: false });
@@ -348,8 +368,8 @@ function start(port, log = console.log, gameDir, opts = {}) {
       }
       if (p.startsWith('/api/')) return api(req, res, p);
       if (p === '/' || p === '') p = '/index.html';
-      const file = path.normalize(path.join(GAME_DIR, p));
-      if (!file.startsWith(path.normalize(GAME_DIR + path.sep))) { res.writeHead(403); return res.end(); }
+      const root = gameRoot(), file = path.normalize(path.join(root, p));
+      if (!file.startsWith(path.normalize(root + path.sep))) { res.writeHead(403); return res.end(); }
       fs.readFile(file, (err, data) => {
         if (err) { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('Not found'); }
         res.writeHead(200, { 'Content-Type': TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
@@ -366,18 +386,25 @@ function start(port, log = console.log, gameDir, opts = {}) {
     // the server-wide bonus right now (config.json "bonus"), with the time left; nothing once it has run out
     const bonusMsg = () => { const x = acc.cfg().bonus || {}; const on = (x.xp || x.drop || x.gold) && (!x.until || x.until > Date.now()); return on ? { xp: x.xp | 0, drop: x.drop | 0, gold: x.gold | 0, left: x.until ? x.until - Date.now() : 0, by: x.by || '' } : { xp: 0, drop: 0, gold: 0, left: 0 }; };
     let lastAnn = null; // the announcement on screen right now (shown to players who arrive while it lasts)
-    // System update: when the game version on disk changes, everyone gets a countdown (config.json "updateCountdown",
-    // seconds, default 60), then is logged out and loads the new version. Remembered on disk so a restart keeps the timer.
+    // System update countdown, remembered on disk (data\update.json) so a restart keeps it:
+    //  - a new game version on disk starts one (config.json "updateCountdown", seconds, default 300 = 5 minutes);
+    //  - the owner can start one at any time from the Staff menu, also with no update waiting, or change a running one;
+    //  - at zero the waiting version (if any) goes live and everyone is logged out to the login screen.
     const annFile = path.join(dataDir, 'update.json');
     const readAnn = () => { try { return JSON.parse(fs.readFileSync(annFile, 'utf8')); } catch (e) { return null; } };
-    let ann = readAnn();
-    const announce = v => {
-      const secs = Math.max(10, Math.min(3600, +acc.cfg().updateCountdown || 60));
-      ann = { v, at: Date.now() + secs * 1000 }; try { writeAtomic(annFile, JSON.stringify(ann)); } catch (e) { }
-      log(`New game version ${v}: system update countdown of ${secs}s for everyone online`);
-    };
-    { const v0 = gameVersion(); if (!ann) { ann = { v: v0, at: 0 }; try { writeAtomic(annFile, JSON.stringify(ann)); } catch (e) { } } else if (v0 && ann.v !== v0) announce(v0); }
-    const verMsg = () => ({ v: ann.v, left: Math.max(0, ann.at - Date.now()) });
+    const saveAnn = () => { try { writeAtomic(annFile, JSON.stringify(ann)); } catch (e) { } };
+    let ann = readAnn() || { at: 0 };
+    const running = () => ann.at > Date.now();
+    // the version players will be on after this countdown (pages that are older count down and reload)
+    const targetVer = () => { const sv = servedVersion(), iv = gameVersion(); return ann.at && iv && iv !== sv ? iv : sv; };
+    const verMsg = () => ({ v: targetVer(), left: Math.max(0, ann.at - Date.now()), force: running() });
+    const sendVer = () => { const m = JSON.stringify(Object.assign({ t: 'ver' }, verMsg())); for (const [, p] of peers) if (p.ws.readyState === 1) p.ws.send(m); };
+    const startCountdown = (secs, why) => { ann = { at: Date.now() + secs * 1000 }; saveAnn(); log(`System update countdown of ${Math.round(secs)}s started (${why})`); sendVer(); };
+    { const c = acc.cfg(); if (!c.updDefault5) { if (!(+c.updateCountdown > 60)) c.updateCountdown = 300; c.updDefault5 = true; try { writeAtomic(path.join(dataDir, 'config.json'), JSON.stringify(c, null, 2)); acc.cfgReload(); } catch (e) { } } }
+    const countdownSecs = () => Math.max(10, Math.min(7200, +acc.cfg().updateCountdown || 300));
+    // a version left over from before this server had the live folder: count down to it like any new version
+    if (!(ann.at > Date.now()) && ann.v && ann.v !== servedVersion() && servedVersion()) ann = { at: Date.now() + countdownSecs() * 1000 };
+    delete ann.v; saveAnn();
     const broadcast = () => {
       if (pending) return; pending = true;
       setTimeout(() => {          // at most ~20 updates a second go out
@@ -388,7 +415,15 @@ function start(port, log = console.log, gameDir, opts = {}) {
       }, 50);
     };
     // a new game version on disk (dedicated server updates): tell everyone so they can reload when it suits them
-    const verTimer = setInterval(() => { const v = gameVersion(); if (v && v !== ann.v) { announce(v); const m = JSON.stringify(Object.assign({ t: 'ver' }, verMsg())); for (const [, p] of peers) if (p.ws.readyState === 1) p.ws.send(m); } }, 10e3);
+    const verTimer = setInterval(() => {
+      const now = Date.now(), iv = gameVersion(), sv = servedVersion();
+      if (ann.at && now >= ann.at - 3000 && !ann.swapped) { // just before zero: the waiting version goes live
+        if (iv && iv !== sv) { try { log(`Game version ${publishGame()} is live`); } catch (e) { log('Could not put the new game version live: ' + e.message + ' (tries again)'); } }
+        ann.swapped = true; saveAnn();
+      }
+      if (ann.at && now >= ann.at + 3000) { ann = { at: 0 }; saveAnn(); sendVer(); } // everyone has been logged out
+      else if (!ann.at && iv && iv !== servedVersion()) startCountdown(countdownSecs(), `new game version ${iv}`);
+    }, 1000);
     wss.on('connection', (ws, req) => {
       if (peers.size >= maxPlayers) { ws.close(1013, 'Server full'); return; }
       const id = 'p' + (++seq) + '_' + Math.random().toString(36).slice(2, 8);

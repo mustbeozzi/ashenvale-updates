@@ -17,7 +17,7 @@
   }
 
   // ---- accounts on the server ----
-  var owner = false, updMin = 1, myRank = null, myChar = '';
+  var lastBonus = null, owner = false, updMin = 5, myRank = null, myChar = '';
   var token = null, user = null, hash = null, saveKey = null, dirty = false, timer = null, busy = null, quiet = false;
   var activeP = fetch('/api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return !!(j && j.accounts); }).catch(function () { return false; });
   function post(p, body, keep) {
@@ -26,7 +26,7 @@
   }
   function login(name, h) {
     return post('/api/login', { name: name, h: h }).then(function (r) {
-      if (r.ok) { token = r.token; user = name; hash = h; saveKey = 'ashenveil_save_v1@' + name.toLowerCase(); owner = !!r.owner; updMin = r.updMin || 1; myRank = r.rank || null; authWs(); }
+      if (r.ok) { token = r.token; user = name; hash = h; saveKey = 'ashenveil_save_v1@' + name.toLowerCase(); owner = !!r.owner; updMin = r.updMin || 5; myRank = r.rank || null; authWs(); }
       return r;
     }).catch(function () { return { ok: false, err: 'Could not reach the server. Check your internet and try again.' }; });
   }
@@ -68,6 +68,7 @@
     staff: function (act, target, rank) { return post('/api/staff', { token: token, char: myChar, act: act, target: target, rank: rank }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
     announce: function (text, seconds) { return post('/api/admin/announce', { token: token, char: myChar, text: text, seconds: seconds }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
     setChar: function (n) { myChar = String(n || ''); },
+    bonusNow: function () { return lastBonus; },
     bonus: function (o) { return post('/api/admin/bonus', Object.assign({ token: token, char: myChar }, o)).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
     staffList: function () { return post('/api/staff/list', { token: token, char: myChar }).catch(function () { return { ok: false }; }); },
     updateMinutes: function () { return updMin; },
@@ -85,10 +86,12 @@
   // ---- the "room": same calls the game already uses (presence + onPeers), over a WebSocket ----
   var cb = null, ws = null, me = null, last = null, opened = false, myVer = 0;
   var pendingVer = null;
-  fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { myVer = j.version || 0; if (pendingVer) newVersion(pendingVer[0], pendingVer[1]); }).catch(function () { });
+  fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { myVer = j.version || 0; if (pendingVer) newVersion(pendingVer[0], pendingVer[1], pendingVer[2]); }).catch(function () { });
   function authWs() { if (ws && ws.readyState === 1 && token) ws.send(JSON.stringify({ t: 'auth', token: token })); }
-  function newVersion(v, left) {
-    if (!myVer) { pendingVer = [v, Math.max(0, (+left || 0) - 0)]; return; }
+  function newVersion(v, left, force) {
+    if (!myVer) { pendingVer = [v, Math.max(0, (+left || 0) - 0), force]; return; }
+    // a countdown the owner started (or changed) runs for everyone, with or without a new version
+    if (force && +left > 0 && typeof window.systemUpdate === 'function') return window.systemUpdate(+left);
     if (!v || v === myVer) return;
     // the game shows the System update countdown and logs everyone out at zero (at least a few seconds' warning)
     if (typeof window.systemUpdate === 'function') return window.systemUpdate(Math.max(8000, +left || 0));
@@ -98,10 +101,10 @@
     try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { setTimeout(connect, 3000); return; }
     ws.onmessage = function (e) {
       var m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.t === 'hello') { me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v, m.left); }
+      if (m.t === 'hello') { me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v, m.left, m.force); }
       else if (m.t === 'peers' && cb) cb({ peers: (m.peers || []).map(function (p) { return { peer: p.id, kind: 'viewer', presence: p.s, sameTab: p.id === me }; }) });
-      else if (m.t === 'ver') newVersion(m.v, m.left);
-      else if (m.t === 'bonus') { if (typeof window.setServerBonus === 'function') window.setServerBonus(m); }
+      else if (m.t === 'ver') newVersion(m.v, m.left, m.force);
+      else if (m.t === 'bonus') { lastBonus = m; if (typeof window.setServerBonus === 'function') window.setServerBonus(m); }
       else if (m.t === 'announce') { if (typeof window.showAnnouncement === 'function') window.showAnnouncement(m); }
       else if (m.t === 'staff') { if (m.act === 'rank') myRank = m.rank || null; if (typeof window.onStaffEvent === 'function') window.onStaffEvent(m); }
     };
@@ -223,7 +226,7 @@ body.socketing canvas#game,body.socketing .islot{cursor:copy}
 .panel .pb{padding:10px 12px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3a28 transparent}
 .grid{display:grid;gap:3px}
 #bagGrid{grid-template-columns:repeat(8,40px)}
-#p_bag{top:262px!important;max-height:calc(100vh - 330px)}
+#p_bag{top:262px;max-height:calc(100vh - 330px)}
 #stashGrid{grid-template-columns:repeat(10,40px)}
 .islot{position:relative;width:40px;height:40px;background:radial-gradient(circle,#1c1a1a,#0c0a0a);border:1px solid #000;box-shadow:inset 0 0 0 1px #3a2e22;cursor:pointer}
 .islot img{width:100%;height:100%;display:block}
@@ -602,8 +605,8 @@ canvas,body,html{outline:none}
 body.hudedit #castbar{display:flex!important}
 .craftctl{display:flex;gap:5px;align-items:center;flex:none}.craftctl .cqty{width:58px;height:26px;background:rgba(0,0,0,.5);border:1px solid #4a3a28;color:#f0e8d8;font:12px var(--sans);padding:0 6px;text-align:center}.craftctl .cqty:disabled{opacity:.45}
 .craftrun{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:8px 10px;background:rgba(60,40,10,.55);border:1px solid #8a6a2a;border-radius:4px;color:#f0dca0;font:13px var(--sans)}
-#hudeditbar{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:95;width:min(430px,92vw);padding:14px 18px;text-align:center}
-#hudeditbar h3{margin:0 0 6px;font:600 18px var(--serif);letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
+#hudeditbar{position:fixed;left:50%;top:96px;transform:translateX(-50%);z-index:95;width:min(430px,92vw);padding:14px 18px;text-align:center}
+#hudeditbar h3{cursor:move;margin:0 0 6px;font:600 18px var(--serif);letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
 #hudeditbar p{margin:0 0 12px;font:13px/1.45 var(--sans);color:#d8ccb8}
 #hudeditbar .btns{display:flex;gap:10px;justify-content:center}
 body.hudedit .hudmov{outline:2px dashed #e0a040;outline-offset:3px;pointer-events:auto!important;cursor:move;box-shadow:0 0 0 9999px rgba(0,0,0,0) ,0 0 18px rgba(255,170,60,.45)}
@@ -614,7 +617,9 @@ body.hudedit #partyframes{display:flex!important;min-width:230px;min-height:64px
 body.hudedit #tracker{display:block!important;min-height:70px;min-width:200px}
 body.hudedit #fps{display:block!important}
 .hudgrab{opacity:.85}
-.panel>.ph{cursor:move}.panel>.ph .x{cursor:pointer}
+body.hudedit .panel[id^=p_]:not(.hidden){outline:2px dashed #e0a040;outline-offset:2px;cursor:move}body.hudedit .panel[id^=p_] .x,body.hudedit .panel[id^=p_] button,body.hudedit .panel[id^=p_] input{cursor:pointer}
+#srvbonus{margin:5px auto 0;max-width:196px;font:600 11.5px/1.35 var(--sans);color:#ffd060;text-shadow:0 1px 2px #000,0 0 6px #000}#srvbonus small{display:block;font-weight:400;color:#e8d8b0}
+#hudeditbar .hwins{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px}#hudeditbar .hwins .btn{padding:3px 9px;font-size:12px}
 #announce{position:fixed;top:112px;left:50%;transform:translateX(-50%);z-index:79;display:flex;flex-direction:column;align-items:center;text-align:center;width:max-content;max-width:min(760px,94vw);cursor:pointer}
 #announce .lgban{padding:12px 58px 10px}#announce .lgban::before{top:7px}#announce .lgban::after{bottom:4px}
 #announce h1{font-size:clamp(20px,2.4vw,30px);letter-spacing:.12em}
@@ -657,7 +662,7 @@ body.hudedit #fps{display:block!important}
     <div class="portrait"><img id="tport" alt=""><span id="tlvl">1</span></div>
     <div class="tinfo"><div class="uname" id="tname"></div><div class="bar hp"><div class="fill" id="thp"></div><b id="thpp"></b><span id="thpt"></span></div><div class="bar mp hidden" id="tmpbar"><div class="fill" id="tmp"></div><b id="tmpp"></b></div><div id="ttype"></div><div id="tdebuffs"></div></div>
   </div>
-  <div id="mmwrap"><div id="mmring"><canvas id="minimap" width="368" height="368"></canvas></div><button class="mmz" id="mmIn" title="Zoom in">+</button><button class="mmz" id="mmOut" title="Zoom out">&minus;</button><button class="mmz" id="mmReset" title="Reset dungeon" style="display:none" onclick="resetDungeon()">&#x27F2;</button><div id="zonename"></div><div id="coords"></div></div>
+  <div id="mmwrap"><div id="mmring"><canvas id="minimap" width="368" height="368"></canvas></div><button class="mmz" id="mmIn" title="Zoom in">+</button><button class="mmz" id="mmOut" title="Zoom out">&minus;</button><button class="mmz" id="mmReset" title="Reset dungeon" style="display:none" onclick="resetDungeon()">&#x27F2;</button><div id="zonename"></div><div id="coords"></div><div id="srvbonus" class="hidden"></div></div>
   <div id="tracker"><h4>Objectives</h4><div id="trackq"></div></div>
   <div id="chat"><div class="chatside"><button data-cs="up" title="Scroll up">&#9650;</button><button data-cs="down" title="Scroll down">&#9660;</button><button data-cs="end" title="Latest">&#8615;</button></div><div class="chatmain"><div id="chatlog"></div><input id="chatInput" maxlength="200" placeholder="Press Enter to chat · /help for commands" autocomplete="off"></div></div>
   <div id="castbar" class="hidden"><div class="cbicon"><img id="cbImg" alt=""></div><div class="cbframe"><div class="cbfill" id="cbFill"></div><span id="cbName">Cast bar</span><b id="cbTime"></b></div></div>
@@ -728,7 +733,7 @@ body.hudedit #fps{display:block!important}
   <div id="lgMsg" class="lgmsg"></div>
   <div class="lgnote">New username? An account is created the first time you log in. Accounts and characters are kept in this browser.</div>
 </div></div>
-<div id="hudeditbar" class="panel frame hidden"><h3>Edit interface</h3><p>Drag the glowing parts of the screen to where you want them. Windows (character, bags, map…) can be moved any time by dragging their title bar. Press <b>Done</b> or Esc when you are finished.</p><div class="btns"><button class="btn" id="hudReset">Reset all</button><button class="btn" id="hudDone">Done</button></div></div>
+<div id="hudeditbar" class="panel frame hidden"><h3>Edit interface</h3><p>Drag the glowing parts of the screen to where you want them. To move a window, open it here (or with its key) and drag it anywhere. Things can only be moved while this is open. Press <b>Done</b> or Esc when you are finished.</p><div class="hwins"><button class="btn" data-w="bag">Inventory</button><button class="btn" data-w="char">Character</button><button class="btn" data-w="spells">Abilities</button><button class="btn" data-w="quests">Quests</button><button class="btn" data-w="prof">Professions</button><button class="btn" data-w="social">Friends</button><button class="btn" data-w="map">Map</button></div><div class="btns"><button class="btn" id="hudReset">Reset all</button><button class="btn" id="hudDone">Done</button></div></div>
 <div id="announce" class="hidden" title="Click to close"><div class="lgban"><h1>Announcement</h1></div><div id="annText"></div><div id="annBy"></div></div>
 <div id="sysupd" class="hidden"><div class="lgban"><h1>System update</h1><div class="lgsub">Grimpyre is updating</div></div><div id="sysupdT">1:00</div><div id="sysupdMsg">You will be logged out when the timer ends. Your progress is saved.</div></div>
 <div id="farewell" class="hidden"><div class="lgbox"><div class="lglogo"><div class="lgban"><h1>Grimpyre</h1><div class="lgsub">Online</div></div></div><p class="fwtext">Your progress has been saved.<br>You can close this tab now.</p><button class="brushbtn" id="fwBack">Back to login</button></div></div>
@@ -822,7 +827,7 @@ const KITS = {
     { id: 'chains', name: 'Chains of Ice', lvl: 1, school: 'Frost', type: 'bolt', mult: 0.5, slow: 0.4, slowDur: 10, chill: 10, cd: 8, cost: 0.05, color: '#9fe8ff', icon: ['shard', '#9fe8ff'], desc: 'Instant: 50% frost damage and cuts the target\'s movement speed by 40% for 10 sec. Needed for Ice Shard.' },
     { id: 'scorch', name: 'Scorch', lvl: 5, school: 'Fire', type: 'bolt', mult: 0.75, fire: true, cd: 1, cost: 0.03, color: '#ffb040', icon: ['flame', '#ffb040'], desc: 'Instant, 1 sec cooldown: rapid-fire flame for 75% fire damage. Great for finishing enemies off.' },
     { id: 'iceshards', name: 'Ice Shard', lvl: 8, school: 'Frost', type: 'bolt', req: 'chained', mult: 2.6, stun: 2, knock: 2, cd: 10, cost: 0.08, color: '#d8f6ff', icon: ['shard', '#d8f6ff'], desc: 'A massive frost nuke: 260% damage, stuns for 2 sec and knocks back. Only works on a target bound by Chains of Ice.' },
-    { id: 'boon', name: 'Boon of Clairvoyance', lvl: 10, school: 'Arcane', type: 'buff', dur: 12, mods: { crit: 0.3 }, cd: 45, cost: 0.06, icon: ['eye', '#f0d0ff'], desc: '+30% spell critical chance for 12 sec.' },
+    { id: 'boon', name: 'Boon of Clairvoyance', lvl: 10, school: 'Arcane', type: 'buff', dur: 12, mods: { spellCrit: 0.3 }, cd: 45, cost: 0.06, icon: ['eye', '#f0d0ff'], desc: '+30% spell critical chance for 12 sec.' },
     { id: 'iceblast', name: 'Ice Blast', lvl: 13, school: 'Frost', type: 'nova', radius: 3.4, mult: 1.2, freeze: 3, maxTargets: 5, cd: 20, cost: 0.1, color: '#bff0ff', icon: ['burst', '#bff0ff'], desc: 'Frost explodes around you for 120% damage and freezes up to 5 enemies in place for 3 sec. The ultimate "get away from me".' },
     { id: 'vim', name: 'Vim of Wisdom', lvl: 15, school: 'Arcane', type: 'buff', dur: 300, mods: { intPct: 0.15 }, cd: 10, cost: 0.06, icon: ['star', '#9ad0ff'], desc: '+15% Intelligence for 5 min — more spell power and a bigger mana pool.' },
     { id: 'bind', name: 'Bind Spirit', lvl: 18, school: 'Arcane', type: 'curse', incap: 12, range: 16, cd: 30, cost: 0.08, color: '#c890ff', icon: ['swirl', '#c890ff'], desc: 'Banish an enemy for 12 sec: it is taken out of the fight until it takes damage. Bosses resist.' },
@@ -3081,7 +3086,10 @@ function groundPix(t, wx, wy, out) {
   out[0] = r; out[1] = g; out[2] = b;
 }
 const _c2 = [0, 0, 0];
-function renderChunk(map, cx, cy) {
+// Painting a ground tile is slow (every pixel is worked out), so it can be done a few rows at a time over several frames:
+// chunkJob() starts one, stepChunkJob() paints rows for up to `ms` milliseconds and returns the finished chunk when done.
+function renderChunk(map, cx, cy) { const J = chunkJob(map, cx, cy); return stepChunkJob(J, Infinity); }
+function chunkJob(map, cx, cy) {
   const x0 = cx * CHUNK, y0 = cy * CHUNK;
   // Each chunk is painted as a full, solid rectangle (not just its own diamond). Ground colour depends only on the world
   // position, so where neighbouring rectangles overlap they paint the very same ground. This removes the thin dark lines
@@ -3090,8 +3098,12 @@ function renderChunk(map, cx, cy) {
   const ox = (x0 - y0 - CHUNK) * HW, oy = (x0 + y0) * HH, ox0 = ox, oy0 = oy;
   const c = makeCanvas(W, H), ctx = c.getContext('2d');
   const img = ctx.createImageData(W, H), D = img.data;
-  let seed = (cx * 7919 + cy * 104729) | 0;
-  for (let py = 0; py < H; py++) {
+  return { map, cx, cy, x0, y0, W, H, W0, H0, ox, oy, ox0, oy0, c, ctx, img, D, py: 0, seed: (cx * 7919 + cy * 104729) | 0 };
+}
+function paintChunkRows(J, pyEnd) {
+  const { map, W, ox, oy, D } = J;
+  let seed = J.seed;
+  for (let py = J.py; py < pyEnd; py++) {
     const sy = oy + py + 0.5;
     for (let px = 0; px < W; px++) {
       const sx = ox + px + 0.5;
@@ -3118,6 +3130,13 @@ function renderChunk(map, cx, cy) {
       D[o] = r + gr; D[o + 1] = g + gr; D[o + 2] = b + gr; D[o + 3] = 255;
     }
   }
+  J.seed = seed; J.py = pyEnd;
+}
+function stepChunkJob(J, ms) {
+  const t0 = performance.now();
+  while (J.py < J.H) { paintChunkRows(J, Math.min(J.H, J.py + 16)); if (performance.now() - t0 > ms) break; }
+  if (J.py < J.H) return null;
+  const { map, cx, cy, x0, y0, W0, H0, ox, oy, ox0, oy0, c, ctx, img } = J;
   ctx.putImageData(img, 0, 0);
   // small ground details (grass tufts, flowers, pebbles)
   ctx.translate(-ox, -oy);
@@ -3145,12 +3164,21 @@ function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
   for (const pr of arr.slice().sort((a, b) => (a.x + a.y) - (b.x + b.y))) { const s = toScreen(pr.x, pr.y); x.drawImage(decorImg(pr.spr), s.x - pr.spr.ax, s.y - pr.spr.ay); }
   return { c, ox: ox - DECOR_PAD.x, oy: oy - DECOR_PAD.t };
 }
+// paint (part of) a ground tile; unfinished work is kept per key and picked up next time (dropped after a settings change)
+function chunkStep(map, key, cx, cy, ms) {
+  const jobs = map.jobs || (map.jobs = new Map()), gen = map.chunkGen | 0;
+  let J = jobs.get(key);
+  if (!J || J.gen !== gen) { J = chunkJob(map, cx, cy); J.gen = gen; jobs.set(key, J); while (jobs.size > 8) jobs.delete(jobs.keys().next().value); }
+  const ch = stepChunkJob(J, ms); if (!ch) return null;
+  jobs.delete(key); ch.gen = gen; return ch;
+}
 function getChunk(map, cx, cy, allowBuild) {
   const k = cx + ',' + cy;
   let ch = map.chunks.get(k);
   if (ch) { map.chunks.delete(k); map.chunks.set(k, ch); return ch; }
   if (!allowBuild) return null;
-  ch = renderChunk(map, cx, cy); ch.gen = map.chunkGen | 0;
+  // allowBuild: true = paint it now; a number = paint for at most that many milliseconds (null until it is finished)
+  ch = chunkStep(map, k, cx, cy, allowBuild === true ? Infinity : allowBuild); if (!ch) return null;
   map.chunks.set(k, ch);
   // keep every chunk that is on screen (big / zoomed-out screens need far more than 56) so ground is never rebuilt every frame
   while (map.chunks.size > Math.max(56, map.chunkCap || 0)) map.chunks.delete(map.chunks.keys().next().value);
@@ -5600,7 +5628,7 @@ function playerHit(mult, o = {}) {
   const p = P_, st = p.st;
   let bm = 1, cb = 0;
   const cat = o.cat || p.critCat || 'spell';
-  for (const b of p.buffs) { if (b.mods.dmgMul) bm += b.mods.dmgMul; if (b.mods.physMul && cat !== 'spell') bm += b.mods.physMul; if (b.mods.crit) cb += b.mods.crit; }
+  for (const b of p.buffs) { if (b.mods.dmgMul) bm += b.mods.dmgMul; if (b.mods.physMul && cat !== 'spell') bm += b.mods.physMul; if (b.mods.crit) cb += b.mods.crit; if (b.mods.spellCrit && cat === 'spell') cb += b.mods.spellCrit; }
   // abilities use weapon damage normalized to a 1.5s weapon so slow staves don't inflate spells
   // (a Ranger's melee abilities use the off-hand dagger when one is held next to a bow)
   const wd = cat === 'melee' && st.mdmg ? st.mdmg : st.wdmg, ws = cat === 'melee' && st.mspd ? st.mspd : st.wspd;
@@ -5621,11 +5649,13 @@ function fireMul(m, ab) {
   return k;
 }
 // effects shared by every ability that touches an enemy (strikes, bolts, curses, charges)
+// a slow on an already slowed enemy keeps the stronger slow and the longer time left
+function applySlow(t, slow, dur) { const f = 1 - slow; t.slowF = t.slowT > 0 ? Math.min(t.slowF, f) : f; t.slowT = Math.max(t.slowT || 0, dur); }
 function applyHitFx(t, ab) {
   if (!t || t.dead) return;
   const h = t.sprite.h + 22, boss = t.boss;
   if (ab.chill) t.chainedT = ab.chill;
-  if (ab.slow && t.slowT <= 0.01) { t.slowF = 1 - ab.slow; t.slowT = ab.slowDur || 4; }
+  if (ab.slow) applySlow(t, ab.slow, ab.slowDur || 4);
   if (ab.fireVuln) { t.fireVulnT = ab.fireVuln.dur; t.fireVulnPct = Math.max(t.fireVulnT > 0 ? t.fireVulnPct || 0 : 0, ab.fireVuln.pct); ftext(t.x, t.y, ab.id === 'ignite' ? 'Ignited' : 'Burning', '#ff8030', 12, h); }
   if (ab.vuln) { t.vulnT = ab.vuln.dur; t.vulnPct = ab.vuln.pct; ftext(t.x, t.y, 'Marked', '#ff5050', 13, h); }
   if (ab.stack) { t.stacks = Math.min(ab.stack.max, (t.stackT > 0 ? t.stacks || 0 : 0) + 1); t.stackPct = ab.stack.pct; t.stackT = ab.stack.dur; ftext(t.x, t.y, 'Judged ×' + t.stacks, '#ffe08a', 11, h); }
@@ -5677,12 +5707,12 @@ function hurtPlayer(amt, src) {
   if (src && src.weakT > 0) amt *= 1 - (src.weakPct || 0);
   let dr = 0;
   for (const b of p.buffs) if (b.mods.dr) dr += b.mods.dr;
-  if (src && !src.ranged && !src.boss) for (const b of p.buffs) if (b.mods.physDr) dr += b.mods.physDr;
+  if (src && !src.ranged && !sc) for (const b of p.buffs) if (b.mods.physDr) dr += b.mods.physDr; // melee hits
   // Armor Value only stops physical attacks: up to half the damage at 300 AV
   const armorRed = dmgSchool(src) ? 0 : armorReduction(p.st.armor);
   if (src && src.lvl > p.level) amt *= 1 + Math.min(1, (src.lvl - p.level) * 0.06);
   amt = amt * (1 - armorRed) * (1 - Math.min(0.8, dr)) * (1 - shieldBonus(p));
-  if (src && (src.ranged || src.boss)) for (const b of p.buffs) if (b.mods.magicDr) amt *= 1 - b.mods.magicDr;
+  if (src && (src.ranged || sc)) for (const b of p.buffs) if (b.mods.magicDr) amt *= 1 - b.mods.magicDr; // spells and ranged attacks
 
   amt = Math.max(1, Math.round(amt));
   if (p.absorb > 0) { const a = Math.min(p.absorb, amt); p.absorb -= a; amt -= a; if (a > 0 && !amt) { ftext(p.x, p.y, 'Absorbed', '#80b0ff', 13, 60); } }
@@ -5753,6 +5783,7 @@ function killMonster(m) {
 function gainXp(x) {
   const p = P_;
   if (p.level >= MAX_LEVEL) return; // level 100 is the end: no more EXP
+  x = Math.round(x * bonusMul('xp')); // the Owner's server-wide EXP bonus
   p.expBank = (p.expBank || 0) + x;
   p.xp += x;
   ftext(p.x, p.y, '+' + x + ' XP', '#c080ff', 12, 80);
@@ -5783,6 +5814,8 @@ function dropAt(x, y, obj) {
 function lootLvlMul(L) { if (G.map && G.map.solo) return 1; /* you paid a key: no low-level penalty in the barracks */ const d = P_.level - L; return d > 6 ? Math.max(0.15, 1 - (d - 6) * 0.12) : 1; }
 // server-wide bonus set by the Owner (extra % EXP, drop rate and gold for everyone), see setServerBonus
 const SRV_BONUS = { xp: 0, drop: 0, gold: 0, end: 0 };
+// how many times something drops: a chance above 100% (from the drop rate bonus) gives extra copies, e.g. 1.4 = one, plus a 40% chance of a second
+function dropN(ch) { const n = Math.floor(ch); return n + (Math.random() < ch - n ? 1 : 0); }
 function bonusMul(k) { return SRV_BONUS[k] && (!SRV_BONUS.end || Date.now() < SRV_BONUS.end) ? 1 + SRV_BONUS[k] / 100 : 1; }
 function dropLoot(m) {
   const p = P_, L = m.lvl, mf = p.st.mf / 100, lm = lootLvlMul(L) * bonusMul('drop'), gm = (1 + p.st.gold / 100) * lootLvlMul(L) * bonusMul('gold'), dm = bonusMul('drop');
@@ -5794,28 +5827,28 @@ function dropLoot(m) {
   // materials (quest-boosted)
   const qMat = questWantsMat(m.type);
   if (qMat && Math.random() < 0.55) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'mat', id: qMat, qty: 1 } });
-  else if (Math.random() < C.mat * dm) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'mat', id: pick(m.def.mats), qty: 1 } });
+  else for (let k = dropN(C.mat * dm); k > 0; k--) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'mat', id: pick(m.def.mats), qty: 1 } });
   if (m.boss) return; // boss loot handled separately
   const iL = solo ? G.map.lvl : L + (C.ilvl || 0); // solo dungeons: gear at the dungeon's level
-  if (Math.random() < lm * C.gear) dropAt(m.x, m.y, { item: genItem(iL, { cls: Math.random() < 0.5 ? p.cls : null, rarity: dropQuality(C.q, L, mf) }) });
-  if (Math.random() < lm * C.gear2) dropAt(m.x, m.y, { item: genItem(iL, { cls: p.cls, rarity: dropQuality(C.q2 || C.q, L, mf) }) });
-  if (Math.random() < lm * C.gem) dropAt(m.x, m.y, { item: genGem(L, null, gemBonus(C)) });
-  if (Math.random() < lm * C.orb) dropAt(m.x, m.y, { item: genOrb(L, { bonus: C.orbBonus, dungeon: !!C.orbDungeon }) });
-  if (Math.random() < C.potion * dm) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'potion', id: Math.random() < 0.6 ? 'hp' : 'mp', qty: 1 } });
+  for (let k = dropN(lm * C.gear); k > 0; k--) dropAt(m.x, m.y, { item: genItem(iL, { cls: Math.random() < 0.5 ? p.cls : null, rarity: dropQuality(C.q, L, mf) }) });
+  for (let k = dropN(lm * (C.gear2 || 0)); k > 0; k--) dropAt(m.x, m.y, { item: genItem(iL, { cls: p.cls, rarity: dropQuality(C.q2 || C.q, L, mf) }) });
+  for (let k = dropN(lm * (C.gem || 0)); k > 0; k--) dropAt(m.x, m.y, { item: genGem(L, null, gemBonus(C)) });
+  for (let k = dropN(lm * (C.orb || 0)); k > 0; k--) dropAt(m.x, m.y, { item: genOrb(L, { bonus: C.orbBonus, dungeon: !!C.orbDungeon }) });
+  for (let k = dropN((C.potion || 0) * dm); k > 0; k--) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'potion', id: Math.random() < 0.6 ? 'hp' : 'mp', qty: 1 } });
 }
 // chests and bosses share one loot roller
 function rollLoot(C, L, x, y) {
   const p = P_, mf = p.st.mf / 100, dm = bonusMul('drop'), lm = lootLvlMul(L) * dm;
   const n = ri(C.gearN[0], C.gearN[1]);
-  for (let i = 0; i < n; i++) if (C.gear === undefined || Math.random() < C.gear * dm) dropAt(x, y, { item: genItem(G.map && G.map.solo ? G.map.lvl : L, { cls: Math.random() < 0.65 ? p.cls : null, rarity: Math.max(C.minQ || 0, dropQuality(C.q, L, mf, C.boost || 0)) }) });
+  for (let i = 0; i < n; i++) for (let k = dropN(C.gear === undefined ? dm : C.gear * dm); k > 0; k--) dropAt(x, y, { item: genItem(G.map && G.map.solo ? G.map.lvl : L, { cls: Math.random() < 0.65 ? p.cls : null, rarity: Math.max(C.minQ || 0, dropQuality(C.q, L, mf, C.boost || 0)) }) });
   // sources that list 2 gems and 2 orbs give 3 in total: either 2 gems + 1 orb or 1 gem + 2 orbs (50/50), never both pairs
   let gN = C.gemN || 1, oN = C.orbN || 1;
   if (gN >= 2 && oN >= 2) { if (Math.random() < 0.5) oN = 1; else gN = 1; }
-  for (let i = 0; i < gN; i++) if (Math.random() < lm * C.gem) dropAt(x, y, { item: genGem(L, null, gemBonus(C)) });
-  for (let i = 0; i < oN; i++) if (Math.random() < lm * C.orb) dropAt(x, y, { item: genOrb(L, { dungeon: !!C.orbDungeon, bonus: C.orbBonus }) });
+  for (let i = 0; i < gN; i++) for (let k = dropN(lm * (C.gem || 0)); k > 0; k--) dropAt(x, y, { item: genGem(L, null, gemBonus(C)) });
+  for (let i = 0; i < oN; i++) for (let k = dropN(lm * (C.orb || 0)); k > 0; k--) dropAt(x, y, { item: genOrb(L, { dungeon: !!C.orbDungeon, bonus: C.orbBonus }) });
   if (C.potion && Math.random() < C.potion) dropAt(x, y, { item: { uid: uid(), kind: 'potion', id: Math.random() < 0.6 ? 'hp' : 'mp', qty: ri(1, 2) } });
   if (C.goldK) dropAt(x, y, { gold: Math.round(chestGold(L) * C.goldK * rr(0.85, 1.15) * (1 + p.st.gold / 100) * lootLvlMul(L) * bonusMul('gold')) });
-  if (C.vault) dropAt(x, y, { gold: Math.round(vaultGold(L, C.vault) * rr(0.9, 1.1) * (1 + p.st.gold / 100)) }); // never reduced: always worth several normal chests
+  if (C.vault) dropAt(x, y, { gold: Math.round(vaultGold(L, C.vault) * rr(0.9, 1.1) * (1 + p.st.gold / 100) * bonusMul('gold')) }); // never reduced: always worth several normal chests
 }
 function openChest(o) {
   if (o.opened) { if (o.loot && o.loot.length) openLoot(o); return; }
@@ -6070,8 +6103,8 @@ function completeQuest(id) {
   }
   p.quests.active.splice(i, 1); p.quests.done.push(id);
   if (QUESTS[p.quests.main] && QUESTS[p.quests.main].id === id) p.quests.main++;
-  p.gold += rw.gold;
-  log(`Quest completed: ${q.name}. +${fmt(rw.gold)} gold`, '#ffd060'); sfx('quest');
+  const qg = Math.round(rw.gold * bonusMul('gold')); p.gold += qg;
+  log(`Quest completed: ${q.name}. +${fmt(qg)} gold`, '#ffd060'); sfx('quest');
   gainXp(rw.xp);
   UI.refreshAll(); saveGame();
 }
@@ -6253,13 +6286,12 @@ function castAbility(ab) {
       addBuff({ id: ab.id, name: ab.name, dur, mods, icon: ab });
       if (mods.dmgMul && ab.dmgRange) ftext(p.x, p.y, `+${Math.round(mods.dmgMul * 100)}% magic damage`, '#e0a0ff', 13, 80);
       if (mods.physMul) ftext(p.x, p.y, `+${Math.round(mods.physMul * 100)}% physical damage`, '#ffc080', 13, 80);
-      if (ab.durRange) ftext(p.x, p.y, `Clairvoyance ${Math.round(dur)}s`, '#f0d0ff', 13, 80);
+      if (ab.durRange) ftext(p.x, p.y, `${ab.name} ${Math.round(dur)}s`, '#f0d0ff', 13, 80);
       if (ab.illusion) {
         p.stealthT = dur; p.target = null; p.attacking = false;
         for (const m of G.monsters) if (!m.dead && m.state === 'chase') { m.state = 'return'; m.path = null; }
         fx('puff', p.x, p.y, { dur: 0.6, col: '#d0b0ff' }); ftext(p.x, p.y, 'Unseen', '#d0b0ff', 14, 80);
       }
-      if (mods.armorPct || mods.allPct || mods.maxHpPct) calcStats(p);
       if (ab.cleanse) { p.slowT = 0; p.stunT = 0; }
       if (ab.mods.absorbPct) p.absorb = p.st.maxHp * ab.mods.absorbPct * courageMul(p);
       break;
@@ -6307,11 +6339,14 @@ function rollAb(ab) {
   if (c.buff) { c.buff = Object.assign({}, c.buff, { dur: rv(c.buff.dur), mods: ro(c.buff.mods) }); }
   return c;
 }
+// buffs that change the character sheet: the stats are worked out again when one starts, is renewed or ends
+const STAT_BUFF_KEYS = ['intPct', 'armorPct', 'allPct', 'maxHpPct', 'mainStat', 'wdmgPct', 'regenR'];
+function statBuff(m) { return !!m && STAT_BUFF_KEYS.some(k => m[k]); }
 function addBuff(b) {
   const p = P_, ex = p.buffs.find(x => x.id === b.id);
-  if (ex) { ex.t = b.dur; return; }
+  if (ex) { const old = ex.mods; ex.t = ex.dur = b.dur; ex.mods = b.mods; if (statBuff(old) || statBuff(b.mods)) calcStats(p); UI.refreshBuffs(); return; }
   p.buffs.push({ id: b.id, name: b.name, t: b.dur, dur: b.dur, mods: b.mods, icon: b.icon, prof: b.prof });
-  if (b.mods && (b.mods.intPct || b.mods.armorPct || b.mods.allPct || b.mods.maxHpPct)) calcStats(p);
+  if (statBuff(b.mods)) calcStats(p);
   UI.refreshBuffs();
 }
 const POT_CD = 60; // one draught a minute, healing and mana share the cooldown
@@ -6533,7 +6568,7 @@ function updatePlayer(dt) {
     const b = p.buffs[i]; b.t -= dt;
     if (b.mods.hot) healPlayer(st.maxHp * b.mods.hot * dt, false);
     if (b.mods.manaHot) p.mp = Math.min(st.maxMp, p.mp + st.maxMp * b.mods.manaHot * dt);
-    if (b.t <= 0) { if (b.mods.manaOnEnd) { const g = Math.round(p.st.maxMp * b.mods.manaOnEnd); p.mp = Math.min(p.st.maxMp, p.mp + g); ftext(p.x, p.y, '+' + g + ' mana', '#7fb0ff', 14, 80); } if (b.mods.absorbPct) p.absorb = 0; p.buffs.splice(i, 1); if (b.mods.intPct || b.mods.armorPct || b.mods.allPct || b.mods.maxHpPct) calcStats(p); if (b.mods.stealth) p.stealthT = 0; UI.refreshBuffs(); }
+    if (b.t <= 0) { if (b.mods.manaOnEnd) { const g = Math.round(p.st.maxMp * b.mods.manaOnEnd); p.mp = Math.min(p.st.maxMp, p.mp + g); ftext(p.x, p.y, '+' + g + ' mana', '#7fb0ff', 14, 80); } if (b.mods.absorbPct) p.absorb = 0; p.buffs.splice(i, 1); if (statBuff(b.mods)) calcStats(p); if (b.mods.stealth) p.stealthT = 0; UI.refreshBuffs(); }
   }
   let spdMul = 1 + st.speed; for (const b of p.buffs) if (b.mods.speed) spdMul += b.mods.speed;
   const spd = 4.4 * spdMul;
@@ -6702,7 +6737,7 @@ function updateWorld(dt) {
       if (pr.style === 'shard') fx('impact', t.x, t.y, { dur: 0.3, col: '#bff0ff', r: 0.9 });
       if (pr.style === 'holy') fx('pillar', t.x, t.y, { dur: 0.3, col: '#ffe48a', thin: true });
       if (pr.style === 'fireball') fx('impact', t.x, t.y, { dur: 0.3, col: '#ffb030', r: 1 });
-      if (ab.slow && !t.dead) { t.slowF = 1 - ab.slow; t.slowT = ab.slowDur; }
+      if (ab.slow && !t.dead) applySlow(t, ab.slow, ab.slowDur || 4);
       if (ab.dot && !t.dead) addDot(t, ab.dot);
       if (ab.chain) {
         const hit = pr.hit || new Set(); hit.add(t);
@@ -6760,7 +6795,7 @@ function updateWorld(dt) {
       for (const m of enemiesNear(z.x, z.y, z.r)) {
         if (z.once) { if (z.once.has(m)) continue; z.once.add(m); }
         hitMonster(m, z.mult * fireMul(m, z.kind), { snd: 'hit' });
-        if (z.slow && !m.dead) { m.slowF = 1 - z.slow; m.slowT = 2; }
+        if (z.slow && !m.dead) applySlow(m, z.slow, 2);
       }
       G.effects.push({ kind: 'ring', x: z.x, y: z.y, r: z.r, t: 0, dur: 0.35, col: z.col });
       if (z.ticks <= 0) G.zonesFx.splice(i, 1);
@@ -6802,7 +6837,7 @@ function openWorldChestRoll(o) {
   const p = P_, L = o.lvl, mf = p.st.mf / 100, t = o.tier;
   burst(o.x, o.y, CHEST_TIERS[t].metal, 24, 2.5, 15);
   log(`You open the ${o.name}.`, '#e8c470');
-  dropAt(o.x, o.y, { gold: Math.round(wchestGold(L, t) * rr(0.85, 1.15) * (1 + p.st.gold / 100)) });
+  dropAt(o.x, o.y, { gold: Math.round(wchestGold(L, t) * rr(0.85, 1.15) * (1 + p.st.gold / 100) * bonusMul('gold')) });
   rollLoot(wchestLoot(t), L, o.x, o.y);
   if (Math.random() < 0.5) dropAt(o.x, o.y, { item: { uid: uid(), kind: 'mat', id: pick(MONSTERS[pick(ZONES[o.zone].mons)].mats), qty: ri(1, 3) } });
 }
@@ -7076,6 +7111,12 @@ function w2s(x, y, z = 0) { const s = toScreen(x, y); return { x: s.x * G.zoom -
 
 const DRAW = [], VISD = [];
 let BAKED_TICK = 0;
+// blurred stand-in for ground tiles that are not painted yet: the map's colours, one pixel per tile, laid out in iso view
+function drawGroundBackdrop(map) {
+  if (map !== G.map) return;
+  if (!UI.mmImg || UI.mmImg.width !== map.w || UI.mmImg.height !== map.h) UI.mmImg = buildMinimap(map);
+  ctx.save(); ctx.transform(HW, HH, -HW, HH, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(UI.mmImg, 0, 0); ctx.restore();
+}
 function render() {
   if (++BAKED_TICK % 30 === 0 || GFX.shadows !== BAKED_SH) syncBakedShadows();
   const W = VW, H = VH, z = G.zoom, p = P_, map = G.map, t = G.time;
@@ -7092,10 +7133,10 @@ function render() {
   const minX = Math.min(...cs.map(c => c.x)), maxX = Math.max(...cs.map(c => c.x)), minY = Math.min(...cs.map(c => c.y)), maxY = Math.max(...cs.map(c => c.y));
   const cx0 = Math.max(0, Math.floor(minX / CHUNK)), cx1 = Math.min(Math.ceil(map.w / CHUNK) - 1, Math.floor(maxX / CHUNK));
   const cy0 = Math.max(0, Math.floor(minY / CHUNK)), cy1 = Math.min(Math.ceil(map.h / CHUNK) - 1, Math.floor(maxY / CHUNK));
-  let budget = G.firstFrame ? 999 : 2;
+  const first = G.firstFrame; let budget = first ? 999 : 2;
   G.firstFrame = false;
   // ---- ground
-  const pend = [], stale = []; let nVis = 0;
+  const pend = [], stale = [], have = []; let nVis = 0;
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
     const x0 = cx * CHUNK, y0 = cy * CHUNK, ox = (x0 - y0 - CHUNK) * HW, oy = (x0 + y0) * HH;
     // (bounds padded so ground clutter from chunks just below/beside the screen still shows)
@@ -7103,15 +7144,24 @@ function render() {
     nVis++;
     let ch = getChunk(map, cx, cy, false);
     if (!ch) pend.push([cx, cy, Math.abs(cx * CHUNK - p.x) + Math.abs(cy * CHUNK - p.y), !(ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp)]);
-    else { if (!(ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp)) ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); if ((ch.gen | 0) !== (map.chunkGen | 0)) stale.push([cx, cy]); }
+    else { if (!(ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp)) have.push(ch); if (ch.d) VISD.push(ch.d); if ((ch.gen | 0) !== (map.chunkGen | 0)) stale.push([cx, cy]); }
   }
-  // tiles painted before a settings change (shadows): repaint a few per frame, the old one stays visible until then
-  for (const [cx, cy] of stale.slice(0, 3)) { const nc = renderChunk(map, cx, cy); nc.gen = map.chunkGen | 0; map.chunks.set(cx + ',' + cy, nc); }
   map.chunkCap = Math.ceil(nVis * 1.6) + 16;
   pend.sort((a, b2) => a[2] - b2[2]);
-  // ground that is actually on screen is always built right away (teleports, recalls, zooming out: never a black screen);
-  // only the padding just outside the screen is spread over frames
-  for (const [cx, cy, , onScr] of pend) { if (!onScr && budget-- <= 0) continue; const ch = getChunk(map, cx, cy, true); ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); }
+  // Ground tiles still to paint. Painting one is slow, so a frame paints only a few milliseconds' worth (zooming out stays
+  // smooth); on-screen ground not painted yet shows the blurred map colours underneath instead of black, and fills in over
+  // the next frames. A big jump (teleport, recall, entering a map) paints everything on screen at once.
+  const missOn = pend.filter(e => e[3]);
+  if (missOn.length) drawGroundBackdrop(map);   // underneath: painted tiles cover it
+  for (const ch of have) ctx.drawImage(ch.c, ch.ox, ch.oy);
+  const jump = first || missOn.length > nVis * 0.5, t0 = performance.now(), msMax = jump ? 400 : 6;
+  const left = () => msMax - (performance.now() - t0);
+  for (const [cx, cy, , onScr] of pend) {
+    if (left() <= 0 || (!onScr && budget-- <= 0)) continue;
+    const ch = getChunk(map, cx, cy, jump && onScr ? true : Math.max(0.5, left())); if (!ch) continue;
+    ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); }
+  // tiles painted before a settings change (shadows): repainted a little at a time, the old one stays visible until then
+  for (const [cx, cy] of stale) { if (left() <= 0) break; const nc = chunkStep(map, 's' + cx + ',' + cy, cx, cy, Math.max(0.5, left())); if (nc) map.chunks.set(cx + ',' + cy, nc); }
   // ground clutter layers, back to front
   VISD.sort((a, b2) => a.oy - b2.oy);
   for (const d of VISD) ctx.drawImage(d.c, d.ox, d.oy);
@@ -8685,7 +8735,7 @@ const UI = {
       $('dlgBody').innerHTML = `<p class="npctext">${FLAVOR[o.role]}</p>` + (o.role === 'inn' ? '<button class="btn" id="restBtn">Rest (restore health &amp; mana)</button>' : '')
         + (o.role === 'crier' ? (() => { const r = trainingSpent(P_), c = resetCost(); return `<div class="crierbox"><h4 class="sub">Unlearn your training</h4>
           <p class="hint">"Not happy with the path you chose? For a fee I'll have the town record forget it — every point of EXP you spent comes back to you, to spend again."</p>
-          <div class="hint">Returns <b style="color:#c080ff">${fmt(r)} EXP</b> spent on attributes, skills, health and mana · Fee: <b style="color:#f0d060">${c ? fmt(c) + ' gold' : 'free below level 10'}</b></div>
+          <div class="hint">Returns <b style="color:#c080ff">${fmt(r)} EXP</b> spent on attributes, skills, health and mana · Fee: <b style="color:#f0d060">${c ? fmt(c) + ' gold' : 'free below level 10'}</b>${c ? ' <span style="opacity:.75">(the more EXP you spent, the higher the fee)</span>' : ''}</div>
           <button class="btn" id="resetTrain" ${r ? '' : 'disabled'}>Reset all spent EXP</button></div>`; })() : '');
       if (o.role === 'inn') $('restBtn').onclick = () => { P_.hp = P_.st.maxHp; P_.mp = P_.st.maxMp; log('You feel well rested.', '#80e080'); UI.close('dialog'); };
       if (o.role === 'crier') $('resetTrain').onclick = () => {
@@ -9417,7 +9467,9 @@ function fmtDur(sec, short) {
 function matValue(it) { const order = Object.keys(MATS); return 2 + Math.floor(order.indexOf(it.id) / 2) * 4; }
 function potionPrice() { return 8 + P_.level * 3; }
 function cachePrice() { return 150 + P_.level * 45; }
-function resetCost() { return P_.level < 10 ? 0 : P_.level * 40; }
+// Town Crier reset fee: free below level 10, then it grows with the EXP being returned (square root, so it climbs steeply at
+// first and keeps rising for big builds): ~1.3k gold for 50k EXP, ~19k for 10M, ~196k for 1,000M+ — never under level x 40.
+function resetCost(spent) { const p = P_; if (p.level < 10) return 0; const s = spent === undefined ? trainingSpent(p) : spent; return Math.max(p.level * 40, Math.round(Math.sqrt(Math.max(0, s)) * 6 / 10) * 10); }
 function extractCost() { return 10 + P_.level * 6; }
 // Compare by really wearing the item for a moment: full stats incl. upgrade level, gems, main stat and skills
 function gearSnapshot(p) { const st = p.st, red = armorReduction(st.armor); return { dps: st.dps * (1 + weaponSkillBonus(p)), power: st.powerMul, hp: st.maxHp, mp: st.maxMp, armor: st.armor, crit: st.crit, ehp: st.maxHp / (1 - Math.min(0.75, red)) }; }
@@ -9820,14 +9872,15 @@ function gemPrice(t) { return 10 * (t + 1) * (t + 1); }
 
 // ---------- buff / debuff descriptions ----------
 const _pc = v => { const x = Math.abs(v) <= 1 ? v * 100 : v; return (x < 1 ? Math.round(x * 100) / 100 : Math.round(x * 10) / 10) + '%'; };
+const _sp = v => (v < 0 ? '−' : '+') + _pc(Math.abs(v)); // signed percent
 const BUFF_MOD_TXT = {
   hot: v => `Restores ${fmt(Math.round(P_.st.maxHp * v))} health every second (${_pc(v)} of your maximum health)`, manaHot: v => `Restores ${fmt(Math.round(P_.st.maxMp * v))} mana every second (${_pc(v)} of your maximum mana)`,
-  ccImmune: () => 'Immune to slows and stuns', immune: () => 'Immune to all damage', stealth: () => 'Unseen: monsters ignore you until you act',
+  ccImmune: () => 'Immune to slows and stuns', fearImmune: () => 'Immune to the next Fear effect', immune: () => 'Immune to all damage', stealth: () => 'Unseen: monsters ignore you until you act',
   maxHpPct: v => `+${_pc(v)} maximum health`, armorPct: v => `+${_pc(v)} armor`, allPct: v => `+${_pc(v)} to all attributes`, intPct: v => `+${_pc(v)} Intelligence`,
   mainStat: v => `+${v} to your class's main attribute`, wdmgPct: v => `+${_pc(v)} weapon damage`, regenR: v => `+${v} Regeneration`,
-  dmgMul: v => `+${_pc(v)} damage`, physMul: v => `+${_pc(v)} physical damage`, fireDmg: v => `+${_pc(v)} fire damage`, crit: v => `+${_pc(v)} critical strike chance`,
-  cdr: v => `Cooldowns recover ${_pc(v)} faster`, basicCdr: v => `Basic attack ${_pc(v)} faster`, speed: v => `+${_pc(v)} movement speed`,
-  evade: v => `${_pc(v)} chance to evade attacks`, block: v => `+${_pc(v)} block chance`, dr: v => `Take ${_pc(v)} less damage`,
+  dmgMul: v => `${_sp(v)} damage`, physMul: v => `+${_pc(v)} physical damage`, fireDmg: v => `+${_pc(v)} fire damage`, crit: v => `+${_pc(v)} critical strike chance`, spellCrit: v => `+${_pc(v)} spell critical strike chance`,
+  cdr: v => `Cooldowns recover ${_pc(v)} faster`, basicCdr: v => `Basic attack ${_pc(v)} faster`, speed: v => `${_sp(v)} movement speed`,
+  evade: () => 'Evades the next attack', block: v => `+${_pc(v)} block chance`, dr: v => `Take ${_pc(v)} less damage`,
   physDr: v => `Take ${_pc(v)} less damage from melee attacks`, magicDr: v => `Take ${_pc(v)} less damage from spells and ranged attacks`,
   absorbPct: v => `Absorbs damage equal to ${_pc(v)} of your maximum health`, revive: () => 'If you would die, you are revived instead',
   manaOnEnd: v => `Returns ${_pc(v)} of your mana when it ends`,
@@ -9858,7 +9911,7 @@ function monDebuffs(m) {
   if (m.slowT > 0 && m.slowF < 1) add('slow', 'Slowed', `Moves ${Math.round((1 - m.slowF) * 100)}% slower.`, m.slowT, debImg('slow', a => a.slow || a.slowRange, '#80c0ff'));
   if (m.chainedT > 0) add('chain', 'Chains of Ice', 'Bound by ice: moves slower and can be hit by abilities that need a chained target.', m.chainedT, debImg('chain', a => a.chill, '#a0d8ff'));
   if (m.silenceT > 0) add('sil', 'Silenced', 'Cannot cast spells.', m.silenceT, debImg('sil', a => a.silence, '#c0a0ff'));
-  if (m.pacifyT > 0) add('pac', 'Pacified', 'Cannot attack.', m.pacifyT, debImg('pac', a => a.pacify, '#fff2b0'));
+  if (m.pacifyT > 0) add('pac', 'Pacified', 'Cannot use melee attacks.', m.pacifyT, debImg('pac', a => a.pacify, '#fff2b0'));
   if (m.fireVulnT > 0) add('fvuln', 'Burning', `Takes ${_pc(m.fireVulnPct || 0)} more fire damage.`, m.fireVulnT, debImg('fv', a => a.fireVuln, '#ff8030'));
   if (m.ignitedT > 0) add('ign', 'Ignited', 'Set alight: fire abilities hit it harder.', m.ignitedT, debImg('ign', a => a.ignite, '#ff6020'));
   if (m.vulnT > 0) add('vuln', 'Marked', `Takes ${_pc(m.vulnPct || 0)} more damage.`, m.vulnT, debImg('vuln', a => a.vuln, '#ff5050'));
@@ -10079,8 +10132,12 @@ UI.refreshStaff = function () {
   if (lv >= 2) h += `<div class="godrow"><span><b>One-hit kill</b> — every hit kills the monster (only for you)</span><button class="btn small tog ${P_.ohk ? 'on' : ''}" id="ohkBtn">${P_.ohk ? 'On' : 'Off'}</button></div>`;
   if (lv >= 2) h += `<div class="godrow"><span><b>Map teleport</b> — click anywhere on the world map (M) to go there</span><button class="btn small tog ${SETTINGS.staffMapTp !== false ? 'on' : ''}" id="mapTpBtn">${SETTINGS.staffMapTp !== false ? 'On' : 'Off'}</button></div>`;
   // only for the owner of the game server: how long the System update countdown lasts
-  if (window.SRV && window.SRV.token && window.SRV.token() && staffLevel(P_) >= 3) h += `<div class="godrow"><span><b>System update countdown</b> — minutes players get before an update logs everyone out. Changing it while a countdown is running changes that countdown too.</span><span style="display:flex;gap:6px;align-items:center"><input type="number" id="updMin" min="1" max="120" step="1" value="${window.SRV.updateMinutes()}" style="width:64px"><button class="btn small" id="updMinBtn">Save</button></span></div>`;
+  if (window.SRV && window.SRV.token && window.SRV.token() && staffLevel(P_) >= 3) h += `<div class="godrow"><span><b>System update countdown</b> — Save starts the countdown for everyone right away, also when no update is waiting (saving again changes it). At zero the newest version goes live and everyone is logged out to the login screen.</span><span style="display:flex;gap:6px;align-items:center"><input type="number" id="updMin" min="1" max="120" step="1" value="${window.SRV.updateMinutes()}" style="width:64px"><button class="btn small" id="updMinBtn">Save</button></span></div>`;
   if (window.SRV && window.SRV.token && window.SRV.token() && staffLevel(P_) >= 3) h += `<div class="godrow" style="flex-direction:column;align-items:stretch;gap:6px"><span><b>Announcement</b> — a message every player sees at the top of their screen (and in chat)</span><textarea id="annMsg" maxlength="300" rows="2" placeholder="For example: Double EXP weekend starts tonight at 20:00!" style="width:100%;resize:vertical;font:13px var(--sans);background:rgba(0,0,0,.45);color:#f0e8d8;border:1px solid #4a3a28;padding:6px"></textarea><span style="display:flex;gap:8px;align-items:center;justify-content:flex-end"><small>Show for</small><select id="annSecs"><option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select><button class="btn small" id="annGo">Send to everyone</button></span></div>`;
+  if (window.SRV && window.SRV.token && window.SRV.token() && staffLevel(P_) >= 3) { const on = bonusOn(), cur = n => on ? SRV_BONUS[n] : 0;
+    h += `<div class="godrow" style="flex-direction:column;align-items:stretch;gap:6px"><span><b>Server bonus</b> — extra EXP, drop rate and gold for every player online and everyone who logs in while it lasts. Hours: 0 = until you press Stop.${on ? `<br><span style="color:#ffd060">Active now: ${esc(bonusText())}${SRV_BONUS.end ? ' · ' + bonusLeftText() : ''}</span>` : ''}</span>
+      <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label>EXP +<input type="number" id="bnXp" min="0" max="1000" step="5" value="${cur('xp')}" style="width:58px">%</label><label>Drops +<input type="number" id="bnDrop" min="0" max="1000" step="5" value="${cur('drop')}" style="width:58px">%</label><label>Gold +<input type="number" id="bnGold" min="0" max="1000" step="5" value="${cur('gold')}" style="width:58px">%</label><label>Hours <input type="number" id="bnHours" min="0" max="720" step="1" value="0" style="width:52px"></label>
+      <button class="btn small" id="bnGo">Start</button><button class="btn small" id="bnStop"${on ? '' : ' disabled'}>Stop</button></span></div>`; }
   h += `<div class="spelltabs">${(lv >= 2 ? [['online', 'Online players'], ['items', 'Spawn items'], ['gold', 'Gold'], ['edit', 'Edit character'], ['players', 'My characters']] : [['online', 'Online players']]).map(([k, l]) => `<button class="btn small ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
   const tabNow = UI.staffTab;
   if (tabNow === 'online') h += staffOnlineHTML(lv, srvOn);
@@ -10139,10 +10196,12 @@ UI.refreshStaff = function () {
   const B = $('staffBody'); B.innerHTML = h;
   if ($('godBtn')) $('godBtn').onclick = toggleGod;
   if ($('annGo')) $('annGo').onclick = () => { const t = $('annMsg').value; if (!t.trim()) { log('Type the announcement first.', '#ff8060'); return; } askConfirm(`Send this announcement to everyone online?<br><br><i>${esc(t)}</i>`, () => { sendAnnouncement(t, +$('annSecs').value); $('annMsg').value = ''; }, 'Send'); };
+  if ($('bnGo')) $('bnGo').onclick = () => setBonusFromStaff(false);
+  if ($('bnStop')) $('bnStop').onclick = () => setBonusFromStaff(true);
   if ($('updMinBtn')) $('updMinBtn').onclick = () => {
     const m = Math.round(+$('updMin').value);
     if (!(m >= 1 && m <= 120)) { log('Enter between 1 and 120 minutes.', '#ff8060'); return; }
-    window.SRV.setUpdateMinutes(m).then(r => log(r.ok ? (r.running ? `Update countdown set to ${m} minute(s) — the countdown running now was changed too.` : `Update countdown set to ${m} minute(s) for the next update.`) : 'The server did not accept that' + (r.err ? ': ' + r.err : '.'), r.ok ? '#f0c040' : '#ff8060'));
+    window.SRV.setUpdateMinutes(m).then(r => log(r.ok ? (r.changed ? `System update countdown changed: everyone is logged out in ${m} minute(s).` : `System update countdown started: everyone is logged out in ${m} minute(s).`) : 'The server did not accept that' + (r.err ? ': ' + r.err : '.'), r.ok ? '#f0c040' : '#ff8060'));
   };
   if ($('ohkBtn')) $('ohkBtn').onclick = () => { if (staffLevel(P_) < 2) return; P_.ohk = !P_.ohk; updateStaffTags(); log(`One-hit kill ${P_.ohk ? 'ON' : 'OFF'}.`, P_.ohk ? '#f0c040' : '#a0a0a0'); sfx(P_.ohk ? 'holy' : 'click'); UI.refreshStaff(); };
   if ($('mapTpBtn')) $('mapTpBtn').onclick = () => { SETTINGS.staffMapTp = SETTINGS.staffMapTp === false; saveSettings(); UI.refreshStaff(); };
@@ -10300,6 +10359,37 @@ window.onStaffEvent = function (m) {
     });
   }
 };
+
+// ---------- Server-wide bonus from the Owner: extra % EXP, drop rate and gold for every player ----------
+function bonusOn() { return !!(SRV_BONUS.xp || SRV_BONUS.drop || SRV_BONUS.gold) && (!SRV_BONUS.end || Date.now() < SRV_BONUS.end); }
+function bonusText() { return [SRV_BONUS.xp && `+${SRV_BONUS.xp}% EXP`, SRV_BONUS.drop && `+${SRV_BONUS.drop}% drop rate`, SRV_BONUS.gold && `+${SRV_BONUS.gold}% gold`].filter(Boolean).join(' · '); }
+function bonusLeftText() { if (!SRV_BONUS.end) return ''; const s = Math.max(0, Math.ceil((SRV_BONUS.end - Date.now()) / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h left` : h ? `${h}h ${m}m left` : `${m}:${String(s % 60).padStart(2, '0')} left`; }
+let BONUS_WAS = false;
+function updateBonusHud() {
+  const el = $('srvbonus'); if (!el) return; const on = bonusOn();
+  if (BONUS_WAS && !on) { BONUS_WAS = false; try { log('The server bonus has ended.', '#c8b890'); } catch (e) { } }
+  el.classList.toggle('hidden', !on); if (!on) return;
+  const t = `Server bonus: ${bonusText()}`, lt = bonusLeftText(), html = `${esc(t)}${lt ? `<small>${lt}</small>` : ''}`;
+  if (el._h !== html) { el.innerHTML = html; el._h = html; }
+}
+setInterval(updateBonusHud, 1000);
+window.setServerBonus = function (m) {
+  if (!m) return;
+  const pc = v => Math.max(0, Math.min(1000, Math.round(+v || 0)));
+  SRV_BONUS.xp = pc(m.xp); SRV_BONUS.drop = pc(m.drop); SRV_BONUS.gold = pc(m.gold); SRV_BONUS.end = +m.left > 0 ? Date.now() + +m.left : 0;
+  const on = bonusOn();
+  if (on) { try { log(`${m.quiet ? 'Server bonus active' : 'Server bonus started'}: ${bonusText()}${SRV_BONUS.end ? ` (${bonusLeftText()})` : ''}.`, '#ffd060'); if (!m.quiet) sfx('levelup', 0.35); } catch (e) { } }
+  else if (BONUS_WAS && !m.quiet) { try { log('The server bonus has been stopped.', '#c8b890'); } catch (e) { } }
+  BONUS_WAS = on; updateBonusHud();
+  if (UI.open_ && UI.open_.staff) UI.refreshStaff();
+};
+function setBonusFromStaff(stop) {
+  if (!(window.SRV && window.SRV.bonus && staffLevel(P_) >= 3)) { log('Server bonuses are for the Owner, on the game server (grimpyre.com).', '#ff8060'); return; }
+  const v = id => { const n = Math.round(+$(id).value || 0); return Math.max(0, Math.min(1000, n)); };
+  const o = stop ? { xp: 0, drop: 0, gold: 0, hours: 0 } : { xp: v('bnXp'), drop: v('bnDrop'), gold: v('bnGold'), hours: Math.max(0, Math.min(720, +$('bnHours').value || 0)) };
+  if (!stop && !o.xp && !o.drop && !o.gold) { log('Enter a % for EXP, drop rate or gold first.', '#ff8060'); return; }
+  window.SRV.bonus(o).then(r => log(r.ok ? (stop ? 'Server bonus stopped for everyone.' : `Server bonus set for everyone: ${[r.xp && `+${r.xp}% EXP`, r.drop && `+${r.drop}% drop rate`, r.gold && `+${r.gold}% gold`].filter(Boolean).join(', ')}${o.hours ? ` for ${o.hours} hour(s)` : ' until you stop it'}.`) : (r.err || 'The server did not accept that.'), r.ok ? '#f0c040' : '#ff8060'));
+}
 
 // ---------- Announcements from the Owner: a banner for every player, plus a line in chat ----------
 let ANN_T = null;
@@ -11965,33 +12055,35 @@ const LAYOUT = {
   end(e) {
     const d = this.drag; if (!d) return; this.drag = null;
     d.el.classList.remove('hudgrab');
-    if (d.moved) this.store(d.el, d.id);
+    if (d.moved && d.id) this.store(d.el, d.id);
     e.stopPropagation();
   },
   enter() {
     if (this.editing) return; this.editing = true;
-    UI.closeAll(); document.body.classList.add('hudedit');
+    document.body.classList.add('hudedit');
     for (const [id, label] of HUD_MOVABLE) { const el = $(id); if (el) { el.classList.add('hudmov'); el.dataset.hudlabel = label; } }
-    $('hudeditbar').classList.remove('hidden');
+    const hb = $('hudeditbar'); for (const k of ['left', 'top', 'transform']) hb.style[k] = ''; hb.classList.remove('hidden');
   },
   exit() {
     if (!this.editing) return; this.editing = false;
     document.body.classList.remove('hudedit');
     for (const [id] of HUD_MOVABLE) { const el = $(id); if (el) el.classList.remove('hudmov'); }
     $('hudeditbar').classList.add('hidden');
-    log('Interface saved. Windows can still be moved any time by dragging their title bar.', '#a8c8e8');
+    log('Interface saved.', '#a8c8e8');
   },
   init() {
     // HUD parts: only while editing. Windows: by their title bar, any time.
     window.addEventListener('mousedown', e => {
-      if (e.target.closest('#hudeditbar')) return;
+      if (e.target.closest('#hudeditbar')) { if (this.editing && e.target.closest('#hudeditbar h3')) this.startDrag(e, $('hudeditbar'), null); return; } // the bar itself moves by its title (not saved)
       if (this.editing) {
         const el = e.target.closest('.hudmov');
         if (el) return this.startDrag(e, el, el.id);
-        if (!e.target.closest('.panel')) { e.preventDefault(); e.stopPropagation(); return; } // no walking / attacking while arranging
+        const pn = e.target.closest('.panel');
+        if (!pn) { e.preventDefault(); e.stopPropagation(); return; } // no walking / attacking while arranging
+        // a window is dragged by any part of it (its buttons and boxes still work)
+        if (pn.id && pn.id.startsWith('p_') && !e.target.closest('.x, button, input, select, textarea, a')) return this.startDrag(e, pn, pn.id);
       }
-      const ph = e.target.closest('.panel > .ph');
-      if (ph && !e.target.closest('.x, button, input, select, a')) { const pn = ph.parentElement; if (pn.id && pn.id.startsWith('p_')) this.startDrag(e, pn, pn.id); }
+      // outside Edit interface nothing can be moved
     }, true);
     window.addEventListener('mousemove', e => this.move(e), true);
     window.addEventListener('mouseup', e => this.end(e), true);
@@ -12000,6 +12092,7 @@ const LAYOUT = {
     // a part that changes size (party members joining, more buffs, a target appearing) keeps the edge it was saved by
     if (window.ResizeObserver) { const ro = new ResizeObserver(es => { if (this.drag) return; for (const e of es) if (this.has(e.target.id)) this.place(e.target, e.target.id); }); for (const [id] of HUD_MOVABLE) { const el = $(id); if (el) ro.observe(el); } }
     $('hudDone').onclick = () => this.exit();
+    document.querySelectorAll('#hudeditbar .hwins [data-w]').forEach(b => b.onclick = () => { const w = b.dataset.w; if (UI.open_[w]) UI.close(w); else UI.open(w); });
     $('hudReset').onclick = () => askConfirm('Put every part of the interface and every window back where it was at the start?', () => this.reset(), 'Reset');
     this.apply();
   },
