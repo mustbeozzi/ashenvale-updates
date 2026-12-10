@@ -257,6 +257,7 @@ function openFirewall(port, log) {
 
 function defaultDataDir() { return path.join(os.homedir(), 'GrimpyreServerData'); }
 
+const SUPERVISED = require.main === module; // run by the dedicated server (which restarts it), not inside the desktop app
 function start(port, log = console.log, gameDir, opts = {}) {
   if (gameDir) GAME_DIR = gameDir;
   const dataDir = opts.dataDir || defaultDataDir();
@@ -432,7 +433,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
     const running = () => ann.at > Date.now();
     // the version players will be on after this countdown (pages that are older count down and reload)
     const targetVer = () => { const sv = servedVersion(), iv = gameVersion(); return ann.at && iv && iv !== sv ? iv : sv; };
-    const verMsg = () => ({ v: targetVer(), left: Math.max(0, ann.at - Date.now()), force: running() });
+    const verMsg = () => ({ v: targetVer(), left: Math.max(0, ann.at - Date.now()), force: running(), kind: running() && ann.restart && !(gameVersion() && gameVersion() !== servedVersion()) ? 'restart' : 'update' });
     const sendVer = () => { const m = JSON.stringify(Object.assign({ t: 'ver' }, verMsg())); for (const [, p] of peers) if (p.ws.readyState === 1) p.ws.send(m); };
     const startCountdown = (secs, why) => { ann = { at: Date.now() + secs * 1000 }; saveAnn(); log(`System update countdown of ${Math.round(secs)}s started (${why})`); sendVer(); };
     { const c = acc.cfg(); if (!c.updDefault5) { if (!(+c.updateCountdown > 60)) c.updateCountdown = 300; c.updDefault5 = true; try { writeAtomic(path.join(dataDir, 'config.json'), JSON.stringify(c, null, 2)); acc.cfgReload(); } catch (e) { } } }
@@ -450,13 +451,36 @@ function start(port, log = console.log, gameDir, opts = {}) {
       }, 50);
     };
     // a new game version on disk (dedicated server updates): tell everyone so they can reload when it suits them
+    // Scheduled restarts (config.json "restartTimes", default 00:00 and 12:00, in "timezone", default Europe/Amsterdam):
+    // the normal countdown starts so it ends exactly at that time, then everyone is logged out and the server restarts.
+    const restartTimes = () => { const t = acc.cfg().restartTimes; return Array.isArray(t) ? t : ['00:00', '12:00']; };
+    const tzSecs = now => { try { const f = new Intl.DateTimeFormat('en-GB', { timeZone: acc.cfg().timezone || 'Europe/Amsterdam', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(now)); const g = k => +f.find(x => x.type === k).value; return { s: (g('hour') % 24) * 3600 + g('minute') * 60 + g('second'), day: `${g('year')}-${g('month')}-${g('day')}` }; } catch (e) { return null; } };
+    const checkRestart = () => {
+      if (!SUPERVISED) return;
+      const now = Date.now(), t = tzSecs(now); if (!t) return;
+      for (const hm of restartTimes()) {
+        const m = /^(\d{1,2}):(\d{2})$/.exec(String(hm)); if (!m) continue;
+        let diff = (+m[1] % 24) * 3600 + +m[2] * 60 - t.s; if (diff <= 0) diff += 86400;
+        const key = tzSecs(now + diff * 1000).day + ' ' + hm;
+        if (diff > Math.max(300, countdownSecs()) || diff < 3 || ann.lastRestart === key) continue;
+        const at = now + diff * 1000;
+        if (running() && ann.at <= at) { ann.restart = true; ann.lastRestart = key; }   // a countdown already running: the restart happens when it ends
+        else { ann = { at, restart: true, lastRestart: key }; log(`Scheduled restart at ${hm}: countdown for everyone online`); }
+        saveAnn(); sendVer();
+      }
+    };
     const verTimer = setInterval(() => {
+      checkRestart();
       const now = Date.now(), iv = gameVersion(), sv = servedVersion();
       if (ann.at && now >= ann.at - 3000 && !ann.swapped) { // just before zero: the waiting version goes live
         if (iv && iv !== sv) { try { log(`Game version ${publishGame()} is live`); } catch (e) { log('Could not put the new game version live: ' + e.message + ' (tries again)'); } }
         ann.swapped = true; saveAnn();
       }
-      if (ann.at && now >= ann.at + 3000) { ann = { at: 0 }; saveAnn(); sendVer(); } // everyone has been logged out
+      if (ann.at && now >= ann.at + 3000) { // everyone has been logged out
+        const restart = !!ann.restart; ann = { at: 0, lastRestart: ann.lastRestart }; saveAnn(); sendVer();
+        // scheduled restart: the dedicated server's supervisor starts this program again a few seconds later
+        if (restart && SUPERVISED) { log('Scheduled restart: stopping now, the dedicated server starts it again in a few seconds'); setTimeout(() => process.exit(0), 5000); }
+      }
       else if (!ann.at && iv && iv !== servedVersion()) startCountdown(countdownSecs(), `new game version ${iv}`);
     }, 1000);
     wss.on('connection', (ws, req) => {

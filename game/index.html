@@ -88,12 +88,12 @@
   // ---- the "room": same calls the game already uses (presence + onPeers), over a WebSocket ----
   var cb = null, ws = null, me = null, last = null, opened = false, myVer = 0;
   var pendingVer = null;
-  fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { myVer = j.version || 0; if (pendingVer) newVersion(pendingVer[0], pendingVer[1], pendingVer[2]); }).catch(function () { });
+  fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { myVer = j.version || 0; if (pendingVer) newVersion(pendingVer[0], pendingVer[1], pendingVer[2], pendingVer[3]); }).catch(function () { });
   function authWs() { if (ws && ws.readyState === 1 && token) ws.send(JSON.stringify({ t: 'auth', token: token })); }
-  function newVersion(v, left, force) {
-    if (!myVer) { pendingVer = [v, Math.max(0, (+left || 0) - 0), force]; return; }
+  function newVersion(v, left, force, kind) {
+    if (!myVer) { pendingVer = [v, Math.max(0, (+left || 0) - 0), force, kind]; return; }
     // a countdown the owner started (or changed) runs for everyone, with or without a new version
-    if (force && +left > 0 && typeof window.systemUpdate === 'function') return window.systemUpdate(+left);
+    if (force && +left > 0 && typeof window.systemUpdate === 'function') return window.systemUpdate(+left, kind);
     if (!v || v === myVer) return;
     // the game shows the System update countdown and logs everyone out at zero (at least a few seconds' warning)
     if (typeof window.systemUpdate === 'function') return window.systemUpdate(Math.max(8000, +left || 0));
@@ -103,9 +103,9 @@
     try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { setTimeout(connect, 3000); return; }
     ws.onmessage = function (e) {
       var m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.t === 'hello') { me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v, m.left, m.force); }
+      if (m.t === 'hello') { me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v, m.left, m.force, m.kind); }
       else if (m.t === 'peers' && cb) cb({ peers: (m.peers || []).map(function (p) { return { peer: p.id, kind: 'viewer', presence: p.s, sameTab: p.id === me }; }) });
-      else if (m.t === 'ver') newVersion(m.v, m.left, m.force);
+      else if (m.t === 'ver') newVersion(m.v, m.left, m.force, m.kind);
       else if (m.t === 'bonus') { lastBonus = m; if (typeof window.setServerBonus === 'function') window.setServerBonus(m); }
       else if (m.t === 'announce') { if (typeof window.showAnnouncement === 'function') window.showAnnouncement(m); }
       else if (m.t === 'inbox') { if (typeof window.onInbox === 'function') window.onInbox(); }
@@ -3573,7 +3573,9 @@ function genOverworld() {
     if (type === 'lavarock') map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3, col: '#ff5010' });
     if (type === 'crystal_void' || type === 'crystal_ice') map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3, col: type === 'crystal_ice' ? '#80e0ff' : '#b060ff' });
   }
-  const zoneLvl = (z, x, y) => { const zd2 = ZONES[z], [a, b] = map.zoneD[z]; return clamp(Math.round(lerp(zd2.min, zd2.max, clamp((dT(x, y) - a) / Math.max(1, b - a), 0, 1))), zd2.min, zd2.max); };
+  // levels rise from the zone's lowest level where monsters may first appear (no monsters right next to town) to its highest
+  const SPAWN_MIN_D = 40 * WS / 1.5;
+  const zoneLvl = (z, x, y) => { const zd2 = ZONES[z], b = map.zoneD[z][1], a = Math.min(b - 1, Math.max(map.zoneD[z][0], SPAWN_MIN_D)); let f = clamp((dT(x, y) - a) / Math.max(1, b - a), 0, 1); if (z === 0) f = Math.pow(f, 1.6); /* the starting zone: a wide ring of level 1-3 monsters for new players */ return clamp(Math.round(lerp(zd2.min, zd2.max, f)), zd2.min, zd2.max); };
   map.zoneLvl = zoneLvl;
   for (const o of map.outposts) for (const c of o.chests) placeFixedChest(map, c);
   // world chests
@@ -3588,7 +3590,7 @@ function genOverworld() {
     const x = rng.range(12, N - 12), y = rng.range(12, N - 12), mi = map.idx(Math.floor(x), Math.floor(y));
     const z = map.zone[mi];
     if (z < 0 || packs[z] >= want[z] || map.block[mi] || map.ground[mi] === 9 || map.ground[mi] === 16) continue;
-    if (dT(x, y) < 40 * WS / 1.5) continue;
+    if (dT(x, y) < SPAWN_MIN_D) continue;
     if (map.waystones.some(w => dist2(w.x, w.y, x, y) < 100)) continue;
     if (map.outposts.some(o => dist2(o.x, o.y, x, y) < (o.R + 7) ** 2) || map.bossLairs.some(o => dist2(o.x, o.y, x, y) < 16 * 16)) continue;
     const lvl = clamp(zoneLvl(z, x, y) + rng.int(-1, 1), ZONES[z].min, ZONES[z].max);
@@ -4170,7 +4172,8 @@ function soloWalls(map, D) {
   if (map.deferWalls) return; // built after the layout is enlarged (see enlargeDungeon)
   const N = map.w, open = (x, y) => map.inb(x, y) && !map.block[y * N + x], sp3 = (t, v) => WA.ready && propSprite(t, v);
   for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
-    const i = y * N + x; if (!map.block[i]) continue;
+    // only real wall tiles get a wall: floor tiles blocked by a chest, the sealed gate or furniture keep their own look
+    const i = y * N + x; if (!map.block[i] || map.zone[i] === 9) continue;
     let adj = false; for (let dy = -1; dy <= 1 && !adj; dy++) for (let dx = -1; dx <= 1; dx++) if (open(x + dx, y + dy)) { adj = true; break; }
     if (!adj) continue;
     const S = open(x, y + 1), E = open(x + 1, y), Nn = open(x, y - 1), W = open(x - 1, y);
@@ -4182,6 +4185,19 @@ function soloWalls(map, D) {
       map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'wall', spr: sp3(D.wall + (S ? 'x' : 'y'), v) || buildWallBlock(10, (x * 7 + y * 13) % 6), wall: true, tall: true });
       if (v === 1) map.lights.push({ x: x + 0.5 + (E && !S ? 0.9 : 0), y: y + 0.5 + (S ? 0.9 : 0), r: 4.5, col: D.torch, fire: true });
     } else map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'wall', spr: sp3(D.wall + '_low', 0) || buildWallBlock(10, (x * 7 + y * 13) % 6), wall: true });
+  }
+  // nothing may stand in the sealed gate's opening (or right in front of / behind it): once it opens the way must be clear
+  const gate = map.objects.find(o => o.type === 'gate');
+  if (gate) {
+    const keep = new Set(); gate.tiles.forEach(([x, y]) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) keep.add((x + dx) + ',' + (y + dy)); });
+    const gone = p => !p.wall && keep.has(Math.floor(p.x) + ',' + Math.floor(p.y));
+    if (map.props.some(gone)) {
+      const gT = new Set(gate.tiles.map(([x, y]) => x + ',' + y)), objT = new Set(map.objects.filter(o => o.type !== 'gate').map(o => Math.floor(o.x) + ',' + Math.floor(o.y)));
+      for (const p of map.props) if (gone(p)) { const k = Math.floor(p.x) + ',' + Math.floor(p.y), [x, y] = k.split(',').map(Number); if (!gT.has(k) && !objT.has(k) && map.zone[y * N + x] === 9) map.block[y * N + x] = 0; }
+      map.props = map.props.filter(p => !gone(p));
+      for (const G2 of [map.propGrid, map.flatGrid]) for (const [k, arr] of G2) G2.set(k, arr.filter(p => !gone(p)));
+      gate.tiles.forEach(([x, y]) => { map.block[y * N + x] = 1; }); // the gate itself stays shut until the boss falls
+    }
   }
 }
 // stairs out, boss, sealed gate, vault chest, footlockers, spawn point
@@ -12221,6 +12237,15 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-10f', date: '10 December 2026', title: 'Dungeon fixes, new player start, daily restarts',
+    items: [
+      'Dungeons: chests stand on open floor again (no more chests stuck inside a wall), and the way through the sealed gate to the treasure is always clear.',
+      'Greenwood Vale: the monsters closest to Cinderhallow are now level 1–3, so a brand-new character can do the first quests right away.',
+      'The server restarts every day at 00:00 and 12:00 (Amsterdam time). You get a 5-minute countdown first; your progress is saved and you can log in again a few seconds later.',
+      'High frame rate limits (240 and 300 fps) are now reached exactly. You can pick the limit in Settings → Graphics → Frame rate limit.',
+    ],
+  },
+  {
     id: '2026-12-10e', date: '10 December 2026', title: 'Starter kit and small fixes',
     items: [
       'Every new character starts with 5 Healing and 5 Mana Draughts.',
@@ -12441,19 +12466,22 @@ async function doLogin() {
 }
 // ---------- System update (game server): a countdown for everyone, then all players log in again on the new version ----------
 let SYSUPD = null;
-function systemUpdate(ms) {
-  const end = Date.now() + Math.max(5000, ms | 0);
-  if (SYSUPD) { SYSUPD.end = end; SYSUPD.tick(); return; } // the owner changed the countdown: follow the new time
+function systemUpdate(ms, kind) {
+  const end = Date.now() + Math.max(5000, ms | 0), rs = kind === 'restart';
+  // the same countdown for updates and for the twice-daily server restart, with its own wording
+  $('sysupd').querySelector('h1').textContent = rs ? 'Server restart' : 'System update';
+  $('sysupd').querySelector('.lgsub').textContent = rs ? 'Grimpyre is restarting' : 'Grimpyre is updating';
+  if (SYSUPD) { SYSUPD.end = end; SYSUPD.kind = kind; SYSUPD.tick(); return; } // the owner changed the countdown: follow the new time
   $('sysupd').classList.remove('hidden');
   const finish = async () => {
     clearInterval(SYSUPD.t); $('sysupdT').textContent = '0:00'; $('sysupdMsg').textContent = 'Updating now — saving your progress…';
     try { saveGame(); } catch (e) { }
     try { if (window.SRV) await Promise.race([window.SRV.upload(), new Promise(r => setTimeout(r, 5000))]); } catch (e) { }
-    try { sessionStorage.setItem('grimpyre_updated', '1'); } catch (e) { }
+    try { sessionStorage.setItem('grimpyre_updated', SYSUPD.kind === 'restart' ? 'restart' : '1'); } catch (e) { }
     location.reload();
   };
   const tick = () => { if (SYSUPD.done) return; const s = Math.max(0, Math.ceil((SYSUPD.end - Date.now()) / 1000)); $('sysupdT').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (s <= 0) { SYSUPD.done = true; finish(); } };
-  SYSUPD = { end, tick, done: false }; SYSUPD.t = setInterval(tick, 250); tick();
+  SYSUPD = { end, tick, done: false, kind }; SYSUPD.t = setInterval(tick, 250); tick();
   try { sfx('click', 0.4); } catch (e) { }
 }
 window.systemUpdate = systemUpdate;
@@ -12615,7 +12643,9 @@ function scheduleFrame() {
 function loopTick() {
   const cap = fpsCap(), now = performance.now();
   if (!cap || document.hidden || G.mode !== 'play') { scheduleFrame(); return; }
-  if (cap !== Infinity && now < LOOP.next) { const rem = LOOP.next - now; if (rem > 2.5) setTimeout(loopTick, rem - 1.5); else LOOP.ch.port2.postMessage(0); return; }
+  // waits of more than 6 ms sleep (timers on Windows can wake a few ms late); the last few ms are bridged with quick
+  // message hops so high limits (240 / 300) are hit exactly instead of falling short
+  if (cap !== Infinity && now < LOOP.next) { const rem = LOOP.next - now; if (rem > 6) setTimeout(loopTick, rem - 4); else LOOP.ch.port2.postMessage(0); return; }
   LOOP.next = cap === Infinity ? 0 : Math.max(LOOP.next + 1000 / cap, now - 1000 / cap);
   frame(now);
 }
@@ -12692,8 +12722,8 @@ async function boot() {
   $('escExit').onclick = () => { UI.close('escmenu'); exitGame(); };
   $('escResume').onclick = () => UI.close('escmenu');
   $('loading').classList.add('hidden');
-  let upd = false; try { upd = sessionStorage.getItem('grimpyre_updated') === '1'; sessionStorage.removeItem('grimpyre_updated'); } catch (e) { }
-  showLogin(upd ? 'Grimpyre has been updated. Log in again to continue playing.' : undefined);
+  let upd = null; try { upd = sessionStorage.getItem('grimpyre_updated'); sessionStorage.removeItem('grimpyre_updated'); } catch (e) { }
+  showLogin(upd === 'restart' ? 'The server has restarted. Log in again to continue playing.' : upd ? 'Grimpyre has been updated. Log in again to continue playing.' : undefined);
   scheduleFrame();
 }
 window.addEventListener('load', () => setTimeout(boot, 30));
