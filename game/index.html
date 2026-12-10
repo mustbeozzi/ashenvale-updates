@@ -975,7 +975,7 @@ const CLASSES = {
   },
   arcanist: {
     name: 'Arcanist', color: '#8f6bff', main: 'int', range: 11, proj: { color: '#a98bff', size: 5 },
-    desc: 'Mages who wield fire for burst damage, frost to control the battlefield, and a deep book of buffs, wards and tricks — 20 spells by level 50.',
+    desc: 'Mages who wield fire for burst damage, frost to control the battlefield, and a deep book of buffs, wards and tricks — 20 spells by level 50. Arcane Ward: +12% damage and 10% less damage taken.',
     weapons: ['staff', 'wand'], offhands: ['orb'], weaponText: 'Staves, Wands, Tomes',
     base: { str: 3, agi: 5, int: 13, wil: 8, vit: 7 }, grow: { str: 0.2, agi: 0.5, int: 1.8, wil: 0.8, vit: 1.0 },
     look: { armor: '#2c2f6b', trim: '#8f6bff', cloth: '#2c2f6b', weapon: 'staff', robe: true, helm: 'hood' },
@@ -2111,6 +2111,21 @@ function buildWallBlock(theme, v = 0) {
   // brick lines
   for (let i = 1; i < 4; i++) { L(ctx, -HW, HH - h + i * h / 4, 0, TH - h + i * h / 4, 'rgba(0,0,0,0.3)', 1); L(ctx, 0, TH - h + i * h / 4, HW, HH - h + i * h / 4, 'rgba(0,0,0,0.3)', 1); }
   const d = { c, ax: HW + 1, ay: h + 1 + HH }; ART.decor[key] = d; return d;
+}
+// One big gate across the whole opening, made from the iron-gate art: copies are joined bar to bar along the gate's
+// line (6 bars = 30 px across and 15 px down per copy), so it reads as one gate with straight rails.
+// alongX: the gate's tiles run along x (its face runs down-right on screen); otherwise it runs up-right (mirrored).
+function buildBigGate(nTiles, alongX) {
+  const key = 'biggate_' + nTiles + (alongX ? 'x' : 'y');
+  const src = buildGate(); if (!src) return null;
+  if (ART.decor[key] && ART.decor[key].src === src.c) return ART.decor[key];
+  const span = nTiles * HW + 10, K = Math.max(1, Math.ceil((span - src.c.width) / 30) + 1);
+  const W = 30 * (K - 1) + src.c.width, H = src.c.height + 15 * (K - 1);
+  const c = makeCanvas(W, H), g = c.getContext('2d');
+  if (!alongX) { g.translate(W, 0); g.scale(-1, 1); }
+  for (let k = K - 1; k >= 0; k--) g.drawImage(src.c, 0, 0, k < K - 1 ? 30 : src.c.width, src.c.height, 30 * k, 15 * k, k < K - 1 ? 30 : src.c.width, src.c.height);
+  const midBase = src.ay + (W / 2 - src.ax) * 0.5; // the art's ground line drops half a pixel per pixel
+  const d = { c, ax: W / 2, ay: midBase, src: src.c }; ART.decor[key] = d; return d;
 }
 function buildGate() {
   const fg = propSprite('gate', 0); if (fg) return fg;
@@ -3612,7 +3627,15 @@ function genOverworld() {
     if (sh && sh.champ) { // the zone's rare champion waits in front of the stronghold keep, with two elite bodyguards
       const pk = packId++, E = ZONES[z].elite;
       map.spawns.push({ type: E.base, lvl: ZONES[z].max, x: sh.champ.x, y: sh.champ.y, named: z, elite: true, pack: pk });
-      for (const [dx, dy] of [[1.6, -0.6], [-0.6, 1.6]]) if (!map.blocked(sh.champ.x + dx, sh.champ.y + dy)) map.spawns.push({ type: ZONES[z].mons[0], lvl: ZONES[z].max - 1, x: sh.champ.x + dx, y: sh.champ.y + dy, elite: true, pack: pk });
+      // its two guards stand as their own pack 7-10 tiles out towards town (the way you come in), so you fight them
+      // first and then face the champion alone; no clear spot there -> no guards
+      const gx0 = TOWN.x - sh.champ.x, gy0 = TOWN.y - sh.champ.y, gl = Math.hypot(gx0, gy0) || 1, ux = gx0 / gl, uy = gy0 / gl;
+      for (let d = 7; d <= 10; d += 0.5) {
+        const cx = sh.champ.x + ux * d, cy = sh.champ.y + uy * d, a = [cx - uy * 0.8, cy + ux * 0.8], b = [cx + uy * 0.8, cy - ux * 0.8];
+        if ([a, b].some(([x, y]) => map.blocked(x, y)) || !map.clearLineR(sh.champ.x, sh.champ.y, cx, cy)) continue;
+        const gp = packId++; for (const [x, y] of [a, b]) map.spawns.push({ type: ZONES[z].mons[0], lvl: ZONES[z].max - 1, x, y, elite: STRONGHOLD_ELITE_GUARDS, pack: gp });
+        break;
+      }
       continue;
     }
     map.spawns.push({ type: ZONES[z].elite.base, lvl: ZONES[z].max, x: bx, y: by, named: z, elite: true, pack: packId++ });
@@ -3753,9 +3776,49 @@ function genTitleStage() {
 // Every dungeon is laid out on its normal grid and then enlarged by DSCALE: rooms get ~2.5x the floor area and
 // corridors / doorways become 4-5 tiles wide, so it is easy to move and fight inside. Walls are built afterwards.
 const DSCALE = 1.6;
+// Nothing may stand inside something else: monsters that would spawn in a brazier, statue, tree or other standing
+// decoration move to the nearest clear floor; a decoration on top of a chest, node, NPC or other object is taken away.
+// (Deterministic, so party members still get the very same dungeon.)
+const STRONGHOLD_ELITE_GUARDS = false; // the two guards beside a zone elite are ordinary monsters, so one player can do the quest
+function tidyOverlaps(map) {
+  const solid = p => !p.flat && !p.wall && (p.kind === 'decor' || p.kind === 'furn');
+  const cell = new Map(), key = (x, y) => Math.floor(x) + ',' + Math.floor(y);
+  for (const p of map.props) if (solid(p)) { const k = key(p.x, p.y); if (!cell.has(k)) cell.set(k, []); cell.get(k).push(p); }
+  const near = (x, y, r) => { const out = []; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const p of cell.get(key(x + i, y + j)) || []) if (Math.hypot(p.x - x, p.y - y) < r) out.push(p); return out; };
+  const gone = new Set(), objT = new Set(map.objects.map(o => key(o.x, o.y)));
+  for (const o of map.objects) {
+    if (o.type === 'gate' || o.type === 'villager') continue;
+    for (const p of near(o.x, o.y, 0.75)) gone.add(p);
+  }
+  if (gone.size) {
+    for (const p of gone) {
+      const k = key(p.x, p.y), [x, y] = k.split(',').map(Number), i = y * map.w + x;
+      if (!objT.has(k) && map.inb(x, y) && !(map.kind === 'dungeon' && map.zone[i] !== 9)) map.block[i] = 0; // its tile becomes walkable again (not an object's own tile)
+      map.lights = map.lights.filter(l => !(Math.abs(l.x - p.x) < 0.6 && Math.abs(l.y - p.y) < 0.6 && p.fire));
+      const c = cell.get(k); if (c) c.splice(c.indexOf(p), 1);
+    }
+    map.props = map.props.filter(p => !gone.has(p));
+    for (const G2 of [map.propGrid, map.flatGrid]) for (const [k, arr] of G2) G2.set(k, arr.filter(p => !gone.has(p)));
+  }
+  let moved = 0;
+  for (const sp of map.spawns || []) {
+    if (!near(sp.x, sp.y, 0.6).length && !map.blocked(sp.x, sp.y)) continue;
+    let best = null;
+    for (let r = 1; r <= 4 && !best; r++) for (let j = -r; j <= r && !best; j++) for (let i = -r; i <= r; i++) {
+      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
+      const x = Math.floor(sp.x) + i + 0.5, y = Math.floor(sp.y) + j + 0.5;
+      if (map.blocked(x, y) || near(x, y, 0.8).length || !map.clearLineR(sp.x, sp.y, x, y)) continue;
+      if (map.objects.some(o => Math.hypot(o.x - x, o.y - y) < 1.2)) continue;
+      best = { x, y }; break;
+    }
+    if (best) { sp.x = best.x; sp.y = best.y; moved++; } // (a patrol still walks its own route from here)
+  }
+  map.tidied = { decorRemoved: gone.size, spawnsMoved: moved };
+  return map;
+}
 function genDungeon(di, seed, lvl) {
   const base = genDungeonBase(di, seed, lvl);
-  const map = enlargeDungeon(base, DUNGEONS[di], DSCALE, new RNG(seed ^ 0x5bd1e995));
+  const map = tidyOverlaps(enlargeDungeon(base, DUNGEONS[di], DSCALE, new RNG(seed ^ 0x5bd1e995)));
   map.seed = seed; // the run's id: a party member with the same seed and level gets the very same dungeon
   return map;
 }
@@ -5193,9 +5256,9 @@ function newCharacter(name, cls, gender, spec) {
   c.bag[1] = { uid: uid(), kind: 'potion', id: 'mp', qty: 5 };
   return c;
 }
-// the first time ever an account makes a class it also gets one Rough gem of that class's stat:
-// Cleric Strength (Ruby), Ranger Agility (Emerald), Mage Intelligence (Amethyst), Paladin Courage (Topaz)
-const STARTER_GEM = { oracle: 'ruby', hunter: 'emerald', arcanist: 'amethyst', vanguard: 'topaz' };
+// the first time ever an account makes a class it also gets one Rough gem of that class's main attribute
+// (Paladin Strength, Ranger Agility, Mage and Cleric Intelligence)
+const STARTER_GEM = Object.fromEntries(CLASS_IDS.map(c => [c, GEM_KEYS.find(k => GEMS[k].stat === CLASSES[c].main)]));
 // every class this account has ever had (characters made before this list existed count too, and deleting one does not reset it)
 function markMadeClasses(save) { if (!save) return []; const s = new Set(save.madeCls || []); for (const c of save.chars || []) if (c && c.cls) s.add(c.cls); save.madeCls = [...s]; return save.madeCls; }
 function giveStarterGem(save, c) {
@@ -5273,6 +5336,8 @@ function monsterDmg(L) { return (18 + 5.5 * L) * 0.9 * (0.62 + L * 0.0025); } //
 function armorReduction(av) { return Math.min(0.5, Math.max(0, av) / 600); }
 // Fortitude: protection against other players — up to half of melee, two thirds of ranged and magic at 400
 function fortitudeReduction(f, kind) { const k = Math.min(1, Math.max(0, f) / 400); return kind === 'melee' ? k * 0.5 : k * 2 / 3; }
+const MAGE_DMG = 0.12, MAGE_DR = 0.10;
+const NAMED_HP = 1.2, NAMED_DMG = 0.85; // on top of the elite x3 health / x1.4 damage
 function spawnMonster(sp, map) {
   let def = MONSTERS[sp.type], name = def.name, size = def.size, pal = def.pal, opts = def.opts || {}, key = sp.type, namedId = null;
   if (sp.named !== undefined) { const e = ZONES[sp.named].elite; name = e.name; size = def.size * e.size; key = 'named_' + e.id; namedId = e.id; }
@@ -5282,7 +5347,7 @@ function spawnMonster(sp, map) {
   const L = sp.lvl;
   let hpm = def.hp, dm = def.dmg;
   if (sp.elite) { hpm *= 3; dm *= 1.4; }
-  if (namedId) { hpm *= 3; dm *= 1.25; }
+  if (namedId) { hpm *= NAMED_HP; dm *= NAMED_DMG; } // zone elite (quest target): beatable alone at the quest's level
   if (sp.boss) { hpm *= 12; dm *= 1.9; }
   if (def.ranged) dm *= 0.85;
   if (sp.soft) { hpm *= sp.boss ? 0.55 : 0.7; dm *= 0.72; } // solo barracks: softer so one player can clear it
@@ -5501,7 +5566,7 @@ function hurtMonster(m, amt, o = {}) {
   let vul = 1; if (m.vulnT > 0) vul += m.vulnPct || 0; if (m.stackT > 0) vul += (m.stacks || 0) * (m.stackPct || 0);
   amt = o.raw ? Math.max(1, Math.round(amt)) : Math.max(1, Math.round(amt * vul * (o.true ? 1 : levelDmgMul(m.lvl - (o.bot ? o.bot.lvl : P_.level)))));
   if (m.mirror) { COOP.mirrorHit(m, amt, o); return; } // co-op: the host owns this monster, my hit goes to them
-  if (P_.ohk && isStaff(P_) && !o.bot) amt = Math.max(amt, Math.ceil(m.hp)); // staff: one-hit kill
+  if (P_.ohk && staffLevel(P_) >= 3 && !o.bot) amt = Math.max(amt, Math.ceil(m.hp)); // staff: one-hit kill
   m.hp -= amt; m.hitT = 0.12;
   { const who = o.bot || o.remote || P_; m.threat = m.threat || new Map(); m.threat.set(who, (m.threat.get(who) || 0) + amt * (o.bot && o.bot.role === 'tank' ? 3 : 1)); m.lastHit = who; }
   if (m.sleepT > 0) { m.sleepT = 0; ftext(m.x, m.y, 'Awake!', '#ffd080', 12, m.sprite.h + 24); }
@@ -5690,9 +5755,11 @@ function dmgRange(mult, basic, cat = 'spell') {
   const lo = (wd[0] * f + add + 3 + p.level * 0.6) * k, hi = (wd[1] * f + add + 3 + p.level * 0.6) * k;
   return [Math.round(lo), Math.round(hi), Math.round(hi * 1.5)];
 }
+// class passives: the Mage is fragile and fights alone at range, so its spells hit harder and a ward softens every blow
+const CLASS_PASSIVE = { arcanist: { name: 'Arcane Ward', dmg: MAGE_DMG, dr: MAGE_DR } };
 function playerHit(mult, o = {}) {
   const p = P_, st = p.st;
-  let bm = 1, cb = 0;
+  let bm = 1 + (CLASS_PASSIVE[p.cls] ? CLASS_PASSIVE[p.cls].dmg || 0 : 0), cb = 0;
   const cat = o.cat || p.critCat || 'spell';
   for (const b of p.buffs) { if (b.mods.dmgMul) bm += b.mods.dmgMul; if (b.mods.physMul && cat !== 'spell') bm += b.mods.physMul; if (b.mods.crit) cb += b.mods.crit; if (b.mods.spellCrit && cat === 'spell') cb += b.mods.spellCrit; }
   // abilities use weapon damage normalized to a 1.5s weapon so slow staves don't inflate spells
@@ -5771,7 +5838,7 @@ function hurtPlayer(amt, src) {
   if (src && !sc && p.st.hasShield && p.st.blockR > 0 && Math.random() < ratingChance(p.st.blockR, al, 0.5)) { amt /= 3; ftext(p.x, p.y, 'Blocked', '#c8d0e0', 12, 74); }
   if (sc && p.st.resistR && Math.random() < ratingChance(p.st.resistR[sc] || 0, al, 0.75)) { amt *= 0.5; ftext(p.x, p.y, 'Resisted', '#c0a0ff', 12, 74); }
   if (src && src.weakT > 0) amt *= 1 - (src.weakPct || 0);
-  let dr = 0;
+  let dr = CLASS_PASSIVE[p.cls] ? CLASS_PASSIVE[p.cls].dr || 0 : 0; // class passive (Mage: Arcane Ward)
   for (const b of p.buffs) if (b.mods.dr) dr += b.mods.dr;
   if (src && !src.ranged && !sc) for (const b of p.buffs) if (b.mods.physDr) dr += b.mods.physDr; // melee hits
   // Armor Value only stops physical attacks: up to half the damage at 300 AV
@@ -6527,7 +6594,8 @@ function enterDungeon(di) {
   if (run) log(`You join ${run.who}'s run of ${D.name}.`, PARTY_COL);
   closeIllusionGates(g => g.dun && g.owner === NET.key(NET.myName())); // a new run replaces the old one
   G.map = map; G.monsters = []; G.drops = []; G.projs = []; G.teles = []; G.zonesFx = []; G.effects = [];
-  for (const sp of map.spawns) G.monsters.push(spawnMonster(sp, map));
+  // solo dungeons: every monster is the softer solo version (as the boss already was), not group strength
+  for (const sp of map.spawns) { if (D.solo) sp.soft = true; G.monsters.push(spawnMonster(sp, map)); }
   const bdef = MONSTERS[D.boss.base];
   const boss = spawnMonster({ type: D.boss.base, lvl: map.bossSpawn.lvl, x: map.bossSpawn.x, y: map.bossSpawn.y, boss: D.boss, noRespawn: true, soft: !!D.solo }, map);
   void bdef;
@@ -6553,6 +6621,19 @@ function onWorldBossKilled(m) {
   for (const o of G.monsters) if (o.add && !o.dead) { o.hp = 0; o.dead = true; o.deathT = 0; o.loot = []; }
   saveGame();
 }
+function leaveSpotNear(map, bx, by) {
+  const s = map.spawnPoint || { x: bx, y: by }, gate = map.objects.find(o => o.type === 'gate'); let best = null;
+  for (let y = Math.floor(by) - 7; y <= by + 7; y++) for (let x = Math.floor(bx) - 7; x <= bx + 7; x++) {
+    const cx = x + 0.5, cy = y + 0.5, d = Math.hypot(cx - bx, cy - by); if (d < 4 || d > 6.5) continue;
+    if (Math.abs((cx - cy) - (bx - by)) * HW < 110) continue; // not straight above or below the boss on screen
+    let ok = true; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1; i++) if (map.blocked(cx + i, cy + j)) { ok = false; break; }
+    if (!ok || !map.clearLineR(bx, by, cx, cy)) continue;
+    if (gate && Math.hypot(cx - gate.x, cy - gate.y) < 4) continue;
+    if (map.objects.some(o => (o.type === 'chest' || o.type === 'exit') && Math.hypot(o.x - cx, o.y - cy) < 2.5)) continue;
+    const toward = Math.hypot(cx - s.x, cy - s.y); if (!best || toward < best.t) best = { x: cx, y: cy, t: toward };
+  }
+  return best && { x: best.x, y: best.y };
+}
 function onBossKilled(m) {
   const map = G.map, p = P_;
   map.bossDead = true;
@@ -6560,11 +6641,12 @@ function onBossKilled(m) {
   banner('Victory', `${m.name} has fallen`, '#ffd060');
   log(`${m.name} has been defeated! The sealed gate grinds open...`, '#ffd060');
   const gate = map.objects.find(o => o.type === 'gate');
-  if (gate) { gate.tiles.forEach(([x, y]) => map.block[y * map.w + x] = 0); gate.open = true; }
+  if (gate) { gate.tiles.forEach(([x, y]) => map.block[y * map.w + x] = 0); gate.open = true; gate.openAt = G.time; sfx('anvil' in SOUNDS ? 'anvil' : 'hit', 0.4); }
   // boss loot
   LOOT_SINK = m.loot || (m.loot = []); try { rollLoot(map.solo ? LOOT.bboss : LOOT.dboss, m.lvl, m.x, m.y); } finally { LOOT_SINK = null; }
-  // exit portal: in the barracks it opens by the Warden's door, well away from where the boss (and its loot) falls
-  const ex = map.leaveSpot && !map.blocked(map.leaveSpot.x, map.leaveSpot.y) ? map.leaveSpot : { x: m.sx - 6, y: m.sy };
+  // exit portal: close to where the boss fell (4-6.5 tiles), beside it on screen so it never covers the body or its loot,
+  // on open floor you can walk straight to, away from the vault gate, on the side you came from
+  const ex = leaveSpotNear(map, m.x, m.y) || (map.leaveSpot && !map.blocked(map.leaveSpot.x, map.leaveSpot.y) ? map.leaveSpot : { x: m.sx - 6, y: m.sy });
   map.objects.push({ type: 'exit', x: ex.x, y: ex.y, name: 'Leave Dungeon', col: '#80c0ff', r: 2 });
   map.lights.push({ x: ex.x, y: ex.y, r: 4, col: '#80c0ff' });
   questEvent('dungeon', DUNGEONS[map.dungeon].id);
@@ -6620,7 +6702,8 @@ function updatePlayer(dt) {
   const p = P_, map = G.map, st = p.st;
   if (p.dead) return;
   p.combatT += dt;
-  if (p.god) { if (!isStaff(p)) p.god = false; else { p.hp = p.st.maxHp; p.mp = p.st.maxMp; } }
+  if (p.god || p.ohk) { if (staffLevel(p) < 3) { p.god = false; p.ohk = false; } } // the Owner's tools only
+  if (p.god) { if (staffLevel(p) < 3) p.god = false; else { p.hp = p.st.maxHp; p.mp = p.st.maxMp; } }
   // regen
   const inCombat = p.combatT < 5;
   healPlayer((st.regen + (inCombat ? 0 : st.maxHp * 0.03)) * dt, false);
@@ -7694,7 +7777,12 @@ function drawObject(o) {
       drawPortalVortex(s.x, cy, rw, rh, o.col, t + (o.x || 0));
       break;
     }
-    case 'gate': if (!o.open) { const d = buildGate(); ctx.save(); if (o.dir !== 'E') { ctx.translate(s.x, 0); ctx.scale(-1, 1); ctx.translate(-s.x, 0); } ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay + 6); ctx.restore(); } break;
+    case 'gate': {
+      // one big gate across the opening; when the boss falls it slides up into the ceiling and fades within a second
+      const op = o.open ? (o.openAt === undefined ? 1 : clamp((G.time - o.openAt) / 1.1, 0, 1)) : 0; if (op >= 1) break;
+      const alongX = o.tiles.every(t => t[1] === o.tiles[0][1]), d = buildBigGate(o.tiles.length, alongX); if (!d) break;
+      ctx.save(); if (op > 0) ctx.globalAlpha = 1 - op; ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay - op * 70); ctx.restore(); break;
+    }
   }
 }
 function drawLighting(map, z, W, H, t) {
@@ -9229,7 +9317,7 @@ const UI = {
       if (!drag) return;
       const click = moved < 5 ? down0 : null; drag = null; c.style.cursor = '';
       // staff: a click (not a drag) on the world map teleports you there
-      if (click && P_ && isStaff(P_) && SETTINGS.staffMapTp !== false && G.map === G.world) {
+      if (click && P_ && staffLevel(P_) >= 3 && SETTINGS.staffMapTp !== false && G.map === G.world) {
         const Zc = UI.curMapZ(), bx = (click[0] - W / 2) / Zc.z + Zc.cx, by = (click[1] - H / 2) / Zc.z + Zc.cy, [wx, wy] = UI.wmInv(bx * 2, by * 2);
         staffTeleport(wx, wy);
       }
@@ -9424,7 +9512,7 @@ const UI = {
     for (let k = 0; k < 4; k++) { x.rotate(Math.PI / 2); x.fillStyle = k === 3 ? '#e8c070' : '#a08050'; x.beginPath(); x.moveTo(0, -36); x.lineTo(-6, 0); x.lineTo(6, 0); x.fill(); x.fillStyle = '#5a4020'; x.beginPath(); x.moveTo(0, -36); x.lineTo(0, 0); x.lineTo(6, 0); x.fill(); }
     x.restore(); x.textAlign = 'center';
     [['N', 0, -44], ['E', 44, 4], ['S', 0, 52], ['W', -44, 4]].forEach(([l, dx, dy]) => mapLabel(x, l, cx + dx, cy + dy, '#f0dca0', '700 12px Cinzel, Georgia'));
-    x.textAlign = 'right'; mapLabel(x, `Scroll to zoom${Z.z > 1.01 ? ` (${Z.z.toFixed(1)}x)` : ''} · drag to move · double-click to reset${isStaff(p) && SETTINGS.staffMapTp !== false ? ' · STAFF: click to teleport' : ''}`, W - 100, H - 12, '#c8b898', '600 10.5px Inter, sans-serif'); x.textAlign = 'center';
+    x.textAlign = 'right'; mapLabel(x, `Scroll to zoom${Z.z > 1.01 ? ` (${Z.z.toFixed(1)}x)` : ''} · drag to move · double-click to reset${staffLevel(p) >= 3 && SETTINGS.staffMapTp !== false ? ' · STAFF: click to teleport' : ''}`, W - 100, H - 12, '#c8b898', '600 10.5px Inter, sans-serif'); x.textAlign = 'center';
     if (UI.open_.map) requestAnimationFrame(() => { if (UI.open_.map && G.map === G.world) UI.drawWorldMap(); });
   },
   refreshGuide() {
@@ -10101,13 +10189,13 @@ function chatCommand(text) {
   }
   switch ((cmd || '').toLowerCase()) {
     case 'help': log('Commands: /w <name> <msg> (whisper) · /r <msg> (reply) · /p <msg> (party) · /g <msg> (guild) · /invite <name> · /pkick <name> · /leave · /friend <name> · /unfriend <name> · /trade <name> · /gcreate <guild name> · /ginvite <name> · /gkick <name> · /gleave · /players', '#a8c8e8');
-      if (lv) log('Staff: /staff · /kick <name> · /mute <name> [30m/2h/3d/1w] · /unmute <name>' + (lv >= 2 ? ' · /ban <name> [30m/2h/3d/1w] · /unban <name> · /mod <name> · /demote <name> · /gold <amount> [name] · /level <1-100> [name] · /god · /exp <amount>' : '') + (lv >= 3 ? ' · /admin <name> · /announce <message>' : ''), '#a8c8e8'); break;
+      if (lv) log('Staff: /staff · /kick <name> · /mute <name> [30m/2h/3d/1w] · /unmute <name>' + (lv >= 2 ? ' · /ban <name> [30m/2h/3d/1w] · /unban <name> · /mod <name> · /demote <name>' : '') + (lv >= 3 ? ' · /admin <name> · /announce <message> · /gold <amount> [name] · /level <1-100> [name] · /god · /exp <amount>' : ''), '#a8c8e8'); break;
     case 'staff': if (need(1)) UI.open('staff'); break;
     case 'announce': case 'ann': if (need(3)) { const t = text.replace(/^\/\S+\s*/, ''); if (!t) log('Usage: /announce <message>', '#ff8060'); else sendAnnouncement(t, 20); } break;
-    case 'gold': if (need(2)) { const amt = parseInt(args[0], 10); const i = args[1] ? findChar(args[1]) : G.charIdx; if (!(amt > 0) || i < 0) log('Usage: /gold <amount> [character name]', '#ff8060'); else staffGold(i, amt); } break;
-    case 'god': if (need(2)) toggleGod(); break;
-    case 'exp': if (need(2)) { const amt = parseInt(args[0], 10); if (!(amt > 0)) log('Usage: /exp <amount>', '#ff8060'); else { P_.expBank = (P_.expBank || 0) + amt; log(`Added ${fmt(amt)} EXP to spend.`, '#f0c040'); UI.refreshChar(); saveGame(); } } break;
-    case 'level': if (need(2)) { const L = parseInt(args[0], 10); const i = args[1] ? findChar(args.slice(1).join(' ')) : G.charIdx; if (!(L >= 1) || i < 0) log('Usage: /level <1-100> [character name]', '#ff8060'); else staffSetLevel(i, L); } break;
+    case 'gold': if (need(3)) { const amt = parseInt(args[0], 10); const i = args[1] ? findChar(args[1]) : G.charIdx; if (!(amt > 0) || i < 0) log('Usage: /gold <amount> [character name]', '#ff8060'); else staffGold(i, amt); } break;
+    case 'god': if (need(3)) toggleGod(); break;
+    case 'exp': if (need(3)) { const amt = parseInt(args[0], 10); if (!(amt > 0)) log('Usage: /exp <amount>', '#ff8060'); else { P_.expBank = (P_.expBank || 0) + amt; log(`Added ${fmt(amt)} EXP to spend.`, '#f0c040'); UI.refreshChar(); saveGame(); } } break;
+    case 'level': if (need(3)) { const L = parseInt(args[0], 10); const i = args[1] ? findChar(args.slice(1).join(' ')) : G.charIdx; if (!(L >= 1) || i < 0) log('Usage: /level <1-100> [character name]', '#ff8060'); else staffSetLevel(i, L); } break;
     case 'kick': case 'ban': case 'unban': case 'mute': case 'unmute':
       if (need(['kick', 'mute', 'unmute'].includes(c0) ? 1 : 2)) { const i = findChar(args.join(' ')); if (i < 0) log(`No character named "${args.join(' ')}".`, '#ff8060'); else staffAction(cmd.toLowerCase(), i); }
       break;
@@ -10140,7 +10228,7 @@ function staffGold(i, amt) {
 }
 function updateStaffTags() { const t = [P_.god ? 'GOD MODE' : '', P_.ohk ? 'ONE-HIT KILL' : ''].filter(Boolean).join(' · '); $('godTag').textContent = t; $('godTag').classList.toggle('hidden', !t); }
 function toggleGod() {
-  if (staffLevel(P_) < 2) return;
+  if (staffLevel(P_) < 3) return;
   P_.god = !P_.god; if (P_.god) { P_.hp = P_.st.maxHp; P_.mp = P_.st.maxMp; }
   updateStaffTags();
   log(`God mode ${P_.god ? 'ON — unlimited health and mana' : 'OFF'}.`, P_.god ? '#f0c040' : '#a0a0a0'); sfx(P_.god ? 'holy' : 'click');
@@ -10212,9 +10300,9 @@ UI.refreshStaff = function () {
   const toPlayer = srvOn ? `<option value="player">Another player (by name, also offline)</option>` : '';
   if (lv < 2 && tab !== 'online') UI.staffTab = 'online';
   let h = '';
-  if (lv >= 2) h += `<div class="godrow"><span><b>God mode</b> — unlimited health &amp; mana (only for you)</span><button class="btn small tog ${P_.god ? 'on' : ''}" id="godBtn">${P_.god ? 'On' : 'Off'}</button></div>`;
-  if (lv >= 2) h += `<div class="godrow"><span><b>One-hit kill</b> — every hit kills the monster (only for you)</span><button class="btn small tog ${P_.ohk ? 'on' : ''}" id="ohkBtn">${P_.ohk ? 'On' : 'Off'}</button></div>`;
-  if (lv >= 2) h += `<div class="godrow"><span><b>Map teleport</b> — click anywhere on the world map (M) to go there</span><button class="btn small tog ${SETTINGS.staffMapTp !== false ? 'on' : ''}" id="mapTpBtn">${SETTINGS.staffMapTp !== false ? 'On' : 'Off'}</button></div>`;
+  if (lv >= 3) h += `<div class="godrow"><span><b>God mode</b> — unlimited health &amp; mana (only for you)</span><button class="btn small tog ${P_.god ? 'on' : ''}" id="godBtn">${P_.god ? 'On' : 'Off'}</button></div>`;
+  if (lv >= 3) h += `<div class="godrow"><span><b>One-hit kill</b> — every hit kills the monster (only for you)</span><button class="btn small tog ${P_.ohk ? 'on' : ''}" id="ohkBtn">${P_.ohk ? 'On' : 'Off'}</button></div>`;
+  if (lv >= 3) h += `<div class="godrow"><span><b>Map teleport</b> — click anywhere on the world map (M) to go there</span><button class="btn small tog ${SETTINGS.staffMapTp !== false ? 'on' : ''}" id="mapTpBtn">${SETTINGS.staffMapTp !== false ? 'On' : 'Off'}</button></div>`;
   // only for the owner of the game server: how long the System update countdown lasts
   if (window.SRV && window.SRV.token && window.SRV.token() && staffLevel(P_) >= 3) h += `<div class="godrow"><span><b>System update countdown</b> — Save starts the countdown for everyone right away, also when no update is waiting (saving again changes it). At zero the newest version goes live and everyone is logged out to the login screen.</span><span style="display:flex;gap:6px;align-items:center"><input type="number" id="updMin" min="1" max="120" step="1" value="${window.SRV.updateMinutes()}" style="width:64px"><button class="btn small" id="updMinBtn">Save</button></span></div>`;
   if (window.SRV && window.SRV.token && window.SRV.token() && staffLevel(P_) >= 3) h += `<div class="godrow" style="flex-direction:column;align-items:stretch;gap:6px"><span><b>Announcement</b> — a message every player sees at the top of their screen (and in chat)</span><textarea id="annMsg" maxlength="300" rows="2" placeholder="For example: Double EXP weekend starts tonight at 20:00!" style="width:100%;resize:vertical;font:13px var(--sans);background:rgba(0,0,0,.45);color:#f0e8d8;border:1px solid #4a3a28;padding:6px"></textarea><span style="display:flex;gap:8px;align-items:center;justify-content:flex-end"><small>Show for</small><select id="annSecs"><option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select><button class="btn small" id="annGo">Send to everyone</button></span></div>`;
@@ -10222,7 +10310,7 @@ UI.refreshStaff = function () {
     h += `<div class="godrow" style="flex-direction:column;align-items:stretch;gap:6px"><span><b>Server bonus</b> — extra EXP, drop rate and gold for every player online and everyone who logs in while it lasts. Hours: 0 = until you press Stop.${on ? `<br><span style="color:#ffd060">Active now: ${esc(bonusText())}${SRV_BONUS.end ? ' · ' + bonusLeftText() : ''}</span>` : ''}</span>
       <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label>EXP +<input type="number" id="bnXp" min="0" max="1000" step="5" value="${cur('xp')}" style="width:58px">%</label><label>Drops +<input type="number" id="bnDrop" min="0" max="1000" step="5" value="${cur('drop')}" style="width:58px">%</label><label>Gold +<input type="number" id="bnGold" min="0" max="1000" step="5" value="${cur('gold')}" style="width:58px">%</label><label>Hours <input type="number" id="bnHours" min="0" max="720" step="1" value="0" style="width:52px"></label>
       <button class="btn small" id="bnGo">Start</button><button class="btn small" id="bnStop"${on ? '' : ' disabled'}>Stop</button></span></div>`; }
-  h += `<div class="spelltabs">${(lv >= 2 ? [['online', 'Online players'], ['items', 'Spawn items'], ['gold', 'Gold'], ['edit', 'Edit character'], ['players', 'My characters']] : [['online', 'Online players']]).map(([k, l]) => `<button class="btn small ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
+  h += `<div class="spelltabs">${(lv >= 3 ? [['online', 'Online players'], ['items', 'Spawn items'], ['gold', 'Gold'], ['edit', 'Edit character'], ['players', 'My characters']] : [['online', 'Online players']]).map(([k, l]) => `<button class="btn small ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
   const tabNow = UI.staffTab;
   if (tabNow === 'online') h += staffOnlineHTML(lv, srvOn);
   else if (tab === 'items') {
@@ -10287,7 +10375,7 @@ UI.refreshStaff = function () {
     if (!(m >= 1 && m <= 120)) { log('Enter between 1 and 120 minutes.', '#ff8060'); return; }
     window.SRV.setUpdateMinutes(m).then(r => log(r.ok ? (r.changed ? `System update countdown changed: everyone is logged out in ${m} minute(s).` : `System update countdown started: everyone is logged out in ${m} minute(s).`) : 'The server did not accept that' + (r.err ? ': ' + r.err : '.'), r.ok ? '#f0c040' : '#ff8060'));
   };
-  if ($('ohkBtn')) $('ohkBtn').onclick = () => { if (staffLevel(P_) < 2) return; P_.ohk = !P_.ohk; updateStaffTags(); log(`One-hit kill ${P_.ohk ? 'ON' : 'OFF'}.`, P_.ohk ? '#f0c040' : '#a0a0a0'); sfx(P_.ohk ? 'holy' : 'click'); UI.refreshStaff(); };
+  if ($('ohkBtn')) $('ohkBtn').onclick = () => { if (staffLevel(P_) < 3) return; P_.ohk = !P_.ohk; updateStaffTags(); log(`One-hit kill ${P_.ohk ? 'ON' : 'OFF'}.`, P_.ohk ? '#f0c040' : '#a0a0a0'); sfx(P_.ohk ? 'holy' : 'click'); UI.refreshStaff(); };
   if ($('mapTpBtn')) $('mapTpBtn').onclick = () => { SETTINGS.staffMapTp = SETTINGS.staffMapTp === false; saveSettings(); UI.refreshStaff(); };
   B.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { UI.staffTab = b.dataset.tab; UI.refreshStaff(); });
   B.querySelectorAll('[data-sp]').forEach(el => el.onchange = () => { const k = el.dataset.sp; sp[k] = ['rar', 'ilvl', 'plus', 'gtier', 'otier', 'qty'].includes(k) ? +el.value : k === 'socks' ? (el.value === 'r' ? 'r' : +el.value) : el.value; if (k === 'rar' && sp.socks !== 'r' && sp.socks > RARITY[sp.rar].sockets[1]) sp.socks = RARITY[sp.rar].sockets[1]; UI.refreshStaff(); });
@@ -12237,6 +12325,17 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-10g', date: '10 December 2026', title: 'Solo play and dungeons',
+    items: [
+      'Solo dungeons: every monster inside is now the softer solo version (before, only the boss was), so one player can clear them.',
+      'The sealed gate to the treasure is one big iron gate across the whole opening. It slides open the moment the boss falls.',
+      'The Leave Dungeon portal now appears a few steps beside the fallen boss, never on top of its body or loot.',
+      'Monsters no longer stand inside braziers, statues, trees or other decoration, and no chest has decoration on top of it.',
+      'Mage: new passive Arcane Ward: +12% damage and 10% less damage taken.',
+      'Zone elites (the Goblin King and the other stronghold leaders) are easier to beat alone at their quest level, and their two guards are no longer elites.',
+    ],
+  },
+  {
     id: '2026-12-10f', date: '10 December 2026', title: 'Dungeon fixes, new player start, daily restarts',
     items: [
       'Dungeons: chests stand on open floor again (no more chests stuck inside a wall), and the way through the sealed gate to the treasure is always clear.',
@@ -12249,7 +12348,7 @@ const PATCH_NOTES = [
     id: '2026-12-10e', date: '10 December 2026', title: 'Starter kit and small fixes',
     items: [
       'Every new character starts with 5 Healing and 5 Mana Draughts.',
-      'The first time you ever make a class, that character also gets a Rough gem for its main attribute: Cleric a Ruby (Strength), Ranger an Emerald (Agility), Mage an Amethyst (Intelligence), Paladin a Topaz (Courage).',
+      'The first time you ever make a class, that character also gets a Rough gem for its main attribute: Paladin a Ruby (Strength), Ranger an Emerald (Agility), Mage and Cleric an Amethyst (Intelligence).',
       'Esc now also clears a selected player or bot, the same way it does for monsters.',
       'Windows and menus now always open on top of the System update message and other messages at the top of the screen.',
     ],
@@ -12700,7 +12799,7 @@ async function boot() {
     return false;
   });
   G.save = { v: 1, chars: [], stash: new Array(STASH_SIZE).fill(null) }; // filled in on login
-  G.world = genOverworld();
+  G.world = tidyOverlaps(genOverworld());
   placeProfNodes(G.world); // ore veins and herbs for the professions
   G.worldMons = G.world.spawns.map(sp => spawnMonster(sp, G.world));
   UI.init();

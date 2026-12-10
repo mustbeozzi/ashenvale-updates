@@ -317,9 +317,9 @@ function start(port, log = console.log, gameDir, opts = {}) {
             const act = String(b.act || ''), tk = acc.find(b.target);
             if (!tk) return send(res, 404, { ok: false, err: `No account or character called "${String(b.target || '').slice(0, 30)}".` });
             const their = acc.targetLevel(tk), tname = acc.nameOf(tk), by = String(b.char || acc.nameOf(me)).slice(0, 20);
-            const need = { mute: 1, unmute: 1, kick: 1, ban: 2, unban: 2, rank: 2, give: 2 }[act];
+            const need = { mute: 1, unmute: 1, kick: 1, ban: 2, unban: 2, rank: 2, give: 3 }[act]; // sending gold and items: the Owner only
             if (!need) return send(res, 400, { ok: false, err: 'Unknown action.' });
-            if (my < need) return send(res, 403, { ok: false, err: 'Moderators can only mute and kick. Ask an Admin.' });
+            if (my < need) return send(res, 403, { ok: false, err: act === 'give' ? 'Only the Owner can send gold and items.' : 'Moderators can only mute and kick. Ask an Admin.' });
             if (act === 'give') { // gold and/or an item for any player, online or offline (it waits until they play that character)
               const gold = Math.max(0, Math.min(1e10, Math.floor(+b.gold || 0)));
               let item = null;
