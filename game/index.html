@@ -118,6 +118,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Grimpyre</title>
+<link rel="icon" type="image/svg+xml" href="spr/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="spr/favicon-32.png">
+<link rel="apple-touch-icon" href="spr/apple-touch-icon.png">
 <meta name="claude:search" content="Grimpyre is a dark-fantasy isometric action RPG played in the browser. Players create a hero from four classes, fight monsters across an island of zones, run dungeons, collect and upgrade gear with orbs and gems, and store loot in a town stash. It uses pre-rendered 3D-style character sprites in a Diablo-like or MMORPG-like look.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
@@ -597,6 +600,8 @@ canvas,body,html{outline:none}
 #castbar #cbName{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 14px var(--serif);letter-spacing:.03em;color:#fff7e2;text-shadow:0 1px 2px #000,0 0 4px #000}
 #castbar #cbTime{position:absolute;right:8px;top:0;bottom:0;display:flex;align-items:center;font:600 11px var(--sans);color:#f4e4c4;text-shadow:0 1px 2px #000}
 body.hudedit #castbar{display:flex!important}
+.craftctl{display:flex;gap:5px;align-items:center;flex:none}.craftctl .cqty{width:58px;height:26px;background:rgba(0,0,0,.5);border:1px solid #4a3a28;color:#f0e8d8;font:12px var(--sans);padding:0 6px;text-align:center}.craftctl .cqty:disabled{opacity:.45}
+.craftrun{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px;padding:8px 10px;background:rgba(60,40,10,.55);border:1px solid #8a6a2a;border-radius:4px;color:#f0dca0;font:13px var(--sans)}
 #hudeditbar{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:95;width:min(430px,92vw);padding:14px 18px;text-align:center}
 #hudeditbar h3{margin:0 0 6px;font:600 18px var(--serif);letter-spacing:.14em;color:var(--gold);text-transform:uppercase}
 #hudeditbar p{margin:0 0 12px;font:13px/1.45 var(--sans);color:#d8ccb8}
@@ -5862,7 +5867,7 @@ function lockpickAnim(p, k, dt) {
     for (let i = 0; i < 5; i++) G.parts.push({ x: k.o.x + rr(-0.12, 0.12), y: k.o.y + rr(-0.12, 0.12), z: rr(14, 20), vx: rr(-1.5, 1.5), vy: rr(-1.5, 1.5), vz: rr(20, 50), life: rr(0.2, 0.35), t: 0, col: '#fff2c0', size: rr(1.2, 2), add: true });
   } else if (Math.floor((k.t - dt) / 0.22) < Math.floor(k.t / 0.22)) sfx('click', 0.18, k.o.x, k.o.y); // soft scratching between pins
 }
-function cancelLockpick(msg) { const p = P_; if (!p || !p.picking) return; p.picking = null; if (msg) ftext(p.x, p.y, msg, '#c0c0c0', 12, 70); }
+function cancelLockpick(msg) { const p = P_; if (!p || !p.picking) return; p.picking = null; if (msg) ftext(p.x, p.y, msg, '#c0c0c0', 12, 70); if (p.craftQ) { const q = p.craftQ; p.craftQ = null; if (msg) log(`Crafting stopped (${q.done} of ${q.total} made).`, '#c8b898'); if (UI.open_.prof) UI.refreshProf(); } }
 function canPick(o) { const r = lockReq(o); if (!r || skillVal(P_, 'lockpicking') >= r) return true;
   log(`This lock requires Lockpicking ${r} (you have ${skillVal(P_, 'lockpicking')}). Press C → Skills → Spend EXP to train it.`, '#ff8060');
   ftext(o.x, o.y, `Lockpicking ${r} required`, '#ff8060', 13, 50); sfx('upfail', 0.4); return false; }
@@ -11377,6 +11382,13 @@ function profItem(id, qty) { return { uid: uid(), kind: 'prof', id, qty }; }
 function craftBins(p) { return [p.bag, (G.save && G.save.stash) || []]; }
 function countProf(p, id) { let n = 0; for (const B of craftBins(p)) for (const s of B) if (s && s.kind === 'prof' && s.id === id) n += s.qty; return n; }
 function countMatTier(p, t) { let n = 0; for (const B of craftBins(p)) for (const s of B) if (s && s.kind === 'mat' && matTier(s.id) === t) n += s.qty; return n; }
+// how many times a recipe can be crafted with what is in the bags and stash (gear also needs a free bag slot each)
+function maxCraft(p, r) {
+  let n = 999;
+  for (const [k, q] of r.needs) n = Math.min(n, Math.floor((k.startsWith('mat:') ? countMatTier(p, +k.slice(4)) : countProf(p, k)) / q));
+  if (r.out === 'gear') n = Math.min(n, p.bag.filter(s => !s).length);
+  return Math.max(0, n);
+}
 function haveFor(p, r) { return r.needs.every(([k, q]) => (k.startsWith('mat:') ? countMatTier(p, +k.slice(4)) : countProf(p, k)) >= q); }
 function takeFor(p, r) {
   for (const [k, q0] of r.needs) {
@@ -11482,21 +11494,27 @@ function tickProfNodes(dt) {
   for (const o of G.world.objects) if (o.type === 'node' && o.depleted) { o.respawnT -= dt; if (o.respawnT <= 0) o.depleted = false; }
 }
 // ---------- crafting ----------
-function craftRecipe(r) {
+// count: start a series of that many crafts (they run one after another); next: the following craft of a running series
+function craftRecipe(r, count, next) {
   const p = P_;
-  if (profSkill(p, r.prof) < r.req) { log(`Requires ${PROFS.find(x => x.id === r.prof).name} ${r.req}.`, '#ff8060'); return; }
-  if (!haveFor(p, r)) { log('You do not have the materials in your bags or stash.', '#ff8060'); return; }
-  if (p.picking || p.casting) return;
-  if (p.bag.indexOf(null) < 0 && r.out === 'gear') { log('Your bags are full.', '#ff8060'); return; }
+  const stop = msg => { p.craftQ = null; if (msg) log(msg, '#ff8060'); if (UI.open_.prof) UI.refreshProf(); };
+  if (!next && (p.picking || p.casting)) { if (p.craftQ) log('You are already crafting — press Stop first.', '#ff8060'); return; }
+  if (profSkill(p, r.prof) < r.req) return stop(`Requires ${PROFS.find(x => x.id === r.prof).name} ${r.req}.`);
+  if (!haveFor(p, r)) return stop(next ? 'You ran out of materials.' : 'You do not have the materials in your bags or stash.');
+  if (p.bag.indexOf(null) < 0 && r.out === 'gear') return stop('Your bags are full.');
+  const fresh = !next;
+  if (!next) { const n = Math.max(1, Math.min(999, Math.floor(+count || 1), maxCraft(p, r))); p.craftQ = { id: r.id, total: n, done: 0 }; }
   const at = nearStation(r.prof);
-  if (!at) { const S = STATIONS[r.prof]; log(`${PROFS.find(x => x.id === r.prof).name} is done at the ${S.name} in Cinderhallow — it is marked on your map (M) and mini-map.`, '#ff8060'); ftext(p.x, p.y, `Go to the ${S.short} in Cinderhallow`, '#ff8060', 13, 60); sfx('upfail', 0.4); return; }
+  if (!at) { p.craftQ = null; const S = STATIONS[r.prof]; log(`${PROFS.find(x => x.id === r.prof).name} is done at the ${S.name} in Cinderhallow — it is marked on your map (M) and mini-map.`, '#ff8060'); ftext(p.x, p.y, `Go to the ${S.short} in Cinderhallow`, '#ff8060', 13, 60); sfx('upfail', 0.4); return; }
   const station = { x: at.x, y: at.y, kind: r.prof, fixed: true };
-  p.picking = { o: { x: at.x, y: at.y, r: 99, name: recipeName(r) }, open: () => finishCraft(r), t: 0, dur: 2.0, x: p.x, y: p.y, label: 'Crafting', kind: r.prof, station, tool: r.prof === 'blacksmithing' ? 'war_hammer' : r.prof === 'alchemy' ? 'wand' : r.prof === 'cooking' ? 'dagger' : null };
+  const Q = p.craftQ, series = Q && Q.total > 1 ? ` (${Q.done + 1}/${Q.total})` : '';
+  p.picking = { o: { x: at.x, y: at.y, r: 99, name: recipeName(r) + series }, open: () => finishCraft(r), t: 0, dur: 2.0, x: p.x, y: p.y, label: 'Crafting', kind: r.prof, station, tool: r.prof === 'blacksmithing' ? 'war_hammer' : r.prof === 'alchemy' ? 'wand' : r.prof === 'cooking' ? 'dagger' : null };
   p.path = null; p.attacking = false;
+  if (fresh && UI.open_.prof) UI.refreshProf(); // show the running series (and its Stop button) right away
 }
 function finishCraft(r) {
   const p = P_;
-  if (!haveFor(p, r)) { log('You no longer have the materials in your bags or stash.', '#ff8060'); return; }
+  if (!haveFor(p, r)) { p.craftQ = null; log('You no longer have the materials in your bags or stash.', '#ff8060'); if (UI.open_.prof) UI.refreshProf(); return; }
   takeFor(p, r);
   let made;
   if (r.out === 'gear') {
@@ -11511,6 +11529,12 @@ function finishCraft(r) {
   log(`You craft ${itemName(made)}${made.qty > 1 ? ' ×' + made.qty : ''}.`, itemColor(made));
   sfx('equip', 0.5);
   profGain(p, r.prof, r.req);
+  const Q = p.craftQ;
+  if (Q && Q.id === r.id) {
+    Q.done++;
+    if (Q.done >= Q.total) { p.craftQ = null; if (Q.total > 1) log(`Finished crafting ${Q.total}× ${recipeName(r)}.`, '#a8e070'); }
+    else craftRecipe(r, 0, true); // the next one (stops by itself when materials or bag space run out)
+  }
   UI.refreshBag(); UI.refreshStash(); if (UI.open_.prof) UI.refreshProf(); saveGame();
 }
 // using a consumable from the bag
@@ -11525,6 +11549,7 @@ function useProfItem(i) {
   return true;
 }
 // ---------- window ----------
+UI.craftQty = UI.craftQty || {};
 UI.refreshProf = function () {
   if (!UI.open_.prof || !P_) return;
   const p = P_, tab = UI.profTab || 'alchemy';
@@ -11539,11 +11564,22 @@ UI.refreshProf = function () {
     const ok = sk >= r.req, can = ok && haveFor(p, r);
     const needs = r.needs.map(([k, q]) => { const have = k.startsWith('mat:') ? countMatTier(p, +k.slice(4)) : countProf(p, k); const nm = k.startsWith('mat:') ? `tier ${k.slice(4)} monster materials` : PROF_ITEMS[k].name; return `<span class="${have >= q ? 'ok' : 'no'}">${q}× ${nm} (${have})</span>`; }).join(' · ');
     const what = r.out === 'gear' ? `A random gear piece for your class: ${r.tier <= 2 ? 'Radiant' : 'Blessed'}, item level up to ${PROF_TIER_LVL[r.tier - 1]} (your level if lower).` : r.out[0].startsWith('potion:') ? (r.out[0] === 'potion:hp' ? 'Restores 45% health.' : 'Restores 50% mana.') : PROF_ITEMS[r.out[0]].desc;
-    return `<div class="rrow ${ok ? '' : 'locked'}"><div><b>${recipeName(r)}</b> <small class="rq">${ok ? '' : `requires ${r.req}`}</small><small>${what}</small><small>${needs}</small></div><button class="btn small" data-craft="${r.id}" ${can ? '' : 'disabled'}>Craft</button></div>`;
+    const mx = ok ? maxCraft(p, r) : 0, qv = Math.max(1, Math.min(999, UI.craftQty[r.id] || 1));
+    return `<div class="rrow ${ok ? '' : 'locked'}"><div><b>${recipeName(r)}</b> <small class="rq">${ok ? '' : `requires ${r.req}`}</small><small>${what}</small><small>${needs}${ok ? ` · <span class="${mx ? 'ok' : 'no'}">you can make ${mx}</span>` : ''}</small></div>
+      <div class="craftctl"><input type="number" class="cqty" min="1" max="999" step="1" value="${qv}" data-cq="${r.id}" ${can ? '' : 'disabled'} title="How many to craft"><button class="btn small" data-craft="${r.id}" ${can ? '' : 'disabled'}>Craft</button><button class="btn small" data-craftall="${r.id}" ${can ? '' : 'disabled'} title="Craft as many as your materials allow">All${mx ? ' (' + mx + ')' : ''}</button></div></div>`;
   }).join('') + '</div>';
+  const Q = p.craftQ, QR = Q && RECIPES.find(x => x.id === Q.id);
+  if (QR) h = `<div class="craftrun"><span>Crafting <b>${recipeName(QR)}</b> — ${Q.done} of ${Q.total} done</span><button class="btn small danger" id="craftStop">Stop</button></div>` + h;
   const B = $('profBody'); B.innerHTML = h;
   B.querySelectorAll('[data-ptab]').forEach(el => el.onclick = () => { UI.profTab = el.dataset.ptab; UI.refreshProf(); });
-  B.querySelectorAll('[data-craft]').forEach(el => el.onclick = () => { const r = RECIPES.find(x => x.id === el.dataset.craft); if (r) craftRecipe(r); });
+  const qOf = id => { const e = B.querySelector(`[data-cq="${id}"]`); return Math.max(1, Math.min(999, Math.floor(+(e && e.value) || 1))); };
+  B.querySelectorAll('[data-cq]').forEach(el => {
+    el.oninput = () => { UI.craftQty[el.dataset.cq] = Math.max(1, Math.min(999, Math.floor(+el.value || 1))); };
+    el.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { const r = RECIPES.find(x => x.id === el.dataset.cq), n = qOf(el.dataset.cq); el.blur(); if (r) craftRecipe(r, n); } };
+  });
+  B.querySelectorAll('[data-craft]').forEach(el => el.onclick = () => { const r = RECIPES.find(x => x.id === el.dataset.craft); if (r) craftRecipe(r, qOf(r.id)); });
+  B.querySelectorAll('[data-craftall]').forEach(el => el.onclick = () => { const r = RECIPES.find(x => x.id === el.dataset.craftall); if (r) craftRecipe(r, maxCraft(P_, r)); });
+  if ($('craftStop')) $('craftStop').onclick = () => { const q = P_.craftQ; P_.craftQ = null; cancelLockpick('Crafting stopped'); if (q) log(`Crafting stopped (${q.done} of ${q.total} made).`, '#c8b898'); UI.refreshProf(); };
 };
 
 // ---------- profession animations ----------
@@ -11613,7 +11649,9 @@ function drawStation(st) {
 }
 
 // keep the Professions window centred when its content (tab, recipes) changes height
-{ const _rp = UI.refreshProf; UI.refreshProf = function () { _rp.apply(this, arguments); if (UI.open_.prof) UI.layout(); }; }
+{ const _rp = UI.refreshProf; UI.refreshProf = function () { const a = document.activeElement; if (a && a.classList && a.classList.contains('cqty') && $('profBody').contains(a)) { UI.profDirty = true; return; } UI.profDirty = false; _rp.apply(this, arguments); if (UI.open_.prof) UI.layout(); }; }
+// typed a number and clicked elsewhere: show what changed meanwhile
+document.addEventListener('focusout', e => { if (UI.profDirty && e.target && e.target.classList && e.target.classList.contains('cqty')) setTimeout(() => { if (UI.open_.prof && UI.profDirty) UI.refreshProf(); }, 0); });
 
 // ===== Co-op: party members on the same map share ONE set of monsters =====
 // One player runs the monsters for the map (the host): the party leader if they are on that map, otherwise the party

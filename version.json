@@ -1,7 +1,7 @@
 {
-"version": 1796877668,
+"version": 1796877890,
 "files": {
-"index.html": "b2c4a89cb112fd7eb0819a22457e832c9b058a906ff4b6353e0520796e56b118",
+"index.html": "f3f30186a40c828f9f812a1c7f7aaa9ba7f5a707568a214fcd4d1d5d30cb7787",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
 "spr/m_leather_hood.webp": "beaf9db342f8c30fbbdb4828a611cdbc8b5d3f74b15e5bba5a8dd39c75d9499d",
@@ -55,6 +55,7 @@
 "spr/e_hobgoblin_archer.webp": "b247342611c65ffed4ed1a01c79c0de411eccae991c54f4c8b6db8586d061ca4",
 "spr/e_wyvern_water.webp": "75abb9fe3d7dbe3841508736bae45abdefc87b97fde07080136e82d108758355",
 "spr/e_hobgoblin.webp": "07c5c7335fdcb867d00b3ea2d5e76a1c67033eee4e4a8099e27272b41f67e252",
+"spr/favicon.svg": "d2cc9b57b4b7de5b79a9f95b7cd531b9cec9c5b10f2f2e73a71591955da1875b",
 "spr/m_staff.webp": "0c4b91df91c52dad35bb8cb74e05659b7a7b5e3bb38a10f5939c7f82f2836c58",
 "spr/f_default_hands.webp": "213db972899a9637fe3d4d52abd56f9d236b105e644875f5b408d7355ed65be5",
 "spr/f_mage_hood_alt1.webp": "9c8338656dcb2155814bc37e96d9bc3e73162b7d0273d0b48bc7be1a3f461169",
@@ -120,6 +121,7 @@
 "spr/f_mage_sleeves_alt2.webp": "24afee2bff09c5b650db61d8c18ab0da63d72af6cb2599f3e8f0ab70c1317511",
 "spr/m_longbow.webp": "c81543bc623550804a882d5c672e670090cac8c00500cc0a3924338451db7a2d",
 "spr/m_kite_shield.webp": "2300f6ebcbade1a57a73bf9407ddf8f6a68a44da0c7bdf5244674f56abbae849",
+"spr/apple-touch-icon.png": "f20145a60688b5efd41461e088d2ca4b146bfcc8bf476d970536d84f6b9561b0",
 "spr/e_skeleton_mage_boss.webp": "ad148aed48b13373a9695a076c75f3423323f021eb2e3732ac0cd7a354b465b1",
 "spr/m_leather_chest.webp": "66c172f8ab579077101daa0791bfc9470f21ebbe22b39797bdde856dce76b1b1",
 "spr/abil.json": "655eb60ad972791f0d21751bd382348bd7643210a139066b8077a6bbd7a36489",
@@ -128,6 +130,7 @@
 "spr/e_minotaur.webp": "20a29d31806b70e0bd33d2abaf52524bbac5368b8e6f90be852f157ef9dba12f",
 "spr/f_mage_hood_alt2.webp": "7db2a16f3507c7f0b06432e3c13f72fae5f35eaba2fd2cccc8748d45e1a6041b",
 "spr/m_mace.webp": "dbd8e39604b0638edcea4ef4c7e13db8c76a27caecd0d6638ac2269f91a383fd",
+"spr/favicon-32.png": "52efe0159570be1c4e6b3e5054ba2d951f76bb9c10bb1d5e3fe74905b7ab5696",
 "spr/world.json": "2ee680c7d20f8362c66b146354a41e33653d00dd78689c7f9204b974736dca77",
 "spr/m_default_feet.webp": "6dbe8ce1b5a11b8dbaf5832ebbeaace71c6b4c658deffa8a47d73b48dd1ab0c5",
 "spr/f_wand.webp": "3e72c64c54a92fb59a099fa22202612fd5ae6d863fa042f197e58d50cf4fbbf0",
