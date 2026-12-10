@@ -578,7 +578,7 @@ canvas,body,html{outline:none}
 <b>Tab</b><span>Cycle nearest target</span><b>Q / E</b><span>Healing / Mana draught</span>
 <b>H</b><span>Recall to town</span><b>C · I · K · L · M</b><span>Character · Inventory · Abilities · Quests · Map</span>
 <b>U</b><span>Drop rates for monsters, chests and dungeons</span><b>Mouse wheel</b><span>Zoom</span><b>Esc</b><span>Close windows · clear your target · then open the menu (Resume / Settings / Quit)</span></div>
-<p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Ashford open at levels 40, 60, 80 and 100. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt).</div></div></div>
+<p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Cinderhallow open at levels 40, 60, 80 and 100. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt).</div></div></div>
 
 <div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Exit Game</button><button class="brushbtn" id="escResume">Resume Game</button></div>
 <div id="p_settings" class="panel frame hidden" style="left:50%;top:60px;transform:translateX(-50%);width:640px;max-height:calc(100vh - 90px)"><div class="ph"><h3>Settings</h3><span class="x" onclick="UI.close('settings')">✕</span></div><div class="pb" id="settingsBody"></div></div>
@@ -593,7 +593,7 @@ canvas,body,html{outline:none}
 <div id="netpops"></div>
 <div id="p_drops" class="panel frame hidden" style="left:50%;top:70px;transform:translateX(-50%);width:560px;max-height:calc(100vh - 110px)"><div class="ph"><h3>Drop Rates</h3><span class="x" onclick="UI.close('drops')">✕</span></div><div class="pb" id="dropsBody"></div></div>
 <div id="tooltip"></div>
-<div id="death" class="hidden"><h1>YOU DIED</h1><div id="rezBtns" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div><button class="btn big" id="respawnBtn">Return to Ashford</button></div>
+<div id="death" class="hidden"><h1>YOU DIED</h1><div id="rezBtns" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div><button class="btn big" id="respawnBtn">Return to Cinderhallow</button></div>
 <div id="title" class="hidden"><div id="titleInner"></div></div>
 <div id="login" class="hidden"><div class="lgbox">
   <div class="lglogo"><svg class="lgemb" viewBox="0 0 64 80" aria-hidden="true"><defs><radialGradient id="lgg" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#fff2c0"/><stop offset=".35" stop-color="#ff8a30"/><stop offset="1" stop-color="#7a1606"/></radialGradient></defs><path d="M32 4 L50 34 L32 76 L14 34 Z" fill="url(#lgg)" stroke="#2a0a04" stroke-width="2.5"/><path d="M32 4 L50 34 L32 40 Z" fill="#ffe0a0" opacity=".45"/><path d="M14 34 L32 40 L32 76 Z" fill="#000" opacity=".25"/></svg>
@@ -706,7 +706,7 @@ const KITS = {
     { id: 'deepfreeze', name: 'Deep Freeze', lvl: 28, school: 'Frost', type: 'curse', iceblock: 8, range: 16, cd: 30, cost: 0.08, color: '#e0faff', icon: ['shard', '#e0faff'], desc: 'Encase an enemy in ice for 8 sec: it cannot act — and cannot be hurt. Perfect crowd control. Bosses resist.' },
     { id: 'amplify', name: 'Magical Amplification', lvl: 30, school: 'Arcane', type: 'buff', dur: 300, mods: { dmgMul: 0.1 }, cd: 10, cost: 0.06, icon: ['burst', '#e0a0ff'], desc: '+10% magical damage for 5 min.' },
     { id: 'lazarus', name: 'Wisdom of Lazarus', lvl: 35, school: 'Arcane', type: 'heal', mana: 0.3, manaHot: 0.15, dur: 3, cd: 90, cost: 0, icon: ['cross', '#7fb0ff'], desc: 'Instantly restore 30% of your mana, then 15% more over 3 sec.' },
-    { id: 'illusion', name: 'Illusion Gate', lvl: 38, school: 'Arcane', type: 'gate', dur: 300, cd: 300, cost: 0.1, icon: ['swirl', '#d0b0ff'], desc: 'Open a pair of portals for 5 min: one here and one in Ashford. Step in to go to town, then use the gate in Ashford to come back to this exact spot — even inside the same dungeon run. Other players nearby can use it too.' },
+    { id: 'illusion', name: 'Illusion Gate', lvl: 38, school: 'Arcane', type: 'gate', dur: 300, cd: 300, cost: 0.1, icon: ['swirl', '#d0b0ff'], desc: 'Open a pair of portals for 5 min: one here and one in Cinderhallow. Step in to go to town, then use the gate in Cinderhallow to come back to this exact spot — even inside the same dungeon run. Other players nearby can use it too.' },
     { id: 'removecurse', name: 'Remove Curse', lvl: 40, school: 'Arcane', type: 'heal', cleanse: true, dur: 2, cd: 1, cost: 0.04, icon: ['cross', '#c8ffe0'], desc: '1 sec cooldown: wipe slows, stuns and curses off yourself.' },
     { id: 'dampening', name: 'Magical Dampening', lvl: 45, school: 'Arcane', type: 'buff', dur: 300, mods: { magicDr: 0.2 }, cd: 10, cost: 0.06, icon: ['bubble', '#b0a0ff'], desc: 'Take 20% less magical damage (spells, ranged attacks, boss abilities) for 5 min.' },
     { id: 'antimagic', name: 'Antimagic', lvl: 48, school: 'Arcane', type: 'curse', mult: 0.8, silence: 6, range: 16, cd: 20, cost: 0.06, color: '#c0a0ff', icon: ['bolt', '#c0a0ff'], desc: 'Interrupt the target for 80% damage and lock it out of magic for 6 sec — casters cannot cast and bosses cannot use their abilities.' },
@@ -3515,7 +3515,7 @@ function buildTown(map, reserved) {
   for (const [x, y] of [[-9, -9], [9, -9], [-9, 9], [9, 9]]) { P0(x, y, 'brazier', 0, true, { fire: true }); map.lights.push({ x: TX + x + 0.5, y: TY + y + 0.5, r: 4.5, col: '#ffa040', fire: true }); }
   const O = map.objects;
   O.push({ type: 'stash', x: TX - 4.5, y: TY - 4.5, name: 'Stash', r: 1.8 }); block(-5, -5);
-  const tw = { type: 'waystone', x: TX + 5.5, y: TY + 5.5, zone: -1, name: 'Ashford Waystone', id: 'town', r: 1.6 };
+  const tw = { type: 'waystone', x: TX + 5.5, y: TY + 5.5, zone: -1, name: 'Cinderhallow Waystone', id: 'town', r: 1.6 };
   O.push(tw); map.waystones.push(tw); block(5, 5);
   const look = (body, cloth, opts, extra = {}) => ({ pal: Object.assign({ body, cloth, skin: pick(['#d0a080', '#c08a68', '#e0b896', '#a87858']), trim: shade(cloth, 1.5), hair: pick(['#3a2414', '#6a4a24', '#1a1410', '#8a6a4a', '#b0b0b8']), helmC: '#9aa0aa' }, extra), opts });
   const npcs = [
@@ -6207,14 +6207,14 @@ function startRecall() {
 }
 
 // ---------- Maps ----------
-// ---- Illusion Gate (Arcanist): a pair of portals that stays open for 5 minutes. One where it was cast, one in Ashford.
-// Step into the first to go to town; step into the one in Ashford to come back to the exact spot (even inside the same
+// ---- Illusion Gate (Arcanist): a pair of portals that stays open for 5 minutes. One where it was cast, one in Cinderhallow.
+// Step into the first to go to town; step into the one in Cinderhallow to come back to the exact spot (even inside the same
 // dungeon run). Gates cast in the open world are shared with nearby players, who can use both ends too.
 const IGATE_LIFE = 300;
 G.igates = [];
 function igateObjs(g) {
   const home = { type: 'igate', gid: g.id, home: true, x: g.tx, y: g.ty, name: `Illusion Gate to ${g.dest}`, col: '#c0a0ff', r: 1.8 };
-  const src = { type: 'igate', gid: g.id, x: g.x, y: g.y, name: 'Illusion Gate to Ashford', col: '#c0a0ff', r: 1.8 };
+  const src = { type: 'igate', gid: g.id, x: g.x, y: g.y, name: 'Illusion Gate to Cinderhallow', col: '#c0a0ff', r: 1.8 };
   return { home, src };
 }
 function addIllusionGate(g) {
@@ -6248,7 +6248,7 @@ function openIllusionGate(p, ab) {
   const g = { id: me + ':' + Date.now(), owner: me, by: p.name, x: ok ? gx : p.x, y: ok ? gy : p.y, tx, ty, life: IGATE_LIFE, dest, dun: inDun ? G.map : null };
   addIllusionGate(g);
   fx('puff', p.x, p.y, { dur: 0.6, col: '#d0b0ff' });
-  log(`An Illusion Gate opens for 5 minutes. Step in to go to Ashford; the gate there brings you back here.`, '#c0a0ff');
+  log(`An Illusion Gate opens for 5 minutes. Step in to go to Cinderhallow; the gate there brings you back here.`, '#c0a0ff');
   if (!inDun && NET.on) NET.send('igate', '', { id: g.id, x: g.x, y: g.y, tx, ty, life: IGATE_LIFE, dest });
 }
 function tickIllusionGates(dt) {
@@ -6259,10 +6259,10 @@ function tickIllusionGates(dt) {
 function useIllusionGate(o) {
   const p = P_, g = G.igates.find(g => g.id === o.gid);
   if (!g) { G.map.objects = G.map.objects.filter(x => x !== o); return; }
-  if (!o.home) { // to Ashford
+  if (!o.home) { // to Cinderhallow
     if (G.map !== G.world) { g.dunState = { mons: G.monsters, drops: G.drops }; enterWorld({ x: g.tx + 1, y: g.ty + 1 }); }
     else { p.x = g.tx + 1; p.y = g.ty + 1; p.path = null; p.target = null; }
-    banner('Ashford', 'Through the Illusion Gate', '#c0a0ff');
+    banner('Cinderhallow', 'Through the Illusion Gate', '#c0a0ff');
   } else { // back to where the gate was opened
     if (g.dun) {
       if (!g.dunState) { log('That gate leads into someone else\'s dungeon.', '#a0a0a0'); return; }
@@ -6497,7 +6497,7 @@ function updatePlayer(dt) {
   if (z !== G.curZone) {
     G.curZone = z;
     if (map.kind === 'world') {
-      if (z === -1) banner('Ashford', 'Sanctuary', '#d9a441');
+      if (z === -1) banner('Cinderhallow', 'Sanctuary', '#d9a441');
       else if (z >= 0) banner(ZONES[z].name, `Level ${ZONES[z].min} - ${ZONES[z].max}`, ZONES[z].min > p.level + 4 ? '#ff5040' : '#d9a441');
     }
     UI.refreshZone();
@@ -8397,7 +8397,7 @@ const UI = {
       'Rank': `Combat Rating ranks: Unproven, Novice (500), Seasoned (1,500), Veteran (3,000), Renowned (4,200), Heroic (6,000), Legendary (7,500), Mythic (9,000).`,
     };
     $('charBody').querySelectorAll('[data-tipk]').forEach(r => { const t = TIPS[r.dataset.tipk]; if (!t || r.dataset.skill) return; r.onmouseenter = e => UI.tip(`<div class="tt-desc stattip">${t}</div>`, e); r.onmouseleave = () => UI.tip(null); });
-    const CTIPS = { 'Progression': 'Progress to your next level.', 'Experience': 'Unspent EXP. Every bit of XP you earn is banked here. Each point you buy costs more than the last, and the price climbs faster the more you have already put into that one attribute, skill or rating. Press Spend EXP, then the purple + next to a stat to plan a point (Shift = +10, right-click = undo), then Confirm. Cragen the Town Crier in Ashford can give back all the EXP you have spent.', 'Cost': 'EXP the points you picked will cost. Confirm to buy them, Cancel to drop them.' };
+    const CTIPS = { 'Progression': 'Progress to your next level.', 'Experience': 'Unspent EXP. Every bit of XP you earn is banked here. Each point you buy costs more than the last, and the price climbs faster the more you have already put into that one attribute, skill or rating. Press Spend EXP, then the purple + next to a stat to plan a point (Shift = +10, right-click = undo), then Confirm. Cragen the Town Crier in Cinderhallow can give back all the EXP you have spent.', 'Cost': 'EXP the points you picked will cost. Confirm to buy them, Cancel to drop them.' };
     $('charBody').querySelectorAll('.clbl').forEach(l => { const t = CTIPS[l.textContent]; if (!t) return; const v = l.nextElementSibling; [l, v].forEach(el => { el.onmouseenter = e => UI.tip(`<div class="tt-name">${l.textContent}</div><div class="tt-desc">${t}</div>`, e); el.onmouseleave = () => UI.tip(null); }); });
     const SK_TIP = { bartering: `Sell items to merchants for more gold (+0.5% per point, +50% at 100) and buy for less (−0.2% per point). Now: +${Math.round(barterBonus(p) * 100)}% sell, −${Math.round(barterDiscount(p) * 100)}% buy.`, lockpicking: `Open locked chests: each chest shows the Lockpicking it needs (dungeon chests need the dungeon level, up to 100). Also +0.5% chest gold per point. Now: +${Math.round(lockBonus(p) * 100)}% chest gold.`, shields: `Reduces damage taken while you carry a shield (0.02% per point, 10% at 500). Now: ${(shieldBonus(p) * 100).toFixed(1)}%.` };
     $('charBody').querySelectorAll('[data-skill]').forEach(r => { const k = r.dataset.skill; r.onmouseenter = e => UI.tip(`<div class="tt-name">${SKILL_DEFS.find(d => d[0] === k)[1]}</div><div class="tt-desc">${SK_TIP[k] || `Improves your accuracy and damage with this weapon type. Trained: ${skillTrained(p, k)} · from attributes and gear: ${skillPassive(p, k)}.`}</div><div class="tt-sub">${skillVal(p, k) >= skillCap(p, k) ? 'At cap' : 'Next point: ' + fmt(skillCost(skillVal(p, k))) + ' EXP'} · cap ${skillCap(p, k)}${SKILL_MAX[k] ? ' (max ' + SKILL_MAX[k] + ')' : ''}</div>`, e); r.onmouseleave = () => UI.tip(null); });
@@ -8483,7 +8483,7 @@ const UI = {
     $('dlgTitle').textContent = o.name;
     let h = '';
     if (o.role === 'quest') {
-      h += `<p class="npctext">"The Veil grows thin, and the land sickens with it. Ashford stands — for now. I need blades, not prayers."</p>`;
+      h += `<p class="npctext">"The Veil grows thin, and the land sickens with it. Cinderhallow stands — for now. I need blades, not prayers."</p>`;
       const list = QUESTS.filter(q => p.quests.active.some(a => a.id === q.id));
       const next = QUESTS[p.quests.main];
       h += questRows(list);
@@ -8586,7 +8586,7 @@ const UI = {
         ${slider('master', 'Master volume', S.master, true)}
         ${slider('music', 'Music', S.music, S.musicOn, 'musicOn')}
         ${slider('sfx', 'Sound effects', S.sfx, S.sfxOn, 'sfxOn')}
-        <div class="nowplay">Now playing: <b>${Music.name ? { town: 'Ashford Square', wild: 'Roads of the Vale', desert: 'Burning Sands', grave: 'Requiem of Bone', frost: 'Whitepeak Hymn', hell: 'Drums of the Pyre', void: 'Beyond the Veil', dungeon: 'Depths' }[Music.name] : '—'}</b></div>
+        <div class="nowplay">Now playing: <b>${Music.name ? { town: 'Cinderhallow Square', wild: 'Roads of the Vale', desert: 'Burning Sands', grave: 'Requiem of Bone', frost: 'Whitepeak Hymn', hell: 'Drums of the Pyre', void: 'Beyond the Veil', dungeon: 'Depths' }[Music.name] : '—'}</b></div>
         <h4>Sound effect groups</h4>
         ${Object.entries(SOUND_CATS).map(([k, c]) => { const on = !S.off['cat:' + k]; return `<div class="srow"><span>${c.name}</span><button class="btn small tog ${on ? 'on' : ''}" data-cat="${k}">${onoff(on)}</button></div>`; }).join('')}
         <details${UI._sfxOpen ? ' open' : ''}><summary>Individual sound effects (${Object.keys(SOUND_CAT).length})</summary><div class="sgrid">
@@ -8677,13 +8677,13 @@ const UI = {
     }
     if (!p.quests.active.length) {
       const next = QUESTS[p.quests.main];
-      h = next ? `<div class="tq"><div class="tqn">${p.level >= next.req ? 'New quest available' : 'Grow stronger'}</div><div class="tqp">${p.level >= next.req ? 'Speak with Warden Halvic in Ashford' : `Next quest at level ${next.req}`}</div></div>` : '';
+      h = next ? `<div class="tq"><div class="tqn">${p.level >= next.req ? 'New quest available' : 'Grow stronger'}</div><div class="tqp">${p.level >= next.req ? 'Speak with Warden Halvic in Cinderhallow' : `Next quest at level ${next.req}`}</div></div>` : '';
     }
     $('trackq').innerHTML = h;
   },
   refreshQuestLog() {
     const p = P_;
-    $('questBody').innerHTML = (p.quests.active.length ? p.quests.active.map(a => { const q = questDef(a.id); return `<div class="qrow"><b>${q.name}</b><p>${q.text}</p><div class="qprog">${a.prog >= q.count ? '✔ Complete — return to the quest-giver' : questGoal(q, a)}</div>${questRewardsHTML(q, a)}</div>`; }).join('') : '<div class="qnote">No active quests. Visit Warden Halvic and Archivist Seln in Ashford.</div>') +
+    $('questBody').innerHTML = (p.quests.active.length ? p.quests.active.map(a => { const q = questDef(a.id); return `<div class="qrow"><b>${q.name}</b><p>${q.text}</p><div class="qprog">${a.prog >= q.count ? '✔ Complete — return to the quest-giver' : questGoal(q, a)}</div>${questRewardsHTML(q, a)}</div>`; }).join('') : '<div class="qnote">No active quests. Visit Warden Halvic and Archivist Seln in Cinderhallow.</div>') +
       `<div class="hint">${p.quests.done.length} quests completed · Main story ${Math.min(p.quests.main, QUESTS.length)}/${QUESTS.length}</div>`;
     bindQuestRewardTips($('questBody'));
   },
@@ -8723,7 +8723,7 @@ const UI = {
     const map = G.map;
     let name, sub = '';
     if (map.kind === 'dungeon') { const D = DUNGEONS[map.dungeon]; name = D.name; sub = (D.solo ? 'Solo dungeon · ' : 'Group dungeon · ') + 'Level ' + (map.lvlTxt || map.lvl || D.lvl); }
-    else if (G.curZone === -1) { name = 'Ashford'; sub = 'Sanctuary'; }
+    else if (G.curZone === -1) { name = 'Cinderhallow'; sub = 'Sanctuary'; }
     else if (G.curZone >= 0) { name = ZONES[G.curZone].name; sub = `Level ${ZONES[G.curZone].min}-${ZONES[G.curZone].max}`; }
     else name = 'The Dread Mist';
     $('zonename').innerHTML = `${name}<small>${sub}</small>`;
@@ -9044,7 +9044,7 @@ const UI = {
     const [ta, tb] = mm(TOWN.x, TOWN.y);
     x.save(); x.globalAlpha = 0.35 + Math.sin(t * 2) * 0.12; const tg = x.createRadialGradient(ta, tb, 2, ta, tb, 46); tg.addColorStop(0, '#ffe8a0'); tg.addColorStop(1, 'rgba(255,200,80,0)'); x.fillStyle = tg; x.beginPath(); x.arc(ta, tb, 46, 0, Math.PI * 2); x.fill(); x.restore();
     x.fillStyle = '#ffe8a0'; x.strokeStyle = '#3a2a10'; x.lineWidth = 2; x.beginPath(); x.arc(ta, tb, 4, 0, Math.PI * 2); x.fill(); x.stroke();
-    mapLabel(x, 'ASHFORD', ta, tb - 30, '#ffffff', '700 18px Cinzel, Georgia, serif');
+    mapLabel(x, 'CINDERHALLOW', ta, tb - 30, '#ffffff', '700 18px Cinzel, Georgia, serif');
     for (const o of map.stations || []) { const [sa, sb] = mm(o.x, o.y); profIcon(x, o, sa, sb, clamp(0.9 + Z.z * 0.15, 1, 1.6)); if (Z.z >= 4.5) mapLabel(x, o.name, sa, sb + 15, '#cfe0ff', '600 10px Inter, sans-serif'); }
     // quests: exact objective spots (hidden once done: then the giver shows '?'), and the givers' real positions
     const qmarks = [];
@@ -9073,7 +9073,7 @@ const UI = {
     // player
     const [pa, pb] = mm(p.x, p.y); mapPlayer(x, pa, pb, t);
     // legend
-    const L = [['town', 'Town of Ashford'], ['badge', 'Leveling zone (in order)'], ['skull', 'Group dungeon + level'], ['stairs', 'Solo dungeon (needs a key)'], ['way', 'Waystone (blue = discovered)'], ['camp', 'Monster war camp'], ['fort', 'Monster fortress'], ['boss', 'World boss lair'], ['you', 'You are here'], ['qa', 'Quest available'], ['qd', 'Quest complete — turn in'], ['qo', 'Quest monsters (X)'], ['ore', 'Ore vein (mining)'], ['herb', 'Herb (herbalism)']];
+    const L = [['town', 'Town of Cinderhallow'], ['badge', 'Leveling zone (in order)'], ['skull', 'Group dungeon + level'], ['stairs', 'Solo dungeon (needs a key)'], ['way', 'Waystone (blue = discovered)'], ['camp', 'Monster war camp'], ['fort', 'Monster fortress'], ['boss', 'World boss lair'], ['you', 'You are here'], ['qa', 'Quest available'], ['qd', 'Quest complete — turn in'], ['qo', 'Quest monsters (X)'], ['ore', 'Ore vein (mining)'], ['herb', 'Herb (herbalism)']];
     { const lh = 44 + L.length * 17; x.textAlign = 'left'; x.fillStyle = 'rgba(0,0,0,0.62)'; x.fillRect(12, 12, 222, lh); x.strokeStyle = '#3a3028'; x.strokeRect(12.5, 12.5, 221, lh - 1); mapLabel(x, 'LEGEND', 22, 30, '#f0a040', '600 12px Cinzel, Georgia'); }
     L.forEach(([ic, tx2], i) => { const yy = 48 + i * 17; if (ic === 'qo') objMark(x, 32, yy - 4, 6); else if (ic === 'ore') profIcon(x, { prof: 'mining', col: '#e0a060' }, 32, yy - 4, 1.6); else if (ic === 'herb') profIcon(x, { prof: 'herbalism', col: '#e8e060' }, 32, yy - 4, 1.6); else if (ic === 'station') profIcon(x, { type: 'station', prof: 'blacksmithing' }, 32, yy - 4, 1.3); else if (ic === 'qa' || ic === 'qd') { questMark(x, 32, yy - 4, ic === 'qd' ? '?' : '!', '#ffd040', 0, 6.5); } else if (ic === 'route') { x.save(); x.setLineDash([4, 4]); x.strokeStyle = '#ffc860'; x.lineWidth = 2; x.beginPath(); x.moveTo(22, yy - 4); x.lineTo(42, yy - 4); x.stroke(); x.restore(); } else if (ic === 'way') { x.save(); x.translate(32, yy - 4); x.rotate(Math.PI / 4); x.fillStyle = '#6ac8ff'; x.fillRect(-4, -4, 8, 8); x.restore(); } else if (ic === 'camp' || ic === 'fort' || ic === 'boss') outpostIcon(x, ic, 32, yy - 4, 0.8); else if (ic === 'town') { x.fillStyle = '#ffe8a0'; x.strokeStyle = '#3a2a10'; x.lineWidth = 2; x.beginPath(); x.arc(32, yy - 4, 4, 0, Math.PI * 2); x.fill(); x.stroke(); } else if (ic === 'you') mapPlayer(x, 32, yy - 4, t, true); else if (ic === 'badge') mapBadge(x, 32, yy - 4, '1'); else mapIcon(x, ic, 32, yy - 4, ic === 'castle' ? 8 : 7); mapLabel(x, tx2, 50, yy, '#e0d6c4', '11.5px Georgia'); });
     // compass
@@ -9092,13 +9092,13 @@ const UI = {
       const cls = [r.kind, i === cur.idx ? 'cur' : '', r.max < p.level ? 'done' : '', r.min > p.level + 3 ? 'hi' : ''].join(' ');
       return `<li class="${cls}" data-ri="${i}"><span class="n">${r.kind === 'town' ? '★' : r.kind === 'dg' ? '☠' : r.n}</span><div><b>${esc(r.name)}</b><small>${r.sub}</small></div></li>`;
     }).join('');
-    $('mapguide').innerHTML = `<h4>Adventure Guide</h4><div class="gsub">Follow the numbered zones from Ashford outwards. Each zone is a little tougher than the last. Group dungeons open at levels 40, 60, 80 and 100; solo dungeons (each needs its own key) cover levels 20–30, 40–50, 60–70 and 80–90.</div>
+    $('mapguide').innerHTML = `<h4>Adventure Guide</h4><div class="gsub">Follow the numbered zones from Cinderhallow outwards. Each zone is a little tougher than the last. Group dungeons open at levels 40, 60, 80 and 100; solo dungeons (each needs its own key) cover levels 20–30, 40–50, 60–70 and 80–90.</div>
       <div class="grec"><b>You: level ${p.level}</b><small>Go to: ${esc(rec.name)} (${rec.sub})</small></div><ul class="groute">${rows}</ul>`;
     $('mapguide').querySelectorAll('li[data-ri]').forEach(li => li.onmouseenter = () => { UI.mapHi = +li.dataset.ri; });
   },
 };
 function levelRoute() {
-  const map = G.world, R = [{ kind: 'town', name: 'Ashford', sub: 'Town · start here · stash and merchants', min: 1, max: 100, pos: [TOWN.x, TOWN.y] }];
+  const map = G.world, R = [{ kind: 'town', name: 'Cinderhallow', sub: 'Town · start here · stash and merchants', min: 1, max: 100, pos: [TOWN.x, TOWN.y] }];
   ZONES.forEach((z, i) => {
     R.push({ kind: 'zone', n: i + 1, zone: i, name: z.name, sub: `Levels ${z.min}–${z.max}`, min: z.min, max: z.max, pos: map.zoneCent[i] });
     for (const o of map.solos || []) { const D = DUNGEONS[o.dungeon]; if (D.zone === i) R.push({ kind: 'dg', name: D.name, sub: `Solo dungeon · levels ${D.range[0]}–${D.range[1]} · needs ${KEYS[D.key].name} · in ${z.name}`, min: D.range[0], max: D.range[1], pos: [o.x, o.y] }); }
@@ -9820,7 +9820,7 @@ function staffTeleport(wx, wy) {
   for (const m of G.monsters) if (m.state === 'chase') m.state = 'return';
   burst(P_.x, P_.y, '#f0c040', 30, 1.5, 20); sfx('portal');
   const z = W.zone[W.idx(Math.floor(P_.x), Math.floor(P_.y))];
-  log(`Teleported to ${z >= 0 ? ZONES[z].name : z === -1 ? 'Ashford' : 'the wilds'} (${Math.round(P_.x)}, ${Math.round(P_.y)}).`, '#f0c040');
+  log(`Teleported to ${z >= 0 ? ZONES[z].name : z === -1 ? 'Cinderhallow' : 'the wilds'} (${Math.round(P_.x)}, ${Math.round(P_.y)}).`, '#f0c040');
   UI.close('map'); saveGame();
 }
 // ---------- Staff panel ----------
@@ -10485,7 +10485,7 @@ UI.chatLine = function (who, text, col, textCol) {
 };
 UI.chatPrefill = function (v) { const ci = $('chatInput'); ci.classList.add('on'); ci.value = v; ci.focus(); G.move = {}; };
 const classTag = c => `<span style="color:${CLASSES[c] ? CLASSES[c].color : '#ccc'}">${esc(CLASSES[c] ? CLASSES[c].name : '?')}</span>`;
-const zoneName = r => r.m === 'w' ? (ZONES[r.zone] ? ZONES[r.zone].name : (r.zone < 0 ? 'Ashford' : 'The wilds')) : r.m && r.m[0] === 'd' ? (DUNGEONS[parseInt(r.m.slice(1))] ? DUNGEONS[parseInt(r.m.slice(1))].name : 'A dungeon') : '—';
+const zoneName = r => r.m === 'w' ? (ZONES[r.zone] ? ZONES[r.zone].name : (r.zone < 0 ? 'Cinderhallow' : 'The wilds')) : r.m && r.m[0] === 'd' ? (DUNGEONS[parseInt(r.m.slice(1))] ? DUNGEONS[parseInt(r.m.slice(1))].name : 'A dungeon') : '—';
 UI.socialTab = 'friends';
 UI.refreshSocial = function () {
   if (!UI.open_.social || !P_) return;
@@ -10704,7 +10704,7 @@ function hoverRemote(mx, my) {
 }
 document.addEventListener('mousedown', e => { const m = $('ctxmenu'); if (m && !m.contains(e.target)) m.classList.add('hidden'); }, true);
 
-// ---------- test bots: fake players that walk around Ashford and answer invites, trades and whispers ----------
+// ---------- test bots: fake players that walk around Cinderhallow and answer invites, trades and whispers ----------
 const BOT_DEFS = [['Kaelith', 'arcanist', 'f', null], ['Brannoc', 'vanguard', 'm', 'Ashen Oath'], ['Sylvara', 'hunter', 'f', null], ['Thorne', 'oracle', 'm', 'Dawnwardens'], ['Mirelle', 'oracle', 'f', 'Ashen Oath'], ['Garrik', 'hunter', 'm', null]];
 const BOT_SAY = ['Anyone up for the Crypt later?', 'LF healer for Frostbound Halls', 'Selling spare gems, whisper me', 'That world boss in the dunes hits hard...', 'gz on the level!', 'Where do I turn in the Bonefields quest?', 'Any guild recruiting?', 'brb, repairing'];
 const BOT_W = ['Hey! What is up?', 'Sure, what do you need?', 'Ha, nice. I am farming the camps outside town.', 'Give me a sec, I am fighting.', 'Want to group up? Send me an invite.', 'Thanks for the whisper :)'];
@@ -10958,7 +10958,7 @@ function botAI(b, dt) {
     if (spots.length && Math.random() < 0.65) { const s = pick(spots); b.plan = 'hunt'; b.hunt = { x: s.x, y: s.y }; b.x = b.tx = s.x + rr(-2, 2); b.y = b.ty = s.y + rr(-2, 2); if (G.world.blocked(b.x, b.y)) { b.x = b.tx = s.x; b.y = b.ty = s.y; } b.path = null; b._np = null; }
     else { b.plan = 'town'; b.x = b.tx = b.hx; b.y = b.ty = b.hy; b.gx = undefined; }
   }
-  if (b.plan !== 'hunt') return false; // strolls around Ashford (old behaviour)
+  if (b.plan !== 'hunt') return false; // strolls around Cinderhallow (old behaviour)
   const near = mk === 'w' && Math.hypot(b.x - p.x, b.y - p.y) < 45;
   if (!near) { // out of sight: it keeps killing at a steady pace
     b.mvFlag = false; b.awayT = (b.awayT || 0) + dt;
@@ -11053,7 +11053,7 @@ function takeFor(p, r) {
 }
 // ---------- gathering nodes in the open world ----------
 const NODE_SPR = { mining: ['rock', 'rock', 'rock', 'rock', 'rock', 'icerock', 'lavarock', 'rock_void'], herbalism: ['flowers', 'flowers', 'mushroom', 'cactus', 'flowers', 'flowers', 'mushroom', 'flowers'] };
-// crafting stations in Ashford: blacksmithing at the anvil, alchemy at the alchemy table, cooking at the cooking fire
+// crafting stations in Cinderhallow: blacksmithing at the anvil, alchemy at the alchemy table, cooking at the cooking fire
 const STATIONS = { blacksmithing: { name: 'Anvil & Forge', short: 'Anvil' }, alchemy: { name: 'Alchemy Table', short: 'Alchemy Table' }, cooking: { name: 'Cooking Fire', short: 'Cooking Fire' } };
 const STATION_R = 4.5;
 function placeStations(map) {
@@ -11151,7 +11151,7 @@ function craftRecipe(r) {
   if (p.picking || p.casting) return;
   if (p.bag.indexOf(null) < 0 && r.out === 'gear') { log('Your bags are full.', '#ff8060'); return; }
   const at = nearStation(r.prof);
-  if (!at) { const S = STATIONS[r.prof]; log(`${PROFS.find(x => x.id === r.prof).name} is done at the ${S.name} in Ashford — it is marked on your map (M) and mini-map.`, '#ff8060'); ftext(p.x, p.y, `Go to the ${S.short} in Ashford`, '#ff8060', 13, 60); sfx('upfail', 0.4); return; }
+  if (!at) { const S = STATIONS[r.prof]; log(`${PROFS.find(x => x.id === r.prof).name} is done at the ${S.name} in Cinderhallow — it is marked on your map (M) and mini-map.`, '#ff8060'); ftext(p.x, p.y, `Go to the ${S.short} in Cinderhallow`, '#ff8060', 13, 60); sfx('upfail', 0.4); return; }
   const station = { x: at.x, y: at.y, kind: r.prof, fixed: true };
   p.picking = { o: { x: at.x, y: at.y, r: 99, name: recipeName(r) }, open: () => finishCraft(r), t: 0, dur: 2.0, x: p.x, y: p.y, label: 'Crafting', kind: r.prof, station, tool: r.prof === 'blacksmithing' ? 'war_hammer' : r.prof === 'alchemy' ? 'wand' : r.prof === 'cooking' ? 'dagger' : null };
   p.path = null; p.attacking = false;
@@ -11192,9 +11192,9 @@ UI.refreshProf = function () {
   const p = P_, tab = UI.profTab || 'alchemy';
   const bar = v => `<div class="pfbar"><i style="width:${v}%"></i><b>${v} / 100</b></div>`;
   let h = `<div class="pfgrid">${PROFS.map(pr => `<div class="pfrow ${pr.kind === 'craft' ? 'tab' : ''} ${tab === pr.id ? 'on' : ''}" ${pr.kind === 'craft' ? `data-ptab="${pr.id}"` : ''}><div><b>${pr.name}</b><small>${pr.desc}</small></div>${bar(profSkill(p, pr.id))}</div>`).join('')}</div>`;
-  h += `<div class="hint">Gather ore veins and herbs in every zone (tier 1 near Ashford, tier 4 in the Hellscape and Voidscar; left- or right-click them). A gathered node comes back after 2.5 min. Crafting takes 2 sec. Elixirs, stones, kits and meals last 30 min — one of each kind at a time.</div>`;
+  h += `<div class="hint">Gather ore veins and herbs in every zone (tier 1 near Cinderhallow, tier 4 in the Hellscape and Voidscar; left- or right-click them). A gathered node comes back after 2.5 min. Crafting takes 2 sec. Elixirs, stones, kits and meals last 30 min — one of each kind at a time.</div>`;
   { const S = STATIONS[tab], here = nearStation(tab);
-    h += `<div class="pfwhere">📍 ${PROFS.find(x => x.id === tab).name} recipes are crafted at the <b>${S.name}</b> in Ashford (marked on your map and mini-map). Materials in your bags and your stash both count. ${here ? '<span class="ok">You are at it — you can craft now.</span>' : '<span class="no">You are not at it.</span>'}</div>`; }
+    h += `<div class="pfwhere">📍 ${PROFS.find(x => x.id === tab).name} recipes are crafted at the <b>${S.name}</b> in Cinderhallow (marked on your map and mini-map). Materials in your bags and your stash both count. ${here ? '<span class="ok">You are at it — you can craft now.</span>' : '<span class="no">You are not at it.</span>'}</div>`; }
   h += `<div class="pfwhere">⛏ Ore veins and 🌿 herbs are marked on the map (M) and mini-map.</div>`;
   const rs = RECIPES.filter(r => r.prof === tab), sk = profSkill(p, tab);
   h += `<h4>${PROFS.find(x => x.id === tab).name} recipes</h4><div class="rlist">` + rs.map(r => {
@@ -11725,7 +11725,7 @@ function showCreate() {
   };
   preview(); render_();
 }
-// ---------- Title scene: the chosen hero stands in Ashford square, rendered by the game itself ----------
+// ---------- Title scene: the chosen hero stands in Cinderhallow square, rendered by the game itself ----------
 function setTitleHero(c) {
   if (G.zoomPlay === undefined) G.zoomPlay = G.zoom;
   P_ = makePlayer(c || newCharacter('Hero', 'vanguard', 'm', 'fire'));
@@ -11769,12 +11769,12 @@ function startGame(i, fresh) {
   $('chatlog').innerHTML = '';
   UI.refreshAll();
   if (fresh) {
-    log(`Welcome to Ashford, ${P_.name}. Speak with Warden Halvic (!) to begin.`, '#ffd060');
+    log(`Welcome to Cinderhallow, ${P_.name}. Speak with Warden Halvic (!) to begin.`, '#ffd060');
     log(`${SETTINGS.moveMode === 'wasd' ? 'WASD / arrows: move' : 'Left-click: move'} (change in Options → General) · Click an enemy or Tab: target · Left- or right-click NPCs and chests · Esc: clear target, then menu`, '#a8c8e8');
   } else log(`Welcome back, ${P_.name}.`, '#ffd060');
   if (P_._expMsg) { const b = P_._expMsg; delete P_._expMsg; log(`Sorry — a bug kept resetting your spent EXP at every login. It is fixed, and ${fmt(b)} EXP you lost has been given back. Open your character (C) → Spend EXP.`, '#c080ff'); banner('EXP restored', '+' + fmt(b) + ' EXP', '#c080ff'); saveGame(); }
   if (P_._trainMsg) { const b = P_._trainMsg; delete P_._trainMsg; log(`EXP spending was rebalanced: each point now costs more the more you have in it. Your training was reset for free and all ${fmt(b)} EXP you had spent is back — open your character (C) and press Spend EXP to rebuild.`, '#c080ff'); banner('Training refunded', fmt(b) + ' EXP returned', '#c080ff'); saveGame(); }
-  if (G.world.zone[G.world.idx(Math.floor(P_.x), Math.floor(P_.y))] < 0) banner('Ashford', 'Sanctuary', '#d9a441');
+  if (G.world.zone[G.world.idx(Math.floor(P_.x), Math.floor(P_.y))] < 0) banner('Cinderhallow', 'Sanctuary', '#d9a441');
 }
 // the saved logout spot, nudged to the nearest open ground if something now stands there; town only as a last resort
 function safeLoginPos(pos) {
