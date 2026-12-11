@@ -605,7 +605,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
           towerFile: path.join(dataDir, 'tower.json'),
           prize(account, charName, gold, text) { acc.addInbox(account, { id: crypto.randomBytes(8).toString('hex'), gold, char: String(charName || '').toLowerCase(), by: 'the Trial Tower (' + text + ')', at: Date.now() }); log('Trial Tower prize: ' + gold + ' gold for ' + charName + ' (' + text + ')'); },
         });
-        SP.on = true; log('Server play is ON: the game runs on this server.');
+        SP.on = true; SP.ver = verOf(root); log('Server play is ON: the game runs on this server (game version ' + SP.ver + ').');
         try { const n = CC.applyPending(); if (n) log(`Character check: ${n} waiting change(s) made.`); } catch (e) { log('Character check: ' + e.message); }
       } catch (e) { log('Server play could not start: ' + (e && e.stack || e)); SP.game = null; SP.on = false; }
     }
@@ -672,7 +672,10 @@ function start(port, log = console.log, gameDir, opts = {}) {
       if (ann.at && now >= ann.at + 3000) { // everyone has been logged out
         const restart = !!ann.restart; ann = { at: 0, lastRestart: ann.lastRestart }; saveAnn(); sendVer();
         // scheduled restart: the dedicated server's supervisor starts this program again a few seconds later
-        if (restart && SUPERVISED) { log('Scheduled restart: stopping now, the dedicated server starts it again in a few seconds'); setTimeout(() => process.exit(0), 5000); }
+        // the game server runs the game code it started with: when a new game version has gone live, it restarts too, so
+        // the server and the players run the very same game again
+        const stale = SP.on && SP.ver !== servedVersion();
+        if ((restart || stale) && SUPERVISED) { log(stale ? `Game version ${servedVersion()} is live: restarting so the game server runs it too (the dedicated server starts it again in a few seconds)` : 'Scheduled restart: stopping now, the dedicated server starts it again in a few seconds'); setTimeout(() => process.exit(0), 5000); }
       }
       else if (!ann.at && iv && iv !== servedVersion()) startCountdown(countdownSecs(), `new game version ${iv}`);
     }, 1000);

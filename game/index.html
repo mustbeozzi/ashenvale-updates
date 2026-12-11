@@ -3875,11 +3875,13 @@ function buildTrialTower(map) {
   map.addProp({ x: tx + 1.5, y: ty + 1.5, kind: 'house', spr: (WA.ready && propSprite('trial_tower', 0)) || buildDecor('ruin', 0), house: { x: tx, y: ty, w: 3, h: 3 }, tall: true });
   map.lights.push({ x: tx + 1.5, y: ty + 3.3, r: 5, col: '#c080ff' });
   const look = { pal: { body: '#2a2238', cloth: '#3a2a5a', skin: '#c08a68', trim: '#b080ff', hair: '#b0b0b8', helmC: '#9aa0aa' }, opts: { helm: 'hood', robe: true, weapon: 'staff' } };
-  const kx = tx - 0.5, ky = ty + 3.5;
+  const kx = tx - 1.5, ky = ty + 4.5;
   map.objects.push({ type: 'npc', role: 'tower', x: kx, y: ky, name: 'Keeper of the Trial', title: 'Trial Tower', look, r: 2 });
   map.block[map.idx(Math.floor(kx), Math.floor(ky))] = 1;
   for (const [lx, ly] of [[tx - 0.5, ty + 1.5], [tx + 3.5, ty + 3.5]]) { map.block[map.idx(Math.floor(lx), Math.floor(ly))] = 1; lightProp(map, lx, ly, 'void_orb', 0); }
   map.towerDoor = { x: tx + 1.5, y: ty + 4.5 };
+  // the tower's door itself: click it to speak with the Keeper (its name shows above the door)
+  map.objects.push({ type: 'tdoor', x: tx + 1.5, y: ty + 3.3, name: 'Trial Tower', col: '#d0a0ff', r: 1.6 });
 }
 
 // ---------- Dungeon generation ----------
@@ -6885,6 +6887,7 @@ function interact(o) {
       break;
     }
     case 'igate': useIllusionGate(o); break;
+    case 'tdoor': { const k = G.map.objects.find(x => x.type === 'npc' && x.role === 'tower'); if (k) UI.openNpc(k); break; }
     case 'wchest': startLockpick(o, openWorldChest); break;
     case 'waystone': if (!p.ws.includes(o.id)) { p.ws.push(o.id); log(`Waystone discovered: ${o.name}`, '#80d0ff'); } UI.openWaystones(); break;
     case 'chest': startLockpick(o, openChest); break;
@@ -8208,7 +8211,7 @@ function drawOverlay() {
   ctx.font = '600 12px Georgia, serif';
   for (const o of G.map.objects) {
     if (o.type === 'gate' || o.type === 'tsealed' || o.type === 'villager' || o.type === 'waystone' || ((o.type === 'chest' || o.type === 'wchest') && o.opened) || (o.type === 'node' && o.depleted)) continue; // waystones: no floating name (still clickable)
-    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.x, o.y, o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
+    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.x, o.y, o.type === 'tdoor' ? 118 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
     if (s.x < -100 || s.x > W + 100 || s.y < -20 || s.y > H + 40) continue;
     let label = o.name, col = '#e8c470';
     if (o.type === 'portal') { const D = DUNGEONS[o.dungeon]; label = `${D.name} · Group · Lv ${D.lvl}`; col = p.level >= D.lvl ? '#e8c470' : '#a05040'; }
@@ -8222,6 +8225,7 @@ function drawOverlay() {
       const ok = skillVal(p, 'lockpicking') >= lockReq(o);
       ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`Lockpicking ${lockReq(o)}`, s.x, s.y + 13, ok ? '#8ad070' : '#ff7060'); ctx.font = '600 12px Georgia, serif';
     }
+    if (o.type === 'tdoor') { col = '#d8b0ff'; ctx.font = '600 10.5px Inter, sans-serif'; textOutlined('Click the door to climb', s.x, s.y + 13, '#bfa8e0'); ctx.font = '600 12px Georgia, serif'; }
     if (o.type === 'npc') { col = '#62e062'; textOutlined(label, s.x, s.y - 14, col); if (o.title) textOutlined(`<${o.title}>`, s.x, s.y, col); }
     else textOutlined(label, s.x, s.y, col);
     if (o.type === 'npc') {
@@ -8333,6 +8337,7 @@ function updateHover() {
       if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh * 0.85 && my < c.y + hh * 0.35) { G.hover = { kind: 'obj', o }; return; }
       continue;
     }
+    if (o.type === 'tdoor') { const c = w2s(o.x, o.y, 0), w = 80 * z, hh = 130 * z; if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh && my < c.y + 8 * z) { G.hover = { kind: 'obj', o }; return; } continue; }
     const s = w2s(o.x, o.y), h = (o.type === 'solo' ? 115 : o.type === 'portal' || o.type === 'exit' || o.type === 'igate' ? 95 : o.type === 'waystone' ? 80 : o.type === 'npc' ? 55 : isC ? (o.kind === 'large' ? 75 : 58) : 40) * z, w = (o.type === 'solo' ? 110 : isC ? (o.kind === 'large' ? 90 : 64) : 46) * z;
     if (mx > s.x - w / 2 && mx < s.x + w / 2 && my > s.y - h && my < s.y + 10) { G.hover = { kind: 'obj', o }; return; }
   }
@@ -13464,6 +13469,7 @@ staffGodToggle = makeRemote('staffGodToggle'); staffOhkToggle = makeRemote('staf
 { const ix = o => G.map.objects.indexOf(o);
   const interact0 = interact; interact = function (o) {
     if (!(typeof PLAY !== 'undefined' && PLAY.on)) return interact0(o);
+    if (o && o.type === 'tdoor') return interact0(o); // the Trial Tower's door: the Keeper's window opens here
     if (o && ['npc', 'stash', 'station', 'waystone'].includes(o.type)) { if (o.type === 'waystone' && !P_.ws.includes(o.id)) interactObj(ix(o)); return interact0(o); } // windows open here
     if (o && ['chest', 'wchest', 'node', 'portal'].includes(o.type)) return interactObj(ix(o));
     if (o && o.type === 'solo') { // a solo dungeon: confirm here, the server checks and uses the key
