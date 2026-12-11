@@ -3776,6 +3776,7 @@ function genOverworld() {
     map.spawns.push({ type: W.base, lvl: L.lvl, x: L.x, y: L.y, boss: { name: W.name, base: W.base, size: def.size * (W.unique ? 2.7 : 2.2), mech: W.mech, world: true, unique: !!W.unique, adds: ZONES[L.z].mons }, pack: packId++ });
   }
   clearLandmarkViews(map);
+  buildTrialTower(map);
   map.spawnPoint = { x: TOWN.x + 0.5, y: TOWN.y + 5.5 };
   map.reserved = reserved;
   return map;
@@ -3863,6 +3864,22 @@ function buildTown(map, reserved) {
     const lk = look(pick(['#6a4a2a', '#4a5a6a', '#6a3a3a', '#5a5a3a', '#3a3a4a']), pick(['#7a5a2a', '#3a4a5a', '#6a2a2a', '#4a5a2a', '#5a3a5a']), { helm: fem ? 'hair_long' : 'hair_short', female: fem, beard: !fem && k % 3 === 0, robe: k % 4 === 1 });
     O.push({ type: 'villager', x, y, name: vn[k], look: lk, tx: x, ty: y, wait: rr(0, 4), anim: 0, facing: 1, moving: false, key: 'vil' + k });
   }
+}
+
+// the Trial Tower in the south-east corner of Cinderhallow: the tower (3x3 tiles), its Keeper by the door and two lamps
+// (added after the rest of the world is made, on tiles the town keeps free, so nothing else in the world moves)
+const TOWER_SITE = { dx: 17, dy: 25 };
+function buildTrialTower(map) {
+  const tx = TOWN.x + TOWER_SITE.dx, ty = TOWN.y + TOWER_SITE.dy;
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) map.block[map.idx(tx + i, ty + j)] = 1;
+  map.addProp({ x: tx + 1.5, y: ty + 1.5, kind: 'house', spr: (WA.ready && propSprite('trial_tower', 0)) || buildDecor('ruin', 0), house: { x: tx, y: ty, w: 3, h: 3 }, tall: true });
+  map.lights.push({ x: tx + 1.5, y: ty + 3.3, r: 5, col: '#c080ff' });
+  const look = { pal: { body: '#2a2238', cloth: '#3a2a5a', skin: '#c08a68', trim: '#b080ff', hair: '#b0b0b8', helmC: '#9aa0aa' }, opts: { helm: 'hood', robe: true, weapon: 'staff' } };
+  const kx = tx - 0.5, ky = ty + 3.5;
+  map.objects.push({ type: 'npc', role: 'tower', x: kx, y: ky, name: 'Keeper of the Trial', title: 'Trial Tower', look, r: 2 });
+  map.block[map.idx(Math.floor(kx), Math.floor(ky))] = 1;
+  for (const [lx, ly] of [[tx - 0.5, ty + 1.5], [tx + 3.5, ty + 3.5]]) { map.block[map.idx(Math.floor(lx), Math.floor(ly))] = 1; lightProp(map, lx, ly, 'void_orb', 0); }
+  map.towerDoor = { x: tx + 1.5, y: ty + 4.5 };
 }
 
 // ---------- Dungeon generation ----------
@@ -5334,7 +5351,7 @@ const Music = {
 const ZONE_THEME = ['wild', 'wild', 'wild', 'desert', 'grave', 'frost', 'hell', 'void'];
 function musicForPlace() {
   if (!G.map) return 'town';
-  if (G.map.kind === 'dungeon') return 'dungeon';
+  if (G.map.kind === 'dungeon' || G.map.kind === 'tower') return 'dungeon';
   return G.curZone === -1 || G.curZone < -1 ? 'town' : ZONE_THEME[G.curZone] || 'wild';
 }
 
@@ -5471,7 +5488,7 @@ function makePlayer(c) {
   return p;
 }
 function playerToSave(p) {
-  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'trainV', 'barV', 'expFix'];
+  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'trainV', 'barV', 'expFix', 'tower'];
   const o = {}; keys.forEach(k => o[k] = p[k]);
   // log out where you stand; inside a dungeon you return to its entrance in the world
   o.pos = G.map && G.map.kind === 'world' ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER } : (G.returnPos ? { x: G.returnPos.x, y: G.returnPos.y, wv: WORLD_VER } : null);
@@ -5549,6 +5566,7 @@ function spawnMonster(sp, map) {
   if (sp.boss) { hpm *= 12; dm *= 1.9; }
   if (def.ranged) dm *= 0.85;
   if (sp.soft) { hpm *= sp.boss ? 0.55 : 0.7; dm *= 0.72; } // solo barracks: softer so one player can clear it
+  if (sp.tmul) { hpm *= sp.tmul; dm *= sp.tmul; } // the Trial Tower's top floors: stronger each floor
   const m = { def, type: sp.type, key, name, lvl: L, x: sp.x, y: sp.y, sx: sp.x, sy: sp.y, sp, sprite,
     maxHp: Math.round(monsterHp(L) * hpm), dmg: monsterDmg(L) * dm, spd: def.spd, range: def.ranged || 1.4, ranged: !!def.ranged, proj: def.proj,
     elite: !!sp.elite, named: namedId, boss: !!sp.boss, state: 'idle', atkT: rr(0, 1), stun: 0, slowT: 0, slowF: 1, dots: [], facing: 1, anim: rr(0, 4),
@@ -5571,7 +5589,7 @@ function aggro(m) {
   if (['beast', 'golem', 'spider', 'scorpion'].includes(m.def.shape)) sfx('growl', 0.5, m.x, m.y);
   const pk = m.sp && m.sp.pack;
   if (pk) for (const o of G.monsters) if (!o.dead && o !== m && o.state === 'idle' && o.sp && o.sp.pack === pk) o.state = 'chase';
-  else if (G.map.kind === 'dungeon') for (const o of G.monsters) if (!o.dead && o !== m && o.state === 'idle' && !o.boss && dist2(o.x, o.y, m.x, m.y) < 9) o.state = 'chase';
+  else if (G.map.kind === 'dungeon' || G.map.kind === 'tower') for (const o of G.monsters) if (!o.dead && o !== m && o.state === 'idle' && !o.boss && dist2(o.x, o.y, m.x, m.y) < 9) o.state = 'chase';
 }
 
 function moveEnt(e, dx, dy, map) {
@@ -5654,7 +5672,7 @@ function updateMonster(m, dt) {
   const dp = Math.hypot(p.x - m.x, p.y - m.y);
   const spd = m.spd * m.slowF;
   if (m.state === 'idle') {
-    const ar = m.boss ? 9 : G.map.kind === 'dungeon' ? 5.5 : m.elite || m.named ? 5 : 3.5;
+    const ar = m.boss ? 9 : G.map.kind === 'dungeon' || G.map.kind === 'tower' ? 5.5 : m.elite || m.named ? 5 : 3.5;
     if (!p.dead && dp < ar && !G.safe && !(p.stealthT > 0) && p.level < m.lvl + 8) { aggro(m); return; }
     if (m._coopMates) for (const r of m._coopMates) if (!r.dead && r.lvl < m.lvl + 8 && Math.hypot(r.x - m.x, r.y - m.y) < ar) { r.coopP = true; m.threat = m.threat || new Map(); m.threat.set(r, (m.threat.get(r) || 0) + 1); aggro(m); return; }
     if (m.sp && m.sp.patrol) { // stronghold patrol: walk the route; the leash follows the walker
@@ -5672,7 +5690,7 @@ function updateMonster(m, dt) {
     const leash = m.boss ? 30 : 22; // long enough to reach a mage / ranger casting from max range (16)
     // who the monster is fighting: you, or a bot that has more threat on it (a tank bot holds it with 3x threat)
     const T = monTarget(m), tb = T !== p, dT = tb ? Math.hypot(T.x - m.x, T.y - m.y) : dp;
-    if ((!tb && (p.dead || G.safe)) || (tb && T.dead) || (!m.add && Math.hypot(m.x - m.sx, m.y - m.sy) > leash) || (map.kind === 'world' && dT > 20) || (map.kind === 'dungeon' && !m.boss && !m.add && dT > 20)) { m.state = 'return'; m.path = null; if (p.target === m && !p.dead) { } return; }
+    if ((!tb && (p.dead || G.safe)) || (tb && T.dead) || (!m.add && Math.hypot(m.x - m.sx, m.y - m.sy) > leash) || (map.kind === 'world' && dT > 20) || ((map.kind === 'dungeon' || map.kind === 'tower') && !m.boss && !m.add && dT > 20)) { m.state = 'return'; m.path = null; if (p.target === m && !p.dead) { } return; }
     if (m.boss && !(m.silenceT > 0)) bossMech(m, dt, dp);
     if (dT > m.range || (m.ranged && !map.clearLineR(m.x, m.y, T.x, T.y, 0.1))) {
       navTo(m, T.x, T.y, spd, dt, map, 1500);
@@ -6088,6 +6106,7 @@ function respawn() {
   if (typeof PLAY !== 'undefined' && PLAY.on) return PLAY.respawn(); // server play: the server decides
   const p = P_; p.dead = false; p.buffs = []; p.absorb = 0;
   if (G.map.kind === 'dungeon') { enterWorld(); log('Your dungeon run has ended.', '#ffa040'); }
+  else if (G.map.kind === 'tower') { enterWorld(); log('Your climb of the Trial Tower has ended. Speak to the Keeper of the Trial to climb again.', '#ffa040'); }
   const sp = G.world.spawnPoint; p.x = sp.x; p.y = sp.y;
   p.hp = p.st.maxHp; p.mp = p.st.maxMp;
   UI.showDeath(false);
@@ -6102,6 +6121,7 @@ function killMonster(m) {
   if (p.target === m) { p.target = null; p.attacking = false; }
   burst(m.x, m.y, m.def.pal.body, 14, 2, 15, false, 0.8); sfx('mdeath', 0.5, m.x, m.y);
   if (m.lastHit && m.lastHit.bot && !botInParty(m.lastHit)) { botKilled(m.lastHit, m); m.loot = []; if (m.sp && !m.sp.noRespawn) m.sp.respawnT = m.boss ? 600 : m.named ? 150 : rr(25, 40); return; }
+  if (G.map && G.map.kind === 'tower') { m.loot = []; if (!m.mirror) COOP.onKill(m); return; } // the Trial Tower: no EXP, loot or quest credit (clearing the floor is the reward)
   // XP
   let xp = 1.5 * (10 + m.lvl * 5) * (1 + m.lvl / 60) * (m.boss ? 30 : m.named ? 12 : m.elite ? 3 : 1);
   if (greyLevel(m.lvl, p.level)) xp = 0;
@@ -6472,6 +6492,7 @@ function useAbility(i) {
   const C = CLASSES[p.cls], ab = barAb(p, i); if (!ab) return;
   if (p.casting) return;
   if (p.level < ab.lvl) { log(`${ab.name} unlocks at level ${ab.lvl}.`, '#a0a0a0'); return; }
+  if (ab.type === 'gate' && G.map && G.map.kind === 'tower') { log('The Trial Tower holds you: no Illusion Gate opens here. Use Leave the Tower by the entrance.', '#ff9070'); return; }
   if ((p.cds[ab.id] || 0) > 0 || p.gcd > 0) return;
   const cost = Math.round(ab.cost * p.st.maxMp);
   if (p.god) p.mp = p.st.maxMp;
@@ -6702,6 +6723,7 @@ function cancelRecall() { const p = P_; if (!p || !p.recall) return false; p.rec
 function startRecall() {
   const p = P_; if (p.dead) return;
   if (G.map.kind === 'dungeon') { log('You cannot recall inside a dungeon. Use the exit portal.', '#ff8060'); return; }
+  if (G.map.kind === 'tower') { log('You cannot recall inside the Trial Tower. Use Leave the Tower by the entrance.', '#ff8060'); return; }
   if ((p.cds.recall || 0) > 0) { log(`Recall is on cooldown (${Math.ceil(p.cds.recall)}s).`, '#a0a0a0'); return; }
   p.recall = { t: 0, dur: 3 }; p.path = null; p.attacking = false;
   log('Recalling to town...', '#80c0ff');
@@ -6993,7 +7015,7 @@ function updatePlayer(dt) {
 }
 // where am I: the zone name, its banner, the music and the zone's colour change as I walk into another area
 function zoneCheck(p, map) {
-  const z = map.kind === 'world' ? map.zoneAt(p.x, p.y) : 100 + map.dungeon;
+  const z = map.kind === 'world' ? map.zoneAt(p.x, p.y) : map.kind === 'tower' ? 200 + map.tower : 100 + map.dungeon;
   if (z !== G.curZone) {
     G.curZone = z;
     if (map.kind === 'world') {
@@ -7153,7 +7175,7 @@ function updateMapSim(dt) {
   for (let i = G.zonesFx.length - 1; i >= 0; i--) {
     const z = G.zonesFx[i]; z.t += dt; z.acc += dt;
     withPlayer(z.owner, () => {
-    if (z.vx !== undefined) { z.x += z.vx * dt; z.y += z.vy * dt; if (map.blocked(z.x, z.y) && map.kind === 'dungeon') { z.vx *= 0.2; z.vy *= 0.2; } parts(z.x, z.y, z.col, 2, { r: 0.4, z0: 15, z1: 35, vz0: -10, vz1: 10, life: 0.5, float: true }); }
+    if (z.vx !== undefined) { z.x += z.vx * dt; z.y += z.vy * dt; if (map.blocked(z.x, z.y) && (map.kind === 'dungeon' || map.kind === 'tower')) { z.vx *= 0.2; z.vy *= 0.2; } parts(z.x, z.y, z.col, 2, { r: 0.4, z0: 15, z1: 35, vz0: -10, vz1: 10, life: 0.5, float: true }); }
     if (z.kind === 'blizzard' && Math.random() < 0.9) for (let k = 0; k < 2; k++) G.parts.push({ x: z.x + rr(-z.r, z.r) * 0.75, y: z.y + rr(-z.r, z.r) * 0.75, z: 140, vx: 1.5, vy: 0, vz: -180, life: 0.75, t: 0, col: '#e8f8ff', size: 2.5, add: true, float: true });
     if (z.kind === 'inferno' && Math.random() < 0.9) for (let k = 0; k < 2; k++) G.parts.push({ x: z.x + rr(-z.r, z.r) * 0.7, y: z.y + rr(-z.r, z.r) * 0.7, z: 0, vx: 0, vy: 0, vz: rr(40, 90), life: rr(0.4, 0.8), t: 0, col: pick(['#ff6010', '#ffa030', '#ff3010']), size: rr(3, 6), add: true, float: true });
     if (z.follow) { z.x = z.follow.x; z.y = z.follow.y; }
@@ -7397,6 +7419,147 @@ function chainLightning(ab, first, col = '#c8e4ff', snd = 'lightning') {
     for (const m of G.monsters) if (!m.dead && !hit.has(m)) { const d = dist2(m.x, m.y, cur.x, cur.y); if (d < bd) { bd = d; nb = m; } }
     from = cur; cur = nb;
   }
+}
+
+// ===== The Trial Tower: a solo climb of 100 floors (server play only) =====
+// Every floor is one sealed room: kill everything in it and the way up opens. Every 5th floor is held by an elite pack,
+// every 10th by a boss. Monster level goes with the floor, not with you: floor 1 is level 20, floor 81 and up level 100,
+// and floors 81-100 each grow 3% stronger. Checkpoints every 5 floors. Nothing drops inside and kills give no EXP: the
+// first clear of each floor pays gold, and floors 25, 50, 75 and 100 give each class its own reward and a title.
+// The game server builds and runs every floor (see gserver/prelude.js); this file holds what both sides need: the
+// floors (built here from the same numbers, so they are the same room), the rewards and the progress record.
+const TOWER_FLOORS = 100, TOWER_MIN_LVL = 20, TOWER_CP = 5, TOWER_MILES = [25, 50, 75, 100];
+const TOWER_TITLES = ['Tower Initiate', 'Tower Adept', 'Tower Master', 'Tower Conqueror'];
+const TOWER_TITLE_COL = ['#9fd0ff', '#7fe0a0', '#ffb060', '#e080ff'];
+const TOWER_PRIZES = [50000, 25000, 10000]; // gold for the top 3 of each class every week
+// floors 1-10, 11-20, ...: whose monsters live there, whose boss waits on the 10th floor, the room's columns and lamps
+const TOWER_BANDS = [
+  { mons: ['barracks'], boss: 'barracks', col: 'banner_stand', light: 'lantern_post' },
+  { mons: ['tomb'], boss: 'tomb', col: 'sand_col', light: 'oil_lamp' },
+  { mons: ['crypt'], boss: 'crypt', col: 'crypt_col', light: 'ghosturn' },
+  { mons: ['rime'], boss: 'rime', col: 'ice_stalag', light: 'rime_crystal' },
+  { mons: ['frost'], boss: 'frost', col: 'ice_col', light: 'ice_lantern' },
+  { mons: ['cinder'], boss: 'cinder', col: 'bone_col', light: 'skull_brazier' },
+  { mons: ['forge'], boss: 'forge', col: 'iron_col', light: 'forge_brazier' },
+  { mons: ['void'], boss: 'void', col: 'rune_obelisk', light: 'void_orb' },
+  { mons: ['crypt', 'frost', 'forge'], boss: 'crypt', col: 'crypt_col', light: 'ghosturn' },
+  { mons: ['void', 'cinder'], boss: 'void', col: 'rune_obelisk', light: 'void_orb' },
+];
+const towerDi = id => DUNGEONS.findIndex(d => d.id === id);
+function towerBand(f) { return TOWER_BANDS[clamp(Math.floor((f - 1) / 10), 0, TOWER_BANDS.length - 1)]; }
+function towerLvl(f) { return Math.min(MAX_LEVEL, 19 + f); }
+function towerMul(f) { return f > 80 ? 1 + 0.03 * (f - 80) : 1; }
+function towerKind(f) { return f % 10 === 0 ? 'boss' : f % 5 === 0 ? 'elite' : 'normal'; }
+// gold for the first clear of a floor (elite floors pay more, boss floors most)
+function towerGold(f) { const k = towerKind(f); return Math.round(chestGold(towerLvl(f)) * (k === 'boss' ? 5 : k === 'elite' ? 2.5 : 1.5)); }
+
+// ----- one floor: an eight-sided hall with columns and lamps; the way out by the entrance, the way up at the far end -----
+function genTowerFloor(f, seed) {
+  f = clamp(f | 0, 1, TOWER_FLOORS);
+  const B = towerBand(f), di = towerDi(B.boss), D = DUNGEONS[di], rng = new RNG((seed ^ Math.imul(f, 2654435761)) >>> 0);
+  const N = 32, C = 16, R = 11, map = new GameMap(N, N, 'tower');
+  map.tower = f; map.lvl = towerLvl(f); map.dungeon = di; map.seed = seed; map.spawns = []; map.waystones = []; map.theme = D.floor;
+  const inRoom = (x, y) => { const dx = Math.abs(x + 0.5 - C), dy = Math.abs(y + 0.5 - C); return dx <= R && dy <= R && dx + dy <= R * 1.42; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (inRoom(x, y)) { const i = y * N + x; map.block[i] = 0; map.zone[i] = 9; map.ground[i] = D.floor; }
+  const put = (x, y, type, v) => { map.block[Math.floor(y) * N + Math.floor(x)] = 1; map.addProp({ x, y, kind: 'decor', spr: buildDecor(type, v), tall: true }); };
+  // the way up (sealed until the floor is clear) and the way out: always objects 0 and 1, on both sides
+  map.objects.push({ type: 'tsealed', tower: 'up', x: C - 6.5, y: C - 6.5, name: '', col: '#c080ff', r: 2 });
+  map.objects.push({ type: 'exit', tower: 'leave', x: C + 8.5, y: C + 3.5, name: 'Leave the Tower', col: '#80c0ff', r: 2 });
+  map.lights.push({ x: C + 8.5, y: C + 3.5, r: 4, col: '#80c0ff' });
+  map.spawnPoint = { x: C + 6.5, y: C + 6.5 };
+  // four columns on the sides, four lamps against the walls, soft light in the middle
+  const cols = [[C + 6.5, C - 3.5], [C + 3.5, C - 6.5], [C - 3.5, C + 6.5], [C - 6.5, C + 3.5]];
+  cols.forEach(([x, y], k) => put(x, y, B.col, B.col === 'banner_stand' ? (f + k) % 9 : k % 2));
+  for (const [x, y] of [[C + 0.5, C - 9.5], [C - 9.5, C + 0.5], [C + 9.5, C + 0.5], [C + 0.5, C + 9.5]]) { map.block[Math.floor(y) * N + Math.floor(x)] = 1; lightProp(map, x, y, B.light, 0, D.torch); }
+  map.lights.push({ x: C, y: C, r: 7, col: D.torch, soft: true });
+  soloWalls(map, { wall: D.wall, torch: D.torch });
+  // monsters: two packs around the middle (every 5th floor three of them elite), or the band's boss with two guards
+  const L = map.lvl, mul = towerMul(f), kind = towerKind(f), pool = [];
+  for (const id of B.mons) for (const t of DUNGEONS[towerDi(id)].mons) pool.push(t);
+  const n = kind === 'boss' ? 2 : kind === 'elite' ? 5 : 5 + Math.floor(f / 25);
+  const free = (x, y) => !map.blocked(x, y) && map.freeAt(x, y, 0.35) && Math.hypot(x - map.spawnPoint.x, y - map.spawnPoint.y) > 7 && !map.objects.some(o => Math.hypot(o.x - x, o.y - y) < 2) && !map.spawns.some(s => Math.hypot(s.x - x, s.y - y) < 1.4);
+  if (kind === 'boss') map.spawns.push({ type: D.boss.base, lvl: L, x: C - 1.5, y: C - 1.5, boss: D.boss, noRespawn: true, soft: true, tmul: mul });
+  for (let k = 0; k < n; k++) {
+    let x = C, y = C;
+    for (let t = 0; t < 60; t++) { const a = rng.range(0, Math.PI * 2), r = rng.range(2.5, 7); x = Math.floor(C - 1 + Math.cos(a) * r) + 0.5; y = Math.floor(C - 1 + Math.sin(a) * r) + 0.5; if (free(x, y)) break; }
+    map.spawns.push({ type: rng.pick(pool), lvl: L, x, y, elite: kind === 'elite' && k < 3, noRespawn: true, soft: true, tmul: mul, pack: 1 + (k % 2) });
+  }
+  if (kind === 'boss') map.bossSpawn = { x: C - 1.5, y: C - 1.5 };
+  return map;
+}
+// the floor is clear: the way up opens (the very same change on the server and in the browser)
+function towerOpenUp(map) {
+  const o = map.objects[0]; if (!o || o.tower !== 'up' || o.type !== 'tsealed') return;
+  o.type = 'exit'; o.name = map.tower >= TOWER_FLOORS ? 'Leave the Tower' : `Climb to Floor ${map.tower + 1}`;
+  map.lights.push({ x: o.x, y: o.y, r: 5, col: o.col });
+}
+
+// ----- the rewards: one item per class at floors 25, 50, 75 and 100, always the best roll; cannot be traded or sold -----
+const TOWER_KIT = {
+  vanguard: { off: 'shield', wep: 'sword', st: ['str', 'vit', 'mcrit'], bonus: 'wskill' },
+  arcanist: { off: 'orb', wep: 'staff', st: ['int', 'mp', 'scrit'], bonus: 'med' },
+  hunter: { off: 'quiver', wep: 'bow', st: ['agi', 'rcrit', 'dodge'], bonus: 'wskill' },
+  oracle: { off: 'orb', wep: 'mace', st: ['int', 'wil', 'scrit'], bonus: 'regen' },
+};
+const TOWER_REWARDS = {
+  25: { hand: 'off', rar: 2, grade: 2, word: "Initiate's" },
+  50: { base: 'amulet', rar: 3, grade: 2, word: "Adept's" },
+  75: { base: 'chest', rar: 3, grade: 3, word: "Master's" },
+  100: { hand: 'wep', rar: 4, grade: 4, word: "Conqueror's", bonus: true }, // Godly with a fourth, class line
+};
+function towerItem(cls, m) {
+  const K = TOWER_KIT[cls], W = TOWER_REWARDS[m]; if (!K || !W) return null;
+  const base = W.base || K[W.hand], B = BASES[base], R = RARITY[W.rar], gm = GRADES[W.grade].mul, ilvl = towerLvl(m);
+  const it = { uid: uid(), kind: 'gear', base, slot: B.slot, rarity: W.rar, ilvl, req: clamp(ilvl - 3, 1, 100), stats: {}, aff: {}, grade: W.grade };
+  if (B.slot === 'weapon') {
+    const avg = (4 + ilvl * 1.8) * B.dmg * (B.spd / 1.5) * R.mul * 1.08;
+    it.dmg = [Math.max(1, Math.round(Math.max(1, Math.round(avg * 0.8)) * gm)), Math.max(2, Math.round(Math.max(2, Math.round(avg * 1.2)) * gm))]; it.spd = B.spd;
+  }
+  if (B.armor) { it.armor = Math.max(1, Math.round(Math.max(1, Math.round(B.armor * (2 + ilvl * 1.1) * R.mul * 1.1 * ARMOR_SCALE)) * gm)); it.av2 = 1; }
+  const t = clamp(Math.ceil(ilvl / 4) + 1 + (W.rar >= 3 ? 1 : 0) + (W.rar === 4 ? 1 : 0), 1, 25); // the highest tier this item can roll
+  for (const k of K.st.concat(W.bonus ? [K.bonus] : [])) { it.stats[k] = Math.max(1, Math.round(affixBase(k, t) * R.mul * gm * 1.1)); it.aff[k] = t; }
+  it.sockets = new Array(R.sockets[1]).fill(null);
+  it.name = `${W.word} ${B.name[Math.min(3, Math.floor(ilvl / 26))]} of the Trial`;
+  it.plus = 0; it.value = Math.round((4 + ilvl * 1.8) * (1 + W.rar * 1.6)); it.v = 4;
+  it.bound = true; it.trial = { c: cls, m };
+  it.flavor = `Won on floor ${m} of the Trial Tower.`;
+  return it;
+}
+// does an item have exactly the numbers of its Trial Tower reward? (the character check uses this)
+function towerItemOk(it) {
+  if (!it || !it.trial || typeof it.trial !== 'object') return false;
+  const e = towerItem(it.trial.c, it.trial.m); if (!e) return false;
+  const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+  return it.base === e.base && it.slot === e.slot && it.rarity === e.rarity && it.ilvl === e.ilvl && (it.grade | 0) === e.grade && same(it.dmg, e.dmg) && same(it.spd, e.spd) && same(it.armor, e.armor)
+    && Object.keys(it.stats || {}).length === Object.keys(e.stats).length && Object.keys(e.stats).every(k => it.stats[k] === e.stats[k]) && Array.isArray(it.sockets) && it.sockets.length <= e.sockets.length;
+}
+
+// ----- a character's progress: best floor, checkpoint, rewards won (and any still to collect), aura shown or not -----
+function towerOf(p) {
+  let T = p.tower; if (!T || typeof T !== 'object' || Array.isArray(T)) T = p.tower = {};
+  T.best = clamp(T.best | 0, 0, TOWER_FLOORS); T.cp = clamp(T.cp | 0, 0, TOWER_FLOORS); T.cp -= T.cp % TOWER_CP;
+  if (!Array.isArray(T.got)) T.got = []; T.got = T.got.filter(m => TOWER_MILES.includes(m));
+  if (!Array.isArray(T.owed)) T.owed = []; T.owed = T.owed.filter(m => TOWER_MILES.includes(m));
+  if (T.aura === undefined) T.aura = true; T.aura = !!T.aura;
+  return T;
+}
+// 0 none, 1-4: the highest milestone won (Initiate ... Conqueror)
+function towerRank(T) { if (!T || !Array.isArray(T.got)) return 0; let r = 0; TOWER_MILES.forEach((m, i) => { if (T.got.includes(m)) r = i + 1; }); return r; }
+function towerTitle(rank) { return rank > 0 ? TOWER_TITLES[rank - 1] : ''; }
+const TOWER_AURA_COL = { vanguard: '#ffd27a', arcanist: '#b08cff', hunter: '#7fe08a', oracle: '#9fe6ff' };
+// a climber's aura: a glow under the feet that grows with each title (runes from Adept, rising motes from Master, a
+// pillar of light for the Conqueror), in the class's colour
+function drawTowerAura(e, s, rank) {
+  if (!rank || e.dead) return;
+  const col = TOWER_AURA_COL[e.cls] || '#ffffff', t = G.time + (e.x || 0) * 0.37, k = rank / 4;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.22 + 0.18 * k + 0.05 * Math.sin(t * 2.2); const R = 26 + rank * 6; ctx.drawImage(lightSprite(col), s.x - R * 1.4, s.y - R * 0.7, R * 2.8, R * 1.4);
+  ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.globalAlpha = 0.5 + 0.2 * k;
+  ctx.beginPath(); ctx.ellipse(s.x, s.y, 20 + rank * 2, (20 + rank * 2) * 0.5, 0, t * 0.9, t * 0.9 + Math.PI * 1.4); ctx.stroke();
+  if (rank >= 2) { ctx.fillStyle = col; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 - t * 0.6, x = s.x + Math.cos(a) * (24 + rank * 2), y = s.y + Math.sin(a) * (12 + rank); ctx.globalAlpha = 0.55 + 0.3 * Math.sin(t * 3 + i); ctx.fillRect(x - 2, y - 0.6, 4, 1.2); ctx.fillRect(x - 0.6, y - 2, 1.2, 4); } }
+  if (rank >= 3) for (let i = 0; i < 6 + rank * 2; i++) { const ph = (t * 0.45 + i / (6 + rank * 2)) % 1, a = i * 2.39, r0 = 16 * (1 - ph * 0.5), x = s.x + Math.cos(a + t) * r0, y = s.y + Math.sin(a + t) * r0 * 0.5 - ph * 70; ctx.globalAlpha = Math.sin(ph * Math.PI) * 0.7; ctx.drawImage(lightSprite(col), x - 4, y - 4, 8, 8); }
+  if (rank >= 4) { const h = 120 + 10 * Math.sin(t * 1.7); for (let i = 0; i < 4; i++) { const f = i / 4; ctx.globalAlpha = 0.16 * (1 - f); ctx.drawImage(lightSprite(col), s.x - 16 * (1.2 - f * 0.5), s.y - h * (f + 0.2), 32 * (1.2 - f * 0.5), h * 0.45); } }
+  ctx.restore();
 }
 
 // ===== Rendering =====
@@ -7880,7 +8043,7 @@ function nameAnchor(e, hasTag) {
   let H = 64;
   if (e.rig && FL.meta) { const h = rigHeight(e.rig); if (h > 10) H = h * (e.rig.k || 1); }
   const top = w2s(e.x, e.y, H);
-  return { x: top.x, y: top.y - 8 - (hasTag ? 12 : 0) };
+  return { x: top.x, y: top.y - 8 - (+hasTag || 0) * 12 }; // (hasTag: lines under the name, e.g. guild and title)
 }
 function drawPlayer(p) {
   const s = toScreen(p.x, p.y), spr = p.sprite;
@@ -7889,6 +8052,7 @@ function drawPlayer(p) {
     if (p.dead) { drawRig(p, p.rig, s.x, s.y, 1, { anim: 'die', st: { t: 9 }, alpha: 0.75 }); return; }
     if (G.mode === 'title') drawSummonCircle(s, G.time);
     drawShadow(s.x, s.y, 13);
+    if (p.tower && p.tower.aura) drawTowerAura(p, s, towerRank(p.tower));
     drawBuffAuras(p, s, true); drawRig(p, p.rig, s.x, s.y, 1); drawBuffAuras(p, s, false);
     drawPlayerExtras(p, s); return;
   }
@@ -8003,7 +8167,7 @@ function drawObject(o) {
   }
 }
 function drawLighting(map, z, W, H, t) {
-  const dungeon = map.kind === 'dungeon';
+  const dungeon = map.kind === 'dungeon' || map.kind === 'tower';
   const dark = dungeon ? 0.58 : 0.18; // dungeons: dim, never pitch black (every room has its own lamps)
   const lw = lc.width, lh = lc.height;
   lctx.globalCompositeOperation = 'source-over';
@@ -8043,7 +8207,7 @@ function drawOverlay() {
   // object labels
   ctx.font = '600 12px Georgia, serif';
   for (const o of G.map.objects) {
-    if (o.type === 'gate' || o.type === 'villager' || o.type === 'waystone' || ((o.type === 'chest' || o.type === 'wchest') && o.opened) || (o.type === 'node' && o.depleted)) continue; // waystones: no floating name (still clickable)
+    if (o.type === 'gate' || o.type === 'tsealed' || o.type === 'villager' || o.type === 'waystone' || ((o.type === 'chest' || o.type === 'wchest') && o.opened) || (o.type === 'node' && o.depleted)) continue; // waystones: no floating name (still clickable)
     const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.x, o.y, o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
     if (s.x < -100 || s.x > W + 100 || s.y < -20 || s.y > H + 40) continue;
     let label = o.name, col = '#e8c470';
@@ -8083,12 +8247,13 @@ function drawOverlay() {
     void hov; void tgt;
   }
   // player name + guild tag: always just above the head, at any zoom (the text keeps its size, only its height follows the head)
-  const ps = nameAnchor(p, !!P_.guild);
+  const tRank = towerRank(P_.tower), ps = nameAnchor(p, (P_.guild ? 1 : 0) + (tRank ? 1 : 0));
   ctx.font = '600 12px Georgia, serif';
   const rk = rankOf(p), nw = ctx.measureText(p.name).width;
   textOutlined(p.name, ps.x + (rk ? 9 : 0), ps.y, rk ? RANKS[rk].color : '#7ad0ff');
   if (rk) drawRankBadge(rk, ps.x - nw / 2 - 5, ps.y - 6);
   if (P_.guild) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(`<${P_.guild.name}>`, ps.x, ps.y + 12, GUILD_COL); ctx.font = '600 12px Georgia, serif'; }
+  if (tRank) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(towerTitle(tRank), ps.x, ps.y + (P_.guild ? 24 : 12), TOWER_TITLE_COL[tRank - 1]); ctx.font = '600 12px Georgia, serif'; }
   drawRemoteNames(); ctx.font = '600 12px Georgia, serif';
   if (p.bubble) { p.bubble.t += 1 / 60; if (p.bubble.t > 5) p.bubble = null; else drawBubble(ps.x, ps.y - 20, p.bubble.text); }
   G.lootRects = G.lootRects || []; G.lootRects.length = 0; // (loot is shown with glitter in the world now)
@@ -8156,7 +8321,7 @@ function updateHover() {
     if (mx > s.x - w / 2 && mx < s.x + w / 2 && my > s.y - h && my < s.y + 10) { G.hover = { kind: 'corpse', o: m }; return; }
   }
   for (const o of G.map.objects) {
-    if (o.type === 'gate' || o.type === 'villager' || ((o.type === 'chest' || o.type === 'wchest') && o.opened && !hasLoot(o)) || (o.type === 'node' && o.depleted)) continue;
+    if (o.type === 'gate' || o.type === 'tsealed' || o.type === 'villager' || ((o.type === 'chest' || o.type === 'wchest') && o.opened && !hasLoot(o)) || (o.type === 'node' && o.depleted)) continue;
     const isC = o.type === 'chest' || o.type === 'wchest';
     if (o.type === 'waystone') { // the whole round platform is clickable
       const c = w2s(o.x, o.y, 6), ex = (mx - c.x) / (78 * z), ey = (my - c.y) / (42 * z);
@@ -8807,6 +8972,7 @@ const UI = {
     if (it.sockets.length) h += `<div class="tt-sock">Gem sockets</div>`;
     for (const g of it.sockets) h += g ? `<div class="tt-gem" style="color:${GEMS[g.gem].color}">◆ ${gemName(g)}: <span>${gemStatText(g.gem, g.tier)}</span></div>` : `<div class="tt-gem empty">◇ Empty Slot</div>`;
     if (it.flavor) h += `<div class="tt-flavor">"${it.flavor}"</div>`;
+    if (it.trial) h += `<div class="tt-subt" style="color:#d0a0ff">Trial Tower reward · cannot be traded or sold</div>`;
     const uc = usableClasses(it);
     if (uc) h += `<div class="${uc.includes(CLASSES[p.cls].name) ? 'tt-subt' : 'tt-req'}">Classes: ${uc.join(', ')}</div>`;
     { const m = maxDur(it), d = durOf(it); h += `<div class="${d <= 0 ? 'tt-req' : d <= m * 0.2 ? 'tt-req' : 'tt-subt'}">Durability ${d} / ${m}${d <= 0 ? ' — Broken: gives no stats until repaired (Town Crier)' : ''}</div>`; }
@@ -9094,6 +9260,8 @@ const UI = {
   },
   openNpc(o) {
     const p = P_;
+    if (o.role === 'tower') { UI.openTower(o); return; }
+    G.towerNpc = null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
     if (o.role === 'shop' || o.role === 'provisioner') { G.vendor = o; UI.close('dialog'); UI.open('vendor'); UI.open('bag'); return; }
     if (o.role === 'jeweler') { G.vendor = o; UI.open('jeweler'); UI.open('bag'); return; }
     const FLAVOR = {
@@ -9364,7 +9532,8 @@ const UI = {
   refreshZone() {
     const map = G.map;
     let name, sub = '';
-    if (map.kind === 'dungeon') { const D = DUNGEONS[map.dungeon]; name = D.name; sub = (D.solo ? 'Solo dungeon · ' : 'Group dungeon · ') + 'Level ' + (map.lvlTxt || map.lvl || D.lvl); }
+    if (map.kind === 'tower') { name = 'The Trial Tower'; sub = `Floor ${map.tower} of ${TOWER_FLOORS} · Level ${map.lvl}`; }
+    else if (map.kind === 'dungeon') { const D = DUNGEONS[map.dungeon]; name = D.name; sub = (D.solo ? 'Solo dungeon · ' : 'Group dungeon · ') + 'Level ' + (map.lvlTxt || map.lvl || D.lvl); }
     else if (G.curZone === -1) { name = 'Cinderhallow'; sub = 'Sanctuary'; }
     else if (G.curZone >= 0) { name = ZONES[G.curZone].name; sub = `Level ${ZONES[G.curZone].min}-${ZONES[G.curZone].max}`; }
     else name = 'The Dread Mist';
@@ -9538,7 +9707,7 @@ const UI = {
   },
   drawDungeonMap() {
     const c = $('bigmap'), x = c.getContext('2d'), map = G.map, W = c.width, H = c.height, p = P_, D = DUNGEONS[map.dungeon];
-    $('mapTitle').textContent = D.name;
+    $('mapTitle').textContent = map.kind === 'tower' ? `The Trial Tower · Floor ${map.tower}` : D.name;
     UI.bindMapZoom(c);
     const Z = UI.curMapZ(), base = UI.dungeonMapImage(W * 2, H * 2);
     x.fillStyle = '#030304'; x.fillRect(0, 0, W, H);
@@ -9548,7 +9717,7 @@ const UI = {
     x.textAlign = 'center';
     // way out, sealed gate
     for (const o of map.objects) {
-      if (o.type === 'exit') { const [a, b] = mm(o.x, o.y); x.save(); x.fillStyle = o.stairs ? '#ffd8a0' : '#80c0ff'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 6 * k, 0, Math.PI * 2); x.fill(); x.stroke(); x.restore(); mapLabel(x, 'Leave Dungeon', a, b - 10 * k, '#cfe6ff', `600 ${10 * k}px Inter, sans-serif`); }
+      if (o.type === 'exit') { const [a, b] = mm(o.x, o.y); x.save(); x.fillStyle = o.stairs ? '#ffd8a0' : '#80c0ff'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 6 * k, 0, Math.PI * 2); x.fill(); x.stroke(); x.restore(); mapLabel(x, map.kind === 'tower' ? o.name : 'Leave Dungeon', a, b - 10 * k, '#cfe6ff', `600 ${10 * k}px Inter, sans-serif`); }
       else if (o.type === 'gate') { const [a, b] = mm(o.x, o.y); x.fillStyle = map.bossDead ? '#6a8a6a' : '#a04040'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.fillRect(a - 5 * k, b - 3 * k, 10 * k, 6 * k); x.strokeRect(a - 5 * k, b - 3 * k, 10 * k, 6 * k); }
     }
     // chests
@@ -11604,6 +11773,7 @@ function remotePlayersHere() { if (typeof PLAY !== 'undefined' && PLAY.on) retur
 function drawRemote(r) {
   const s = toScreen(r.x, r.y);
   drawShadow(s.x, s.y, 13);
+  if (r.tRank && r.tAura) drawTowerAura(r, s, r.tRank);
   if (r.rig && rigReady(r.rig)) {
     if (r.dead) drawRig(r, r.rig, s.x, s.y, 1, { anim: 'die', st: { t: 9 }, alpha: 0.7 });
     else { if (r.mvFlag) { r._mvT = G.time; } drawRig(r, r.rig, s.x, s.y, 1, r.moving || r.mvFlag ? { anim: 'run', st: { run: G.time * 14 }, dir: r.dir } : { dir: r.dir }); }
@@ -11613,13 +11783,14 @@ function drawRemote(r) {
 }
 function drawRemoteNames() {
   for (const r of remotePlayersHere()) {
-    const ps = nameAnchor(r, !!r.gn);
+    const ps = nameAnchor(r, (r.gn ? 1 : 0) + (r.tRank ? 1 : 0));
     if (ps.x < -80 || ps.x > VW + 80 || ps.y < -40 || ps.y > VH + 40) continue;
     const party = NET.party && NET.party.mem.includes(NET.key(r.name));
     ctx.font = '600 12px Georgia, serif'; const rrk = r.bot ? null : rankOf(r), rnw = ctx.measureText(r.name).width;
     textOutlined(r.name, ps.x + (rrk ? 9 : 0), ps.y, party ? PARTY_COL : rrk ? RANKS[rrk].color : '#e8e0c8');
     if (rrk) drawRankBadge(rrk, ps.x - rnw / 2 - 5, ps.y - 6);
     if (r.gn) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(`<${r.gn}>`, ps.x, ps.y + 12, P_.guild && r.gi === P_.guild.id ? GUILD_COL : '#c8b890'); }
+    if (r.tRank) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(towerTitle(r.tRank), ps.x, ps.y + (r.gn ? 24 : 12), TOWER_TITLE_COL[r.tRank - 1]); }
     if (r.bubble) drawBubble(ps.x, ps.y - 20, r.bubble.text);
     if (r.bot && (party || (r.hp < 100 && !r.dead))) { const w = 34, x = ps.x - w / 2, y = ps.y + (r.gn ? 16 : 5); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 1, y - 1, w + 2, 5); ctx.fillStyle = r.hp > 50 ? '#50c050' : r.hp > 25 ? '#d0b040' : '#d04030'; ctx.fillRect(x, y, w * Math.max(0, r.hp) / 100, 3); }
   }
@@ -12641,6 +12812,20 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-11f', date: '11 December 2026', title: 'The Trial Tower',
+    items: [
+      'The Trial Tower has risen in the south-east corner of Cinderhallow. Speak to the Keeper of the Trial by its door to climb it, alone, from level 20.',
+      '100 floors, each one a sealed hall full of monsters: clear it and the way up opens. Every 5th floor is held by an elite pack, every 10th by a boss. Floor 1 is level 20 and every floor is one level higher, up to level 100 from floor 81, and floors 81 to 100 grow stronger still.',
+      'Checkpoints every 5 floors: start your next climb from your highest checkpoint, or from floor 1.',
+      'Nothing drops in the tower and kills give no EXP, but the first time you clear a floor you are paid in gold. You cannot recall or open an Illusion Gate inside: leave by the way out at the entrance. If you fall, your climb ends.',
+      'Rewards on floors 25, 50, 75 and 100, made for your class and always with the best possible stats: a shield, tome or quiver, an amulet, chest armor and finally a Godly weapon with a fourth stat line. They cannot be traded or sold.',
+      'Titles shown under your name: Tower Initiate, Tower Adept, Tower Master and Tower Conqueror, with an aura in your class colour that grows with each title (you can hide it at the Keeper).',
+      'A weekly leaderboard for each class: the highest floor, and the fastest time to it, of a climb started from floor 1. Every Monday at 00:00 (Amsterdam time) the top 3 of each class win 50,000 / 25,000 / 10,000 gold, waiting for them the next time they play that character.',
+      'Entering a dungeon no longer briefly shows the name of a land you are not in.',
+      'Dungeon bosses show as themselves again: their own name, size and boss health bar.',
+    ],
+  },
+  {
     id: '2026-12-11e', date: '11 December 2026', title: 'A new look for every dungeon and land',
     items: [
       'Every dungeon has its own decorations and its own light: green ghostfire urns, coffins and sarcophagi in the Crypt of the Hollow King, ice lanterns and frozen warriors in Frostbound Halls, crucibles, chains and pools of molten metal in the Infernal Forge, rune obelisks and floating void orbs in the Sanctum of the Unmaking, lanterns and war flags in the Sunken Barracks, sandstone columns, golden urns and oil lamps in the Tomb of the Sand King, glowing ice crystals in the Rimebound Caverns and bone columns with skull braziers in the Cinder Ossuary.',
@@ -12875,7 +13060,8 @@ const PLAY = {
     // the server moved me to another map: the world, or a dungeon run (built here from the same numbers: the same layout)
     if (s.map && s.map !== PLAY.mapId) {
       PLAY.mapId = s.map; PLAY.mons.clear(); PLAY.peers.clear(); G.monsters = []; G.projs = []; G.teles = []; G.zonesFx = []; G.drops = []; G.lootSrc = null;
-      if (s.dn) { try { G.map = genDungeon(s.dn[0], s.dn[1], s.dn[2]); } catch (e) { log('Could not build that dungeon here.', '#ff6040'); } } else G.map = G.world;
+      if (s.tw) { try { G.map = genTowerFloor(s.tw[0], s.tw[1]); } catch (e) { log('Could not build that floor here.', '#ff6040'); } } // a floor of the Trial Tower
+      else if (s.dn) { try { G.map = genDungeon(s.dn[0], s.dn[1], s.dn[2]); } catch (e) { log('Could not build that dungeon here.', '#ff6040'); } } else G.map = G.world;
       G.monsters = []; G.curZone = -99; PLAY.hist.length = 0; UI.closeAll(); UI.buildMinimapImage();
     }
     // a dungeon's boss has fallen: the sealed gate opens and the way out appears
@@ -12884,6 +13070,8 @@ const PLAY = {
       const gate = map.objects.find(o => o.type === 'gate'); if (gate) { gate.tiles.forEach(([x, y]) => map.block[y * map.w + x] = 0); gate.open = true; gate.openAt = G.time; }
       if (s.dg[1]) { map.objects.push({ type: 'exit', x: s.dg[1][0], y: s.dg[1][1], name: 'Leave Dungeon', col: '#80c0ff', r: 2 }); map.lights.push({ x: s.dg[1][0], y: s.dg[1][1], r: 4, col: '#80c0ff' }); }
     }
+    // a Trial Tower floor is clear: the way up opens
+    if (s.tw && s.tw[2] && G.map.kind === 'tower') towerOpenUp(G.map);
     // the Illusion Gates I may use on this map (the server's list): map objects here, so they are drawn and clickable
     if (s.ig) PLAY.syncGates(s.ig);
     // things on the ground that are mine (a full bag): shown here, picked up by the server when I walk over them
@@ -12920,7 +13108,9 @@ const PLAY = {
       let m = PLAY.mons.get(id);
       if (!m) {
         if (!MONSTERS[type]) continue;
-        const sp = ix >= 0 && G.map.spawns && G.map.spawns[ix] ? G.map.spawns[ix] : { type, lvl, x, y, elite: !!(f & 1024), noRespawn: true };
+        // (a dungeon's boss is not in the map's spawn list: it is built here as that dungeon's boss, with its name and size)
+        const DB = f & 4096 && G.map.kind === 'dungeon' && DUNGEONS[G.map.dungeon] && DUNGEONS[G.map.dungeon].boss.base === type ? DUNGEONS[G.map.dungeon].boss : null;
+        const sp = ix >= 0 && G.map.spawns && G.map.spawns[ix] ? G.map.spawns[ix] : Object.assign({ type, lvl, x, y, elite: !!(f & 1024), noRespawn: true }, DB ? { boss: DB, soft: !!DUNGEONS[G.map.dungeon].solo } : {});
         try { m = spawnMonster(sp, G.map); } catch (x2) { continue; }
         m.nid = id; m.srv = true; m.x = x; m.y = y; PLAY.mons.set(id, m);
       }
@@ -12939,11 +13129,11 @@ const PLAY = {
     // other players near me
     const seenP = new Set();
     for (const e of s.pl || []) {
-      const [name, x, y, dir, facing, mv, act, hp, dead, cls, gender, lvl, stealth, outfit] = e;
+      const [name, x, y, dir, facing, mv, act, hp, dead, cls, gender, lvl, stealth, tt, outfit] = e;
       let r = PLAY.peers.get(name);
       if (!r) { r = { peer: 'srv:' + name, srv: true, name, isPlayer: false, x, y }; PLAY.peers.set(name, r); }
       seenP.add(name);
-      r.tx = x; r.ty = y; r.dir = dir; r.facing = facing; r.mvFlag = !!mv; r.hp = hp; r.dead = !!dead; r.cls = CLASSES[cls] ? cls : 'vanguard'; r.gender = gender === 'f' ? 'f' : 'm'; r.lvl = lvl; r.m = NET.mapKey(); r.at = Date.now(); r.stealth = !!stealth;
+      r.tx = x; r.ty = y; r.dir = dir; r.facing = facing; r.mvFlag = !!mv; r.hp = hp; r.dead = !!dead; r.cls = CLASSES[cls] ? cls : 'vanguard'; r.gender = gender === 'f' ? 'f' : 'm'; r.lvl = lvl; r.m = NET.mapKey(); r.at = Date.now(); r.stealth = !!stealth; r.tRank = clamp((tt | 0) & 7, 0, 4); r.tAura = !!((tt | 0) & 8); // Trial Tower title and aura
       if (act && (!r.act || r.act.kind !== act)) r.act = { kind: act, t: 0, dur: 0.4 };
       if (outfit) { try { const o = JSON.parse(outfit); r.rig = { outfit: o, key: outfit, k: 1 }; rigReady(r.rig); } catch (x2) { } }
       // party, guild, rank and chat bubbles still come with the player's presence
@@ -12980,6 +13170,7 @@ const PLAY = {
     if (e[0] === 'trq') { const [, from, id] = e; NET.popup(`<b>${esc(from)}</b> wants to trade with you.`, 'Trade', () => PLAY.send(['tr', 'acc', from, id]), () => PLAY.send(['tr', 'dec', from, id])); }
     else if (e[0] === 'tro') { NET.trade = { id: e[2], with: NET.key(e[1]), items: [], gold: 0, ready: false, ok: false, theirHash: '', srv: true }; UI.open('trade'); }
     else if (e[0] === 'trx') { if (NET.trade) { NET.trade = null; UI.close('trade'); } if (e[1]) log(e[1], '#e0c080'); UI.refreshBag(); }
+    else if (e[0] === 'tb') { G.towerBoard = e[1]; if (UI.open_.dialog && G.towerNpc) UI.openTower(G.towerNpc, true); }
     else if (e[0] === 'res') {
       const R = PLAY.pendRes, ok = e[2]; PLAY.pendRes = null; if (!R || ok === null) { UI.refreshEnchant && UI.refreshEnchant(); UI.refreshGemSock && UI.refreshGemSock(); return; }
       if (e[1] === 'upgradeByUid' && G.ench) { const E = G.ench; E.flash = { ok }; const o = P_.bag.find(x => x && x.kind === 'orb' && x.otype === R.ot && x.tier === R.tier); E.orbUid = o ? o.uid : null; UI.refreshEnchant(); UI.refreshBag(); UI.refreshChar(); setTimeout(() => { if (E.flash) { E.flash = null; UI.refreshEnchant(); } }, 1400); }
@@ -12999,12 +13190,13 @@ const PLAY = {
     let d; try { d = JSON.parse(text); } catch (e) { return; }
     const p = P_, uidOf = it => it && it.uid;
     const gsU = G.gs && uidOf(G.gs.item), enU = G.ench && uidOf(G.ench.item);
-    for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof']) if (d[k] !== undefined) p[k] = d[k];
+    for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower']) if (d[k] !== undefined) p[k] = d[k];
     if (Array.isArray(d.stash)) G.save.stash = d.stash;
     calcStats(p);
     // windows that were showing an item keep showing it (the same item, by its id)
     if (gsU) G.gs.item = itemByUid(gsU); if (enU) G.ench.item = itemByUid(enU);
     UI.refreshBag(); if (UI.open_.char) UI.refreshChar(); if (UI.open_.stash) UI.refreshStash(); if (UI.open_.quests) UI.refreshQuestLog && UI.refreshQuestLog();
+    if (UI.open_.dialog && G.towerNpc) UI.openTower(G.towerNpc, true);
     if (UI.open_.gemsock) UI.refreshGemSock(); if (UI.open_.enchant) UI.refreshEnchant(); if (UI.open_.vendor) UI.refreshVendor(); if (UI.open_.jeweler) UI.refreshJeweler();
     UI.updateHUD();
   },
@@ -13053,6 +13245,7 @@ function sellValue(it) {
 function sellBagItem(i) {
   const p = P_, it = p.bag[i]; if (!it) return;
   if (!nearMerchant(SELLERS)) { log('You need to be at a merchant to sell.', '#ff6040'); return; }
+  if (it.trial) { log('Trial Tower rewards cannot be sold.', '#ff8060'); return; }
   const v = sellValue(it);
   p.gold += v; p.bag[i] = null; log(`Sold ${itemName(it)}${it.qty > 1 ? ' x' + it.qty : ''} for ${v} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
@@ -13278,6 +13471,11 @@ staffGodToggle = makeRemote('staffGodToggle'); staffOhkToggle = makeRemote('staf
       if (!countIn(P_.bag, 'k' + D.key)) { const [lo, hi] = keyWindow(D.key); log(`The way down is sealed. You need ${KY.name} — they drop from monsters of level ${lo} to ${hi}.`, '#ff8060'); return; }
       askConfirm(`<div style="font-size:15px;margin-bottom:6px">Enter <b>${D.name}</b>?</div><small>Solo dungeon · levels ${D.range[0]}–${D.range[1]} · uses one ${KY.name}.</small>`, () => interactObj(ix(o)), 'Use key & enter'); return;
     }
+    if (o && o.tower) { // the Trial Tower: the way up, or the way out
+      if (o.type === 'tsealed') { log('The way up opens once every monster on this floor is defeated.', '#c0a0ff'); return; }
+      if (o.tower === 'up' && G.map.tower < TOWER_FLOORS) return interactObj(ix(o));
+      askConfirm(`<div style="font-size:15px;margin-bottom:6px">Leave the Trial Tower?</div><small>Your climb ends and you return to Cinderhallow.${towerOf(P_).cp && towerOf(P_).cp < TOWER_FLOORS ? ` You can start again from floor ${towerOf(P_).cp + 1} (your checkpoint), or from floor 1.` : ''}</small>`, () => interactObj(ix(o)), 'Leave the Tower'); return;
+    }
     if (o && o.type === 'exit') { askConfirm(`<div style="font-size:15px;margin-bottom:6px">Are you sure you want to leave?</div><small>${G.map.solo ? 'You will be taken back outside the entrance.' : 'You will be taken back to the dungeon entrance.'}</small>`, () => interactObj(ix(o)), 'Leave dungeon'); return; }
     if (o && o.type === 'igate') return useGate(o.gid);
     if (o && o.corpse) return interact0(o);
@@ -13321,6 +13519,64 @@ function actArgsOk(name, a) {
   }
   return true;
 }
+
+// ===== The Trial Tower: the Keeper's window, and the actions it asks the server for =====
+// Climbing, rewards and the weekly leaderboard all run on the game server (see gserver/prelude.js). In the normal game
+// (no server) the Keeper only explains that the tower opens in server play.
+ACT.towerEnter = function () { log('The Trial Tower opens when you play on the game server (grimpyre.com).', '#c0a0ff'); };
+ACT.towerCollect = function () { };
+ACT.towerBoard = function () { };
+ACT.towerAura = function () { };
+Object.assign(ACT_ARGS, { towerEnter: ['id'], towerCollect: [], towerBoard: [], towerAura: ['bool'] });
+const towerEnter = makeRemote('towerEnter'), towerCollect = makeRemote('towerCollect'), towerBoard = makeRemote('towerBoard'), towerAura = makeRemote('towerAura');
+function towerTime(t) { t = Math.max(0, Math.round(+t || 0)); const h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); }
+const TOWER_CLASS_ORDER = ['vanguard', 'arcanist', 'hunter', 'oracle'];
+UI.openTower = function (o, refresh) {
+  const p = P_, T = towerOf(p), on = typeof PLAY !== 'undefined' && PLAY.on, rank = towerRank(T);
+  if (!refresh) { G.towerTab = p.cls; if (on) towerBoard(); }
+  G.towerNpc = o; $('p_dialog').style.width = '460px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
+  const tab = CLASSES[G.towerTab] ? G.towerTab : p.cls, Bd = G.towerBoard;
+  const canCp = T.cp > 0 && T.cp < TOWER_FLOORS, low = p.level < TOWER_MIN_LVL;
+  let h = `<p class="npctext">"A hundred floors, and something waiting on every one. Climb alone. Nothing up there drops a coin or a blade — the tower pays those who reach its heights, and remembers the fastest."</p>`;
+  if (!on) h += `<div class="qrow"><small>The Trial Tower opens when you play on the game server (grimpyre.com).</small></div>`;
+  h += `<div class="qrow"><b>Your climb</b><small>Best floor: <b style="color:#e8d8b0">${T.best}</b> / ${TOWER_FLOORS} · Checkpoint: <b style="color:#e8d8b0">${T.cp ? 'floor ' + T.cp : 'none yet'}</b>${rank ? ` · Title: <b style="color:${TOWER_TITLE_COL[rank - 1]}">${towerTitle(rank)}</b>` : ''}</small>`
+    + (low ? `<div class="qnote">Return when you reach level ${TOWER_MIN_LVL}.</div>` : '')
+    + `<button class="btn" id="twNew" ${!on || low ? 'disabled' : ''}>Climb from floor 1</button> `
+    + (canCp ? `<button class="btn" id="twCp" ${!on || low ? 'disabled' : ''}>Continue from floor ${T.cp + 1}</button>` : '')
+    + `<div class="hint">Floor 1 is level 20, each floor one level higher (level 100 from floor 81, and floors 81–100 grow stronger still). Every 5th floor: an elite pack and a checkpoint. Every 10th: a boss. Inside: no EXP or loot, no recall or Illusion Gate. The first clear of each floor pays gold. Only climbs from floor 1 count for the leaderboard.</div></div>`;
+  if (T.owed.length) h += `<div class="qrow offer"><b>Rewards waiting</b><small>Your bags and stash were full when you won ${T.owed.length === 1 ? 'a reward' : T.owed.length + ' rewards'}.</small><button class="btn" id="twCollect" ${on ? '' : 'disabled'}>Collect</button></div>`;
+  // this class's rewards
+  h += `<div class="qrow"><b>Rewards for a ${CLASSES[p.cls].name}</b>`;
+  TOWER_MILES.forEach((m, i) => {
+    const it = towerItem(p.cls, m), got = T.got.includes(m);
+    h += `<div class="vrow" data-tw="${m}" style="display:flex;align-items:center;gap:8px;margin-top:6px"><img src="${itemIcon(it)}" style="width:28px;height:28px"><div style="flex:1"><b style="color:${itemColor(it)}">${esc(it.name)}</b><small style="margin:1px 0">Floor ${m} · title <span style="color:${TOWER_TITLE_COL[i]}">${TOWER_TITLES[i]}</span>${i ? '' : ' and your aura'}</small></div><span style="font:600 12px var(--serif);color:${got ? '#80d080' : '#8a7a60'}">${got ? '✓ Won' : 'Locked'}</span></div>`;
+  });
+  if (rank) h += `<label class="hint" style="display:block;cursor:pointer"><input type="checkbox" id="twAura" ${T.aura ? 'checked' : ''} ${on ? '' : 'disabled'}> Show my aura (it grows with each title)</label>`;
+  h += `</div>`;
+  // the leaderboard
+  h += `<div class="qrow"><b>This week's fastest climbs</b><small>Resets every Monday at 00:00 (Amsterdam time). Prizes for the top 3 of each class: ${TOWER_PRIZES.map(n => n.toLocaleString('en-US')).join(' / ')} gold.</small><div style="display:flex;gap:4px;margin:6px 0">`
+    + TOWER_CLASS_ORDER.map(c => `<button class="btn small" data-twc="${c}" style="${c === tab ? 'border-color:var(--gold);color:#fff' : ''}">${CLASSES[c].name}</button>`).join('') + `</div>`;
+  if (!on) h += `<small>The leaderboard is kept on the game server.</small>`;
+  else if (!Bd) h += `<small>Loading…</small>`;
+  else {
+    const L = (Bd.top && Bd.top[tab]) || [];
+    h += L.length ? `<table style="width:100%;font:12px var(--sans);color:#d8c8a8;border-collapse:collapse">${L.map((e, i) => `<tr style="${e[0].toLowerCase() === p.name.toLowerCase() ? 'color:#ffe080' : ''}"><td style="width:24px;color:${i < 3 ? '#ffd060' : '#a09070'}">${i + 1}.</td><td>${esc(e[0])}</td><td style="text-align:right">floor ${e[1]}</td><td style="text-align:right;width:70px">${towerTime(e[2])}</td></tr>`).join('')}</table>` : `<small>No climbs yet this week. Be the first!</small>`;
+    if (Bd.me && tab === p.cls) h += `<small>Your best this week: floor ${Bd.me[0]} in ${towerTime(Bd.me[1])} (${Bd.me[2]}${['st', 'nd', 'rd'][Bd.me[2] - 1] || 'th'} place).</small>`;
+    const LW = Bd.last && Bd.last.top && Bd.last.top[tab];
+    if (LW && LW.length) h += `<small style="margin-top:6px">Last week's winners: ${LW.map((e, i) => `${i + 1}. ${esc(e[0])} (floor ${e[1]}, ${towerTime(e[2])})`).join(' · ')}</small>`;
+  }
+  h += `</div>`;
+  const sc = refresh ? $('dlgBody').scrollTop : 0;
+  $('dlgTitle').textContent = o.name; $('dlgBody').innerHTML = h; $('dlgBody').scrollTop = sc;
+  const b = id => $(id);
+  if (b('twNew')) b('twNew').onclick = () => askConfirm(`<div style="font-size:15px;margin-bottom:6px">Climb the Trial Tower from floor 1?</div><small>A timed climb: how far you get, and how fast, counts for this week's leaderboard. If you fall, the climb ends.</small>`, () => { towerEnter('new'); UI.close('dialog'); }, 'Climb');
+  if (b('twCp')) b('twCp').onclick = () => askConfirm(`<div style="font-size:15px;margin-bottom:6px">Continue from floor ${T.cp + 1}?</div><small>Climbs from a checkpoint win floors and rewards, but do not count for the leaderboard.</small>`, () => { towerEnter('cp'); UI.close('dialog'); }, 'Continue');
+  if (b('twCollect')) b('twCollect').onclick = () => towerCollect();
+  if (b('twAura')) b('twAura').onchange = e => towerAura(!!e.target.checked);
+  $('dlgBody').querySelectorAll('[data-twc]').forEach(el => el.onclick = () => { G.towerTab = el.dataset.twc; UI.openTower(o, true); });
+  $('dlgBody').querySelectorAll('[data-tw]').forEach(el => { const it = towerItem(p.cls, +el.dataset.tw); el.onmouseenter = e => UI.tip(UI.itemTip(it, 'loot'), e); el.onmouseleave = () => UI.tip(null); });
+  if (!refresh || !UI.open_.dialog) UI.open('dialog');
+};
 
 // ===== Input, title screen, main loop =====
 function initInput() {

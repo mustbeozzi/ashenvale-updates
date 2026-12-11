@@ -601,6 +601,9 @@ function start(port, log = console.log, gameDir, opts = {}) {
             if (SP.game && !SP.game.conns.has(key)) { try { CC.applyPending(account); } catch (e) { log('Character check: ' + e.message); } } // just left: waiting changes now
           },
           gifts(account, charName) { return acc.takeInbox(account, charName); },
+          // the Trial Tower: its weekly leaderboard file, and its prizes (gold waiting in the account for that character)
+          towerFile: path.join(dataDir, 'tower.json'),
+          prize(account, charName, gold, text) { acc.addInbox(account, { id: crypto.randomBytes(8).toString('hex'), gold, char: String(charName || '').toLowerCase(), by: 'the Trial Tower (' + text + ')', at: Date.now() }); log('Trial Tower prize: ' + gold + ' gold for ' + charName + ' (' + text + ')'); },
         });
         SP.on = true; log('Server play is ON: the game runs on this server.');
         try { const n = CC.applyPending(); if (n) log(`Character check: ${n} waiting change(s) made.`); } catch (e) { log('Character check: ' + e.message); }

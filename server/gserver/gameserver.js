@@ -2,7 +2,7 @@
 // startGameServer(opts) builds the world once, then runs it 20 times per second for everyone. Browsers connect to
 // /play (a WebSocket): first a 'join', then their inputs; every tick each one gets what is near their character.
 'use strict';
-const path = require('path');
+const path = require('path'), fs = require('fs');
 const { loadCore } = require('./core');
 const WS_DIR = process.env.GRIMPYRE_WS || path.join(__dirname, '..', 'client', 'node_modules', 'ws');
 
@@ -17,6 +17,16 @@ function startGameServer(opts) {
   // a saved spot that something now stands on is moved to the nearest open ground (town if none); same as the browser
   const safePos = core.run('safeLoginPos');
   log(`game world ready in ${Date.now() - t0} ms: ${core.run('G.world.spawns.length')} monsters`);
+  // the Trial Tower's weekly leaderboard: kept in a file (opts.towerFile); prizes go to the account's inbox (opts.prize)
+  if (opts.prize) SRV.prizeHook = (account, charName, gold, text) => opts.prize(account, charName, gold, text);
+  if (opts.towerFile) { try { if (fs.existsSync(opts.towerFile)) SRV.boardLoad(JSON.parse(fs.readFileSync(opts.towerFile, 'utf8'))); } catch (e) { log('Trial Tower leaderboard could not be read: ' + e.message); } }
+  try { SRV.boardRoll(); } catch (e) { log('Trial Tower leaderboard: ' + e.message); }
+  const saveBoard = () => {
+    if (!opts.towerFile || !SRV.boardDirty) return; SRV.boardDirty = false;
+    try { const tmp = opts.towerFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(SRV.board)); fs.renameSync(tmp, opts.towerFile); } catch (e) { SRV.boardDirty = true; log('Trial Tower leaderboard could not be saved: ' + e.message); }
+  };
+  saveBoard();
+  const boardTimer = setInterval(saveBoard, 5000);
 
   const WebSocketServer = opts.WebSocketServer || require(WS_DIR).WebSocketServer; // (the main server passes its own)
   const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
@@ -85,7 +95,7 @@ function startGameServer(opts) {
     // hand a WebSocket upgrade for /play to the game
     upgrade(req, sock, head) { wss.handleUpgrade(req, sock, head, ws => wss.emit('connection', ws, req)); },
     saveAll,
-    stop() { clearTimeout(timer); clearInterval(saveTimer); saveAll(); for (const c of conns.values()) try { c.ws.close(); } catch (e) { } wss.close(); },
+    stop() { clearTimeout(timer); clearInterval(saveTimer); clearInterval(boardTimer); saveAll(); saveBoard(); for (const c of conns.values()) try { c.ws.close(); } catch (e) { } wss.close(); },
   };
 }
 module.exports = { startGameServer, TICK };

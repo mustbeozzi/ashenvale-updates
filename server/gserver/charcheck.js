@@ -7,7 +7,7 @@ const crypto = require('crypto');
 
 function makeChecker(core) {
   const L = core.run(`({ BASES, RARITY, GRADES, AFFIXES, affixBase, QUALITY_CAP, GEMS, GEM_TIERS, ORB_TYPES, ORB_TIERS, MATS, KEYS,
-    PROF_ITEMS, MAX_LEVEL, migrateItem3, vaultGold, SLOT_NAMES })`);
+    PROF_ITEMS, MAX_LEVEL, migrateItem3, vaultGold, SLOT_NAMES, towerItemOk: typeof towerItemOk === 'function' ? towerItemOk : null })`);
   const R0 = (v) => Math.round(v);
   const isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   const fmt = n => Number(n).toLocaleString('en-US');
@@ -60,6 +60,13 @@ function makeChecker(core) {
     // (a + level above the quality's limit is lowered by the game itself when the character logs in)
     if (!Number.isInteger(it.plus || 0) || (it.plus || 0) < 0) bad('a broken + level');
     try { L.migrateItem3(it); } catch (e) { bad('it could not be read'); return out; }
+    // a Trial Tower reward: always made with the very same numbers, so it must match them exactly
+    if (it.trial !== undefined) {
+      if (!L.towerItemOk || !L.towerItemOk(it)) bad('a Trial Tower reward that is not the real reward');
+      if (slotKey && !(B.slot === 'ring' ? ['ring1', 'ring2'] : [B.slot]).includes(slotKey)) bad(`worn in the ${L.SLOT_NAMES[slotKey] || slotKey} slot`);
+      for (const g of it.sockets) if (g && (!L.GEMS[g.gem] || !isInt(g.tier, 0, 5))) bad('a gem in a socket that does not exist');
+      return out;
+    }
     // an old item the game re-rolled on loading: a value above the limit may come from an older version of the game
     const over = oldItem ? odd : bad;
     const R = L.RARITY[it.rarity], gm = L.GRADES[it.grade || 0].mul;

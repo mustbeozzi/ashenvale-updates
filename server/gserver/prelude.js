@@ -128,7 +128,7 @@ SRV.joinInst = function (s, I, x, y) {
 SRV.removePlayer = function (key) { const s = SRV.sessions.get(key); if (!s) return; s.sessionGone = true; const T = SRV.tradeOf(s); if (T) SRV.tradeEnd(T, s.p.name + ' left — trade cancelled.'); SRV.leaveInst(s); SRV.sessions.delete(key); if (SRV.ses === s) SRV.ses = null; };
 // one server tick: the clock moves once, then every instance with players in it
 SRV.tk = 0;
-SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) SRV.closeEmptyRuns(); };
+SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) { SRV.closeEmptyRuns(); SRV.boardRoll(); } };
 // one instance: each player acts as themself, then the shared map moves on
 SRV.tickInst = function (I, dt) {
   if (!I.players.length) return;
@@ -142,6 +142,7 @@ SRV.tickInst = function (I, dt) {
     try {
       if (s.ai) s.ai(dt);
       for (const a of s.inputs.splice(0, 40)) { if (typeof a === 'function') a(); else SRV.input(s, a); } s.inputs.length = 0; // (at most 40 per tick; flooding is dropped)
+      if (s.inst !== I) continue; // (they just went to another map, e.g. into a dungeon or the tower: they act there from the next tick)
       updatePlayer(dt); updateAutoLoot(dt);
       if (p.lootTarget) { const m = p.lootTarget; if (!m.loot || !m.loot.length) p.lootTarget = null; }
     } finally { SRV.tag(mk, p); }
@@ -154,6 +155,7 @@ SRV.tickInst = function (I, dt) {
   updateGroupScale(dt);
   updateMapSim(dt);
   SRV.phase = null;
+  if (I.tower && !I.tower.cleared) SRV.towerCheck(I);
 };
 
 { const ag0 = ageCosmetics; ageCosmetics = function (dt) { if (!SRV.inst) return ag0(dt); }; } // (on a server map the lists hold only this tick's new things; the browsers age them)
@@ -295,6 +297,7 @@ SRV.enterDungeonFor = function (s, di, back) {
   s.out.push(['log', D.solo ? 'You descend into ' + D.name + '. Defeat ' + D.boss.name + ' to unseal ' + D.vault + '. The stairs by the entrance lead back up.' : 'You enter ' + D.name + '. Defeat ' + D.boss.name + ' to unseal the hoard.', '#ff9060']);
 };
 SRV.leaveToWorld = function (s, pos) {
+  s.trun = null; // (a Trial Tower climb ends when you leave the tower)
   const sp = pos || s.returnPos || G.world.spawnPoint;
   SRV.joinInst(s, SRV.world, sp.x, sp.y); s.returnPos = null;
 };
@@ -313,6 +316,7 @@ enterDungeon = function (di) { if (SRV.ses) SRV.enterDungeonFor(SRV.ses, di); };
     if (!takeFromBag(kk, 1)) return; s.dirty = true;
     SRV.enterDungeonFor(s, o.dungeon, { x: o.x, y: o.y + 0.8 }); return;
   }
+  if (o.tower) { SRV.towerUse(s, o); return; }
   if (o.type === 'exit') { if (G.map.kind !== 'dungeon') return; SRV.leaveToWorld(s); log(G.map.solo ? 'You return to the surface.' : 'You leave the dungeon.', '#80c0ff'); return; }
   return in0(o);
 }; }
@@ -375,7 +379,7 @@ SRV.resetRun = function (s) {
 // every party member near a kill gets their own EXP, loot and quest credit (as in the browser's co-op)
 { const k1 = killMonster; killMonster = function (m) {
   const killer = P_, I = SRV.inst; const r = k1(m);
-  if (!I || !killer || !killer._ses || (m.lastHit && m.lastHit.bot)) return r;
+  if (!I || I.tower || !killer || !killer._ses || (m.lastHit && m.lastHit.bot)) return r;
   for (const o of SRV.mates(killer._ses)) {
     const q = o.p; if (q.dead || Math.hypot(q.x - m.x, q.y - m.y) > 40) continue;
     withPlayer(q, () => {
@@ -396,6 +400,127 @@ SRV.resetRun = function (s) {
   for (const q of I.players) if (q !== P_) withPlayer(q, () => { questEvent('dungeon', DUNGEONS[I.map.dungeon].id); q._ses.out.push(['banner', 'Victory', m.name + ' has fallen', '#ffd060']); q._ses.dirty = true; });
   return r;
 }; }
+// ===== the Trial Tower: each climber's own floors, run here; rewards and the weekly leaderboard are decided here =====
+// a climb (s.trun): where it started, whether it counts for the leaderboard (from floor 1 only) and its clock
+SRV.towerTag = function (q) { const T = q.tower; if (!T || typeof T !== 'object') return 0; const r = towerRank(T); return r ? r | (T.aura ? 8 : 0) : 0; };
+SRV.towerFloor = function (s, f) {
+  const seed = Math.floor(Math.random() * 1e9), map = genTowerFloor(f, seed), I = SRV.newInst('t:' + s.key + ':' + f + ':' + seed, map, []);
+  I.tower = { floor: f, seed, owner: s, cleared: false };
+  const wasI = SRV.inst; SRV.enterInst(I); try { for (const sp of map.spawns) I.monsters.push(spawnMonster(sp, map)); } finally { if (wasI) SRV.enterInst(wasI); }
+  SRV.joinInst(s, I, map.spawnPoint.x, map.spawnPoint.y);
+  const kind = towerKind(f);
+  s.out.push(['banner', 'Floor ' + f, kind === 'boss' ? 'A guardian waits' : kind === 'elite' ? 'Elites hold this floor' : 'The Trial Tower · Level ' + map.lvl, kind === 'boss' ? '#ff6040' : kind === 'elite' ? '#ffb060' : '#c0a0ff']);
+  s.dirty = true;
+  return I;
+};
+// the Keeper sends you up: from floor 1 (a timed climb for the leaderboard) or from your checkpoint
+ACT.towerEnter = function (mode) {
+  const s = SRV.ses, p = P_; if (!s || !p || p.dead || s.inst !== SRV.world) return;
+  const K = nearMerchant(['tower']); if (!K) { log('Speak to the Keeper of the Trial at the tower in Cinderhallow.', '#ff8060'); return; }
+  if (p.level < TOWER_MIN_LVL) { log('The Trial Tower opens at level ' + TOWER_MIN_LVL + '.', '#ff8060'); return; }
+  const T = towerOf(p); let f = 1;
+  if (mode === 'cp') { if (!(T.cp > 0 && T.cp < TOWER_FLOORS)) return; f = T.cp + 1; } else if (mode !== 'new') return;
+  p.recall = null; p.attacking = false; p.target = null;
+  s.returnPos = G.world.towerDoor ? { x: G.world.towerDoor.x, y: G.world.towerDoor.y } : { x: p.x, y: p.y };
+  SRV.towerFloor(s, f);
+  s.trun = { start: f, fresh: f === 1, t0: G.time };
+  log(f === 1 ? 'Your climb begins. Clear each floor to open the way up — the clock is running.' : 'You climb on from your checkpoint. Clear each floor to open the way up.', '#c0a0ff');
+};
+// the way up, or the way out (only the climber's own floor)
+SRV.towerUse = function (s, o) {
+  const I = s.inst, p = s.p; if (!I || !I.tower || I.tower.owner !== s || p.dead) return;
+  if (Math.hypot(p.x - o.x, p.y - o.y) > (o.r || 1.8) + 1.2) return;
+  if (o.tower === 'leave' || (o.tower === 'up' && I.tower.cleared && I.tower.floor >= TOWER_FLOORS)) { SRV.leaveToWorld(s); log('You leave the Trial Tower.', '#80c0ff'); s.dirty = true; return; }
+  if (o.tower === 'up' && I.tower.cleared && s.trun) SRV.towerFloor(s, I.tower.floor + 1);
+};
+// a floor is clear when every monster on it (not counting a boss's summons) is dead
+SRV.towerCheck = function (I) {
+  if (I.monsters.some(m => !m.dead && !m.add)) return;
+  I.tower.cleared = true;
+  for (const m of I.monsters) if (m.add && !m.dead) { m.hp = 0; m.dead = true; m.deathT = 0; m.loot = []; }
+  towerOpenUp(I.map);
+  const s = I.tower.owner; if (!s || s.sessionGone || s.inst !== I || !s.p) return;
+  const was = SRV.ses; SRV.enterSes(s);
+  try { SRV.towerCleared(s, I.tower.floor); } finally { SRV.enterSes(was); }
+};
+SRV.towerCleared = function (s, f) {
+  const p = s.p, T = towerOf(p), run = s.trun;
+  const t = run ? G.time - run.t0 : 0;
+  banner('Floor ' + f + ' cleared', f >= TOWER_FLOORS ? 'The Trial Tower is conquered!' : run && run.fresh ? 'Climb time ' + towerTime(t) : 'The way up is open', f >= TOWER_FLOORS ? '#ffd060' : '#c0a0ff');
+  sfx('levelup', 0.6);
+  if (f > T.best) { const g = towerGold(f); p.gold += g; T.best = f; log('First clear of floor ' + f + ': +' + fmt(g) + ' gold.', '#ffd060'); }
+  if (f % TOWER_CP === 0 && f > T.cp) { T.cp = f; if (f < TOWER_FLOORS) log('Checkpoint: you can start your next climb from floor ' + (f + 1) + '.', '#c0a0ff'); }
+  const mi = TOWER_MILES.indexOf(f);
+  if (mi >= 0 && !T.got.includes(f)) {
+    T.got.push(f);
+    const it = towerItem(p.cls, f);
+    if (it && (addToContainer(p.bag, it) || addToContainer(s.save.stash, it))) log('Trial reward: [' + itemName(it) + '] ' + (p.bag.includes(it) ? 'is in your bag.' : 'is in your stash (your bag was full).'), itemColor(it));
+    else { T.owed.push(f); log('Your bag and stash are full: collect your reward from the Keeper of the Trial.', '#ff9060'); }
+    banner(TOWER_TITLES[mi], 'A new title' + (mi === 0 ? ' and an aura' : '') + ' is yours', TOWER_TITLE_COL[mi]);
+    log('You earned the title ' + TOWER_TITLES[mi] + (mi === 0 ? ' and a class aura (turn it off at the Keeper)' : '') + '.', TOWER_TITLE_COL[mi]);
+    console.log('[tower] ' + p.name + ' won the floor ' + f + ' reward');
+  }
+  if (run && run.fresh) SRV.boardRecord(s, f, t);
+  s.dirty = true;
+};
+ACT.towerCollect = function () {
+  const s = SRV.ses, p = P_; if (!s || !p) return;
+  if (!nearMerchant(['tower'])) return;
+  const T = towerOf(p);
+  for (const m of T.owed.slice()) {
+    const it = towerItem(p.cls, m); if (!it) { T.owed.splice(T.owed.indexOf(m), 1); continue; }
+    if (!addToContainer(p.bag, it)) { log('Make room in your bag to collect your reward.', '#ff8060'); break; }
+    T.owed.splice(T.owed.indexOf(m), 1); log('Trial reward: [' + itemName(it) + '] is in your bag.', itemColor(it));
+  }
+};
+ACT.towerAura = function (on) { const p = P_; if (!p) return; towerOf(p).aura = !!on; };
+ACT.towerBoard = function () { const s = SRV.ses; if (!s) return; const now = Date.now(); if (now - (s.tbAt || 0) < 800) return; s.tbAt = now; s.out.push(['tb', SRV.boardView(s)]); };
+// ----- the weekly leaderboard: per class, highest floor of a climb from floor 1, then the fastest; Monday 00:00 Amsterdam -----
+SRV.board = { week: '', cls: {}, last: null }; SRV.boardDirty = false; SRV.prizeHook = null;
+SRV.weekKey = function (ms) {
+  const P = {};
+  try { for (const x of new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short' }).formatToParts(new Date(ms))) P[x.type] = x.value; }
+  catch (e) { const d = new Date(ms + 3600e3); P.year = d.getUTCFullYear(); P.month = d.getUTCMonth() + 1; P.day = d.getUTCDate(); P.weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]; } // (no time zone data: Amsterdam winter time)
+  const dow = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(P.weekday), d = Date.UTC(+P.year, +P.month - 1, +P.day) - Math.max(0, dow) * 864e5;
+  return new Date(d).toISOString().slice(0, 10); // the Monday the week started on
+};
+SRV.boardSort = function (L) { L.sort((a, b) => b.f - a.f || a.t - b.t || a.at - b.at); if (L.length > 50) L.length = 50; };
+SRV.boardRecord = function (s, f, t) {
+  SRV.boardRoll();
+  const p = s.p, cls = CLASSES[p.cls] ? p.cls : null; if (!cls) return;
+  const L = SRV.board.cls[cls] || (SRV.board.cls[cls] = []), k = p.name.toLowerCase();
+  let e = L.find(x => x.k === k);
+  if (e && (f < e.f || (f === e.f && t >= e.t))) return;
+  if (!e) { e = { k, n: p.name, a: s.key }; L.push(e); }
+  e.f = f; e.t = Math.round(t * 10) / 10; e.at = Date.now(); e.n = p.name; e.a = s.key;
+  SRV.boardSort(L); SRV.boardDirty = true;
+};
+// a new week: the top 3 of each class get their prize (in their account's inbox: given the next time that character plays)
+SRV.boardRoll = function () {
+  const wk = SRV.weekKey(Date.now()), B = SRV.board; if (B.week === wk) return;
+  let last = B.last || null;
+  if (B.week) {
+    const top = {}; let any = false;
+    for (const c of Object.keys(B.cls)) { const L = B.cls[c] || []; SRV.boardSort(L); top[c] = L.slice(0, 3).map((e, i) => ({ k: e.k, n: e.n, a: e.a, f: e.f, t: e.t, g: TOWER_PRIZES[i] })); if (top[c].length) any = true; }
+    if (any) last = { week: B.week, top };
+    SRV.board = { week: wk, cls: {}, last }; SRV.boardDirty = true;
+    if (any) for (const c of Object.keys(top)) top[c].forEach((e, i) => {
+      const txt = (i + 1) + ['st', 'nd', 'rd'][i] + ' place among ' + CLASSES[c].name + 's last week';
+      console.log('[tower] week ' + B.week + ': ' + txt + ': ' + e.n + ' (floor ' + e.f + ', ' + towerTime(e.t) + ') wins ' + e.g + ' gold');
+      try { if (SRV.prizeHook) SRV.prizeHook(e.a, e.k, e.g, txt); } catch (x) { console.log('[tower] prize failed: ' + (x && x.message)); }
+    });
+  } else { SRV.board = { week: wk, cls: B.cls || {}, last }; SRV.boardDirty = true; }
+};
+SRV.boardView = function (s) {
+  SRV.boardRoll();
+  const B = SRV.board, top = {}, me = s.p.name.toLowerCase();
+  for (const c of Object.keys(CLASSES)) top[c] = (B.cls[c] || []).slice(0, 10).map(e => [e.n, e.f, e.t]);
+  const mine = B.cls[s.p.cls] || [], i = mine.findIndex(e => e.k === me);
+  const last = B.last ? { week: B.last.week, top: Object.fromEntries(Object.entries(B.last.top).map(([c, L]) => [c, L.map(e => [e.n, e.f, e.t, e.g])])) } : null;
+  return { wk: B.week, top, me: i >= 0 ? [mine[i].f, mine[i].t, i + 1] : null, last };
+};
+SRV.boardLoad = function (d) { if (d && typeof d === 'object' && typeof d.week === 'string' && d.cls && typeof d.cls === 'object') SRV.board = { week: d.week, cls: d.cls, last: d.last || null }; };
+
 // ===== network: monster ids, what each player is sent, what each player may do =====
 SRV.nid = 0;
 { const sm0 = spawnMonster; spawnMonster = function (sp, map) { const m = sm0(sp, map); m.nid = ++SRV.nid; return m; }; }
@@ -425,7 +550,7 @@ SRV.snap = function (s) {
   const pl = [];
   for (const q of I.players) {
     if (q === p || !near(q.x, q.y)) continue;
-    const ok = SRV.outfit(q), e = [q.name, R1(q.x), R1(q.y), q.dir | 0, q.facing, q.moving ? 1 : 0, q.act ? q.act.kind : 0, Math.round(q.hp / q.st.maxHp * 100), q.dead ? 1 : 0, q.cls, q.gender, q.level, q.stealthT > 0 ? 1 : 0];
+    const ok = SRV.outfit(q), e = [q.name, R1(q.x), R1(q.y), q.dir | 0, q.facing, q.moving ? 1 : 0, q.act ? q.act.kind : 0, Math.round(q.hp / q.st.maxHp * 100), q.dead ? 1 : 0, q.cls, q.gender, q.level, q.stealthT > 0 ? 1 : 0, SRV.towerTag(q)];
     if (s.outfits.get(q.name) !== ok) { s.outfits.set(q.name, ok); e.push(ok); }
     pl.push(e);
   }
@@ -461,11 +586,12 @@ SRV.snap = function (s) {
   if (shp && shp.stock && dist(p, s.shopOpen) < 8) { const k = JSON.stringify(shp.stock); if (k !== s.shopSent) { s.shopSent = k; out.sh = [I.map.objects.indexOf(s.shopOpen), shp.stock]; } } else s.shopSent = '';
   out.tr = SRV.tradeView(s);
   out.dn = I.dungeon !== undefined ? [I.dungeon, I.seed, I.lvl] : null;
+  out.tw = I.tower ? [I.tower.floor, I.tower.seed, I.tower.cleared ? 1 : 0] : null;
   if (I.dungeon !== undefined) { const ex = I.map.bossDead ? I.map.objects.filter(o => o.type === 'exit' && !o.stairs).pop() : null; out.dg = [I.map.bossDead ? 1 : 0, ex ? [ex.x, ex.y] : null]; }
   return out;
 };
 // everything of the character the browser shows in its windows (as JSON text; sent only when it changed)
-SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar'];
+SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower'];
 SRV.charData = function (s) { const p = s.p, o = {}; for (const k of SRV.CHAR_KEYS) o[k] = p[k]; o.stash = s.save.stash; return JSON.stringify(o); };
 function NET_KEY(I) { return I.id; }
 // ----- what a player may send (everything is checked: the browser is never trusted) -----
