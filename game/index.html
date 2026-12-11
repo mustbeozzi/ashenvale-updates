@@ -624,6 +624,8 @@ body.hudedit .panel[id^=p_]:not(.hidden){outline:2px dashed #e0a040;outline-offs
 #srvbonus{position:absolute;left:calc(100% + 12px);top:6px;width:max-content;max-width:210px;text-align:left;font:600 11.5px/1.35 var(--sans);color:#ffd060;text-shadow:0 1px 2px #000,0 0 6px #000}#srvbonus small{display:block;font-weight:400;color:#e8d8b0}
 .islot.broken{box-shadow:inset 0 0 0 2px #d03020,0 0 8px rgba(220,40,20,.6)}.islot.broken img{filter:grayscale(.9) sepia(.6) hue-rotate(-40deg) saturate(3) brightness(.7)}.islot.worn{box-shadow:inset 0 0 0 2px #e08020}
 .pnote{margin:0 0 14px}.pnote .pnh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;border-bottom:1px solid #5a4630;padding-bottom:3px;margin-bottom:6px}.pnote .pnh b{font:600 15px var(--serif);color:var(--gold);letter-spacing:.04em}.pnote .pnh small{color:#a89880}.pnote ul{margin:0;padding-left:18px}.pnote li{margin:0 0 5px;font:13px/1.45 var(--sans);color:#e0d4bc}.pnote.newest .pnh b::after{content:'NEW';margin-left:8px;font:700 10px var(--sans);color:#1c120a;background:#ffd060;border-radius:3px;padding:1px 5px;vertical-align:2px}
+#hudeditbar .hsize{display:flex;align-items:center;gap:8px;justify-content:center;margin:0 0 12px;padding:6px 8px;background:rgba(0,0,0,.35);border:1px solid #4a3520}#hudeditbar .hsize span{flex:1;text-align:left;font:600 12px var(--serif);letter-spacing:.06em;color:#ffd890;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#hudeditbar .hsize input{width:150px;accent-color:#d9a441}#hudeditbar .hsize b{width:40px;text-align:right;color:#f0d8a0;font-size:12px}#hudeditbar .hsize .btn{padding:2px 8px;font-size:11px}
+body.hudedit .hudsel{outline:2px solid #ffd060!important;box-shadow:0 0 22px rgba(255,200,80,.7)!important}
 #hudeditbar .hwins{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:0 0 12px}#hudeditbar .hwins .btn{padding:3px 9px;font-size:12px}
 body.playing #announce,body.playing #sysupd{z-index:4} /* in the game: under every window (windows are 5), above the HUD */
 /* in the game the banners are compact: scaled (by fitBanners) to at most ~30% of the screen's width and ~17% of its height */
@@ -746,7 +748,7 @@ body:not(.playing) #announce.below{top:200px}
   <div id="lgMsg" class="lgmsg"></div>
   <div class="lgnote">New username? An account is created the first time you log in. Accounts and characters are kept in this browser.</div>
 </div></div>
-<div id="hudeditbar" class="panel frame hidden"><h3>Edit interface</h3><p>Drag the glowing parts of the screen to where you want them. To move a window, open it here (or with its key) and drag it anywhere. Things can only be moved while this is open. Press <b>Done</b> or Esc when you are finished.</p><div class="hwins"><button class="btn" data-w="bag">Inventory</button><button class="btn" data-w="char">Character</button><button class="btn" data-w="spells">Abilities</button><button class="btn" data-w="quests">Quests</button><button class="btn" data-w="prof">Professions</button><button class="btn" data-w="social">Friends</button><button class="btn" data-w="map">Map</button></div><div class="btns"><button class="btn" id="hudReset">Reset all</button><button class="btn" id="hudDone">Done</button></div></div>
+<div id="hudeditbar" class="panel frame hidden"><h3>Edit interface</h3><p>Drag the glowing parts of the screen to where you want them. To move a window, open it here (or with its key) and drag it anywhere. <b>Click</b> a part or window to pick it, then set its <b>size</b> below (or turn the mouse wheel over it). Things can only be changed while this is open. Press <b>Done</b> or Esc when you are finished.</p><div id="hudSizeRow" class="hsize"><span id="hudSizeName">Click a part or window</span><input type="range" id="hudSize" min="50" max="150" step="5" value="100" disabled><b id="hudSizeVal">100%</b><button class="btn small" id="hudSizeReset" disabled>100%</button></div><div class="hwins"><button class="btn" data-w="bag">Inventory</button><button class="btn" data-w="char">Character</button><button class="btn" data-w="spells">Abilities</button><button class="btn" data-w="quests">Quests</button><button class="btn" data-w="prof">Professions</button><button class="btn" data-w="social">Friends</button><button class="btn" data-w="map">Map</button></div><div class="btns"><button class="btn" id="hudReset">Reset all</button><button class="btn" id="hudDone">Done</button></div></div>
 <div id="announce" class="hidden" title="Click to close"><div class="lgban"><h1>Announcement</h1></div><div id="annText"></div><div id="annBy"></div></div>
 <div id="sysupd" class="hidden"><div class="lgban"><h1>System update</h1><div class="lgsub">Grimpyre is updating</div></div><div id="sysupdT">1:00</div><div id="sysupdMsg">You will be logged out when the timer ends. Your progress is saved.</div></div>
 <div id="farewell" class="hidden"><div class="lgbox"><div class="lglogo"><div class="lgban"><h1>Grimpyre</h1><div class="lgsub">Online</div></div></div><p class="fwtext">Your progress has been saved.<br>You can close this tab now.</p><button class="brushbtn" id="fwBack">Back to login</button></div></div>
@@ -3418,6 +3420,47 @@ function genOverworld() {
       const ph = ORNG.range(0, 100);
       return (dx, dy) => cs.some(([x, y, r]) => Math.hypot(dx - x, dy - y) < r + (ns(NOISE_B, dx * 0.18 + ph, dy * 0.18) - 0.5) * 3.5);
     };
+    // outpost styles: what each camp / fortress is used for, which decides its decorations (see build below)
+    const CAMP_STYLES = [
+      { name: 'warband', tents: 1.5, fires: 0.6, build: K => { K.many(3, 4, 14, c => K.fireCamp(c)); K.many(2, 3, 10, c => K.row(c, 4, 2, 'dummy', true)); K.many(1, 2, 9, c => K.pile(c)); } },
+      { name: 'stores', tents: 0.6, fires: 0.7, ground: ['rock', 'stump'], build: K => { K.many(Math.max(4, Math.round(K.sz / 350)), 2, 8, c => K.pile(c)); K.many(3, 2, 9, c => { K.put(c[0], c[1], 'cart', 0); K.put(c[0] + 2, c[1], 'haystack', K.rng.int(0, 1)); }); K.many(2, 3, 10, c => { K.put(c[0], c[1], 'cart', 0); K.put(c[0] + 1, c[1] + 1, 'barrel', K.rng.int(0, 1)); }); K.many(1, 4, 14, c => K.fireCamp(c)); } },
+      { name: 'forge', tents: 0.8, fires: 0.5, ground: ['lavarock', 'rock', 'bones'], build: K => { K.many(3, 2, 10, c => K.forge(c)); K.many(5, 3, 7, c => K.put(c[0], c[1], 'deadtree_burnt')); K.many(2, 2, 9, c => { K.put(c[0], c[1], 'lavarock'); K.put(c[0] + 1, c[1], 'lavarock'); K.put(c[0], c[1] + 1, 'barrel', 0); }); } },
+      { name: 'ritual', tents: 0.7, fires: 0.3, ground: ['bones', 'bones', 'rock'], build: K => { K.many(1, 6, 20, c => { K.fireCamp(c); K.ring(c, 4, 10, 'pillar', 3); }); K.many(4, 3, 9, c => K.put(c[0], c[1], 'tomb')); K.many(3, 3, 8, c => K.put(c[0], c[1], 'statue')); } },
+      { name: 'hunters', tents: 1.1, fires: 0.4, ground: ['bones', 'stump', 'rock'], build: K => { K.many(2, 3, 12, c => K.fireCamp(c)); K.many(2, 2, 9, c => { K.put(c[0], c[1], 'cart', 0); K.put(c[0] + 1, c[1], 'bones', K.rng.int(0, 5)); }); K.many(6, 2, 6, c => K.put(c[0], c[1], 'stump')); K.many(4, 3, 7, c => K.put(c[0], c[1], 'deadtree')); } },
+      { name: 'ruins', tents: 0.7, fires: 0.6, ground: ['rock', 'rock', 'bones'], build: K => { K.many(8, 2, 6, c => { K.put(c[0], c[1], 'ruin'); if (K.rng.next() < 0.5) K.put(c[0] + 1, c[1], 'ruin'); }); K.many(4, 3, 8, c => K.put(c[0], c[1], 'pillar')); K.many(2, 4, 10, c => K.put(c[0], c[1], 'statue')); K.many(1, 4, 14, c => K.fireCamp(c)); } },
+    ];
+    const FORT_STYLES = [
+      { name: 'garrison', tents: 1.3, fires: 0.8, build: K => { K.many(2, 3, 12, c => { K.row(c, 3, 2, 'dummy', true); K.row([c[0], c[1] + 3], 3, 2, 'dummy', true); }); K.many(3, 2, 9, c => K.pile(c)); K.many(1, 2, 12, c => K.forge(c)); } },
+      { name: 'temple', tents: 0.6, fires: 0.4, ground: ['rock', 'bones'], build: K => { K.many(2, 5, 16, c => { K.row(c, 5, 3, 'statue', true); K.row([c[0], c[1] + 3], 5, 3, 'statue', true); }); K.many(1, 6, 18, c => K.ring(c, 4, 12, 'pillar', 3)); K.many(3, 4, 10, c => K.put(c[0], c[1], 'pillar')); } },
+      { name: 'armory', tents: 0.9, fires: 0.7, build: K => { K.many(3, 2, 10, c => K.forge(c)); K.many(Math.max(4, Math.round(K.sz / 500)), 2, 8, c => K.pile(c)); K.many(2, 2, 10, c => K.put(c[0], c[1], 'cart', 0)); } },
+      { name: 'boneyard', tents: 0.6, fires: 0.4, ground: ['bones', 'bones', 'bones', 'rock'], build: K => { K.many(3, 3, 10, c => { K.row(c, 3, 2, 'tomb', true); K.row([c[0], c[1] + 2], 3, 2, 'tomb', true); }); K.many(5, 3, 8, c => K.put(c[0], c[1], 'deadtree')); K.many(2, 4, 12, c => K.put(c[0], c[1], 'statue')); } },
+      { name: 'plunder', tents: 0.8, fires: 0.9, ground: ['rock', 'bones'], build: K => { K.many(5, 2, 8, c => { K.put(c[0], c[1], 'cart', 0); K.put(c[0] + 1, c[1] + 1, 'crate'); }); K.many(Math.max(4, Math.round(K.sz / 450)), 2, 8, c => K.pile(c)); K.many(2, 3, 10, c => K.put(c[0], c[1], 'haystack', K.rng.int(0, 1))); } },
+      { name: 'overgrown', tents: 0.7, fires: 0.5, ground: ['mushroom', 'rock', 'stump'], build: K => { K.many(6, 2, 7, c => K.put(c[0], c[1], 'ruin')); K.many(5, 3, 7, c => K.put(c[0], c[1], K.rng.next() < 0.5 ? 'deadtree' : 'stump')); K.many(3, 4, 10, c => K.put(c[0], c[1], 'statue')); } },
+    ];
+    // which styles each land gets (indexes into FORT_STYLES / CAMP_STYLES)
+    const FS = n => FORT_STYLES.findIndex(x => x.name === n), CS = n => CAMP_STYLES.findIndex(x => x.name === n);
+    const ZONE_STYLES = [
+      { fort: [FS('garrison')], camp: [CS('stores'), CS('hunters'), CS('warband')] },           // Greenwood Vale: farmland and woods
+      { fort: [FS('armory')], camp: [CS('warband'), CS('hunters'), CS('stores')] }, // Outlaw Woods: bandits
+      { fort: [FS('overgrown')], camp: [CS('ritual'), CS('hunters'), CS('ruins')] },  // Murkmire Swamp: witches, sunken ruins
+      { fort: [FS('plunder')], camp: [CS('stores'), CS('forge'), CS('ritual')] },      // Scorched Dunes: raiders and plundered caravans
+      { fort: [FS('boneyard')], camp: [CS('ritual'), CS('ruins')] },                  // The Bonefields: the dead
+      { fort: [FS('garrison')], camp: [CS('warband'), CS('stores'), CS('hunters')] }, // Frostpeak Reaches: trolls and hunters
+      { fort: [FS('temple')], camp: [CS('forge'), CS('ritual')] },                  // Ashen Hellscape: demon shrines and forges
+      { fort: [FS('overgrown')], camp: [CS('ritual'), CS('ruins')] },                 // Voidscar Rift: shattered shrines
+    ];
+    // what a thing becomes in each land (missing = stays as it is); arrays pick one
+    const ZONE_PROP = [
+      {},
+      {},
+      { haystack: 'mushroom', cart: 'stump', stall: 'stump', lavarock: 'rock', deadtree_burnt: 'deadtree', dummy: 'stump' },
+      { stump: 'rock', mushroom: 'rock', haystack: 'crate', lavarock: 'rock', deadtree: ['deadtree', 'deadtree_burnt'], dummy: 'bones' },
+      { haystack: 'bones', cart: 'tomb', stall: 'tomb', crate: 'tomb', barrel: 'bones', stump: 'deadtree', mushroom: 'bones', dummy: 'statue', lavarock: 'rock', anvil: 'statue', deadtree_burnt: 'deadtree' },
+      { haystack: 'crate', stump: 'icerock', mushroom: 'icerock', deadtree: 'pine', deadtree_burnt: 'pine', lavarock: 'icerock', rock: ['rock', 'icerock'], bones: ['bones', 'icerock'] },
+      { haystack: 'lavarock', cart: 'spike', stall: 'spike', crate: 'lavarock', barrel: 'lavarock', stump: 'deadtree_burnt', deadtree: 'deadtree_burnt', mushroom: 'lavarock', dummy: 'spike', rock: ['rock', 'lavarock'] },
+      { haystack: 'rock_void', cart: 'crystal_void', stall: 'spike_void', crate: 'rock_void', barrel: 'rock_void', stump: 'rock_void', deadtree: 'spike_void', deadtree_burnt: 'spike_void', mushroom: 'rock_void', dummy: 'spike_void', lavarock: 'crystal_void', rock: 'rock_void', anvil: 'crystal_void', bones: ['bones', 'rock_void'] },
+    ];
+    const zoneCamps = [];
     const RMAX = 112;
     // build one outpost from a footprint; returns null if the ground there is not free
     const build = (cx, cy, z, fort, sc) => {
@@ -3435,6 +3478,9 @@ function genOverworld() {
       const wall = [], wallSet = new Set();
       for (const [dx, dy] of cells) { let edge = false; for (let oy = -1; oy <= 1 && !edge; oy++) for (let ox = -1; ox <= 1; ox++) if (!isIn(dx + ox, dy + oy)) { edge = true; break; } if (edge) { wall.push([dx, dy]); wallSet.add(dx + ',' + dy); } }
       const isWall = (dx, dy) => wallSet.has(dx + ',' + dy);
+      // everything inside an outpost uses its own random numbers (from its position), so its decorations never change
+      // where the other camps and fortresses of the world end up
+      const ORR = new RNG(((cx * 73856093) ^ (cy * 19349663) ^ (fort ? 0x9e3779b9 : 0x85ebca6b)) >>> 0);
       // gates: 3 for forts, 2-3 for camps, on straight stretches, far apart
       const gates = [], straight = wall.filter(([dx, dy]) => { const h = isWall(dx - 1, dy) && isWall(dx + 1, dy) && isWall(dx - 2, dy) && isWall(dx + 2, dy) && (!isIn(dx, dy - 1) || !isIn(dx, dy + 1)); const v = isWall(dx, dy - 1) && isWall(dx, dy + 1) && isWall(dx, dy - 2) && isWall(dx, dy + 2) && (!isIn(dx - 1, dy) || !isIn(dx + 1, dy)); return h || v; });
       // plenty of ways in: one opening roughly every 22 tiles of wall (at least 5 for forts, 6 for camps), 5 tiles wide.
@@ -3443,7 +3489,7 @@ function genOverworld() {
       const loose = wall.filter(([dx, dy]) => (isWall(dx - 1, dy) && isWall(dx + 1, dy) && (!isIn(dx, dy - 1) || !isIn(dx, dy + 1))) || (isWall(dx, dy - 1) && isWall(dx, dy + 1) && (!isIn(dx - 1, dy) || !isIn(dx + 1, dy))));
       for (const [pool, gap] of [[straight, 14], [loose, 12], [loose, 9]]) {
         for (let t = 0; t < 600 && gates.length < nG && pool.length; t++) {
-          const g = pool[ORNG.int(0, pool.length - 1)];
+          const g = pool[ORR.int(0, pool.length - 1)];
           if (gates.some(o => Math.hypot(o[0] - g[0], o[1] - g[1]) < gap)) continue;
           gates.push([g[0], g[1], isWall(g[0] - 1, g[1]) && isWall(g[0] + 1, g[1]) ? 'h' : 'v']);
         }
@@ -3473,14 +3519,14 @@ function genOverworld() {
           const tx = X(dx), ty = Y(dy), i = map.idx(tx, ty);
           if (map.block[i]) continue;
           since++;
-          const tower = corner || diagOnly || nearGate || (since > 9 && ORNG.next() < 0.25);
+          const tower = corner || diagOnly || nearGate || (since > 9 && ORR.next() < 0.25);
           if (tower && towerSpr(th)) { since = 0; map.addProp({ x: tx + 0.5, y: ty + 0.5, kind: 'wall', spr: towerSpr(th), wall: true, tall: true }); }
           else { const hv = ((tx * 73856093) ^ (ty * 19349663)) >>> 0, v = hv % 13 < 8 ? 0 : hv % 13 < 10 ? 1 : hv % 13 < 12 ? 3 : 2; map.addProp({ x: tx + 0.5, y: ty + 0.5, kind: 'wall', spr: rampSpr(th, (oN || oS) ? 0 : 1, v), wall: true, tall: true }); }
           map.block[i] = 1;
         }
       } else {
         const CT = CAMP_THEME[z], tall = t => ['deadtree', 'pillar', 'crystal_ice', 'spike', 'spike_void', 'crystal_void', 'tomb'].includes(t);
-        for (const [dx, dy] of wall) { if (gateCells.has(dx + ',' + dy)) continue; if ((dx * 7 + dy * 3) % 11 === 0) continue; const t = CT.fence[Math.abs(dx * 3 + dy * 5) % CT.fence.length]; oprop(X(dx), Y(dy), t, ORNG.int(0, 3), true, tall(t), false); if (t === 'lavarock' || t === 'crystal_void' || t === 'crystal_ice') map.lights.push({ x: X(dx) + 0.5, y: Y(dy) + 0.5, r: 3, col: t === 'lavarock' ? '#ff6010' : t === 'crystal_ice' ? '#80d8ff' : '#b060ff' }); }
+        for (const [dx, dy] of wall) { if (gateCells.has(dx + ',' + dy)) continue; if ((dx * 7 + dy * 3) % 11 === 0) continue; const t = CT.fence[Math.abs(dx * 3 + dy * 5) % CT.fence.length]; oprop(X(dx), Y(dy), t, ORR.int(0, 3), true, tall(t), false); if (t === 'lavarock' || t === 'crystal_void' || t === 'crystal_ice') map.lights.push({ x: X(dx) + 0.5, y: Y(dy) + 0.5, r: 3, col: t === 'lavarock' ? '#ff6010' : t === 'crystal_ice' ? '#80d8ff' : '#b060ff' }); }
       }
       for (const [gx, gy, d] of gates) { // braziers just inside each gate
         const ox = d === 'h' ? 0 : (isIn(gx + 1, gy) ? 1 : -1), oy = d === 'h' ? (isIn(gx, gy + 1) ? 1 : -1) : 0;
@@ -3490,14 +3536,14 @@ function genOverworld() {
       const free = cells.filter(([dx, dy]) => dW(dx, dy) >= 2 && !gates.some(([gx, gy]) => Math.hypot(gx - dx, gy - dy) < 5));
       const used = [];
       const take = (minW, maxW, gap) => {
-        for (let t = 0; t < 300; t++) { const c = free[ORNG.int(0, free.length - 1)]; if (!c) return null; const w0 = dW(c[0], c[1]); if (w0 < minW || w0 > maxW) continue; if (used.some(u => Math.hypot(u[0] - c[0], u[1] - c[1]) < gap)) continue; if (map.block[map.idx(X(c[0]), Y(c[1]))]) continue; used.push(c); return c; }
+        for (let t = 0; t < 300; t++) { const c = free[ORR.int(0, free.length - 1)]; if (!c) return null; const w0 = dW(c[0], c[1]); if (w0 < minW || w0 > maxW) continue; if (used.some(u => Math.hypot(u[0] - c[0], u[1] - c[1]) < gap)) continue; if (map.block[map.idx(X(c[0]), Y(c[1]))]) continue; used.push(c); return c; }
         return null;
       };
       let champ = null;
       if (fort) {
         // keep: the free 5x5 spot deepest inside
         let best = null, bd2 = -1;
-        for (const [dx, dy] of free) { let ok = true; for (let j = -1; j < 6 && ok; j++) for (let i = -1; i < 6; i++) if (!isIn(dx + i, dy + j) || dW(dx + i, dy + j) < 2) { ok = false; break; } if (!ok) continue; const d0 = dW(dx + 2, dy + 2) + ORNG.next(); if (d0 > bd2) { bd2 = d0; best = [dx, dy]; } }
+        for (const [dx, dy] of free) { let ok = true; for (let j = -1; j < 6 && ok; j++) for (let i = -1; i < 6; i++) if (!isIn(dx + i, dy + j) || dW(dx + i, dy + j) < 2) { ok = false; break; } if (!ok) continue; const d0 = dW(dx + 2, dy + 2) + ORR.next(); if (d0 > bd2) { bd2 = d0; best = [dx, dy]; } }
         if (best) {
           const kx = X(best[0]), ky = Y(best[1]);
           for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) map.block[map.idx(kx + i, ky + j)] = 1;
@@ -3511,50 +3557,74 @@ function genOverworld() {
       }
       // treasure: fixed chests that refill where they stand
       const chests = [];
-      for (let k = 0; k < (fort ? ORNG.int(4, 6) : ORNG.int(2, 4)); k++) {
+      for (let k = 0; k < (fort ? ORR.int(4, 6) : ORR.int(2, 4)); k++) {
         const c = take(2, 99, 12); if (!c) break; const tx = X(c[0]), ty = Y(c[1]); if (map.block[map.idx(tx, ty)]) continue;
         const ch = { type: 'wchest', zone: z, r: 1.8, x: tx + 0.5, y: ty + 0.5, fixed: true, minTier: fort ? 2 : 1 };
         map.block[map.idx(tx, ty)] = 1; chests.push(ch);
       }
-      // tent rows near the walls, supply piles, a forge, braziers, statues
-      const nTents = Math.max(fort ? 3 : 4, Math.round(free.length / (fort ? 420 : 300)));
-      const CT = CAMP_THEME[z];
+      // ---- every outpost has its own look: a style (what the place is used for) decides which decorations it gets and how
+      // many; styles go round in turn, so outposts in the same zone never look alike (and zone themes vary them further)
+      // only styles that fit the land, one fortress style per land (a market in the snowy north, a forge camp in the Hellscape, rituals in the Bonefields),
+      // and the camps of one zone each get a different one
+      const CT = CAMP_THEME[z], ZS = ZONE_STYLES[z], k0 = fort ? 0 : (zoneCamps[z] = (zoneCamps[z] || 0) + 1) - 1;
+      const S = fort ? FORT_STYLES[ZS.fort[(ZS.fort.length > 1 ? (cx + cy) % ZS.fort.length : 0)]] : CAMP_STYLES[ZS.camp[k0 % ZS.camp.length]];
+      const freeSet = new Set(free.map(([a, b]) => a + ',' + b));
+      const TALLP = ['statue', 'pillar', 'deadtree', 'deadtree_burnt', 'tomb', 'stall', 'ruin', 'spike', 'spike_void', 'crystal_void', 'crystal_ice', 'pine', 'cactus'];
+      // each land uses its own version of a thing (a frozen pine instead of a stump, void crystals instead of crates...)
+      const zp = t => { const r = ZONE_PROP[z][t]; return r === undefined ? t : Array.isArray(r) ? r[ORR.int(0, r.length - 1)] : r; };
+      // one decoration on an inside cell (never near a gate or against the wall, never on something else)
+      const put = (dx, dy, t, v, fire) => { if (!freeSet.has(dx + ',' + dy) || map.block[map.idx(X(dx), Y(dy))]) return false; t = zp(t); oprop(X(dx), Y(dy), t, v === undefined ? ORR.int(0, 5) : v, true, TALLP.includes(t) || !!fire, !!fire); if (fire) map.lights.push({ x: X(dx) + 0.5, y: Y(dy) + 0.5, r: 5, col: '#ff9040', fire: true }); return true; };
+      const pile = c => { put(c[0], c[1], 'crate'); put(c[0] + 1, c[1], 'crate'); put(c[0], c[1] + 1, 'barrel', ORR.int(0, 1)); if (ORR.next() < 0.5) put(c[0] + 1, c[1] + 1, 'barrel', ORR.int(0, 1)); };
+      const forge = c => { put(c[0], c[1], 'anvil', 0); ofire(X(c[0]) + 1, Y(c[1]) + 1); put(c[0] - 1, c[1] + 1, 'barrel', 1); put(c[0] + 1, c[1] - 1, 'crate'); };
+      const row = (c, n, step, t, alongX) => { for (let k = 0; k < n; k++) put(c[0] + (alongX ? k * step : 0), c[1] + (alongX ? 0 : k * step), t); };
+      const ring = (c, R, n, t, fireEvery) => { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; const dx = Math.round(c[0] + Math.cos(a) * R), dy = Math.round(c[1] + Math.sin(a) * R); if (fireEvery && k % fireEvery === 0) { if (freeSet.has(dx + ',' + dy)) ofire(X(dx), Y(dy)); } else put(dx, dy, t); } };
+      const many = (n, minW, gap, f) => { for (let k = 0; k < n; k++) { const c = take(minW, 99, gap); if (!c) break; f(c, k); } };
+      const fireCamp = c => { if (CT.fire === 'campfire') { put(c[0], c[1], 'campfire', 0, false); map.lights.push({ x: X(c[0]) + 0.5, y: Y(c[1]) + 0.5, r: 8, col: '#ff9040', fire: true }); } else ofire(X(c[0]), Y(c[1])); };
+      const sz = free.length;
+      // tents (fewer or more by style)
+      const nTents = Math.max(fort ? 2 : 2, Math.round(sz / (fort ? 420 : 300) * S.tents));
       for (let k = 0; k < nTents; k++) { const c = take(2, 4, 8); if (!c) break; for (let j = 0; j < 3; j++) { const t = CT.tent === 'tent' ? 'tent' : CT.tent[(k + j) % CT.tent.length]; oprop(X(c[0]) + j * 3 - 3, Y(c[1]) + (j % 2), t, z * 7 + k * 3 + j, true, t !== 'tent' && t !== 'lavarock' && t !== 'rock_void'); } }
-      for (let k = 0; k < Math.max(3, Math.round(free.length / 450)) && (fort || CT.supply); k++) { const c = take(2, 6, 9); if (!c) break; const sx = X(c[0]), sy = Y(c[1]); oprop(sx, sy, 'crate', ORNG.int(0, 3)); oprop(sx + 1, sy, 'crate', ORNG.int(0, 3)); oprop(sx, sy + 1, 'barrel', ORNG.int(0, 1)); if (ORNG.next() < 0.5) oprop(sx + 2, sy + 1, ORNG.next() < 0.5 ? 'cart' : 'haystack', ORNG.int(0, 1)); }
-      for (let k = 0; k < (fort ? 2 : 1); k++) { const c = take(2, 8, 12); if (c) { oprop(X(c[0]), Y(c[1]), 'anvil', 0); ofire(X(c[0]) + 1, Y(c[1]) + 1); oprop(X(c[0]) - 1, Y(c[1]) + 1, 'barrel', 1); } }
-      if (!fort) for (let k = 0; k < Math.max(2, Math.round(free.length / 900)); k++) { const c = take(4, 99, 14); if (!c) break; const fx = X(c[0]), fy = Y(c[1]); if (CT.fire === 'campfire') { oprop(fx, fy, 'campfire', 0, true, false, true); map.lights.push({ x: fx + 0.5, y: fy + 0.5, r: 8, col: '#ff9040', fire: true }); } else ofire(fx, fy); for (let j = 0; j < 4; j++) { const a2 = j / 4 * 6.28 + 0.6; oprop(fx + Math.cos(a2) * 2.2, fy + Math.sin(a2) * 2.2, CT.ground, j, false); } }
-      for (let k = 0; k < Math.round(free.length / 260); k++) { const c = take(3, 99, 6); if (!c) break; ofire(X(c[0]), Y(c[1])); }
-      if (fort) for (let k = 0; k < Math.max(3, Math.round(free.length / 700)); k++) { const c = take(4, 99, 12); if (!c) break; oprop(X(c[0]), Y(c[1]), ORNG.next() < 0.5 ? 'statue' : 'pillar', ORNG.int(0, 9), true, true); }
-      for (let k = 0; k < Math.round(free.length / 90); k++) { const c = free[ORNG.int(0, free.length - 1)]; if (c) oprop(X(c[0]), Y(c[1]), z === 4 || z === 7 ? 'bones' : k % 3 ? 'rock' : 'bones', ORNG.int(0, 5), false); }
+      // the style's own features
+      S.build({ many, put, pile, forge, row, ring, fireCamp, sz, fort, CT, rng: ORR });
+      // braziers spread around (some styles keep it darker, others brighter)
+      for (let k = 0; k < Math.round(sz / 260 * S.fires); k++) { const c = take(3, 99, 6); if (!c) break; ofire(X(c[0]), Y(c[1])); }
+      // loose ground clutter in the style's own mix
+      const GC = S.ground || ['rock', 'rock', 'bones'];
+      for (let k = 0; k < Math.round(sz / 90); k++) { const c = free[ORR.int(0, free.length - 1)]; if (c) { const t = zp(GC[k % GC.length]); if (FLAT_DECOR.has(t)) oprop(X(c[0]), Y(c[1]), t, ORR.int(0, 5), false); else put(c[0], c[1], t); } } // flat things lie loose, anything standing blocks its tile
       // monsters: well spread packs (1-3 each) and a few patrols walking between distant spots
       const packs = [], cap = fort ? 34 : 22, want2 = Math.min(cap, Math.max(6, Math.round(free.length / 200)));
       for (let t = 0; t < 6000 && packs.length < want2; t++) {
-        const c = free[ORNG.int(0, free.length - 1)]; if (!c || dW(c[0], c[1]) < 2) continue;
+        const c = free[ORR.int(0, free.length - 1)]; if (!c || dW(c[0], c[1]) < 2) continue;
         const px = X(c[0]) + 0.5, py = Y(c[1]) + 0.5; if (map.blocked(px, py)) continue;
         if (packs.some(o => Math.hypot(o.x - px, o.y - py) < 13)) continue;
         if (champ && Math.hypot(champ.x - px, champ.y - py) < 8) continue;
-        const r = ORNG.next(); packs.push({ x: px, y: py, n: r < 0.55 ? 1 : r < 0.95 ? 2 : 3, elite: ORNG.next() < 0.1 });
+        const r = ORR.next(); packs.push({ x: px, y: py, n: r < 0.55 ? 1 : r < 0.95 ? 2 : 3, elite: ORR.next() < 0.1 });
       }
       const patrols = [];
       for (let k = 0; k < (fort ? 2 : 1); k++) {
         const pts = [];
-        for (let t = 0; t < 300 && pts.length < 4; t++) { const c = free[ORNG.int(0, free.length - 1)]; if (!c || dW(c[0], c[1]) < 3) continue; const px = X(c[0]) + 0.5, py = Y(c[1]) + 0.5; if (map.blocked(px, py) || pts.some(o => Math.hypot(o.x - px, o.y - py) < 14)) continue; pts.push({ x: px, y: py }); }
+        for (let t = 0; t < 300 && pts.length < 4; t++) { const c = free[ORR.int(0, free.length - 1)]; if (!c || dW(c[0], c[1]) < 3) continue; const px = X(c[0]) + 0.5, py = Y(c[1]) + 0.5; if (map.blocked(px, py) || pts.some(o => Math.hypot(o.x - px, o.y - py) < 14)) continue; pts.push({ x: px, y: py }); }
         if (pts.length >= 2) patrols.push(pts);
       }
       let mxR = 0; for (const [dx, dy] of cells) mxR = Math.max(mxR, Math.hypot(dx, dy));
-      return { x: cx + 0.5, y: cy + 0.5, z, fort, R: Math.ceil(mxR), name: fort ? 'Monster Fortress' : 'War Camp', packs, patrols, champ, chests };
+      return { x: cx + 0.5, y: cy + 0.5, z, fort, style: S.name, R: Math.ceil(mxR), name: fort ? 'Monster Fortress' : 'War Camp', packs, patrols, champ, chests };
     };
     for (let z = 0; z < 8; z++) {
       let made = 0;
-      for (let t = 0; t < 4000 && made < 3; t++) {
-        const fort = made === 0 && t < 3200, sp = 120 * K, sc = t < 2000 ? 1.25 : t < 3200 ? 1.1 : 0.95; // big; only a little smaller if the zone has no room
+      // first the zone's fortress (it tries hard and shrinks a little in a crowded zone, so every zone gets one), then the camps
+      let fortDone = false, campT0 = 0;
+      for (let t = 0; t < 15000 && made < 3; t++) {
+        const fort = !fortDone, tf = t - campT0, sp = 120 * K;
+        const sc = fort ? (t < 2000 ? 1.25 : t < 4000 ? 1.1 : t < 6000 ? 0.95 : 0.85) : (tf < 2000 ? 1.25 : tf < 3500 ? 1.1 : tf < 5000 ? 0.95 : 0.85); // big; only a little smaller if the zone has no room
+        if (fort && t >= (z === 0 ? 3200 : 8000)) { fortDone = true; campT0 = t; continue; } // (no room at all: camps only; the starting zone tries as before)
+        if (!fort && tf > 6500) break;
         const x = ZONE_C[z][0] + ORNG.range(-sp, sp), y = ZONE_C[z][1] + ORNG.range(-sp, sp), bx = Math.floor(x), by = Math.floor(y);
         if (!map.inb(bx, by) || map.zone[map.idx(bx, by)] !== z || dT(x, y) < (z === 0 ? 48 : 70) * K) continue;
         if (map.outposts.some(o => dist2(o.x, o.y, x, y) < (o.R + (fort ? 56 : 46) * sc + 10) ** 2)) continue;
         const o = build(bx, by, z, fort, sc);
         if (!o) continue;
         map.outposts.push(o); for (const c of o.chests) { map.objects.push(c); placeFixedChest(map, c); }
-        made++;
+        made++; if (fort) { fortDone = true; campT0 = t; } // camps get their own tries after the fortress
       }
     }
   }
@@ -3636,11 +3706,17 @@ function genOverworld() {
       // its two guards stand as their own pack 7-10 tiles out towards town (the way you come in), so you fight them
       // first and then face the champion alone; no clear spot there -> no guards
       const gx0 = TOWN.x - sh.champ.x, gy0 = TOWN.y - sh.champ.y, gl = Math.hypot(gx0, gy0) || 1, ux = gx0 / gl, uy = gy0 / gl;
-      for (let d = 7; d <= 10; d += 0.5) {
-        const cx = sh.champ.x + ux * d, cy = sh.champ.y + uy * d, a = [cx - uy * 0.8, cy + ux * 0.8], b = [cx + uy * 0.8, cy - ux * 0.8];
-        if ([a, b].some(([x, y]) => map.blocked(x, y)) || !map.clearLineR(sh.champ.x, sh.champ.y, cx, cy)) continue;
-        const gp = packId++; for (const [x, y] of [a, b]) map.spawns.push({ type: ZONES[z].mons[0], lvl: ZONES[z].max - 1, x, y, elite: STRONGHOLD_ELITE_GUARDS, pack: gp });
-        break;
+      // straight towards town first; if decorations or the keep are in the way, turn a little further each try (up to 70 degrees)
+      let placed = false;
+      for (const deg of [0, 15, -15, 30, -30, 45, -45, 60, -60, 70, -70]) {
+        const an = deg * Math.PI / 180, vx = ux * Math.cos(an) - uy * Math.sin(an), vy = ux * Math.sin(an) + uy * Math.cos(an);
+        for (let d = 7; d <= 10 && !placed; d += 0.5) {
+          const cx = sh.champ.x + vx * d, cy = sh.champ.y + vy * d, a = [cx - vy * 0.8, cy + vx * 0.8], b = [cx + vy * 0.8, cy - vx * 0.8];
+          if ([a, b].some(([x, y]) => map.blocked(x, y)) || !map.clearLineR(sh.champ.x, sh.champ.y, cx, cy)) continue;
+          const gp = packId++; for (const [x, y] of [a, b]) map.spawns.push({ type: ZONES[z].mons[0], lvl: ZONES[z].max - 1, x, y, elite: STRONGHOLD_ELITE_GUARDS, pack: gp });
+          placed = true;
+        }
+        if (placed) break;
       }
       continue;
     }
@@ -3809,13 +3885,18 @@ function tidyOverlaps(map) {
   let moved = 0;
   for (const sp of map.spawns || []) {
     if (!near(sp.x, sp.y, 0.6).length && !map.blocked(sp.x, sp.y)) continue;
-    let best = null;
-    for (let r = 1; r <= 4 && !best; r++) for (let j = -r; j <= r && !best; j++) for (let i = -r; i <= r; i++) {
-      if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue;
-      const x = Math.floor(sp.x) + i + 0.5, y = Math.floor(sp.y) + j + 0.5;
-      if (map.blocked(x, y) || near(x, y, 0.8).length || !map.clearLineR(sp.x, sp.y, x, y)) continue;
-      if (map.objects.some(o => Math.hypot(o.x - x, o.y - y) < 1.2)) continue;
-      best = { x, y }; break;
+    // walk outward over open tiles (so it never ends up on the other side of a wall) to the nearest clear spot
+    let best = null; const sx = Math.floor(sp.x), sy = Math.floor(sp.y), seen = new Set([sx + ',' + sy]); let q = [[sx, sy]];
+    for (let d = 0; d < 10 && q.length && !best; d++) {
+      const nq = [];
+      for (const [tx, ty] of q) for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = tx + ox, ny = ty + oy, k = nx + ',' + ny; if (seen.has(k)) continue; seen.add(k);
+        if (!map.inb(nx, ny) || map.block[ny * map.w + nx]) continue;
+        nq.push([nx, ny]);
+        const x = nx + 0.5, y = ny + 0.5;
+        if (!best && !near(x, y, 0.8).length && !map.objects.some(o => Math.hypot(o.x - x, o.y - y) < 1.2)) best = { x, y };
+      }
+      q = nq;
     }
     if (best) { sp.x = best.x; sp.y = best.y; moved++; } // (a patrol still walks its own route from here)
   }
@@ -8157,7 +8238,7 @@ function updateCastBar(p) {
   // follow the action bar (measured twice a second), unless the player placed the cast bar themselves
   const now = performance.now();
   if (now - CB_T > 500 && !(typeof LAYOUT !== 'undefined' && LAYOUT.has('castbar'))) {
-    CB_T = now; const ab = document.getElementById('actionbar'), r = ab && ab.getBoundingClientRect(), z = +SETTINGS.uiScale || 1;
+    CB_T = now; const ab = document.getElementById('actionbar'), r = ab && ab.getBoundingClientRect(), z = typeof LAYOUT !== 'undefined' ? LAYOUT.zoomOf(el) : (+SETTINGS.uiScale || 1);
     if (r && r.width) {
       el.style.left = Math.round((r.left + r.width / 2) / z) + 'px'; el.style.transform = 'translateX(-50%)';
       if (r.top > innerHeight / 2) { el.style.top = 'auto'; el.style.bottom = Math.round((innerHeight - r.top + 12) / z) + 'px'; }
@@ -8533,11 +8614,12 @@ const UI = {
     const ab = $('actionbar'), abTop = vis(ab) ? ab.getBoundingClientRect().top : innerHeight;
     const mm = $('mmwrap'), mmR = vis(mm) ? mm.getBoundingClientRect() : null;
     const top0 = 12, bottom = abTop - 10, list = $('lootList'), avail = bottom - top0;
+    const z = typeof LAYOUT !== 'undefined' ? LAYOUT.zoomOf(el) : 1; // the window's own scale (Interface size and its own size)
     // the list scrolls if the window would not fit between the top of the screen and the action bars
-    list.style.maxHeight = avail + 'px';
-    for (let k = 0; k < 2; k++) { const over = el.offsetHeight - avail; if (over > 0) list.style.maxHeight = Math.max(90, list.clientHeight - over) + 'px'; }
-    const w = el.offsetWidth, h = el.offsetHeight;
-    let x = parseFloat(el.style.left) || 0, y = parseFloat(el.style.top) || 0;
+    list.style.maxHeight = Math.round(avail / z) + 'px';
+    for (let k = 0; k < 2; k++) { const over = el.offsetHeight - avail / z; if (over > 0) list.style.maxHeight = Math.max(90, list.clientHeight - over) + 'px'; }
+    const w = el.offsetWidth * z, h = el.offsetHeight * z;
+    let x = (parseFloat(el.style.left) || 0) * z, y = (parseFloat(el.style.top) || 0) * z;
     if (place) { const mx = G.mouse.x || innerWidth / 2, my = G.mouse.y || innerHeight / 2; x = mx + 28; y = my - 60; if (x + w > innerWidth - 8) x = mx - 28 - w; }
     x = Math.max(8, Math.min(innerWidth - w - 8, x));
     y = Math.max(top0, Math.min(bottom - h, y));
@@ -8552,7 +8634,7 @@ const UI = {
       cands.push([(innerWidth - w) / 2, y], [(innerWidth - w) / 2, top0]);
       for (const [cx, cy] of cands) { const X = Math.max(8, Math.min(innerWidth - w - 8, cx)), Y = Math.max(top0, Math.min(bottom - h, cy)); if (!hits(X, Y)) { x = X; y = Y; break; } }
     }
-    el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(Math.max(top0, y)) + 'px';
+    el.style.left = Math.round(x / z) + 'px'; el.style.top = Math.round(Math.max(top0, y) / z) + 'px';
   },
   // ---------- logging ----------
   log(msg, col) {
@@ -8659,13 +8741,13 @@ const UI = {
     // left column panels / right column bag
     const right = ['bag'], left = ['char', 'stash', 'vendor', 'jeweler', 'enchant', 'gemsock', 'dialog', 'spells', 'quests', 'ways', 'social', 'guild'];
     // left column windows start just below the player frame (its health/mana bars and buffs), never on top of it
-    const pf = $('pframe'), pfr = pf && !pf.classList.contains('hidden') ? pf.getBoundingClientRect() : null, zs = +SETTINGS.uiScale || 1;
+    const pf = $('pframe'), pfr = pf && !pf.classList.contains('hidden') ? pf.getBoundingClientRect() : null, zs0 = +SETTINGS.uiScale || 1;
     const topPx = Math.max(100, pfr && pfr.bottom > 0 ? Math.round(pfr.bottom) + 12 : 100);
     const saved = n => typeof LAYOUT !== 'undefined' && LAYOUT.has('p_' + n);
-    let x = 14; for (const n of left) if (UI.open_[n] && !saved(n)) { const el = $('p_' + n); el.style.left = x + 'px'; el.style.right = 'auto'; el.style.top = Math.round(topPx / zs) + 'px'; el.style.maxHeight = `calc(${100 / zs}vh - ${Math.round((topPx + 24) / zs)}px)`; x += el.offsetWidth + 10; }
+    let x = 14; for (const n of left) if (UI.open_[n] && !saved(n)) { const el = $('p_' + n), zs = typeof LAYOUT !== 'undefined' ? LAYOUT.zoomOf(el) : zs0; el.style.left = x + 'px'; el.style.right = 'auto'; el.style.top = Math.round(topPx / zs) + 'px'; el.style.maxHeight = `calc(${100 / zs}vh - ${Math.round((topPx + 24) / zs)}px)`; x += el.offsetWidth + 10; }
     // Professions opens in the middle of the screen
     if (UI.open_.prof && !saved('prof')) {
-      const el = $('p_prof'), z = zs, w = el.offsetWidth * z;
+      const el = $('p_prof'), z = typeof LAYOUT !== 'undefined' ? LAYOUT.zoomOf(el) : zs0, w = el.offsetWidth * z;
       el.style.maxHeight = `calc(${100 / z}vh - ${Math.round(140 / z)}px)`;
       const h = el.offsetHeight * z, L = Math.max(8, (innerWidth - w) / 2);
       let T = Math.max(8, (innerHeight - h) / 2);
@@ -9068,7 +9150,7 @@ const UI = {
         ${tog('fps', S.fps, 'FPS counter')}
         ${tog('tracker', S.tracker !== false, 'Quest tracker', 'Objectives under the minimap')}
         ${tog('bars34', S.bars34 !== false, '3rd and 4th action bars', 'Extra rows above the action bar (keys: Alt+1…Alt+- for the 3rd, bind the 4th in Controls)')}
-        ${choice('uiScale', S.uiScale || '1', [['0.85', '85%'], ['1', '100%'], ['1.15', '115%'], ['1.3', '130%']], 'Interface size')}`;
+        <div class="srow"><span>Interface size<small>Everything on screen. Each part and window can also get its own size in Edit interface</small></span><i></i><input type="range" min="50" max="150" step="5" value="${Math.round((+S.uiScale || 1) * 100)}" id="setUiScale"><b>${Math.round((+S.uiScale || 1) * 100)}%</b></div>`;
     } else {
       const B = binds(), cap = UI.capturing;
       h += `<div class="hint">Click a key to change it, then press the new key. <b>Esc</b> cancels, <b>Backspace</b> clears. Esc always opens this menu. A key can only be bound once — taking it moves it here.</div>`;
@@ -9084,6 +9166,8 @@ const UI = {
     const det = B.querySelector('details'); if (det) det.ontoggle = e => UI._sfxOpen = e.target.open;
     B.querySelectorAll('[data-stab]').forEach(el => el.onclick = () => { UI.setTab = el.dataset.stab; UI.capturing = null; UI.refreshSettings(); });
     B.querySelectorAll('[data-vol]').forEach(el => el.oninput = () => { SETTINGS[el.dataset.vol] = el.value / 100; el.nextElementSibling.textContent = el.value + '%'; saveSettings(); });
+    // Interface size: the number follows while dragging, the size changes when you let go (the window itself resizes)
+    const us = B.querySelector('#setUiScale'); if (us) { us.oninput = () => { us.nextElementSibling.textContent = us.value + '%'; }; us.onchange = () => { SETTINGS.uiScale = String(us.value / 100); saveSettings(); UI.applyVisualSettings(); }; }
     B.querySelectorAll('[data-vol="sfx"]').forEach(el => el.onchange = () => sfx('loot', 1, undefined, undefined, true));
     B.querySelectorAll('[data-tog]').forEach(el => el.onclick = () => { const k = el.dataset.tog; const cur = k === 'shadows' || k === 'confirmDestroy' || k === 'tracker' || k === 'bars34' ? SETTINGS[k] !== false : !!SETTINGS[k]; SETTINGS[k] = !cur; saveSettings(); UI.applyVisualSettings(); UI.refreshSettings(); });
     B.querySelectorAll('[data-set]').forEach(el => el.onclick = () => { const k = el.dataset.set; let v = el.dataset.v;
@@ -9124,7 +9208,7 @@ const UI = {
     const hud = $('hud'); if (hud) hud.style.zoom = SETTINGS.uiScale || 1;
     if (typeof LAYOUT !== 'undefined') setTimeout(() => LAYOUT.apply(), 0);
     document.body.classList.toggle('nobars34', SETTINGS.bars34 === false);
-    document.querySelectorAll('.panel').forEach(p => p.style.zoom = SETTINGS.uiScale || 1);
+    if (typeof LAYOUT !== 'undefined') LAYOUT.applySizes(); else document.querySelectorAll('.panel').forEach(p => p.style.zoom = SETTINGS.uiScale || 1);
     const tr = $('tracker'); if (tr) tr.style.display = SETTINGS.tracker === false ? 'none' : '';
     if (!SETTINGS.fps) $('fps').textContent = '';
   },
@@ -12268,11 +12352,39 @@ const LAYOUT = {
   editing: false, drag: null,
   pos() { return SETTINGS.layout || (SETTINGS.layout = {}); },
   zoom() { return +SETTINGS.uiScale || 1; },
+  // the real scale of an element on screen: Interface size times its own size (zoom set on it and on #hud)
+  zoomOf(el) { let z = 1; for (let n = el; n && n.style; n = n.parentElement) z *= parseFloat(n.style.zoom) || 1; return z; },
+  // each part and window can have its own size (50-150%, on top of the Interface size)
+  size(id) { const v = SETTINGS.sizes && +SETTINGS.sizes[id]; return v ? Math.max(0.5, Math.min(1.5, v)) : 1; },
+  setSize(id, v) {
+    if (!SETTINGS.sizes) SETTINGS.sizes = {};
+    v = Math.round(Math.max(0.5, Math.min(1.5, v)) * 20) / 20;
+    if (v === 1) delete SETTINGS.sizes[id]; else SETTINGS.sizes[id] = v;
+    saveSettings(); this.applySizes();
+    const el = $(id); if (el && this.has(id)) requestAnimationFrame(() => this.place(el, id));
+    if (this.sel === id) this.showSel();
+  },
+  applySizes() {
+    const g = this.zoom();
+    for (const [id] of HUD_MOVABLE) { const el = $(id); if (el) el.style.zoom = this.size(id) === 1 ? '' : this.size(id); } // inside #hud (already zoomed by the Interface size)
+    for (const p of document.querySelectorAll('.panel')) p.style.zoom = g * (p.id && p.id.startsWith('p_') ? this.size(p.id) : 1);
+  },
+  name(id) { const h = HUD_MOVABLE.find(x => x[0] === id); if (h) return h[1]; const el = $(id), t = el && el.querySelector('h2, h3, .ptitle, .title'); return (t && t.textContent.trim()) || id.replace(/^p_/, ''); },
+  select(id) {
+    document.querySelectorAll('.hudsel').forEach(e => e.classList.remove('hudsel'));
+    this.sel = id; const el = id && $(id); if (el) el.classList.add('hudsel');
+    this.showSel();
+  },
+  showSel() {
+    const id = this.sel, on = !!(id && $(id)), v = on ? this.size(id) : 1, r = $('hudSize');
+    $('hudSizeName').textContent = on ? this.name(id) : 'Click a part or window';
+    r.disabled = !on; $('hudSizeReset').disabled = !on; r.value = Math.round(v * 100); $('hudSizeVal').textContent = Math.round(v * 100) + '%';
+  },
   has(id) { return !!(SETTINGS.layout && SETTINGS.layout[id]); },
   // put one element where it was saved (kept fully on screen)
   place(el, id) {
     const p = SETTINGS.layout && SETTINGS.layout[id]; if (!el || !p) return false;
-    const z = this.zoom(), r = el.getBoundingClientRect(), w = r.width, h = r.height;
+    const z = this.zoomOf(el), r = el.getBoundingClientRect(), w = r.width, h = r.height;
     if (!w && !h) return false; // not on screen yet (size unknown): placed when it shows up
     let x = p.ax === 'r' ? innerWidth - p.x - w : p.x, y = p.ay === 'b' ? innerHeight - p.y - h : p.y;
     x = Math.max(0, Math.min(innerWidth - Math.min(w, innerWidth), x)); y = Math.max(0, Math.min(innerHeight - Math.min(h, innerHeight), y));
@@ -12292,7 +12404,7 @@ const LAYOUT = {
     saveSettings();
   },
   reset() {
-    SETTINGS.layout = {}; saveSettings();
+    SETTINGS.layout = {}; SETTINGS.sizes = {}; saveSettings(); this.applySizes(); if (this.editing) this.select(null);
     for (const [id] of HUD_MOVABLE) { const el = $(id); if (el) for (const k of ['left', 'top', 'right', 'bottom', 'transform']) el.style[k] = ''; }
     for (const n of UI.panels || []) { const el = $('p_' + n); if (el) for (const k of ['left', 'top', 'right', 'bottom', 'transform']) el.style[k] = ''; }
     UI.layout(); log('Interface reset to the default layout.', '#a8c8e8');
@@ -12306,7 +12418,7 @@ const LAYOUT = {
   },
   move(e) {
     const d = this.drag; if (!d) return;
-    const z = this.zoom(), r = d.el.getBoundingClientRect();
+    const z = this.zoomOf(d.el), r = d.el.getBoundingClientRect();
     const x = Math.max(0, Math.min(innerWidth - r.width, e.clientX - d.dx)), y = Math.max(0, Math.min(innerHeight - r.height, e.clientY - d.dy));
     d.el.style.transform = 'none'; d.el.style.right = 'auto'; d.el.style.bottom = 'auto';
     d.el.style.left = Math.round(x / z) + 'px'; d.el.style.top = Math.round(y / z) + 'px'; d.moved = true;
@@ -12316,6 +12428,7 @@ const LAYOUT = {
     const d = this.drag; if (!d) return; this.drag = null;
     d.el.classList.remove('hudgrab');
     if (d.moved && d.id) this.store(d.el, d.id);
+    if (this.editing && d.id) this.select(d.id); // clicked or dragged: this one's size can be set in the bar
     e.stopPropagation();
   },
   enter() {
@@ -12323,11 +12436,13 @@ const LAYOUT = {
     document.body.classList.add('hudedit');
     for (const [id, label] of HUD_MOVABLE) { const el = $(id); if (el) { el.classList.add('hudmov'); el.dataset.hudlabel = label; } }
     const hb = $('hudeditbar'); for (const k of ['left', 'top', 'transform']) hb.style[k] = ''; hb.classList.remove('hidden');
+    this.select(null);
   },
   exit() {
     if (!this.editing) return; this.editing = false;
     document.body.classList.remove('hudedit');
     for (const [id] of HUD_MOVABLE) { const el = $(id); if (el) el.classList.remove('hudmov'); }
+    this.select(null);
     $('hudeditbar').classList.add('hidden');
     log('Interface saved.', '#a8c8e8');
   },
@@ -12352,6 +12467,18 @@ const LAYOUT = {
     // a part that changes size (party members joining, more buffs, a target appearing) keeps the edge it was saved by
     if (window.ResizeObserver) { const ro = new ResizeObserver(es => { if (this.drag) return; for (const e of es) if (this.has(e.target.id)) this.place(e.target, e.target.id); }); for (const [id] of HUD_MOVABLE) { const el = $(id); if (el) ro.observe(el); } }
     $('hudDone').onclick = () => this.exit();
+    // size of the picked part / window: the slider in the bar, or the mouse wheel over it
+    $('hudSize').oninput = () => { $('hudSizeVal').textContent = $('hudSize').value + '%'; };
+    $('hudSize').onchange = () => { if (this.sel) this.setSize(this.sel, $('hudSize').value / 100); };
+    $('hudSizeReset').onclick = () => { if (this.sel) this.setSize(this.sel, 1); };
+    window.addEventListener('wheel', e => {
+      if (!this.editing || e.target.closest('#hudeditbar')) return;
+      const el = e.target.closest('.hudmov') || e.target.closest('.panel[id^=p_]'); if (!el) return;
+      e.preventDefault(); e.stopPropagation();
+      if (this.sel !== el.id) this.select(el.id);
+      this.setSize(el.id, this.size(el.id) + (e.deltaY < 0 ? 0.05 : -0.05));
+    }, { capture: true, passive: false });
+    this.applySizes();
     document.querySelectorAll('#hudeditbar .hwins [data-w]').forEach(b => b.onclick = () => { const w = b.dataset.w; if (UI.open_[w]) UI.close(w); else UI.open(w); });
     $('hudReset').onclick = () => askConfirm('Put every part of the interface and every window back where it was at the start?', () => this.reset(), 'Reset');
     this.apply();
@@ -12361,6 +12488,16 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-11c', date: '11 December 2026', title: 'Camps, fortresses and interface size',
+    items: [
+      'Every war camp and monster fortress now has its own look, chosen to fit its land: supply camps with carts and hay, hunters\' camps, war parties with training dummies, forge camps, ritual circles, ruins, and fortresses that are armories, garrisons, plundered caravan stores, boneyards, demon shrines or overgrown ruins.',
+      'Each land uses its own version of things: frozen pines and ice in Frostpeak Reaches, burnt trees and lava rock in the Ashen Hellscape, void crystals in the Voidscar Rift, tombs and statues in The Bonefields.',
+      'Every land past the Greenwood Vale now has a monster fortress, and each zone champion again has its two guards.',
+      'Interface size is now a slider from 50% to 150% (Options → Interface).',
+      'Edit interface: click any part of the screen or any window to pick it, then make it smaller or bigger with the size slider (50% to 150%), or turn the mouse wheel over it. Sizes are saved. Reset all also resets the sizes.',
+    ],
+  },
   {
     id: '2026-12-11b', date: '11 December 2026', title: 'Group dungeons fit your party',
     items: [
