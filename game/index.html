@@ -19,13 +19,22 @@
   // ---- accounts on the server ----
   var lastBonus = null, owner = false, updMin = 5, myRank = null, myChar = '';
   var token = null, user = null, hash = null, saveKey = null, dirty = false, timer = null, busy = null, quiet = false;
-  var activeP = fetch('/api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.serverPlay) window.GRIMPYRE_PLAY = true; return !!(j && j.accounts); }).catch(function () { return false; });
+  var activeP = fetch('/api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.serverPlay) window.GRIMPYRE_PLAY = true; modeKnown = !!j; return !!(j && j.accounts); }).catch(function () { return false; });
   function post(p, body, keep) {
     return fetch(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: !!keep, cache: 'no-store' })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { j.status = r.status; return j; }); });
   }
+  // the server switched between browser play and server play since this page loaded: load the page again, so it plays
+  // the way the server does now (nothing is lost: with server play on, the server holds the character)
+  var modeKnown = false, reloading = false;
+  function modeCheck(sp) {
+    if (typeof sp !== 'boolean' || !modeKnown || reloading || /[?&]play=/.test(location.search)) return false;
+    if (sp === !!window.GRIMPYRE_PLAY) return false;
+    reloading = true; setTimeout(function () { location.reload(); }, 300); return true;
+  }
   function login(name, h) {
     return post('/api/login', { name: name, h: h }).then(function (r) {
+      if (r.ok && modeCheck(r.serverPlay)) return { ok: false, err: 'Grimpyre was updated. Loading the new version, then please log in again.' };
       if (r.ok) { token = r.token; user = name; hash = h; saveKey = 'ashenveil_save_v1@' + name.toLowerCase(); owner = !!r.owner; updMin = r.updMin || 5; myRank = r.rank || null; authWs(); }
       return r;
     }).catch(function () { return { ok: false, err: 'Could not reach the server. Check your internet and try again.' }; });
@@ -104,7 +113,7 @@
     try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { setTimeout(connect, 3000); return; }
     ws.onmessage = function (e) {
       var m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.t === 'hello') { me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v, m.left, m.force, m.kind); }
+      if (m.t === 'hello') { if (modeCheck(m.sp)) return; me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v, m.left, m.force, m.kind); }
       else if (m.t === 'peers' && cb) cb({ peers: (m.peers || []).map(function (p) { return { peer: p.id, kind: 'viewer', presence: p.s, sameTab: p.id === me }; }) });
       else if (m.t === 'ver') newVersion(m.v, m.left, m.force, m.kind);
       else if (m.t === 'bonus') { lastBonus = m; if (typeof window.setServerBonus === 'function') window.setServerBonus(m); }

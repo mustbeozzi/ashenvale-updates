@@ -385,7 +385,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
         // the character this account is playing: sent by the game, or (older game pages) the one it is online with
         if (!b.char) { const k = acc.whoIs(String(b.token || '')); if (k) for (const [, pr] of peers) if (pr.key === k && pr.s && pr.s.n) { b.char = String(pr.s.n); break; } }
         try {
-          if (p === '/api/login') { const r = acc.login(String(b.name || ''), String(b.h || ''), ip); return send(res, r.ok ? 200 : (r.wrong ? 401 : 400), r); }
+          if (p === '/api/login') { const r = acc.login(String(b.name || ''), String(b.h || ''), ip); if (r.ok) r.serverPlay = SP.on; return send(res, r.ok ? 200 : (r.wrong ? 401 : 400), r); }
           if (p === '/api/save') { if (typeof b.save !== 'string') return send(res, 400, { ok: false }); const r = acc.save(String(b.token || ''), b.save); return send(res, r.ok ? 200 : (r.auth ? 401 : 400), r); }
           if (p === '/api/logout') return send(res, 200, acc.logout(String(b.token || '')));
           if (p === '/api/inbox') { const k = acc.whoIs(String(b.token || '')); if (!k) return send(res, 401, { ok: false }); return send(res, 200, { ok: true, items: acc.takeInbox(k, b.char) }); }
@@ -677,7 +677,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
       if (peers.size >= maxPlayers) { ws.close(1013, 'Server full'); return; }
       const id = 'p' + (++seq) + '_' + Math.random().toString(36).slice(2, 8);
       peers.set(id, { ws, s: null, key: null });
-      ws.send(JSON.stringify(Object.assign({ t: 'hello', id }, verMsg())));
+      ws.send(JSON.stringify(Object.assign({ t: 'hello', id, sp: SP.on }, verMsg())));
       ws.send(JSON.stringify(Object.assign({ t: 'bonus', quiet: true }, bonusMsg())));
       if (lastAnn && lastAnn.until > Date.now()) ws.send(JSON.stringify({ t: 'announce', text: lastAnn.text, by: lastAnn.by, left: lastAnn.until - Date.now() }));
       log(`Player connected (${(req.socket.remoteAddress || '').replace(/^::ffff:/, '')}) — ${peers.size} online`);
