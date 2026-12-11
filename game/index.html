@@ -19,7 +19,7 @@
   // ---- accounts on the server ----
   var lastBonus = null, owner = false, updMin = 5, myRank = null, myChar = '';
   var token = null, user = null, hash = null, saveKey = null, dirty = false, timer = null, busy = null, quiet = false;
-  var activeP = fetch('/api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return !!(j && j.accounts); }).catch(function () { return false; });
+  var activeP = fetch('/api/hello', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.serverPlay) window.GRIMPYRE_PLAY = true; return !!(j && j.accounts); }).catch(function () { return false; });
   function post(p, body, keep) {
     return fetch(p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: !!keep, cache: 'no-store' })
       .then(function (r) { return r.json().catch(function () { return { ok: false }; }).then(function (j) { j.status = r.status; return j; }); });
@@ -72,6 +72,7 @@
     bonus: function (o) { return post('/api/admin/bonus', Object.assign({ token: token, char: myChar }, o)).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
     // gifts from staff waiting for this character (taken off the server once fetched)
     claimInbox: function (charName) { if (!token) return Promise.resolve({ ok: false }); return post('/api/inbox', { token: token, char: charName }).catch(function () { return { ok: false }; }); },
+    check: function (o) { return post('/api/admin/check', Object.assign({ token: token, char: myChar }, o)).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
     staffList: function () { return post('/api/staff/list', { token: token, char: myChar }).catch(function () { return { ok: false }; }); },
     updateMinutes: function () { return updMin; },
     setUpdateMinutes: function (m) { return post('/api/admin/update-countdown', { token: token, char: myChar, minutes: m }).then(function (r) { if (r.ok) updMin = r.minutes; return r; }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
@@ -852,7 +853,7 @@ const KITS = {
     { id: 'deepfreeze', name: 'Deep Freeze', lvl: 28, school: 'Frost', type: 'curse', iceblock: 8, range: 16, cd: 30, cost: 0.08, color: '#e0faff', icon: ['shard', '#e0faff'], desc: 'Encase an enemy in ice for 8 sec: it cannot act — and cannot be hurt. Perfect crowd control. Bosses resist.' },
     { id: 'amplify', name: 'Magical Amplification', lvl: 30, school: 'Arcane', type: 'buff', dur: 300, mods: { dmgMul: 0.1 }, cd: 10, cost: 0.06, icon: ['burst', '#e0a0ff'], desc: '+10% magical damage for 5 min.' },
     { id: 'lazarus', name: 'Wisdom of Lazarus', lvl: 35, school: 'Arcane', type: 'heal', mana: 0.3, manaHot: 0.15, dur: 3, cd: 90, cost: 0, icon: ['cross', '#7fb0ff'], desc: 'Instantly restore 30% of your mana, then 15% more over 3 sec.' },
-    { id: 'illusion', name: 'Illusion Gate', lvl: 38, school: 'Arcane', type: 'gate', dur: 300, cd: 300, cost: 0.1, icon: ['swirl', '#d0b0ff'], desc: 'Open a pair of portals for 5 min: one here and one in Cinderhallow. Step in to go to town, then use the gate in Cinderhallow to come back to this exact spot — even inside the same dungeon run. Other players nearby can use it too.' },
+    { id: 'illusion', name: 'Illusion Gate', lvl: 38, school: 'Arcane', type: 'gate', dur: 30, cd: 300, cost: 0.1, icon: ['swirl', '#d0b0ff'], desc: 'Summons a portal lasting 30 seconds that allows you and your party members to teleport back to Town (Cinderhallow), also from inside a dungeon.' },
     { id: 'removecurse', name: 'Remove Curse', lvl: 40, school: 'Arcane', type: 'heal', cleanse: true, dur: 2, cd: 1, cost: 0.04, icon: ['cross', '#c8ffe0'], desc: '1 sec cooldown: wipe slows, stuns and curses off yourself.' },
     { id: 'dampening', name: 'Magical Dampening', lvl: 45, school: 'Arcane', type: 'buff', dur: 300, mods: { magicDr: 0.2 }, cd: 10, cost: 0.06, icon: ['bubble', '#b0a0ff'], desc: 'Take 20% less magical damage (spells, ranged attacks, boss abilities) for 5 min.' },
     { id: 'antimagic', name: 'Antimagic', lvl: 48, school: 'Arcane', type: 'curse', mult: 0.8, silence: 6, range: 16, cd: 20, cost: 0.06, color: '#c0a0ff', icon: ['bolt', '#c0a0ff'], desc: 'Interrupt the target for 80% damage and lock it out of magic for 6 sec — casters cannot cast and bosses cannot use their abilities.' },
@@ -3823,8 +3824,9 @@ function buildTown(map, reserved) {
   // wandering townsfolk
   map.villagers = [];
   const vn = ['Elsa', 'Tomas', 'Bram', 'Wynn', 'Hollis', 'Greta', 'Pell', 'Ida', 'Corwin', 'Nell', 'Osric', 'Maude', 'Ansel', 'Brielle', 'Doran', 'Fenna', 'Garrick', 'Hilde'];
+  const VR = new RNG(90210); // the same starting spots for everyone
   for (let k = 0; k < 18; k++) {
-    let x, y; do { x = TX + rr(-24, 24); y = TY + rr(-24, 24); } while (map.blocked(x, y));
+    let x, y; do { x = TX + VR.range(-24, 24); y = TY + VR.range(-24, 24); } while (map.blocked(x, y));
     const fem = k % 2 === 1;
     const lk = look(pick(['#6a4a2a', '#4a5a6a', '#6a3a3a', '#5a5a3a', '#3a3a4a']), pick(['#7a5a2a', '#3a4a5a', '#6a2a2a', '#4a5a2a', '#5a3a5a']), { helm: fem ? 'hair_long' : 'hair_short', female: fem, beard: !fem && k % 3 === 0, robe: k % 4 === 1 });
     O.push({ type: 'villager', x, y, name: vn[k], look: lk, tx: x, ty: y, wait: rr(0, 4), anim: 0, facing: 1, moving: false, key: 'vil' + k });
@@ -4419,7 +4421,10 @@ function genTomb(di, seed, lvl) {
   for (const [x, y] of soloSpots(map, rng, 22, 9, [[50, 94, 12], [50, 50, 11], [50, 37, 6]], (x, y) => !(x >= 42 && x < 58 && y >= 42 && y < 58))) pack(x + 0.5, y + 0.5, rng.int(1, 2), rng.next() < 0.15);
   const route = [{ x: 14, y: 14 }, { x: 85.5, y: 14 }, { x: 85.5, y: 85.5 }, { x: 14, y: 85.5 }].map(p => ({ x: p.x, y: p.y }));
   for (let j = 0; j < 2; j++) map.spawns.push({ type: D.mons[j], lvl: K.LV(0), x: 14 + j, y: 14.5, patrol: route, pOff: [j * 0.9, j * 0.4], noRespawn: true, soft: true });
-  const chests = niches.filter(n => !through.includes(n[2])).sort(() => rng.next() - 0.5).slice(0, rng.int(2, 4)).map(([x, y]) => [x + 7, y + 6]);
+  // shuffled with the dungeon's own random numbers (a sort with a random comparison came out differently per browser)
+  const pool = niches.filter(n => !through.includes(n[2]));
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const chests = pool.slice(0, rng.int(2, 4)).map(([x, y]) => [x + 7, y + 6]);
   soloFinish(map, D, K, { stairs: { x: 47, y: 94 }, boss: { x: 50, y: 50 }, leave: { x: 44.5, y: 56.5 }, gate: [[48, 41], [49, 41], [50, 41]], gateDir: 'S', vault: { x: 50, y: 37.5 }, chests });
   map.rooms = [];
   return map;
@@ -5550,8 +5555,8 @@ function updateMonster(m, dt) {
   for (let i = m.dots.length - 1; i >= 0; i--) {
     const d = m.dots[i]; d.t -= dt; d.acc += dt;
     if (Math.random() < dt * 14) G.parts.push({ x: m.x + rr(-0.3, 0.3), y: m.y + rr(-0.3, 0.3), z: rr(10, m.sprite.h * 0.8), vx: 0, vy: 0, vz: d.col === '#c02020' ? -30 : rr(20, 50), life: 0.6, t: 0, col: d.col, size: rr(2, 4), add: d.col !== '#c02020', float: true });
-    const ev = d.every || 1; if (d.acc >= ev) { d.acc -= ev; hurtMonster(m, d.dps * ev, { col: d.col, small: true, dot: true }); if (m.dead) return; }
-    if (d.t <= 0) { m.dots.splice(i, 1); if (d.explode) dotExplode(m, d); }
+    const ev = d.every || 1; if (d.acc >= ev) { d.acc -= ev; withPlayer(d.owner, () => hurtMonster(m, d.dps * ev, { col: d.col, small: true, dot: true })); if (m.dead) return; }
+    if (d.t <= 0) { m.dots.splice(i, 1); if (d.explode) withPlayer(d.owner, () => dotExplode(m, d)); }
   }
   if (m.slowT > 0) { m.slowT -= dt; if (m.slowT <= 0) m.slowF = 1; }
   if (m.healRedT > 0) m.healRedT -= dt;
@@ -6003,6 +6008,7 @@ function selfRez(id) {
   addBuff({ id: 'rezshield', name: 'Risen', dur: 4, mods: { immune: 1 }, icon: ab });
 }
 function respawn() {
+  if (typeof PLAY !== 'undefined' && PLAY.on) return PLAY.respawn(); // server play: the server decides
   const p = P_; p.dead = false; p.buffs = []; p.absorb = 0;
   if (G.map.kind === 'dungeon') { enterWorld(); log('Your dungeon run has ended.', '#ffa040'); }
   const sp = G.world.spawnPoint; p.x = sp.x; p.y = sp.y;
@@ -6013,7 +6019,7 @@ function respawn() {
 
 function killMonster(m) {
   m.dead = true; m.deathT = 0; m.hp = 0;
-  for (const d of m.dots) if (d.explode) G.timers.push({ t: 0.05, fn: () => dotExplode(m, d) });
+  for (const d of m.dots) if (d.explode) G.timers.push({ t: 0.05, fn: () => dotExplode(m, d), owner: d.owner });
   m.dots = [];
   const p = P_;
   if (p.target === m) { p.target = null; p.attacking = false; }
@@ -6166,6 +6172,7 @@ function corpseAlpha(m) {
   return Math.max(0, 1 - m.deathT / 1.2);
 }
 function openLoot(src) {
+  if (typeof PLAY !== 'undefined' && PLAY.on) { PLAY.lootAt = G.time; return PLAY.openLoot(src); } // server play: the server has the loot
   if (!hasLoot(src)) return;
   G.lootSrc = src; P_.path = null;
   UI.open('loot'); sfx('loot', 0.5);
@@ -6382,6 +6389,7 @@ function abilityRange(ab) {
   return 99;
 }
 function useAbility(i) {
+  if (typeof PLAY !== 'undefined' && PLAY.on) return PLAY.useAbility(i); // server play: the server decides
   const p = P_; if (p.dead) return;
   if (p.picking) cancelLockpick();
   const C = CLASSES[p.cls], ab = barAb(p, i); if (!ab) return;
@@ -6602,6 +6610,7 @@ function addBuff(b) {
 }
 const POT_CD = 60; // one draught a minute, healing and mana share the cooldown
 function usePotion(id) {
+  if (typeof PLAY !== 'undefined' && PLAY.on) return PLAY.usePotion(id); // server play: the server decides
   const p = P_; if (p.dead) return;
   if (p.potCd > 0) { if (!G._potMsgT || G.time - G._potMsgT > 1) { G._potMsgT = G.time; ftext(p.x, p.y, `Potion ready in ${Math.ceil(p.potCd)}s`, '#c0a080', 12, 60); } return; }
   const i = p.bag.findIndex(s => s && s.kind === 'potion' && s.id === id);
@@ -6622,49 +6631,34 @@ function startRecall() {
 }
 
 // ---------- Maps ----------
-// ---- Illusion Gate (Arcanist): a pair of portals that stays open for 5 minutes. One where it was cast, one in Cinderhallow.
-// Step into the first to go to town; step into the one in Cinderhallow to come back to the exact spot (even inside the same
-// dungeon run). Gates cast in the open world are shared with nearby players, who can use both ends too.
-const IGATE_LIFE = 300;
+// ---- Illusion Gate (Arcanist): a portal that lasts 30 seconds. The Arcanist and their party members can step in to
+// teleport back to town (Cinderhallow), also from inside a dungeon. Nobody else can use it (or sees it).
+const IGATE_LIFE = 30;
 G.igates = [];
-function igateObjs(g) {
-  const home = { type: 'igate', gid: g.id, home: true, x: g.tx, y: g.ty, name: `Illusion Gate to ${g.dest}`, col: '#c0a0ff', r: 1.8 };
-  const src = { type: 'igate', gid: g.id, x: g.x, y: g.y, name: 'Illusion Gate to Cinderhallow', col: '#c0a0ff', r: 1.8 };
-  return { home, src };
+// may I use this gate? its maker, or someone in the same party as its maker
+function igateCanUse(g) {
+  const me = NET.key(NET.myName());
+  return g.owner === me || !!(g.pid && NET.party && NET.party.id === g.pid && NET.party.mem.includes(g.owner) && NET.party.mem.includes(me));
 }
-function addIllusionGate(g) {
-  G.igates.push(g);
-  const o = igateObjs(g); g.homeObj = o.home; g.srcObj = o.src;
-  G.world.objects.push(o.home);
-  (g.dun || G.world).objects.push(o.src);
+function addIllusionGate(g, map) {
+  g.map = map; g.obj = { type: 'igate', gid: g.id, x: g.x, y: g.y, name: 'Illusion Gate to Cinderhallow', col: '#c0a0ff', r: 1.8 };
+  map.objects.push(g.obj); G.igates.push(g);
 }
 function closeIllusionGates(pred, quiet) {
   const gone = G.igates.filter(pred); if (!gone.length) return;
   G.igates = G.igates.filter(g => !gone.includes(g));
-  for (const g of gone) {
-    G.world.objects = G.world.objects.filter(o => o !== g.homeObj && o !== g.srcObj);
-    if (g.dun) g.dun.objects = g.dun.objects.filter(o => o !== g.srcObj);
-    if (G.map !== G.world && G.map !== g.dun) G.map.objects = G.map.objects.filter(o => o.gid !== g.id);
-  }
+  for (const g of gone) g.map.objects = g.map.objects.filter(o => o !== g.obj);
   if (!quiet && gone.some(g => g.owner === NET.key(NET.myName()))) log('Your Illusion Gate fades.', '#c0a0ff');
-}
-function townGateSpot(k) {
-  const sp = G.world.spawnPoint;
-  for (let t = 0; t < 40; t++) { const a = (k * 1.9 + t * 0.7), R = 3.2 + (t >> 3) * 0.8, x = sp.x + Math.cos(a) * R, y = sp.y + Math.sin(a) * R; if (!G.world.blocked(x, y) && !G.igates.some(g => Math.hypot(g.tx - x, g.ty - y) < 1.6)) return [x, y]; }
-  return [sp.x + 2, sp.y + 2];
 }
 function openIllusionGate(p, ab) {
   const me = NET.key(NET.myName());
   closeIllusionGates(g => g.owner === me, true);
   const gx = p.x + 1.2, gy = p.y + 1.2, ok = !G.map.blocked(gx, gy);
-  const [tx, ty] = townGateSpot(G.igates.length);
-  const inDun = G.map !== G.world, D = inDun ? DUNGEONS[G.map.dungeon] : null;
-  const dest = inDun ? D.name : (ZONES[zoneAt(ok ? gx : p.x, ok ? gy : p.y)] || {}).name || 'the wilds';
-  const g = { id: me + ':' + Date.now(), owner: me, by: p.name, x: ok ? gx : p.x, y: ok ? gy : p.y, tx, ty, life: IGATE_LIFE, dest, dun: inDun ? G.map : null };
-  addIllusionGate(g);
+  const g = { id: me + ':' + Date.now(), owner: me, by: p.name, pid: NET.party ? NET.party.id : null, x: ok ? gx : p.x, y: ok ? gy : p.y, life: IGATE_LIFE, mk: NET.mapKey() };
+  addIllusionGate(g, G.map);
   fx('puff', p.x, p.y, { dur: 0.6, col: '#d0b0ff' });
-  log(`An Illusion Gate opens for 5 minutes. Step in to go to Cinderhallow; the gate there brings you back here.`, '#c0a0ff');
-  if (!inDun && NET.on) NET.send('igate', '', { id: g.id, x: g.x, y: g.y, tx, ty, life: IGATE_LIFE, dest });
+  log(`An Illusion Gate opens for 30 seconds. ${g.pid ? 'You and your party members' : 'You'} can step in to teleport to Cinderhallow.`, '#c0a0ff');
+  if (g.pid && NET.on) NET.send('igate', '', { id: g.id, x: g.x, y: g.y, life: IGATE_LIFE, pid: g.pid, mk: g.mk });
 }
 function tickIllusionGates(dt) {
   if (!G.igates.length) return;
@@ -6674,20 +6668,11 @@ function tickIllusionGates(dt) {
 function useIllusionGate(o) {
   const p = P_, g = G.igates.find(g => g.id === o.gid);
   if (!g) { G.map.objects = G.map.objects.filter(x => x !== o); return; }
-  if (!o.home) { // to Cinderhallow
-    if (G.map !== G.world) { g.dunState = { mons: G.monsters, drops: G.drops }; enterWorld({ x: g.tx + 1, y: g.ty + 1 }); }
-    else { p.x = g.tx + 1; p.y = g.ty + 1; p.path = null; p.target = null; }
-    banner('Cinderhallow', 'Through the Illusion Gate', '#c0a0ff');
-  } else { // back to where the gate was opened
-    if (g.dun) {
-      if (!g.dunState) { log('That gate leads into someone else\'s dungeon.', '#a0a0a0'); return; }
-      const map = g.dun; G.map = map; G.monsters = g.dunState.mons; G.drops = g.dunState.drops || []; G.projs = []; G.teles = []; G.zonesFx = []; G.effects = [];
-      p.x = g.x + 1; p.y = g.y + 1; p.path = null; p.target = null; p.attacking = false;
-      UI.buildMinimapImage(); G.curZone = -99;
-      banner(DUNGEONS[map.dungeon].name, 'Through the Illusion Gate', '#c0a0ff');
-    } else { p.x = g.x + 1; p.y = g.y + 1; p.path = null; p.target = null; G.curZone = -99; banner(g.dest, 'Through the Illusion Gate', '#c0a0ff'); }
-  }
-  sfx('portal'); saveGame();
+  if (p.dead) return;
+  if (!igateCanUse(g)) { log(`Only ${g.by} and their party can use this gate.`, '#a0a0a0'); return; }
+  p.recall = null; p.attacking = false;
+  travelTo('town');
+  banner('Cinderhallow', 'Through the Illusion Gate', '#c0a0ff');
 }
 function enterWorld(pos) {
   const p = P_;
@@ -6710,21 +6695,25 @@ function enterDungeon(di) {
   const map = run ? genDungeon(di, run.seed, run.lvl) : genDungeon(di, Math.floor(Math.random() * 1e9), dungeonLvl(di, p.level));
   if (run) log(`You join ${run.who}'s run of ${D.name}.`, PARTY_COL);
   closeIllusionGates(g => g.dun && g.owner === NET.key(NET.myName())); // a new run replaces the old one
-  G.map = map; G.monsters = []; G.drops = []; G.projs = []; G.teles = []; G.zonesFx = []; G.effects = [];
-  // solo dungeons: every monster is the softer solo version (as the boss already was), not group strength
-  for (const sp of map.spawns) { if (D.solo) sp.soft = true; G.monsters.push(spawnMonster(sp, map)); }
-  const bdef = MONSTERS[D.boss.base];
-  const boss = spawnMonster({ type: D.boss.base, lvl: map.bossSpawn.lvl, x: map.bossSpawn.x, y: map.bossSpawn.y, boss: D.boss, noRespawn: true, soft: !!D.solo }, map);
-  void bdef;
-  G.monsters.push(boss); map.boss = boss;
+  G.map = map; G.monsters = dungeonMonsters(di, map); G.drops = []; G.projs = []; G.teles = []; G.zonesFx = []; G.effects = [];
   p.x = map.spawnPoint.x; p.y = map.spawnPoint.y; p.target = null; p.path = null; p.attacking = false;
   UI.buildMinimapImage();
   banner(D.name, `${D.solo ? 'Solo' : 'Group'} Dungeon — Level ${map.lvl}`, D.solo ? '#ffb060' : '#ff6040'); sfx('portal');
   log(D.solo ? `You descend into ${D.name}. Defeat ${D.boss.name} to unseal ${D.vault}. The stairs by the entrance lead back up.` : `You enter ${D.name}. Defeat ${D.boss.name} to unseal the hoard.`, '#ff9060');
   UI.closeAll();
 }
+// a dungeon run's monsters and boss (the game server builds its runs with this too)
+function dungeonMonsters(di, map) {
+  const D = DUNGEONS[di], list = [];
+  // solo dungeons: every monster is the softer solo version (as the boss already was), not group strength
+  for (const sp of map.spawns) { if (D.solo) sp.soft = true; list.push(spawnMonster(sp, map)); }
+  const boss = spawnMonster({ type: D.boss.base, lvl: map.bossSpawn.lvl, x: map.bossSpawn.x, y: map.bossSpawn.y, boss: D.boss, noRespawn: true, soft: !!D.solo }, map);
+  list.push(boss); map.boss = boss;
+  return list;
+}
 function resetDungeon() {
   const map = G.map; if (!map || map.kind !== 'dungeon') return;
+  if (typeof PLAY !== 'undefined' && PLAY.on && !map.solo) { askConfirm(`<div style="font-size:15px;margin-bottom:6px">Are you sure you want to reset <b>${DUNGEONS[map.dungeon].name}</b>?</div><small>Everyone in the run starts again at the entrance.</small>`, () => PLAY.send(['rr']), 'Reset dungeon'); return; } // server play: the server starts a new run
   if (map.solo) { log(`A solo dungeon cannot be reset — every run needs a new ${KEYS[DUNGEONS[map.dungeon].key].name}. Use Leave Dungeon to go back out.`, '#ff9060'); return; }
   askConfirm(`<div style="font-size:15px;margin-bottom:6px">Are you sure you want to reset <b>${DUNGEONS[map.dungeon].name}</b>?</div><small>All monsters, the boss and the chests come back, and you start again at the entrance. Loot still lying in the dungeon is lost.</small>`, () => {
     const di = map.dungeon; UI.close('loot'); G.lootSrc = null; enterDungeon(di); log('The dungeon stirs anew...', '#ff9060');
@@ -6936,26 +6925,108 @@ function updatePlayer(dt) {
   }
   G.safe = map.kind === 'world' && z === -1;
 }
+// one projectile's flight and hit (runs as the player who shot it, if any)
+function stepProj(pr, i, dt, players) {
+  const map = G.map;
+  if (pr.free) {
+    pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
+    const hitP = pr.enemy ? players.find(q => !q.dead && dist2(pr.x, pr.y, q.x, q.y) < 0.45) : null;
+    if (hitP) { withPlayer(hitP, () => hurtPlayer(pr.dmg, pr.src)); G.projs.splice(i, 1); return; }
+    if (pr.life <= 0 || map.blocked(pr.x, pr.y)) G.projs.splice(i, 1);
+    return;
+  }
+  const t = pr.tgt;
+  if (!t || t.dead) { G.projs.splice(i, 1); return; }
+  const dx = t.x - pr.x, dy = t.y - pr.y, d = Math.hypot(dx, dy), s = pr.spd * dt;
+  pr.ang = Math.atan2(toScreen(dx, dy).y, toScreen(dx, dy).x);
+  if (pr.style && pr.style !== 'arrow' && Math.random() < 0.8) G.parts.push({ x: pr.x, y: pr.y, z: pr.z, vx: 0, vy: 0, vz: rr(-5, 10), life: 0.35, t: 0, col: pr.col, size: rr(2, 4), add: true, float: true });
+  if (pr.ab && pr.ab.id === 'parrow' && Math.random() < 0.7) G.parts.push({ x: pr.x, y: pr.y, z: pr.z, vx: 0, vy: 0, vz: 5, life: 0.4, t: 0, col: '#7fe060', size: 2.5, add: true, float: true });
+  if (d <= s + 0.2) {
+    G.projs.splice(i, 1);
+    if (pr.enemy) { if (t.coopP) COOP.hitPeer(t, pr.dmg, pr.src); else if (t.bot) botHurt(t, pr.dmg, pr.src); else withPlayer(t, () => hurtPlayer(pr.dmg, pr.src)); burst(t.x, t.y, pr.col, 6, 1, 30); return; }
+    if (pr.botDmg) { if (!t.dead) hurtMonster(t, pr.botDmg, { bot: pr.src }); burst(t.x, t.y, pr.col, 6, 1, 30); return; } // a bot's arrow / spell
+    void 0;
+    const ab = pr.ab || { mult: 1 };
+    let mult = ab.mult * fireMul(t, ab);
+    if (ab.vitScale) mult *= 1 + (P_.st.eff || P_.st).vit * ab.vitScale / (40 + P_.level * 8);
+    if (ab.shatter && (t.slowT > 0 || t.stun > 0)) { mult *= 2; ftext(t.x, t.y, 'Shatter!', '#c8f4ff', 14, t.sprite.h + 30); fx('impact', t.x, t.y, { dur: 0.35, col: '#e0faff', r: 1.2 }); }
+    if (ab.mult !== 0) hitMonster(t, mult, { snd: pr.hitSnd, basic: ab.basic, true: ab.true });
+    if (ab.splash) { for (const o of enemiesNear(t.x, t.y, ab.splash)) if (o !== t) hitMonster(o, mult * 0.6, { true: ab.true }); fx('impact', t.x, t.y, { dur: 0.4, col: '#ff7020', r: ab.splash }); parts(t.x, t.y, '#ff6010', 30, { r: 1, spd: 3, vz0: 40, vz1: 140 }); }
+    if (ab.id) applyHitFx(t, Object.assign({}, ab, { slow: 0, _boltSilence: true }));
+    if (ab.freeze && !t.dead && !t.boss) { t.stun = ab.freeze; t.frozenT = ab.freeze; }
+    if (ab.stun && !t.dead && !t.boss) { t.stun = Math.max(t.stun, ab.stun); ftext(t.x, t.y, 'Stunned', '#e0f6ff', 12, 50); }
+    if (ab.silence && !t.dead) { t.silenceT = ab.silence; t.act = null; if (t.boss) t.mechT = Math.max(t.mechT, ab.silence); ftext(t.x, t.y, 'Silenced', '#c0a0ff', 13, t.sprite.h + 22); }
+    if (ab.ignite && !t.dead) { t.ignitedT = ab.ignite; ftext(t.x, t.y, 'Ignited', '#ff8030', 13, t.sprite.h + 22); }
+    if (ab.slowDur >= 8 && !t.dead) { ftext(t.x, t.y, 'Chained', '#9fe8ff', 12, t.sprite.h + 22); }
+    parts(t.x, t.y, pr.col, pr.style === 'shard' ? 16 : 8, { spd: 2, z0: 15, z1: 30 });
+    if (pr.style === 'shard') fx('impact', t.x, t.y, { dur: 0.3, col: '#bff0ff', r: 0.9 });
+    if (pr.style === 'holy') fx('pillar', t.x, t.y, { dur: 0.3, col: '#ffe48a', thin: true });
+    if (pr.style === 'fireball') fx('impact', t.x, t.y, { dur: 0.3, col: '#ffb030', r: 1 });
+    if (ab.slow && !t.dead) applySlow(t, ab.slow, ab.slowDur || 4);
+    if (ab.dot && !t.dead) addDot(t, ab.dot);
+    if (ab.chain) {
+      const hit = pr.hit || new Set(); hit.add(t);
+      const left = (pr.left === undefined ? ab.chain : pr.left);
+      if (left > 0) {
+        let nb = null, bd = 36;
+        for (const m of G.monsters) if (!m.dead && !hit.has(m)) { const dd = dist2(m.x, m.y, t.x, t.y); if (dd < bd) { bd = dd; nb = m; } }
+        if (nb) { G.projs.push({ x: t.x, y: t.y, z: 26, tgt: nb, spd: 22, col: pr.col, size: 5, ab, hit, left: left - 1, owner: pr.owner }); G.effects.push({ kind: 'beam', x: t.x, y: t.y, x2: nb.x, y2: nb.y, t: 0, dur: 0.2, col: pr.col }); }
+      }
+    }
+  } else { pr.x += dx / d * s; pr.y += dy / d * s; }
+}
+// monsters standing on each other are pushed apart a little (the server, with far more monsters awake, uses a grid)
+function separateMonsters(act, map) {
+  for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) sepPair(act[i], act[j], map);
+}
+function sepPair(a, b, map) {
+  const dx = b.x - a.x, dy = b.y - a.y, d = dx * dx + dy * dy;
+  const md = 0.55 * (a.def.size + b.def.size) / 2 * (a.boss || b.boss ? 2 : 1);
+  if (d < md * md && d > 0.0001) { const dd = Math.sqrt(d), k = (md - dd) / dd * 0.25; moveEnt(a, -dx * k, -dy * k, map); moveEnt(b, dx * k, dy * k, map); }
+}
+// effects, particles and floating texts move and fade (only drawn, never part of the game rules)
+function ageCosmetics(dt) {
+  for (let i = G.effects.length - 1; i >= 0; i--) { const e = G.effects[i]; e.t += dt; if (e.t >= e.dur) G.effects.splice(i, 1); }
+  for (let i = G.parts.length - 1; i >= 0; i--) {
+    const q = G.parts[i]; q.t += dt;
+    if (q.t >= q.life) { G.parts.splice(i, 1); continue; }
+    q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (!q.streak && !q.float) q.vz -= 120 * dt; if (q.z < 0) { q.z = 0; q.vz *= -0.3; }
+  }
+  for (let i = G.texts.length - 1; i >= 0; i--) { const t = G.texts[i]; t.t += dt; t.z += 40 * dt; if (t.t > 1.1) G.texts.splice(i, 1); }
+}
+// ---- who takes part in this map's simulation: just you in the browser; the game server runs many players at once ----
+// simPlayers(): the players on the current map. withPlayer(p, fn): run fn as player p (their stats, their target, their
+// rewards). monFocus(m): the player a monster is dealing with. In the browser these are you, and no switching happens.
+function simPlayers() { return P_ ? [P_] : []; }
+function withPlayer(p, fn) { if (!p || p === P_) return fn(); const was = P_; P_ = p; try { return fn(); } finally { P_ = was; } }
+function monFocus(m) { return P_; }
+function coopMatesOf(q, m) { return null; } // (the server: the other players monster m near q can also fight)
+// is any player within sqrt(r2) tiles of (x, y)? (the server looks this up in a grid of where its players are)
+function nearPlayer(x, y, r2, players) { return players.some(q => dist2(x, y, q.x, q.y) < r2); }
 function updateWorld(dt) {
-  const p = P_, map = G.map;
   G.time += dt;
   updatePlayer(dt);
   updateAutoLoot(dt);
+  if (P_.lootTarget) { const m = P_.lootTarget; if (!m.loot || !m.loot.length) P_.lootTarget = null; }
   updateGroupScale(dt);
+  updateMapSim(dt);
+}
+// everything on the map that is not one player's own: monsters, projectiles, telegraphs, ground zones, respawns, chests
+function updateMapSim(dt) {
+  const p = P_, map = G.map, players = simPlayers();
   // monsters: update only near player
   const act = [], follow = COOP.following(), mates = follow ? [] : COOP.mates();
   for (const m of G.monsters) {
     if (follow) { const d2 = dist2(m.x, m.y, p.x, p.y); if (d2 < 2500 || m.tx !== undefined) COOP.mirrorUpdate(m, dt); continue; }
     m._coopMates = mates.length ? mates : null;
-    const d2 = dist2(m.x, m.y, p.x, p.y);
-    if (d2 < 1600 || m.state !== 'idle' || (mates.length && mates.some(r => dist2(m.x, m.y, r.x, r.y) < 1600))) { updateMonster(m, dt); if (!m.dead) act.push(m); }
+    if (nearPlayer(m.x, m.y, 1600, players) || m.state !== 'idle' || (mates.length && mates.some(r => dist2(m.x, m.y, r.x, r.y) < 1600))) {
+      const f = monFocus(m);
+      withPlayer(f, () => { if (f !== p) m._coopMates = coopMatesOf(f, m); updateMonster(m, dt); });
+      if (!m.dead) act.push(m);
+    }
   }
   // separation
-  for (let i = 0; i < act.length; i++) for (let j = i + 1; j < act.length; j++) {
-    const a = act[i], b = act[j], dx = b.x - a.x, dy = b.y - a.y, d = dx * dx + dy * dy;
-    const md = 0.55 * (a.def.size + b.def.size) / 2 * (a.boss || b.boss ? 2 : 1);
-    if (d < md * md && d > 0.0001) { const dd = Math.sqrt(d), k = (md - dd) / dd * 0.25; moveEnt(a, -dx * k, -dy * k, map); moveEnt(b, dx * k, dy * k, map); }
-  }
+  separateMonsters(act, map);
   // remove dead (after fade) & respawns
   // the open world keeps living while you are in a dungeon: monsters (and world bosses) come back on their timers
   { const W = G.world, inW = map === W;
@@ -6963,68 +7034,20 @@ function updateWorld(dt) {
       if (sp.mon && sp.mon.dead && (sp.mon.deathT > 1.2 || !inW)) sp.mon = null; // corpse may stay to be looted
       if (!sp.mon && sp.respawnT !== undefined && !(inW && follow)) {
         sp.respawnT -= dt;
-        if (sp.respawnT <= 0 && (!inW || dist2(sp.x, sp.y, p.x, p.y) > 196)) { G.worldMons.push(spawnMonster(sp, W)); sp.respawnT = undefined; }
+        if (sp.respawnT <= 0 && (!inW || players.every(q => dist2(sp.x, sp.y, q.x, q.y) > 196))) { G.worldMons.push(spawnMonster(sp, W)); sp.respawnT = undefined; }
       }
     }
   }
   for (let i = G.monsters.length - 1; i >= 0; i--) { const m = G.monsters[i]; if (m.dead && corpseGone(m)) { G.monsters.splice(i, 1); if (G.lootSrc === m) UI.close('loot'); } }
-  if (P_.lootTarget) { const m = P_.lootTarget; if (!m.loot || !m.loot.length) P_.lootTarget = null; }
   // projectiles
-  for (let i = G.projs.length - 1; i >= 0; i--) {
-    const pr = G.projs[i];
-    if (pr.free) {
-      pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.life -= dt;
-      if (pr.enemy && !p.dead && dist2(pr.x, pr.y, p.x, p.y) < 0.45) { hurtPlayer(pr.dmg, pr.src); G.projs.splice(i, 1); continue; }
-      if (pr.life <= 0 || map.blocked(pr.x, pr.y)) G.projs.splice(i, 1);
-      continue;
-    }
-    const t = pr.tgt;
-    if (!t || t.dead || (t.isPlayer && p.dead)) { G.projs.splice(i, 1); continue; }
-    const dx = t.x - pr.x, dy = t.y - pr.y, d = Math.hypot(dx, dy), s = pr.spd * dt;
-    pr.ang = Math.atan2(toScreen(dx, dy).y, toScreen(dx, dy).x);
-    if (pr.style && pr.style !== 'arrow' && Math.random() < 0.8) G.parts.push({ x: pr.x, y: pr.y, z: pr.z, vx: 0, vy: 0, vz: rr(-5, 10), life: 0.35, t: 0, col: pr.col, size: rr(2, 4), add: true, float: true });
-    if (pr.ab && pr.ab.id === 'parrow' && Math.random() < 0.7) G.parts.push({ x: pr.x, y: pr.y, z: pr.z, vx: 0, vy: 0, vz: 5, life: 0.4, t: 0, col: '#7fe060', size: 2.5, add: true, float: true });
-    if (d <= s + 0.2) {
-      G.projs.splice(i, 1);
-      if (pr.enemy) { if (t.coopP) COOP.hitPeer(t, pr.dmg, pr.src); else if (t.bot) botHurt(t, pr.dmg, pr.src); else hurtPlayer(pr.dmg, pr.src); burst(t.x, t.y, pr.col, 6, 1, 30); continue; }
-      if (pr.botDmg) { if (!t.dead) hurtMonster(t, pr.botDmg, { bot: pr.src }); burst(t.x, t.y, pr.col, 6, 1, 30); continue; } // a bot's arrow / spell
-      void 0;
-      const ab = pr.ab || { mult: 1 };
-      let mult = ab.mult * fireMul(t, ab);
-      if (ab.vitScale) mult *= 1 + (P_.st.eff || P_.st).vit * ab.vitScale / (40 + P_.level * 8);
-      if (ab.shatter && (t.slowT > 0 || t.stun > 0)) { mult *= 2; ftext(t.x, t.y, 'Shatter!', '#c8f4ff', 14, t.sprite.h + 30); fx('impact', t.x, t.y, { dur: 0.35, col: '#e0faff', r: 1.2 }); }
-      if (ab.mult !== 0) hitMonster(t, mult, { snd: pr.hitSnd, basic: ab.basic, true: ab.true });
-      if (ab.splash) { for (const o of enemiesNear(t.x, t.y, ab.splash)) if (o !== t) hitMonster(o, mult * 0.6, { true: ab.true }); fx('impact', t.x, t.y, { dur: 0.4, col: '#ff7020', r: ab.splash }); parts(t.x, t.y, '#ff6010', 30, { r: 1, spd: 3, vz0: 40, vz1: 140 }); }
-      if (ab.id) applyHitFx(t, Object.assign({}, ab, { slow: 0, _boltSilence: true }));
-      if (ab.freeze && !t.dead && !t.boss) { t.stun = ab.freeze; t.frozenT = ab.freeze; }
-      if (ab.stun && !t.dead && !t.boss) { t.stun = Math.max(t.stun, ab.stun); ftext(t.x, t.y, 'Stunned', '#e0f6ff', 12, 50); }
-      if (ab.silence && !t.dead) { t.silenceT = ab.silence; t.act = null; if (t.boss) t.mechT = Math.max(t.mechT, ab.silence); ftext(t.x, t.y, 'Silenced', '#c0a0ff', 13, t.sprite.h + 22); }
-      if (ab.ignite && !t.dead) { t.ignitedT = ab.ignite; ftext(t.x, t.y, 'Ignited', '#ff8030', 13, t.sprite.h + 22); }
-      if (ab.slowDur >= 8 && !t.dead) { ftext(t.x, t.y, 'Chained', '#9fe8ff', 12, t.sprite.h + 22); }
-      parts(t.x, t.y, pr.col, pr.style === 'shard' ? 16 : 8, { spd: 2, z0: 15, z1: 30 });
-      if (pr.style === 'shard') fx('impact', t.x, t.y, { dur: 0.3, col: '#bff0ff', r: 0.9 });
-      if (pr.style === 'holy') fx('pillar', t.x, t.y, { dur: 0.3, col: '#ffe48a', thin: true });
-      if (pr.style === 'fireball') fx('impact', t.x, t.y, { dur: 0.3, col: '#ffb030', r: 1 });
-      if (ab.slow && !t.dead) applySlow(t, ab.slow, ab.slowDur || 4);
-      if (ab.dot && !t.dead) addDot(t, ab.dot);
-      if (ab.chain) {
-        const hit = pr.hit || new Set(); hit.add(t);
-        const left = (pr.left === undefined ? ab.chain : pr.left);
-        if (left > 0) {
-          let nb = null, bd = 36;
-          for (const m of G.monsters) if (!m.dead && !hit.has(m)) { const dd = dist2(m.x, m.y, t.x, t.y); if (dd < bd) { bd = dd; nb = m; } }
-          if (nb) { G.projs.push({ x: t.x, y: t.y, z: 26, tgt: nb, spd: 22, col: pr.col, size: 5, ab, hit, left: left - 1 }); G.effects.push({ kind: 'beam', x: t.x, y: t.y, x2: nb.x, y2: nb.y, t: 0, dur: 0.2, col: pr.col }); }
-        }
-      }
-    } else { pr.x += dx / d * s; pr.y += dy / d * s; }
-  }
+  for (let i = G.projs.length - 1; i >= 0; i--) { const pr = G.projs[i]; withPlayer(pr.owner, () => stepProj(pr, i, dt, players)); }
   // telegraphs
   for (let i = G.teles.length - 1; i >= 0; i--) {
     const te = G.teles[i]; te.t += dt;
     if (te.follow) { if (te.follow.dead) { G.teles.splice(i, 1); continue; } te.x = te.follow.x; te.y = te.follow.y; }
     if (te.t >= te.dur) {
       G.teles.splice(i, 1);
-      if (te.player) {
+      if (te.player) withPlayer(te.owner, () => {
         if (te.impact) sfx(te.impact);
         if (te.ab === 'meteor' || te.ab === 'inferno') { fx('crack', te.x, te.y, { dur: 1.2, col: '#ff7020', r: te.r, seed: Math.random() * 99 }); parts(te.x, te.y, '#ff6010', 40, { r: 1, spd: 3, vz0: 60, vz1: 200, s0: 3, s1: 6 }); parts(te.x, te.y, '#3a2a20', 20, { r: 1, spd: 2, vz0: 40, vz1: 120, add: false, s0: 3, s1: 6 }); }
         if (te.ab === 'wrath') fx('skybolt', te.x, te.y, { dur: 0.35, col: '#fff6c0' });
@@ -7036,19 +7059,20 @@ function updateWorld(dt) {
         G.effects.push({ kind: 'ring', x: te.x, y: te.y, r: te.r, t: 0, dur: 0.5, col: te.col });
         G.effects.push({ kind: 'pillar', x: te.x, y: te.y, t: 0, dur: 0.4, col: te.col });
         burst(te.x, te.y, te.col, 40, te.r * 1.6, 5);
-      } else {
+      }); else {
         if (te.src && te.src.dead) continue;
         sfx('bossslam', 0.8);
-        if (!p.dead && dist2(te.x, te.y, p.x, p.y) < te.r * te.r) hurtPlayer(te.dmg, te.src);
+        for (const q of players) if (!q.dead && dist2(te.x, te.y, q.x, q.y) < te.r * te.r) withPlayer(q, () => hurtPlayer(te.dmg, te.src));
         G.effects.push({ kind: 'ring', x: te.x, y: te.y, r: te.r, t: 0, dur: 0.4, col: te.col });
         burst(te.x, te.y, te.col, 30, te.r * 1.5, 5);
       }
     }
   }
   // ground zones (player)
-  for (let i = G.timers.length - 1; i >= 0; i--) { const tm = G.timers[i]; tm.t -= dt; if (tm.t <= 0) { G.timers.splice(i, 1); tm.fn(); } }
+  for (let i = G.timers.length - 1; i >= 0; i--) { const tm = G.timers[i]; tm.t -= dt; if (tm.t <= 0) { G.timers.splice(i, 1); withPlayer(tm.owner, tm.fn); } }
   for (let i = G.zonesFx.length - 1; i >= 0; i--) {
     const z = G.zonesFx[i]; z.t += dt; z.acc += dt;
+    withPlayer(z.owner, () => {
     if (z.vx !== undefined) { z.x += z.vx * dt; z.y += z.vy * dt; if (map.blocked(z.x, z.y) && map.kind === 'dungeon') { z.vx *= 0.2; z.vy *= 0.2; } parts(z.x, z.y, z.col, 2, { r: 0.4, z0: 15, z1: 35, vz0: -10, vz1: 10, life: 0.5, float: true }); }
     if (z.kind === 'blizzard' && Math.random() < 0.9) for (let k = 0; k < 2; k++) G.parts.push({ x: z.x + rr(-z.r, z.r) * 0.75, y: z.y + rr(-z.r, z.r) * 0.75, z: 140, vx: 1.5, vy: 0, vz: -180, life: 0.75, t: 0, col: '#e8f8ff', size: 2.5, add: true, float: true });
     if (z.kind === 'inferno' && Math.random() < 0.9) for (let k = 0; k < 2; k++) G.parts.push({ x: z.x + rr(-z.r, z.r) * 0.7, y: z.y + rr(-z.r, z.r) * 0.7, z: 0, vx: 0, vy: 0, vz: rr(40, 90), life: rr(0.4, 0.8), t: 0, col: pick(['#ff6010', '#ffa030', '#ff3010']), size: rr(3, 6), add: true, float: true });
@@ -7068,22 +7092,17 @@ function updateWorld(dt) {
       G.effects.push({ kind: 'ring', x: z.x, y: z.y, r: z.r, t: 0, dur: 0.35, col: z.col });
       if (z.ticks <= 0) G.zonesFx.splice(i, 1);
     }
+    });
   }
   // effects/particles/texts
-  for (let i = G.effects.length - 1; i >= 0; i--) { const e = G.effects[i]; e.t += dt; if (e.t >= e.dur) G.effects.splice(i, 1); }
-  for (let i = G.parts.length - 1; i >= 0; i--) {
-    const q = G.parts[i]; q.t += dt;
-    if (q.t >= q.life) { G.parts.splice(i, 1); continue; }
-    q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; if (!q.streak && !q.float) q.vz -= 120 * dt; if (q.z < 0) { q.z = 0; q.vz *= -0.3; }
-  }
-  for (let i = G.texts.length - 1; i >= 0; i--) { const t = G.texts[i]; t.t += dt; t.z += 40 * dt; if (t.t > 1.1) G.texts.splice(i, 1); }
+  ageCosmetics(dt);
   for (const d of G.drops) d.t += dt;
   // opened world chests / crates close again in the same spot with fresh loot (tier and contents re-rolled)
-  for (const o of G.world.objects) if (o.type === 'wchest' && o.opened) { o.respawnT -= dt; if (o.respawnT <= 0 && (map !== G.world || dist2(o.x, o.y, p.x, p.y) > 64)) placeFixedChest(G.world, o); }
+  for (const o of G.world.objects) if (o.type === 'wchest' && o.opened) { o.respawnT -= dt; if (o.respawnT <= 0 && (map !== G.world || players.every(q => dist2(o.x, o.y, q.x, q.y) > 64))) placeFixedChest(G.world, o); }
   if (map.kind === 'world') {
     for (const o of map.objects) {
       if (o.type === 'wchest') continue;
-      else if (o.type === 'villager' && dist2(o.x, o.y, p.x, p.y) < 1600) {
+      else if (o.type === 'villager' && players.some(q => dist2(o.x, o.y, q.x, q.y) < 1600)) {
         if (o.moving) { o.walkT = (o.walkT || 0) + dt; if (moveToward(o, o.tx, o.ty, 1.3, dt, map) || o.walkT > 12) { o.moving = false; o.walkT = 0; } }
         else { o.wait -= dt; if (o.wait <= 0) { o.wait = rr(2, 7); const tx = TOWN.x + rr(-24, 24), ty = TOWN.y + rr(-24, 24); if (!map.blocked(tx, ty) && map.clearLine(o.x, o.y, tx, ty)) { o.tx = tx; o.ty = ty; o.moving = true; } } }
       }
@@ -7115,7 +7134,7 @@ function addDot(m, dot) {
   const ex = dot.explode ? m.dots.find(d => d.explode) : null;
   if (ex) { ex.t = dot.dur; return; }
   const ic = dot.intCur ? 1 + ((P_.st.eff || P_.st).int + (P_.st.eff || P_.st).vit * 0.5) / (60 + 8 * P_.level) : 1; // Ethereal Sting: Intelligence + Courage
-  m.dots.push({ dps: playerHit(dot.mult, { nocrit: true }).dmg * ic / dot.dur, t: dot.dur, acc: 0, every: dot.every || 1, col: dot.color, explode: dot.explode });
+  m.dots.push({ dps: playerHit(dot.mult, { nocrit: true }).dmg * ic / dot.dur, t: dot.dur, acc: 0, every: dot.every || 1, col: dot.color, explode: dot.explode, owner: P_ }); // (ticks count as the caster's)
 }
 function dotExplode(m, d) {
   const e = d.explode; sfx('explosion', 0.8);
@@ -8587,7 +8606,7 @@ const UI = {
     document.querySelectorAll('.chatside button').forEach(b => b.onclick = () => { const l = $('chatlog'); l.scrollTop = b.dataset.cs === 'up' ? l.scrollTop - 60 : b.dataset.cs === 'down' ? l.scrollTop + 60 : l.scrollHeight; });
     $('lootAllBtn').onclick = () => lootAll();
     $('sortBag').onclick = () => { sortContainer(P_.bag); sfx('click'); UI.refreshBag(); saveGame(); };
-    $('sortStash').onclick = () => { const S = G.save.stash, o = (UI.stashPage | 0) * STASH_PAGE, pageArr = S.slice(o, o + STASH_PAGE); sortContainer(pageArr); for (let i = 0; i < STASH_PAGE; i++) S[o + i] = pageArr[i]; sfx('click'); UI.refreshStash(); saveGame(); };
+    $('sortStash').onclick = () => stashSortPage(UI.stashPage | 0);
   },
   // ---------- loot window ----------
   refreshLoot(place) {
@@ -8826,11 +8845,8 @@ const UI = {
   pendConfirm() {
     const p = P_, P = UI.pend || {}; const cost = UI.pendCost();
     if (!cost) return; if (cost > (p.expBank || 0) && !(UI.pendFinal && p.level >= MAX_LEVEL)) { log('Not enough EXP.', '#ff8060'); return; }
-    p.skills = p.skills || {}; p.bought = p.bought || {};
-    for (const key in P) { const [kind, k] = key.split(':'), n = P[key];
-      if (kind === 'a') p.alloc[k] = (p.alloc[k] || 0) + n; else if (kind === 's') p.skills[k] = (p.skills[k] || 0) + n; else p.bought[k] = (p.bought[k] || 0) + n; }
-    const spentNow = Math.min(cost, p.expBank || 0); p.expBank = Math.max(0, (p.expBank || 0) - cost); UI.pend = {}; UI.pendFinal = false;
-    calcStats(p); sfx('levelup', 0.4); log(`Training confirmed: ${fmt(spentNow)} EXP spent.`, '#c0a0ff'); saveGame(); UI.refreshChar(); UI.updateHUD();
+    const ok = trainApply(P, !!UI.pendFinal); // (an action: in server play the server checks and applies it)
+    if (ok || (typeof PLAY !== 'undefined' && PLAY.on)) { UI.pend = {}; UI.pendFinal = false; UI.refreshChar(); }
   },
   refreshChar() {
     if (!UI.open_.char || !P_) return;
@@ -8950,7 +8966,7 @@ const UI = {
     $('stashTabs').querySelectorAll('.stp').forEach(b => b.onclick = () => { UI.stashPage = +b.dataset.i; sfx('click', 0.4); UI.refreshStash(); });
     el.innerHTML = S.slice(o, o + STASH_PAGE).map((it, i) => UI.slotHTML(it, `data-i="${o + i}" data-drop="stash"`)).join('');
     $('stashCount').textContent = `Page ${pg + 1}/${STASH_PAGES} · ${S.slice(o, o + STASH_PAGE).filter(Boolean).length}/${STASH_PAGE} · ${S.filter(Boolean).length}/${STASH_SIZE} total · shared by all your characters`;
-    const take = i => { const it = S[i]; if (!it) return; if (addToContainer(P_.bag, it)) { S[i] = null; UI.refreshStash(); UI.refreshBag(); saveGame(); } else log('Your bags are full.', '#ff6040'); };
+    const take = i => stashTake(i);
     UI.bindSlots(el, i => S[i], i => take(+i), i => take(+i), 'stash');
   },
   refreshVendor() {
@@ -8973,12 +8989,12 @@ const UI = {
     }
     h += `<div class="vsep"></div><button class="btn" id="sellJunk">Sell all Normal &amp; Radiant gear</button> <button class="btn" id="sellMats">Sell all materials</button><div class="hint">Right-click items in your bag to sell them. Every merchant buys anything.</div>`;
     $('vendorBody').innerHTML = h;
-    $('vendorBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buy(b.dataset.buy));
+    $('vendorBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buyFromProvisioner(b.dataset.buy));
     $('vendorBody').querySelectorAll('[data-bi]').forEach(b => b.onclick = () => buyStock(v, +b.dataset.bi));
     if ($('shopPrev')) { $('shopPrev').onclick = () => { v.page = Math.max(0, (v.page || 0) - 1); UI.refreshVendor(); }; $('shopNext').onclick = () => { v.page = Math.min(SHOP_PAGES - 1, (v.page || 0) + 1); UI.refreshVendor(); }; }
     $('vendorBody').querySelectorAll('[data-si]').forEach(el => { el.onmouseenter = e => { const it = v.stock[+el.dataset.si]; if (it) UI.tip(UI.itemTip(it, 'shop'), e); }; el.onmouseleave = () => UI.tip(null); });
-    $('sellJunk').onclick = () => { let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'gear' && it.rarity <= 1) { g += itemValue(it); n++; p.bag[i] = null; } }); g = Math.round(g * (1 + barterBonus(p))); p.gold += g; log(`Sold ${n} items for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame(); };
-    $('sellMats').onclick = () => { let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && PROF_ITEMS[it.id].type !== 'cons') { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; p.bag[i] = null; } }); g = Math.round(g * (1 + barterBonus(p))); p.gold += g; log(`Sold ${n} materials for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame(); };
+    $('sellJunk').onclick = () => sellJunk();
+    $('sellMats').onclick = () => sellMats();
   },
   refreshJeweler() {
     if (!UI.open_.jeweler) return;
@@ -8991,7 +9007,7 @@ const UI = {
       ${[0, 1].map(t => Object.keys(ORB_TYPES).map(ot => { const o = { kind: 'orb', otype: ot, tier: t }; return `<div class="vrow"><img src="${itemIcon(o)}"><div><b style="color:${ORB_TIERS[t].color}">${orbName(o)}</b><small>${ORB_TYPES[ot]} upgrades</small></div><button class="btn small" data-orb="${ot}${t}">${orbPrice(t)}g</button></div>`; }).join('')).join('')}
       <button class="btn" id="extract">${G.extractMode ? 'Click an item… (cancel)' : 'Extract gems from an item'}</button>
       <div class="hint">Combining costs 20 × tier² gold. Extracting costs ${extractCost()}g.</div>`;
-    $('combine').onclick = combineGems;
+    $('combine').onclick = () => combineGemsAtJeweler();
     $('enchBtn').onclick = () => openEnchant(null, null);
     $('jewelBody').querySelectorAll('[data-orb]').forEach(b => b.onclick = () => { const ot = b.dataset.orb.slice(0, -1), t = +b.dataset.orb.slice(-1), c = orbPrice(t); if (P_.gold < c) { log('Not enough gold.', '#ff6040'); return; } if (!addToContainer(P_.bag, { uid: uid(), kind: 'orb', otype: ot, tier: t, qty: 1 })) { log('Your bags are full.', '#ff6040'); return; } P_.gold -= c; sfx('coin'); UI.refreshBag(); saveGame(); });
     $('extract').onclick = () => { G.extractMode = !G.extractMode; UI.refreshJeweler(); if (G.extractMode) { UI.open('bag'); log('Click an item in your bag or on your character to extract its gems.', '#d0b0ff'); } };
@@ -9017,17 +9033,12 @@ const UI = {
           <p class="hint">"Dents, cracks and frayed straps — the town smiths fix it all, for a fair price."</p>
           <div class="hint">${c ? `Repairs everything you wear and carry · Cost: <b style="color:#f0d060">${fmt(c)} gold</b>` : 'All your gear is in perfect condition.'}${worst ? ` · Most worn: ${esc(itemName(worst))} ${durOf(worst)}/${maxDur(worst)}` : ''}</div>
           <button class="btn" id="repairAll" ${c ? '' : 'disabled'}>Repair all${c ? ` (${fmt(c)} gold)` : ''}</button></div>`; })() : '');
-      if (o.role === 'inn') $('restBtn').onclick = () => { P_.hp = P_.st.maxHp; P_.mp = P_.st.maxMp; log('You feel well rested.', '#80e080'); UI.close('dialog'); };
-      if (o.role === 'crier') $('repairAll').onclick = () => {
-        const c = repairAllCost(P_); if (!c) return;
-        if (P_.gold < c) { log(`You need ${fmt(c)} gold to repair your gear (you have ${fmt(P_.gold)}).`, '#ff6040'); return; }
-        P_.gold -= c; repairAll(P_); sfx('anvil' in SOUNDS ? 'anvil' : 'coin'); log(`Your gear has been repaired for ${fmt(c)} gold.`, '#f0d060');
-        UI.refreshBag(); UI.refreshChar(); UI.updateHUD(); saveGame(); UI.openNpc(o);
-      };
+      if (o.role === 'inn') $('restBtn').onclick = () => { restAtInn(); UI.close('dialog'); };
+      if (o.role === 'crier') $('repairAll').onclick = () => { repairGear(); UI.openNpc(o); };
       if (o.role === 'crier') $('resetTrain').onclick = () => {
         const r = trainingSpent(P_), c = resetCost(); if (!r) return;
         if (P_.gold < c) { log(`You need ${fmt(c)} gold to reset your training.`, '#ff6040'); return; }
-        askConfirm(`Reset <b>all</b> your attributes, skills and bought health/mana?<br>You get back <b style="color:#c080ff">${fmt(r)} EXP</b> to spend again.${c ? ` Costs <b style="color:#f0d060">${fmt(c)} gold</b>.` : ''}`, () => { resetTraining(c); UI.openNpc(o); }, 'Reset');
+        askConfirm(`Reset <b>all</b> your attributes, skills and bought health/mana?<br>You get back <b style="color:#c080ff">${fmt(r)} EXP</b> to spend again.${c ? ` Costs <b style="color:#f0d060">${fmt(c)} gold</b>.` : ''}`, () => { resetTrainingPaid(); UI.openNpc(o); }, 'Reset');
       };
       UI.open('dialog'); return;
     }
@@ -9814,9 +9825,9 @@ function questOffer(q) {
 // ---------- Inventory actions ----------
 function bagClick(i, e) {
   const p = P_, it = p.bag[i]; if (!it) return;
-  if (e && e.shiftKey) { askConfirm(`Destroy ${esc(itemName(it))}? This cannot be undone.`, () => { if (p.bag[i] === it) { p.bag[i] = null; UI.refreshBag(); saveGame(); } }); return; }
+  if (e && e.shiftKey) { askConfirm(`Destroy ${esc(itemName(it))}? This cannot be undone.`, () => { if (p.bag[i] === it) destroyItem('bag', i); }); return; }
   if (G.socketMode) { socketInto(it); return; }
-  if (G.extractMode) { extractFrom(it); return; }
+  if (G.extractMode) { G.extractMode = false; UI.refreshJeweler(); extractAtJeweler(it.uid); return; }
   if (UI.open_.gemsock && it.kind === 'gear') { G.gs.item = it; G.gs.flash = null; UI.refreshGemSock(); return; }
   if (UI.open_.gemsock && it.kind === 'gem') { G.gs.gemUid = it.uid; G.gs.gem = it.gem; G.gs.tier = it.tier; G.gs.flash = null; UI.refreshGemSock(); return; }
   if (UI.open_.enchant && it.kind === 'gear') { G.ench.item = it; UI.refreshEnchant(); return; }
@@ -9830,10 +9841,7 @@ function bagClick(i, e) {
 }
 function bagRight(i) {
   const p = P_, it = p.bag[i]; if (!it) return;
-  if (UI.open_.vendor) {
-    const v = Math.round((it.kind === 'gear' ? itemValue(it) : it.kind === 'mat' ? matValue(it) * it.qty : it.kind === 'gem' ? gemPrice(it.tier) * it.qty : it.kind === 'key' ? (KEYS[it.id] || KEYS.barracks).price * it.qty : it.kind === 'prof' ? (PROF_ITEMS[it.id] ? PROF_ITEMS[it.id].value : 1) * it.qty : 2 * it.qty) * (1 + barterBonus(p)));
-    p.gold += v; p.bag[i] = null; log(`Sold ${itemName(it)}${it.qty > 1 ? ' x' + it.qty : ''} for ${v} gold.`, '#f0d060'); UI.refreshBag(); saveGame(); return;
-  }
+  if (UI.open_.vendor) { sellBagItem(i); return; }
   if (UI.open_.stash) { moveToStash(i); return; }
   bagClick(i, {});
 }
@@ -9854,10 +9862,9 @@ function equipFromBag(i) {
 function equipClick(slot) {
   const p = P_, it = p.equip[slot]; if (!it) return;
   if (G.socketMode) { socketInto(it); return; }
-  if (G.extractMode) { extractFrom(it); return; }
+  if (G.extractMode) { G.extractMode = false; UI.refreshJeweler(); extractAtJeweler(it.uid); return; }
   if (UI.open_.enchant) { G.ench.item = it; UI.refreshEnchant(); return; }
-  const i = p.bag.indexOf(null); if (i < 0) { log('Your bags are full.', '#ff6040'); return; }
-  p.bag[i] = it; p.equip[slot] = null; fixRangerHands(p); calcStats(p); UI.refreshBag(); UI.refreshChar(); saveGame();
+  unequipSlot(slot);
 }
 function socketInto(target) {
   const p = P_, gi = p.bag.findIndex(s => s && s.uid === G.socketMode.uid), isOrb = G.socketMode.orb;
@@ -9982,9 +9989,7 @@ function handleDrop(src, tgt, el) {
     if (!it0) return;
     const destroy0 = () => {
       const cur = src.from === 'equip' ? p.equip[src.i] : box0[src.i]; if (cur !== it0) return;
-      if (src.from === 'equip') { p.equip[src.i] = null; calcStats(p); } else box0[src.i] = null;
-      sfx('upfail', 0.4); log(`Destroyed ${itemName(it0)}.`, '#c08070');
-      UI.refreshBag(); if (UI.open_.stash) UI.refreshStash(); if (UI.open_.char) UI.refreshChar(); saveGame();
+      destroyItem(src.from, src.i);
     };
     if (SETTINGS.confirmDestroy === false) { destroy0(); return; }
     askConfirm(`<div style="font-size:15px;margin-bottom:6px">Destroy <b style="color:${itemColor(it0)}">${esc(itemName(it0))}</b>${it0.qty > 1 ? ' x' + it0.qty : ''}?</div><small>This cannot be undone.</small>`, destroy0, 'Destroy');
@@ -10009,23 +10014,7 @@ function handleDrop(src, tgt, el) {
     if (it.kind === 'gem') { G.socketMode = { uid: it.uid }; socketInto(tIt); } else openEnchant(tIt, it.uid);
     return;
   }
-  if (T === 'equip') {
-    if (src.from === 'equip' || it.kind !== 'gear') return;
-    const ok = equipSlotOk(p, it, ti);
-    if (!ok) { log(ti === 'offhand' && it.base === 'dagger' ? (p.cls === 'hunter' ? 'Equip a bow first: a dagger can only go in the off hand next to a bow.' : 'Only Rangers can hold a dagger next to a bow.') : `That goes in the ${SLOT_NAMES[it.slot === 'ring' ? 'ring1' : it.slot]} slot.`, '#ff8060'); return; }
-    if (!canUse(p, it)) { log(it.req > p.level ? `Requires level ${it.req}.` : `Your class cannot use ${baseLabel(it.base)}s.`, '#ff6040'); return; }
-    box(src.from)[src.i] = p.equip[ti]; p.equip[ti] = it; sfx('equip');
-  } else if (src.from === 'equip') {
-    const arr = box(T);
-    if (!tIt) { arr[ti] = it; p.equip[src.i] = null; }
-    else if (tIt.kind === 'gear' && equipSlotOk(p, tIt, src.i) && canUse(p, tIt)) { arr[ti] = it; p.equip[src.i] = tIt; sfx('equip'); }
-    else { const e2 = arr.indexOf(null); if (e2 < 0) { log('No free space.', '#ff6040'); return; } arr[e2] = it; p.equip[src.i] = null; }
-  } else {
-    const A = box(src.from), B = box(T);
-    if (tIt && stackKey(tIt) && stackKey(tIt) === stackKey(it)) { const mv = Math.min(it.qty, stackMax(it) - tIt.qty); if (mv <= 0) { A[src.i] = tIt; B[ti] = it; } else { tIt.qty += mv; it.qty -= mv; if (!it.qty) A[src.i] = null; } }
-    else { A[src.i] = tIt || null; B[ti] = it; }
-  }
-  fixRangerHands(p); calcStats(p); UI.refreshBag(); UI.refreshStash(); UI.refreshChar(); saveGame();
+  moveItem(src.from, src.i, T, ti); // swaps, stacks and equips (an action)
 }
 
 // ---------- Enchanting (orb upgrades) ----------
@@ -10084,7 +10073,7 @@ UI.refreshEnchant = function () {
   if (go) go.onclick = () => {
     if (!orb) return;
     go.disabled = true; sfx('orbuse');
-    setTimeout(() => { const ok = tryUpgrade(it, orb.uid); if (ok === null) { UI.refreshEnchant(); return; } E.flash = { ok }; const o = p.bag.find(x => x && x.kind === 'orb' && x.otype === ot && x.tier === tier); E.orbUid = o ? o.uid : null; UI.refreshEnchant(); UI.refreshBag(); UI.refreshChar(); setTimeout(() => { if (E.flash) { E.flash = null; UI.refreshEnchant(); } }, 1400); }, 650);
+    setTimeout(() => { const ok = upgradeByUid(it.uid, orb.uid); if (ok === null) { UI.refreshEnchant(); return; } E.flash = { ok }; const o = p.bag.find(x => x && x.kind === 'orb' && x.otype === ot && x.tier === tier); E.orbUid = o ? o.uid : null; UI.refreshEnchant(); UI.refreshBag(); UI.refreshChar(); setTimeout(() => { if (E.flash) { E.flash = null; UI.refreshEnchant(); } }, 1400); }, 650);
   };
 };
 
@@ -10147,7 +10136,7 @@ UI.refreshGemSock = function () {
     go.disabled = true; sfx('orbuse');
     const uid0 = g.uid;
     setTimeout(() => {
-      const ok = trySocketGem(it, uid0); if (ok === null) { UI.refreshGemSock(); return; }
+      const ok = socketByUid(it.uid, uid0); if (ok === null) { UI.refreshGemSock(); return; }
       S.flash = { ok }; const o = p.bag.find(x => x && x.kind === 'gem' && x.gem === gem && x.tier === tier); S.gemUid = o ? o.uid : null;
       UI.refreshBag(); UI.refreshChar(); UI.refreshGemSock();
       setTimeout(() => { if (S.flash) { S.flash = null; UI.refreshGemSock(); } }, 1400);
@@ -10384,6 +10373,16 @@ function staffSetLevel(i, L) {
   log(`${c.name}: level ${old} → ${L}. XP reset to 0 / ${fmt(xpToNext(L))}. ${dx >= 0 ? '+' : ''}${fmt(dx)} unspent EXP (now ${fmt(c.expBank)}), ${spent} attribute points kept${removed ? `, ${removed} allocated point${removed === 1 ? '' : 's'} removed` : ''}.`, '#f0c040');
   persistSave(); if (UI.open_.staff) UI.refreshStaff();
 }
+// an item made in the staff menu's Spawn tab, from its choices (the game server makes it the same way)
+function staffMakeItem(sp) {
+    if (sp.cat === 'gear') { const it = genItem(clamp(sp.ilvl || 1, 1, 110), { base: sp.base, rarity: sp.rar }); it.plus = Math.min(sp.plus, QUALITY_CAP[sp.rar]); if (sp.socks !== undefined && sp.socks !== 'r') it.sockets = new Array(clamp(sp.socks, 0, RARITY[sp.rar].sockets[1])).fill(null); return it; }
+  const q = clamp(sp.qty || 1, 1, 999);
+  if (sp.cat === 'orb') return { uid: uid(), kind: 'orb', otype: sp.otype, tier: sp.otier, qty: q };
+  if (sp.cat === 'gem') return { uid: uid(), kind: 'gem', gem: sp.gem, tier: sp.gtier, qty: q };
+  if (sp.cat === 'potion') return { uid: uid(), kind: 'potion', id: sp.pot, qty: q };
+  if (sp.cat === 'key') return { uid: uid(), kind: 'key', id: sp.key || 'barracks', qty: q };
+  return { uid: uid(), kind: 'mat', id: sp.mat, qty: q };
+}
 function deliverItem(target, it) {
   if (target === 'bag') { if (!addToContainer(P_.bag, it)) { log('Your bag is full.', '#ff6040'); return false; } }
   else if (target === 'bank') { if (!addToContainer(G.save.stash, it)) { log('The bank is full.', '#ff6040'); return false; } }
@@ -10431,9 +10430,10 @@ UI.refreshStaff = function () {
     h += `<div class="godrow" style="flex-direction:column;align-items:stretch;gap:6px"><span><b>Server bonus</b> — extra EXP, drop rate and gold for every player online and everyone who logs in while it lasts. Hours: 0 = until you press Stop.${on ? `<br><span style="color:#ffd060">Active now: ${esc(bonusText())}${SRV_BONUS.end ? ' · ' + bonusLeftText() : ''}</span>` : ''}</span>
       <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label>EXP +<input type="number" id="bnXp" min="0" max="1000" step="5" value="${cur('xp')}" style="width:58px">%</label><label>Drops +<input type="number" id="bnDrop" min="0" max="1000" step="5" value="${cur('drop')}" style="width:58px">%</label><label>Gold +<input type="number" id="bnGold" min="0" max="1000" step="5" value="${cur('gold')}" style="width:58px">%</label><label>Hours <input type="number" id="bnHours" min="0" max="720" step="1" value="0" style="width:52px"></label>
       <button class="btn small" id="bnGo">Start</button><button class="btn small" id="bnStop"${on ? '' : ' disabled'}>Stop</button></span></div>`; }
-  h += `<div class="spelltabs">${(lv >= 3 ? [['online', 'Online players'], ['items', 'Spawn items'], ['gold', 'Gold'], ['edit', 'Edit character'], ['players', 'My characters']] : [['online', 'Online players']]).map(([k, l]) => `<button class="btn small ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
+  h += `<div class="spelltabs">${(lv >= 3 ? [['online', 'Online players'], ['items', 'Spawn items'], ['gold', 'Gold'], ['edit', 'Edit character'], ['players', 'My characters']].concat(srvOn && window.SRV.check ? [['check', 'Character check']] : []) : [['online', 'Online players']]).map(([k, l]) => `<button class="btn small ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
   const tabNow = UI.staffTab;
   if (tabNow === 'online') h += staffOnlineHTML(lv, srvOn);
+  else if (tab === 'check') h += lv >= 3 && srvOn && window.SRV.check ? staffCheckHTML() : '';
   else if (tab === 'items') {
     h += `<div class="sform"><label>Type</label>${sel('cat', [['gear', 'Gear'], ['orb', 'Upgrade orb'], ['gem', 'Gem'], ['potion', 'Potion'], ['mat', 'Material'], ['key', 'Dungeon key']], sp.cat)}`;
     if (sp.cat === 'gear') {
@@ -10496,26 +10496,19 @@ UI.refreshStaff = function () {
     if (!(m >= 1 && m <= 120)) { log('Enter between 1 and 120 minutes.', '#ff8060'); return; }
     window.SRV.setUpdateMinutes(m).then(r => log(r.ok ? (r.changed ? `System update countdown changed: everyone is logged out in ${m} minute(s).` : `System update countdown started: everyone is logged out in ${m} minute(s).`) : 'The server did not accept that' + (r.err ? ': ' + r.err : '.'), r.ok ? '#f0c040' : '#ff8060'));
   };
-  if ($('ohkBtn')) $('ohkBtn').onclick = () => { if (staffLevel(P_) < 3) return; P_.ohk = !P_.ohk; updateStaffTags(); log(`One-hit kill ${P_.ohk ? 'ON' : 'OFF'}.`, P_.ohk ? '#f0c040' : '#a0a0a0'); sfx(P_.ohk ? 'holy' : 'click'); UI.refreshStaff(); };
+  if ($('ohkBtn')) $('ohkBtn').onclick = () => staffOhkToggle();
   if ($('mapTpBtn')) $('mapTpBtn').onclick = () => { SETTINGS.staffMapTp = SETTINGS.staffMapTp === false; saveSettings(); UI.refreshStaff(); };
   B.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { UI.staffTab = b.dataset.tab; UI.refreshStaff(); });
   B.querySelectorAll('[data-sp]').forEach(el => el.onchange = () => { const k = el.dataset.sp; sp[k] = ['rar', 'ilvl', 'plus', 'gtier', 'otier', 'qty'].includes(k) ? +el.value : k === 'socks' ? (el.value === 'r' ? 'r' : +el.value) : el.value; if (k === 'rar' && sp.socks !== 'r' && sp.socks > RARITY[sp.rar].sockets[1]) sp.socks = RARITY[sp.rar].sockets[1]; UI.refreshStaff(); });
-  const mk = () => {
-    if (sp.cat === 'gear') { const it = genItem(clamp(sp.ilvl || 1, 1, 110), { base: sp.base, rarity: sp.rar }); it.plus = Math.min(sp.plus, QUALITY_CAP[sp.rar]); if (sp.socks !== undefined && sp.socks !== 'r') it.sockets = new Array(clamp(sp.socks, 0, RARITY[sp.rar].sockets[1])).fill(null); return it; }
-    const q = clamp(sp.qty || 1, 1, 999);
-    if (sp.cat === 'orb') return { uid: uid(), kind: 'orb', otype: sp.otype, tier: sp.otier, qty: q };
-    if (sp.cat === 'gem') return { uid: uid(), kind: 'gem', gem: sp.gem, tier: sp.gtier, qty: q };
-    if (sp.cat === 'potion') return { uid: uid(), kind: 'potion', id: sp.pot, qty: q };
-    if (sp.cat === 'key') return { uid: uid(), kind: 'key', id: sp.key || 'barracks', qty: q };
-    return { uid: uid(), kind: 'mat', id: sp.mat, qty: q };
-  };
+  const mk = () => staffMakeItem(sp);
   if ($('spGo')) {
     const prev = mk(); $('spPreview').innerHTML = `<img src="${itemIcon(prev)}"><span style="color:${itemColor(prev)}">${esc(itemName(prev))}${prev.qty > 1 ? ' x' + prev.qty : ''}</span><small>${prev.kind === 'gear' ? 'Stats are rolled when spawned' : ''}</small>`;
     if ($('spTo')) $('spTo').oninput = () => { UI.giveTo = $('spTo').value; };
     $('spGo').onclick = () => {
       const it = mk();
       if (sp.target === 'player') { const n = ($('spTo') ? $('spTo').value : '').trim(); if (!n) { log('Type the name of the player to send it to.', '#ff8060'); return; } staffNet('give', n, null, { item: it }); return; }
-      if (deliverItem(sp.target, it)) log(`Spawned [${itemName(it)}]${it.qty > 1 ? ' x' + it.qty : ''}.`, itemColor(it));
+      if (typeof PLAY !== 'undefined' && PLAY.on) { if (sp.target === 'bag' || sp.target === 'bank' || sp.target === 'char:' + G.charIdx) staffSpawnSelf(Object.assign({}, sp), sp.target === 'bank'); else log('In server play, items can only be spawned for the character you are playing.', '#ff8060'); }
+      else if (deliverItem(sp.target, it)) log(`Spawned [${itemName(it)}]${it.qty > 1 ? ' x' + it.qty : ''}.`, itemColor(it));
     };
   }
   if ($('goldGo')) {
@@ -10530,6 +10523,7 @@ UI.refreshStaff = function () {
   }
   B.querySelectorAll('[data-act]').forEach(b => b.onclick = () => staffAction(b.dataset.act, +b.dataset.i));
   staffOnlineWire(B);
+  if (UI.staffTab === 'check') staffCheckWire(B);
   if ($('edGo')) {
     const sl = +$('edChar').value;
     $('edChar').onchange = () => { UI.slChar = +$('edChar').value; UI.refreshStaff(); };
@@ -10680,6 +10674,7 @@ window.onStaffEvent = function (m) {
 // ---------- Gifts from staff (gold / items), sent while you were online or offline ----------
 let INBOX_BUSY = false;
 function claimInbox() {
+  if (typeof PLAY !== 'undefined' && PLAY.on) return; // server play: the game server gives gifts itself
   if (INBOX_BUSY || !(window.SRV && window.SRV.claimInbox && window.SRV.token && window.SRV.token()) || !P_ || G.mode !== 'play') return;
   INBOX_BUSY = true;
   window.SRV.claimInbox(P_.name).then(r => {
@@ -10751,6 +10746,78 @@ function sendAnnouncement(text, seconds) {
   window.SRV.announce(text, seconds).then(r => log(r.ok ? `Announcement sent to ${r.sent} player(s) online.` : (r.err || 'The announcement was not sent.'), r.ok ? '#f0c040' : '#ff8060'));
 }
 
+// ---------- Character check (Owner only): saved characters with things the game can never make ----------
+// The server scans every account and only reports. The Owner decides per finding; removals are made by the server
+// once no browser can upload an old copy back (when server play is on and that player is not playing).
+UI.cc = { data: null, busy: false, showKept: false };
+function ccSend(o, after) {
+  if (UI.cc.busy) return; UI.cc.busy = true; if (UI.open_.staff) UI.refreshStaff();
+  window.SRV.check(o).then(r => {
+    UI.cc.busy = false;
+    if (r && r.list !== undefined) UI.cc.data = r;
+    if (!r || !r.ok) log((r && r.err) || 'The character check did not work.', '#ff8060');
+    else if (after) after(r);
+    if (UI.open_.staff) UI.refreshStaff();
+  });
+}
+function ccWhen(t) { const d = new Date(t); return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+function staffCheckHTML() {
+  const C = UI.cc, D = C.data;
+  if (!D && !C.busy && !C.tried) { C.tried = true; setTimeout(() => ccSend({ op: 'view' }), 0); }
+  let h = `<div class="lvbox"><b>Character check</b><div class="hint" style="margin:4px 0 6px">Looks through every saved character on every account (also players who are offline) for things the game can never make: gear with stats above what it can roll, too many sockets or + levels, gems and orbs that do not exist, impossible levels — and gold far above what the character's level can realistically have. It only reports: nothing changes until you choose.</div>
+    <button class="btn" id="ccRun"${C.busy ? ' disabled' : ''}>${C.busy ? 'Working…' : 'Run check'}</button>${D && D.list && D.list.length ? ` <button class="btn" id="ccAll"${C.busy ? ' disabled' : ''}>Remove all impossible</button> <button class="btn" id="ccDl">Download report</button>` : ''}`;
+  if (D) {
+    h += `<div class="hint" style="margin-top:6px">${D.at ? `Last check: ${ccWhen(D.at)} · ${D.accounts} account${D.accounts === 1 ? '' : 's'}.` : 'Not run since the server started.'}`;
+    if (D.waiting) h += `<br><span style="color:#ffd060">${D.waiting} change${D.waiting === 1 ? ' is' : 's are'} waiting. ${D.serverPlay ? 'They are made as soon as that player is not playing.' : 'They are made at the switch-over to server play, when nobody\'s game can upload an old copy back.'}</span>`;
+    h += `</div>`;
+  }
+  h += `</div>`;
+  if (!D || !D.list) return h + (D && !D.list ? `<div class="hint">Press <b>Run check</b> to look through all characters.</div>` : '');
+  if (!D.list.length) h += `<div class="hint" style="color:#60e060">Nothing found: every saved character is within what the game can make.</div>`;
+  // grouped by account, then character (the shared bank has no character)
+  const groups = new Map();
+  for (const f of D.list) { const g = f.account + '\u0000' + (f.char || ''); if (!groups.has(g)) groups.set(g, []); groups.get(g).push(f); }
+  for (const [g, list] of groups) {
+    const [acct, ch] = g.split('\u0000'), banned = list[0].banned;
+    h += `<div class="lvbox"><b>${esc(acct)}${ch ? ' / ' + esc(ch) : ' / bank'}</b>${banned ? ' <small style="color:#ff5040">· banned</small>' : ''}`;
+    for (const f of list) {
+      const col = f.sev === 'impossible' ? '#ff5040' : '#ffa040';
+      let act;
+      if (f.applied) act = `<small style="color:#60e060">Done: ${esc(f.applied.what)}</small>`;
+      else if (f.decision === 'remove') act = `<small style="color:#ffd060">${D.serverPlay ? 'Waiting until they stop playing' : 'Waiting for the switch-over'}</small> <button class="btn small" data-cc="undo" data-id="${f.id}">Undo</button>`;
+      else act = `<button class="btn small" data-cc="remove" data-id="${f.id}">${esc(f.fixText)}</button><button class="btn small" data-cc="keep" data-id="${f.id}" title="It is fine: never flag it again">Keep</button>${banned || f.prot ? '' : `<button class="btn small danger" data-cc="ban" data-id="${f.id}" data-n="${esc(f.account)}">Ban account</button>`}`;
+      h += `<div style="border-top:1px solid rgba(58,46,34,.45);padding:6px 0"><span style="color:${col};font:600 10px var(--sans);text-transform:uppercase">${f.sev}</span> <small style="color:#8a8070">${esc(f.where)}</small><br><b>${esc(f.what)}</b><div class="hint" style="margin:2px 0 4px">${f.why.map(w => esc(w)).join('<br>')}</div><div class="pact" style="text-align:left">${act}</div></div>`;
+    }
+    h += `</div>`;
+  }
+  if (D.kept && D.kept.length) {
+    h += `<div class="lvbox"><b>Kept</b> <button class="btn small" id="ccKept">${C.showKept ? 'Hide' : 'Show'} (${D.kept.length})</button>`;
+    if (C.showKept) for (const k of D.kept) h += `<div style="padding:4px 0">${esc(k.account)}${k.char ? ' / ' + esc(k.char) : ' / bank'}: ${esc(k.what)} <button class="btn small" data-cc="undo" data-id="${k.id}">Undo</button></div>`;
+    h += `</div>`;
+  }
+  if (D.done && D.done.length) h += `<div class="lvbox"><b>Changes made</b>${D.done.slice().reverse().slice(0, 20).map(x => `<div class="hint">${ccWhen(x.at)} · ${esc(x.account)}${x.char ? ' / ' + esc(x.char) : ' / bank'}: ${esc(x.what)} — ${esc(x.result)}</div>`).join('')}</div>`;
+  return h;
+}
+function staffCheckWire(B) {
+  if ($('ccRun')) $('ccRun').onclick = () => ccSend({ op: 'run' }, r => log(`Character check: ${r.list.length} finding${r.list.length === 1 ? '' : 's'}.`, '#f0c040'));
+  if ($('ccKept')) $('ccKept').onclick = () => { UI.cc.showKept = !UI.cc.showKept; UI.refreshStaff(); };
+  if ($('ccAll')) $('ccAll').onclick = () => { const n = UI.cc.data.list.filter(f => f.sev === 'impossible' && !f.decision).length; if (!n) { log('No impossible findings left to decide.', '#ff8060'); return; } askConfirm(`Remove all <b>${n}</b> impossible finding${n === 1 ? '' : 's'}? Suspicious ones (like gold) are left for you to decide.`, () => ccSend({ op: 'removeAll' }, r => log(`${r.n} marked for removal.`, '#f0c040')), 'Remove all'); };
+  if ($('ccDl')) $('ccDl').onclick = ccDownload;
+  B.querySelectorAll('[data-cc]').forEach(b => b.onclick = () => {
+    const op = b.dataset.cc, id = b.dataset.id;
+    if (op === 'ban') askConfirm(`Ban the account <b>${esc(b.dataset.n)}</b> permanently? They are logged out and cannot log in until you unban them.`, () => ccSend({ op: 'ban', id }, r => log(r.msg, '#f0c040')), 'Ban');
+    else ccSend({ op: 'decide', id, choice: op });
+  });
+}
+function ccDownload() {
+  const D = UI.cc.data; if (!D || !D.list) return;
+  const lines = [`Grimpyre character check — ${ccWhen(D.at)} — ${D.accounts} accounts — ${D.list.length} findings`, ''];
+  for (const f of D.list) lines.push(`[${f.sev.toUpperCase()}] ${f.account}${f.char ? ' / ' + f.char : ' / bank'} (${f.where}): ${f.what}`, ...f.why.map(w => '    - ' + w), `    decision: ${f.applied ? 'done (' + f.applied.what + ')' : f.decision === 'remove' ? 'remove (waiting)' : 'none'}`, '');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/plain' }));
+  a.download = `grimpyre-character-check-${new Date(D.at || Date.now()).toISOString().slice(0, 10)}.txt`; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
 // ===== Online play: other players in the world, chat, whispers, party, friends, trade and guilds =====
 // Everything travels through the page's shared room. Each player keeps ONE presence object up to date
 // (where they are, what they look like, their party/guild/trade state) plus a short "outbox" of recent
@@ -10819,8 +10886,10 @@ const NET = {
   },
   tick(dt) {
     if (!P_) return;
-    if (SETTINGS.bots !== false && !NET.bots.length && G.world) NET.startBots();
-    if (NET.bots.length) NET.botTick(dt);
+    // bots live in this browser only, so there are none when the game server runs the world (server play)
+    const noBots = typeof PLAY !== 'undefined' && PLAY.on;
+    if (!noBots && SETTINGS.bots !== false && !NET.bots.length && G.world) NET.startBots();
+    if (NET.bots.length) { if (noBots) NET.stopBots(); else NET.botTick(dt); }
     if (!NET.on && !NET.bots.length) return;
     NET.sendT += dt;
     if (NET.on && NET.sendT > (P_.moving || COOP.mates().length ? 0.12 : 0.5)) { NET.sendT = 0; NET.push(false); }
@@ -10890,10 +10959,11 @@ const NET = {
     switch (m.k) {
       case 'cm': COOP.onHits(r, d); break;
       case 'co': COOP.onEvents(r, d); break;
-      case 'igate': { // another player opened an Illusion Gate in the open world: both ends usable by everyone here
-        const id = String(d.id || '').slice(0, 80); if (!id || G.igates.some(g => g.id === id)) break;
-        const n = v => clamp(+v || 0, 0, G.world.w - 1);
-        addIllusionGate({ id, owner: NET.key(r.name), by: r.name, x: n(d.x), y: n(d.y), tx: n(d.tx), ty: n(d.ty), life: clamp(+d.life || 0, 0, IGATE_LIFE), dest: txt(d.dest).slice(0, 40) || 'the wilds', dun: null });
+      case 'igate': { // a party member opened an Illusion Gate on the map I am on: I can use it too
+        const id = String(d.id || '').slice(0, 80), pid = String(d.pid || '');
+        if (!id || G.igates.some(g => g.id === id) || !pid || !NET.party || NET.party.id !== pid || !NET.party.mem.includes(NET.key(r.name)) || String(d.mk || '') !== NET.mapKey()) break;
+        const nx = v => clamp(+v || 0, 0, G.map.w - 1), ny = v => clamp(+v || 0, 0, G.map.h - 1);
+        addIllusionGate({ id, owner: NET.key(r.name), by: r.name, pid, x: nx(d.x), y: ny(d.y), life: clamp(+d.life || 0, 0, IGATE_LIFE), mk: NET.mapKey() }, G.map);
         break;
       }
       case 'say': UI.chatLine(r.name, txt(d.t), SAY_COL, '#e8d8a0'); if (r.m === NET.mapKey()) r.bubble = { text: txt(d.t), t: 0 }; break;
@@ -11244,7 +11314,7 @@ function netCommand(cmd, args, raw) {
     case 'ginvite': if (!args[0]) log('Usage: /ginvite <name>', '#ff8060'); else NET.guildInvite(args[0]); return true;
     case 'gkick': if (!args[0]) log('Usage: /gkick <name>', '#ff8060'); else NET.guildKick(NET.key(args[0])); return true;
     case 'gleave': NET.leaveGuild(); return true;
-    case 'bots': { const on = args[0] ? args[0] === 'on' : !NET.bots.length; SETTINGS.bots = on; saveSettings(); on ? NET.startBots() : NET.stopBots(); log(on ? 'Test bots added.' : 'Test bots removed.', '#a8c8e8'); return true; }
+    case 'bots': if (typeof PLAY !== 'undefined' && PLAY.on) { log('There are no bots on the game server.', '#a8c8e8'); return true; } { const on = args[0] ? args[0] === 'on' : !NET.bots.length; SETTINGS.bots = on; saveSettings(); on ? NET.startBots() : NET.stopBots(); log(on ? 'Test bots added.' : 'Test bots removed.', '#a8c8e8'); return true; }
     case 'players': {
       if (!NET.on) { log('You are not connected to the game server.', '#a8c8e8'); return true; }
       const n = [...NET.peers.values()].filter(r => r && r.name && !r.bot).length + 1;
@@ -11284,7 +11354,7 @@ UI.refreshSocial = function () {
     }
   } else {
     const l = [...NET.peers.values()].sort((a, b2) => b2.lvl - a.lvl);
-    h += `<div class="addrow"><small style="flex:1;color:#a89880">Test bots (fake players for trying party, trade and guild): <b>${NET.bots.length ? 'on' : 'off'}</b></small><button class="btn small" id="botsTog">${NET.bots.length ? 'Remove bots' : 'Add bots'}</button></div>`;
+    if (!(typeof PLAY !== 'undefined' && PLAY.on)) h += `<div class="addrow"><small style="flex:1;color:#a89880">Test bots (fake players for trying party, trade and guild): <b>${NET.bots.length ? 'on' : 'off'}</b></small><button class="btn small" id="botsTog">${NET.bots.length ? 'Remove bots' : 'Add bots'}</button></div>`;
     h += l.length ? l.map(r => `<div class="nrow"><i class="dot on"></i><div class="nname">${esc(r.name)}${r.bot ? ' <small style="display:inline;color:#8a7a68">(bot)</small>' : ''}<small>Level ${r.lvl} ${classTag(r.cls)} · ${esc(zoneName(r))}${r.gn ? ` · &lt;${esc(r.gn)}&gt;` : ''}</small></div><span class="nbtns"><button class="btn small" data-menu="${esc(r.peer)}">…</button></span></div>`).join('') : `<div class="hint">${on ? 'Nobody else is online right now.' : ''}</div>`;
   }
   b.innerHTML = h;
@@ -11449,7 +11519,8 @@ UI.refreshTrade = function () {
 };
 
 // ---------- drawing other players in the world ----------
-function remotePlayersHere() { const mk = NET.mapKey(), out = []; for (const r of NET.peers.values()) if (r.m === mk && r.x !== undefined) out.push(r); return out; } // dungeon keys are unique per run: only your party (and your bots) can be in yours // dungeons are private: only your party bots come along
+function remotePlayersHere() { if (typeof PLAY !== 'undefined' && PLAY.on) return [...PLAY.peers.values()].filter(r => r.x !== undefined); // server play: where the server says they are
+  const mk = NET.mapKey(), out = []; for (const r of NET.peers.values()) if (r.m === mk && r.x !== undefined) out.push(r); return out; } // dungeon keys are unique per run: only your party (and your bots) can be in yours // dungeons are private: only your party bots come along
 function drawRemote(r) {
   const s = toScreen(r.x, r.y);
   drawShadow(s.x, s.y, 13);
@@ -11847,7 +11918,8 @@ function placeStations(map) {
   // the town square is reserved layout space, so check the real obstacles: blocked tiles, water and props
   const free = (x, y) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const i = (y + dy) * N + x + dx; if (map.block[i] || map.ground[i] === 9) return false; }
     return !map.props.some(pr => Math.abs(pr.x - x - 0.5) < 2.5 && Math.abs(pr.y - y - 0.5) < 2.5); };
-  const clear = (x, y) => map.objects.every(o => Math.hypot(o.x - x, o.y - y) > 4) && out.every(o => Math.hypot(o.x - x, o.y - y) > 7);
+  // (wandering villagers do not count: they start in random spots, and the stations must stand in the same place for everyone)
+  const clear = (x, y) => map.objects.every(o => o.type === 'villager' || Math.hypot(o.x - x, o.y - y) > 4) && out.every(o => Math.hypot(o.x - x, o.y - y) > 7);
   const dirs = [[1, 0.35], [-0.35, 1], [-1, -0.35]]; // spread around the square
   Object.keys(STATIONS).forEach((prof, k) => {
     for (let r = 7; r < 26; r += 0.5) {
@@ -12015,7 +12087,7 @@ UI.refreshProf = function () {
   });
   B.querySelectorAll('[data-craft]').forEach(el => el.onclick = () => { const r = RECIPES.find(x => x.id === el.dataset.craft); if (r) craftRecipe(r, qOf(r.id)); });
   B.querySelectorAll('[data-craftall]').forEach(el => el.onclick = () => { const r = RECIPES.find(x => x.id === el.dataset.craftall); if (r) craftRecipe(r, maxCraft(P_, r)); });
-  if ($('craftStop')) $('craftStop').onclick = () => { const q = P_.craftQ; P_.craftQ = null; cancelLockpick('Crafting stopped'); if (q) log(`Crafting stopped (${q.done} of ${q.total} made).`, '#c8b898'); UI.refreshProf(); };
+  if ($('craftStop')) $('craftStop').onclick = () => stopCraft();
 };
 
 // ---------- profession animations ----------
@@ -12489,6 +12561,13 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-11d', date: '11 December 2026', title: 'Illusion Gate',
+    items: [
+      'Illusion Gate (Mage) now summons a portal lasting 30 seconds that teleports you and your party members back to town (Cinderhallow), also from inside a dungeon. Only you and your party see and use it.',
+      'It no longer opens a second gate in town for the way back.',
+    ],
+  },
+  {
     id: '2026-12-11c', date: '11 December 2026', title: 'Camps, fortresses and interface size',
     items: [
       'Every war camp and monster fortress now has its own look, chosen to fit its land: supply camps with carts and hay, hunters\' camps, war parties with training dummies, forge camps, ritual circles, ruins, and fortresses that are armories, garrisons, plundered caravan stores, boneyards, demon shrines or overgrown ruins.',
@@ -12588,6 +12667,561 @@ function maybeShowNotes() {
   if (seen === PATCH_NOTES[0].id) return;
   if (!seen && (P_.level || 1) <= 1 && !(G.save && G.save.chars && G.save.chars.length > 1)) { SETTINGS.notesSeen = PATCH_NOTES[0].id; saveSettings(); return; }
   UI.open('notes');
+}
+
+// ===== Server play: the game server runs the world; this browser sends what you do and draws what you see =====
+// Off unless the page asks for it (?play=server, or window.GRIMPYRE_PLAY). While on:
+//  - nothing is decided here: abilities, potions, targets and walking are sent to the server as requests;
+//  - every server tick brings what is near you: your own state, other players, monsters, shots, effects, sounds;
+//  - your own walking is predicted here (so it feels instant) and corrected from the server's position.
+const PLAY = {
+  on: false, ws: null, queue: [], out: [], q: 0, hist: [], mons: new Map(), peers: new Map(), sendT: 0,
+  sent: { keys: '', tg: undefined, at: undefined, path: null, bar: '', hold: 0 }, buffKey: '', lastErr: '',
+  wanted() { try { return window.GRIMPYRE_PLAY === true || /[?&]play=server\b/.test(location.search); } catch (e) { return false; } },
+  start() {
+    PLAY.stop();
+    PLAY.on = true; PLAY.queue = []; PLAY.out = []; PLAY.q = 0; PLAY.hist = []; PLAY.mons.clear(); PLAY.peers.clear();
+    PLAY.sent = { keys: '', tg: undefined, at: undefined, path: null, bar: '', hold: 0 };
+    G.monsters = []; G.projs = []; G.teles = []; G.zonesFx = []; G.effects = []; G.parts = []; G.texts = [];
+    const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/play';
+    const ws = PLAY.ws = new WebSocket(url);
+    ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name: P_.name, token: window.SRV && window.SRV.token ? window.SRV.token() : null, char: playerToSave(P_), stash: G.save.stash })); // (the real server loads the character from the account; it ignores char / stash)
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === 's') { PLAY.queue.push(m); if (PLAY.queue.length > 200) PLAY.queue.shift(); } else if (m.t === 'joined') { PLAY.retry = 0; log('Connected to the game server.', '#80d0ff'); } else if (m.t === 'err') { PLAY.lastErr = m.err; if (/not found/.test(m.err) && (PLAY.retry | 0) < 4) { PLAY.retry = (PLAY.retry | 0) + 1; setTimeout(() => { if (G.mode === 'play') PLAY.start(); }, 1500); } else log(m.err, '#ff8060'); } }; // (a brand-new character may still be on its way to the server)
+    ws.onclose = () => { if (PLAY.ws === ws && PLAY.on) { log('Lost the connection to the game server.', '#ff8060'); PLAY.on = false; } };
+  },
+  stop() { if (PLAY.ws) { const w = PLAY.ws; PLAY.ws = null; try { w.close(); } catch (e) { } } PLAY.on = false; },
+  send(a) { if (PLAY.out.length < 40) PLAY.out.push(a); },
+  flush() {
+    const ws = PLAY.ws; if (!ws || ws.readyState !== 1) return;
+    const q = ++PLAY.q; ws.send(JSON.stringify({ t: 'in', q, a: PLAY.out.splice(0) }));
+    PLAY.hist.push({ q, x: P_.x, y: P_.y }); if (PLAY.hist.length > 60) PLAY.hist.shift();
+  },
+  // ---------- requests (called instead of doing it here) ----------
+  useAbility(i) { PLAY.send(['ab', i, +G.mouse.wx.toFixed(2), +G.mouse.wy.toFixed(2)]); },
+  usePotion(id) { PLAY.send(['pot', id]); },
+  respawn() { PLAY.send(['rsp']); },
+  act(name, a) { PLAY.send(['do', name, a]); }, // an action (08j_actions.js): the server checks and runs it
+  openLoot(src) { if (!src || !src.nid) return; G.lootSrc = src; src.loot = []; PLAY.lootKey = ''; PLAY.send(['lo', src.nid]); P_.path = null; }, // the window opens when the server's list arrives
+  // what changed in what you are doing since the last message
+  collect(dt) {
+    const p = P_, S = PLAY.sent;
+    const mv = SETTINGS.moveMode === 'wasd' ? (G.move || {}) : {};
+    const keys = (mv.moveUp ? 'u' : '') + (mv.moveDown ? 'd' : '') + (mv.moveLeft ? 'l' : '') + (mv.moveRight ? 'r' : '');
+    if (keys !== S.keys) { S.keys = keys; PLAY.send(['mv', keys]); }
+    if (p.path && p.path.length && p.path !== S.path) { S.path = p.path; const g = p.path[p.path.length - 1]; PLAY.send(['go', +g.x.toFixed(2), +g.y.toFixed(2)]); }
+    if (!p.path && S.path) { S.path = null; if (!keys) PLAY.send(['st']); }
+    if (G.mouse.down && G.mouse.holdMove) { S.hold -= dt; if (S.hold <= 0) { S.hold = 0.15; PLAY.send(['go', +G.mouse.wx.toFixed(2), +G.mouse.wy.toFixed(2)]); } }
+    const tg = p.target && p.target.nid ? p.target.nid : null;
+    if (tg !== S.tg) { S.tg = tg; PLAY.send(['tg', tg]); }
+    if (!!p.attacking !== S.at) { S.at = !!p.attacking; PLAY.send(['at', S.at]); }
+    const bk = JSON.stringify(p.bar); if (bk !== S.bar) { S.bar = bk; PLAY.send(['bar', p.bar]); }
+    const pk = NET.party ? JSON.stringify([NET.party.id, NET.party.mem]) : ''; if (pk !== S.party) { S.party = pk; PLAY.send(['pt', NET.party ? NET.party.id : null, NET.party ? NET.party.mem : []]); } // my party (for joining runs and sharing kills)
+  },
+  // ---------- every frame ----------
+  update(dt) {
+    const p = P_;
+    G.time += dt;
+    PLAY.collect(dt);
+    PLAY.sendT += dt; if (PLAY.sendT >= 0.05 || PLAY.out.length) { PLAY.sendT = 0; PLAY.flush(); }
+    // every tick that arrived, in order (a slow frame must not lose what only one of them carried: chat, my bag, sounds...)
+    if (PLAY.queue.length) for (const s of PLAY.queue.splice(0)) PLAY.apply(s);
+    PLAY.predict(dt);
+    // others glide to where the server says they are
+    for (const m of G.monsters) PLAY.glide(m, dt, m.spd || 2);
+    for (const r of PLAY.peers.values()) PLAY.glide(r, dt, 5);
+    if (p.act) { p.act.t += dt; if (p.act.t >= p.act.dur) p.act = null; }
+    ageCosmetics(dt);
+  },
+  glide(o, dt, spd) {
+    if (o.tx === undefined) return;
+    const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy);
+    if (d > 6) { o.x = o.tx; o.y = o.ty; }
+    else if (d > 0.02) { const k = Math.min(1, dt * 12); o.x += dx * k; o.y += dy * k; o.anim = (o.anim || 0) + dt * spd * 2; o.moving = true; }
+    else o.moving = !!o.mvFlag;
+    if (o.act) { o.act.t += dt; if (o.act.t >= o.act.dur) o.act = null; }
+    if (o.dead && o.deathT !== undefined) o.deathT += dt;
+  },
+  // your own walking, as the server will do it (keys or a path), so it shows at once
+  predict(dt) {
+    const p = P_, map = G.map; if (p.dead || !map) return;
+    let spdMul = 1 + (p.st.speed || 0); for (const b of p.buffs) if (b.mods && b.mods.speed) spdMul += b.mods.speed;
+    const spd = 4.4 * spdMul, mv = SETTINGS.moveMode === 'wasd' ? (G.move || {}) : {};
+    let kx = 0, ky = 0; if (mv.moveUp) ky -= 1; if (mv.moveDown) ky += 1; if (mv.moveLeft) kx -= 1; if (mv.moveRight) kx += 1;
+    p.moving = false;
+    if (kx || ky) { const [wx, wy] = screenToWorldDir(kx, ky); moveEnt(p, wx * spd * dt, wy * spd * dt, map); face(p, wx, wy); p.moving = true; p.anim += dt * spd * 2.2; p.path = null; }
+    else if (G.mouse.down && G.mouse.holdMove) { const d = Math.hypot(G.mouse.wx - p.x, G.mouse.wy - p.y); if (d > 0.3) { moveToward(p, G.mouse.wx, G.mouse.wy, spd, dt, map); p.moving = true; } }
+    else if (p.path && p.path.length) { const n = p.path[0]; if (moveToward(p, n.x, n.y, spd, dt, map)) p.path.shift(); p.moving = true; if (!p.path.length) p.path = null; }
+    else if (p.target && p.attacking && !p.target.dead) { // walking into range of the target
+      const C = CLASSES[p.cls], d = dist(p, p.target); if (d > C.range && map.clearLineR(p.x, p.y, p.target.x, p.target.y)) { moveToward(p, p.target.x, p.target.y, spd, dt, map); p.moving = true; }
+    }
+    if (p.moving && !(kx || ky)) p.anim += dt * spd * 2.2;
+    // walked up to something I clicked (a chest, a corpse, a merchant...): use it once I am next to it
+    if (p.interact) {
+      const o = p.interact, t = o.corpse || o, d = Math.hypot(t.x - p.x, t.y - p.y);
+      if (d <= (o.r || 1.8) + 0.6 || (o.corpse && d <= 2.4)) { p.interact = null; p.path = null; interact(o); }
+      else if (!p.path || !p.path.length) { if (d <= (o.r || 1.8) + 1.0) { p.interact = null; interact(o); } else p.interact = null; }
+    }
+  },
+  syncGates(list) {
+    const ids = new Set(list.map(e => e[0]));
+    closeIllusionGates(g => !ids.has(g.id) || g.map !== G.map, true);
+    for (const [id, x, y, left, by] of list) {
+      let g = G.igates.find(g => g.id === id);
+      if (!g) { g = { id, owner: '', by: String(by), pid: null, x, y, life: left }; addIllusionGate(g, G.map); }
+      g.life = left;
+    }
+  },
+  // ---------- a server tick arrived ----------
+  apply(s) {
+    const p = P_, me = s.me;
+    // the server moved me to another map: the world, or a dungeon run (built here from the same numbers: the same layout)
+    if (s.map && s.map !== PLAY.mapId) {
+      PLAY.mapId = s.map; PLAY.mons.clear(); PLAY.peers.clear(); G.monsters = []; G.projs = []; G.teles = []; G.zonesFx = []; G.drops = []; G.lootSrc = null;
+      if (s.dn) { try { G.map = genDungeon(s.dn[0], s.dn[1], s.dn[2]); } catch (e) { log('Could not build that dungeon here.', '#ff6040'); } } else G.map = G.world;
+      G.monsters = []; G.curZone = -99; PLAY.hist.length = 0; UI.closeAll(); UI.buildMinimapImage();
+    }
+    // a dungeon's boss has fallen: the sealed gate opens and the way out appears
+    if (s.dg && G.map.kind === 'dungeon' && s.dg[0] && !G.map.bossDead) {
+      const map = G.map; map.bossDead = true;
+      const gate = map.objects.find(o => o.type === 'gate'); if (gate) { gate.tiles.forEach(([x, y]) => map.block[y * map.w + x] = 0); gate.open = true; gate.openAt = G.time; }
+      if (s.dg[1]) { map.objects.push({ type: 'exit', x: s.dg[1][0], y: s.dg[1][1], name: 'Leave Dungeon', col: '#80c0ff', r: 2 }); map.lights.push({ x: s.dg[1][0], y: s.dg[1][1], r: 4, col: '#80c0ff' }); }
+    }
+    // the Illusion Gates I may use on this map (the server's list): map objects here, so they are drawn and clickable
+    if (s.ig) PLAY.syncGates(s.ig);
+    // things on the ground that are mine (a full bag): shown here, picked up by the server when I walk over them
+    if (s.dr) G.drops = s.dr.map(e => ({ id: e[0], x: e[1], y: e[2], fx: e[1], fy: e[2], t: 1, gold: e[3] || undefined, item: e[4] || undefined }));
+    if (me) {
+      // position: compare with where I was when I sent the input the server has just handled, and correct the difference
+      const h = PLAY.hist.find(e => e.q === me.q);
+      if (!h || p.dead || me.dead) { p.x = me.x; p.y = me.y; PLAY.hist.length = 0; }
+      else {
+        const ex = me.x - h.x, ey = me.y - h.y, e = Math.hypot(ex, ey);
+        if (e > 2) { p.x = me.x; p.y = me.y; PLAY.hist.length = 0; } // too far off (a wall, a knock-back, a teleport): jump
+        else if (e > 0.02) { const k = 0.25; p.x += ex * k; p.y += ey * k; for (const o of PLAY.hist) { o.x += ex * k; o.y += ey * k; } }
+        PLAY.hist = PLAY.hist.filter(o => o.q > me.q);
+      }
+      const wasDead = p.dead;
+      p.hp = me.hp; p.mp = me.mp; p.dead = me.dead; p.level = me.lv; p.xp = me.xp; p.expBank = me.eb; p.gold = me.gold; p.gcd = me.gcd; p.cds = me.cd || {};
+      if (!!me.god !== !!p.god || !!me.ohk !== !!p.ohk) { p.god = !!me.god; p.ohk = !!me.ohk; updateStaffTags(); } // (the Owner's god mode / one-hit kill, as the server has them)
+      p.absorb = me.abs; p.recall = me.rc ? { t: me.rc[0], dur: me.rc[1] } : null; p.combatT = me.ct; p.stealthT = me.st ? 1 : 0; p.craftQ = me.cq || null;
+      // lockpicking / gathering / crafting in progress (the bar and the tool in hand)
+      p.picking = me.pk ? { label: me.pk[0], t: me.pk[1], dur: me.pk[2], kind: me.pk[3] || undefined, tool: me.pk[4] || undefined, o: { x: me.pk[5], y: me.pk[6], name: me.pk[7], r: 99 }, x: p.x, y: p.y, pins: 0, shake: 0 } : null;
+      p.casting = me.cast && ABIL_BY_ID[me.cast[0]] ? { ab: ABIL_BY_ID[me.cast[0]], t: me.cast[1], dur: me.cast[2] } : null;
+      if (me.act && (!p.act || p.act.kind !== me.act[0])) p.act = { kind: me.act[0], t: me.act[1], dur: me.act[2] };
+      const bk = JSON.stringify(me.bf.map(b => [b[0], b[4]]));
+      p.buffs = me.bf.map(b => ({ id: b[0], name: b[1], t: b[2], dur: b[3], mods: b[4] || {}, icon: b[5] ? ABIL_BY_ID[b[5]] : undefined }));
+      if (bk !== PLAY.buffKey || p.st.maxHp !== me.mhp) { PLAY.buffKey = bk; calcStats(p); }
+      if (me.dead && !wasDead) UI.showDeath(true); else if (!me.dead && wasDead) UI.showDeath(false);
+      // the server's target (it may have dropped a dead one)
+      if (me.tg === null && p.target && p.target.nid) { p.target = null; p.attacking = false; PLAY.sent.tg = null; PLAY.sent.at = false; }
+    }
+    // monsters near me
+    const seen = new Set(), list = [];
+    for (const e of s.mo || []) {
+      const [id, ix, type, lvl, x, y, hp, mhp, f, fl, act, dT] = e;
+      let m = PLAY.mons.get(id);
+      if (!m) {
+        if (!MONSTERS[type]) continue;
+        const sp = ix >= 0 && G.map.spawns && G.map.spawns[ix] ? G.map.spawns[ix] : { type, lvl, x, y, elite: !!(f & 1024), noRespawn: true };
+        try { m = spawnMonster(sp, G.map); } catch (x2) { continue; }
+        m.nid = id; m.srv = true; m.x = x; m.y = y; PLAY.mons.set(id, m);
+      }
+      seen.add(id); list.push(m);
+      m.tx = x; m.ty = y; m.hp = hp; m.maxHp = mhp; m.lvl = lvl;
+      const dead = !!(f & 1); if (dead && !m.dead) { m.dead = true; m.deathT = dT || 0; } else if (!dead) { m.dead = false; }
+      m.state = f & 2 ? 'chase' : f & 4 ? 'return' : 'idle';
+      m.stun = f & 8 ? 0.2 : 0; m.sleepT = f & 16 ? 0.2 : 0; m.fearT = f & 32 ? 0.2 : 0; m.banishT = f & 64 ? 0.2 : 0; m.enraged = !!(f & 128);
+      m.slowT = f & 16384 ? 0.2 : 0; m.frozenT = f & 32768 ? 0.2 : 0;
+      m.facing = fl ? -1 : 1;
+      if (f & 65536) { if (!m.loot || !m.loot.length) m.loot = [{ gold: 0, wait: true }]; } else if (G.lootSrc !== m) m.loot = []; // mine to loot (the list comes when opened)
+      if (act && (!m.act || m.act.kind !== act)) setAct(m, act, act === 'swing' ? 0.4 : 0.45);
+    }
+    for (const [id, m] of PLAY.mons) if (!seen.has(id)) { PLAY.mons.delete(id); if (P_.target === m) { P_.target = null; P_.attacking = false; } }
+    G.monsters = list;
+    // other players near me
+    const seenP = new Set();
+    for (const e of s.pl || []) {
+      const [name, x, y, dir, facing, mv, act, hp, dead, cls, gender, lvl, stealth, outfit] = e;
+      let r = PLAY.peers.get(name);
+      if (!r) { r = { peer: 'srv:' + name, srv: true, name, isPlayer: false, x, y }; PLAY.peers.set(name, r); }
+      seenP.add(name);
+      r.tx = x; r.ty = y; r.dir = dir; r.facing = facing; r.mvFlag = !!mv; r.hp = hp; r.dead = !!dead; r.cls = CLASSES[cls] ? cls : 'vanguard'; r.gender = gender === 'f' ? 'f' : 'm'; r.lvl = lvl; r.m = NET.mapKey(); r.at = Date.now(); r.stealth = !!stealth;
+      if (act && (!r.act || r.act.kind !== act)) r.act = { kind: act, t: 0, dur: 0.4 };
+      if (outfit) { try { const o = JSON.parse(outfit); r.rig = { outfit: o, key: outfit, k: 1 }; rigReady(r.rig); } catch (x2) { } }
+      // party, guild, rank and chat bubbles still come with the player's presence
+      const info = NET.byName(name); if (info) for (const k of ['rank', 'gi', 'gn', 'gr', 'pid', 'pt', 'bubble', 'bf', 'mp']) r[k] = info[k];
+    }
+    for (const n of [...PLAY.peers.keys()]) if (!seenP.has(n)) PLAY.peers.delete(n);
+    // shots, telegraphs, ground zones: shown as the server has them
+    G.projs = (s.pr || []).map(e => ({ x: e[0], y: e[1], z: e[2], col: e[3], size: e[4], style: e[5] || undefined, arrow: !!e[6], ang: e[7], enemy: !!e[8] }));
+    G.teles = (s.te || []).map(e => ({ x: e[0], y: e[1], r: e[2], t: e[3], dur: e[4], col: e[5], player: !!e[6] }));
+    G.zonesFx = (s.zn || []).map(z => Object.assign({}, z));
+    // new effects, particles, floating texts and sounds of this tick
+    const ref = v => { if (!v || v.ref === undefined) return v; if (typeof v.ref === 'number') return PLAY.mons.get(v.ref) || null; const n = String(v.ref).slice(2); return n === P_.name ? P_ : PLAY.peers.get(n) || null; };
+    for (const e of s.fx || []) { const o = {}; for (const k in e) o[k] = ref(e[k]); if (o.follow === null) delete o.follow; G.effects.push(o); }
+    for (const e of s.pa || []) if (G.parts.length < GFX.parts) G.parts.push({ x: e[0], y: e[1], z: e[2], vx: e[3], vy: e[4], vz: e[5], life: e[6], t: 0, col: e[7], size: e[8], add: !!(e[9] & 1), float: !!(e[9] & 2), streak: !!(e[9] & 4) });
+    for (const e of s.tx || []) G.texts.push({ x: e[0], y: e[1], z: e[2], text: e[3], col: e[4], size: e[5], t: 0, vx: rr(-0.3, 0.3) });
+    for (const e of s.so || []) sfx(e[0], e[1], e[2] === null ? undefined : e[2], e[3] === null ? undefined : e[3]);
+    for (const e of s.ev || []) { if (e[0] === 'log') log(e[1], e[2] || undefined); else if (e[0] === 'banner') banner(e[1], e[2], e[3] || undefined); }
+    if (s.ch) PLAY.applyChar(s.ch);
+    for (const e of s.ev || []) PLAY.event(e);
+    // chests, crates and gathering spots: as the server has them
+    for (const e of s.ob || []) { const o = G.map.objects[e[0]]; if (!o) continue; o.opened = !!e[1]; o.depleted = !!e[3]; if (e[4] >= 0) o.tier = e[4]; if (e[5]) o.name = e[5]; if (G.lootSrc !== o) o.loot = e[6] ? [{ gold: 0, wait: true }] : []; }
+    // a chest's loot window (it opens when the server has opened the chest for me)
+    if (s.lt && typeof s.lt[0] === 'string' && s.lt[0][0] === 'o') { const o = G.map.objects[+s.lt[0].slice(1)]; if (o && G.lootSrc !== o) { G.lootSrc = o; PLAY.lootKey = ''; PLAY.lootAt = G.time; o.nid = o.nid || s.lt[0]; } }
+    // my own wares at the merchant I have open
+    if (s.sh) { const o = G.map.objects[s.sh[0]]; if (o) { o.stock = s.sh[1]; o.page = o.page || 0; if (UI.open_.vendor && G.vendor === o) UI.refreshVendor(); } }
+    // the trade window
+    PLAY.applyTrade(s.tr);
+    // the loot window shows what the server says is in it
+    const L = G.lootSrc;
+    if (L && L.nid) { if (s.lt && String(s.lt[0]) === String(L.nid)) { const k = JSON.stringify(s.lt[1]); if (k !== PLAY.lootKey) { PLAY.lootKey = k; L.loot = s.lt[1]; if (UI.open_.loot) UI.refreshLoot(); else if (L.loot.length) { UI.open('loot'); sfx('loot', 0.5); } } } else if (G.time - (PLAY.lootAt || 0) > 0.5) { PLAY.lootKey = ''; L.loot = []; G.lootSrc = null; UI.close('loot'); } }
+  },
+  // things the server tells only me: a trade request, a trade opening / ending, the result of an upgrade or a socketing
+  event(e) {
+    if (e[0] === 'trq') { const [, from, id] = e; NET.popup(`<b>${esc(from)}</b> wants to trade with you.`, 'Trade', () => PLAY.send(['tr', 'acc', from, id]), () => PLAY.send(['tr', 'dec', from, id])); }
+    else if (e[0] === 'tro') { NET.trade = { id: e[2], with: NET.key(e[1]), items: [], gold: 0, ready: false, ok: false, theirHash: '', srv: true }; UI.open('trade'); }
+    else if (e[0] === 'trx') { if (NET.trade) { NET.trade = null; UI.close('trade'); } if (e[1]) log(e[1], '#e0c080'); UI.refreshBag(); }
+    else if (e[0] === 'res') {
+      const R = PLAY.pendRes, ok = e[2]; PLAY.pendRes = null; if (!R || ok === null) { UI.refreshEnchant && UI.refreshEnchant(); UI.refreshGemSock && UI.refreshGemSock(); return; }
+      if (e[1] === 'upgradeByUid' && G.ench) { const E = G.ench; E.flash = { ok }; const o = P_.bag.find(x => x && x.kind === 'orb' && x.otype === R.ot && x.tier === R.tier); E.orbUid = o ? o.uid : null; UI.refreshEnchant(); UI.refreshBag(); UI.refreshChar(); setTimeout(() => { if (E.flash) { E.flash = null; UI.refreshEnchant(); } }, 1400); }
+      if (e[1] === 'socketByUid' && G.gs) { const S = G.gs; S.flash = { ok }; const o = P_.bag.find(x => x && x.kind === 'gem' && x.gem === R.gem && x.tier === R.tier); S.gemUid = o ? o.uid : null; UI.refreshGemSock(); UI.refreshBag(); UI.refreshChar(); setTimeout(() => { if (S.flash) { S.flash = null; UI.refreshGemSock(); } }, 1400); }
+    }
+  },
+  // the trade as the server holds it: my offer, and their offer with the real items
+  applyTrade(tr) {
+    const t = NET.trade; if (!t || !t.srv) return;
+    if (!tr || tr.id !== t.id) return;
+    const k = JSON.stringify(tr); if (k === PLAY.tradeKey) return; PLAY.tradeKey = k;
+    t.items = tr.me.it; t.gold = tr.me.gd; t.ready = tr.me.rd; t.ok = tr.me.ok; t.them = { id: t.id, w: P_.name, it: tr.them.it, gd: tr.them.gd, rd: tr.them.rd, ok: tr.them.ok };
+    UI.refreshTrade();
+  },
+  // your character as the server has it: bag, gear, gold, stash, quests, training...
+  applyChar(text) {
+    let d; try { d = JSON.parse(text); } catch (e) { return; }
+    const p = P_, uidOf = it => it && it.uid;
+    const gsU = G.gs && uidOf(G.gs.item), enU = G.ench && uidOf(G.ench.item);
+    for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof']) if (d[k] !== undefined) p[k] = d[k];
+    if (Array.isArray(d.stash)) G.save.stash = d.stash;
+    calcStats(p);
+    // windows that were showing an item keep showing it (the same item, by its id)
+    if (gsU) G.gs.item = itemByUid(gsU); if (enU) G.ench.item = itemByUid(enU);
+    UI.refreshBag(); if (UI.open_.char) UI.refreshChar(); if (UI.open_.stash) UI.refreshStash(); if (UI.open_.quests) UI.refreshQuestLog && UI.refreshQuestLog();
+    if (UI.open_.gemsock) UI.refreshGemSock(); if (UI.open_.enchant) UI.refreshEnchant(); if (UI.open_.vendor) UI.refreshVendor(); if (UI.open_.jeweler) UI.refreshJeweler();
+    UI.updateHUD();
+  },
+};
+// the peers the server sends count as players around you (drawn, targetable, shown on the minimap)
+
+// trading in server play: the same window, but every step is a request to the server, which holds both offers
+{ const N = NET, on = () => typeof PLAY !== 'undefined' && PLAY.on;
+  const req0 = N.requestTrade, tog0 = N.toggleItem, gold0 = N.setGold, rdy0 = N.setReady, acc0 = N.accept, can0 = N.cancelTrade, their0 = N.theirOffer, chk0 = N.checkTrade;
+  N.requestTrade = function (name) { if (!on()) return req0.call(N, name); if (N.trade) { log('Finish your current trade first.', '#ff8060'); return; } PLAY.send(['tr', 'req', String(name)]); };
+  N.toggleItem = function (uid) { if (!on()) return tog0.call(N, uid); PLAY.send(['tr', 'it', uid]); };
+  N.setGold = function (v) { if (!on()) return gold0.call(N, v); PLAY.send(['tr', 'gd', Math.max(0, Math.floor(+v || 0))]); };
+  N.setReady = function (b) { if (!on()) return rdy0.call(N, b); PLAY.send(['tr', 'rd', !!b]); };
+  N.accept = function () { if (!on()) return acc0.call(N); PLAY.send(['tr', 'ok']); };
+  N.cancelTrade = function () { if (!on()) return can0.call(N); PLAY.send(['tr', 'can']); };
+  N.theirOffer = function () { if (!on()) return their0.call(N); return N.trade && N.trade.them || null; };
+  N.checkTrade = function () { if (!on()) return chk0.call(N); };
+}
+
+// ===== Actions: every change a player makes to their own character goes through one of these =====
+// In the normal game an action runs right here. In server play (see 08i_play.js) the browser only asks: the request is
+// sent to the game server, which checks it and runs the very same function on its own copy of the character; the
+// result comes back with the next tick. Each action lists the arguments it takes, so the server can refuse anything
+// else: 'bag' a bag slot, 'stash' a stash slot, 'slot' an equipment slot, 'from' bag/stash/equip, 'int', 'id' (short
+// text), 'uid' (an item's id), 'page' a stash page, 'pend' a training plan.
+
+// ---------- operations that used to live inside the windows' click handlers ----------
+// destroy an item (shift-click in the bag, or dragged out of a window)
+function destroyItem(from, i) {
+  const p = P_, box = from === 'bag' ? p.bag : from === 'stash' ? G.save.stash : null;
+  const it = from === 'equip' ? p.equip[i] : box ? box[i] : null; if (!it) return;
+  if (from === 'equip') { p.equip[i] = null; fixRangerHands(p); calcStats(p); } else box[i] = null;
+  sfx('upfail', 0.4); log(`Destroyed ${itemName(it)}.`, '#c08070');
+  UI.refreshBag(); if (UI.open_.stash) UI.refreshStash(); if (UI.open_.char) UI.refreshChar(); saveGame();
+}
+// a merchant within reach (selling needs one; the windows only open next to one)
+function nearMerchant(roles) {
+  const p = P_, map = G.map; if (!map || map.kind !== 'world') return null;
+  for (const o of map.objects) if (o.type === 'npc' && (!roles || roles.includes(o.role)) && dist2(o.x, o.y, p.x, p.y) < 49) return o;
+  return null;
+}
+const SELLERS = ['shop', 'provisioner', 'jeweler']; // who buys your things
+function sellValue(it) {
+  return Math.round((it.kind === 'gear' ? itemValue(it) : it.kind === 'mat' ? matValue(it) * it.qty : it.kind === 'gem' ? gemPrice(it.tier) * it.qty : it.kind === 'key' ? (KEYS[it.id] || KEYS.barracks).price * it.qty : it.kind === 'prof' ? (PROF_ITEMS[it.id] ? PROF_ITEMS[it.id].value : 1) * it.qty : 2 * it.qty) * (1 + barterBonus(P_)));
+}
+function sellBagItem(i) {
+  const p = P_, it = p.bag[i]; if (!it) return;
+  if (!nearMerchant(SELLERS)) { log('You need to be at a merchant to sell.', '#ff6040'); return; }
+  const v = sellValue(it);
+  p.gold += v; p.bag[i] = null; log(`Sold ${itemName(it)}${it.qty > 1 ? ' x' + it.qty : ''} for ${v} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
+}
+function sellJunk() {
+  const p = P_; if (!nearMerchant(SELLERS)) return;
+  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'gear' && it.rarity <= 1) { g += itemValue(it); n++; p.bag[i] = null; } });
+  g = Math.round(g * (1 + barterBonus(p))); p.gold += g; log(`Sold ${n} items for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
+}
+function sellMats() {
+  const p = P_; if (!nearMerchant(SELLERS)) return;
+  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && PROF_ITEMS[it.id].type !== 'cons') { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; p.bag[i] = null; } });
+  g = Math.round(g * (1 + barterBonus(p))); p.gold += g; log(`Sold ${n} materials for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
+}
+function stashTake(i) {
+  const S = G.save.stash, it = S[i]; if (!it) return;
+  if (addToContainer(P_.bag, it)) { S[i] = null; UI.refreshStash(); UI.refreshBag(); saveGame(); } else log('Your bags are full.', '#ff6040');
+}
+function stashSortPage(pg) {
+  const S = G.save.stash, o = clamp(pg | 0, 0, STASH_PAGES - 1) * STASH_PAGE, pageArr = S.slice(o, o + STASH_PAGE);
+  sortContainer(pageArr); for (let i = 0; i < STASH_PAGE; i++) S[o + i] = pageArr[i]; sfx('click'); UI.refreshStash(); saveGame();
+}
+function unequipSlot(slot) {
+  const p = P_, it = p.equip[slot]; if (!it) return;
+  const i = p.bag.indexOf(null); if (i < 0) { log('Your bags are full.', '#ff6040'); return; }
+  p.bag[i] = it; p.equip[slot] = null; fixRangerHands(p); calcStats(p); UI.refreshBag(); UI.refreshChar(); saveGame();
+}
+// move an item between bag, stash and equipment slots (dragging): swaps, stacks and equips
+function moveItem(from, fi, to, ti) {
+  const p = P_;
+  const box = w => w === 'bag' ? p.bag : w === 'stash' ? G.save.stash : null;
+  const getIt = (w, i) => w === 'equip' ? p.equip[i] : box(w) ? box(w)[i] : null;
+  const it = getIt(from, fi); if (!it) return;
+  if (from === to && String(fi) === String(ti)) return;
+  const tIt = getIt(to, ti);
+  if (to === 'equip') {
+    if (from === 'equip' || it.kind !== 'gear') return;
+    const ok = equipSlotOk(p, it, ti);
+    if (!ok) { log(ti === 'offhand' && it.base === 'dagger' ? (p.cls === 'hunter' ? 'Equip a bow first: a dagger can only go in the off hand next to a bow.' : 'Only Rangers can hold a dagger next to a bow.') : `That goes in the ${SLOT_NAMES[it.slot === 'ring' ? 'ring1' : it.slot]} slot.`, '#ff6040'); return; }
+    if (!canUse(p, it)) { log(it.req > p.level ? `Requires level ${it.req}.` : `Your class cannot use ${baseLabel(it.base)}s.`, '#ff6040'); return; }
+    box(from)[fi] = p.equip[ti]; p.equip[ti] = it; sfx('equip');
+  } else if (from === 'equip') {
+    const arr = box(to);
+    if (!tIt) { arr[ti] = it; p.equip[fi] = null; }
+    else if (tIt.kind === 'gear' && equipSlotOk(p, tIt, fi) && canUse(p, tIt)) { arr[ti] = it; p.equip[fi] = tIt; sfx('equip'); }
+    else { const e2 = arr.indexOf(null); if (e2 < 0) { log('No free space.', '#ff6040'); return; } arr[e2] = it; p.equip[fi] = null; }
+  } else {
+    const A = box(from), B = box(to);
+    if (tIt && stackKey(tIt) && stackKey(tIt) === stackKey(it)) { const mv = Math.min(it.qty, stackMax(it) - tIt.qty); if (mv <= 0) { A[fi] = tIt; B[ti] = it; } else { tIt.qty += mv; it.qty -= mv; if (!it.qty) A[fi] = null; } }
+    else { A[fi] = tIt || null; B[ti] = it; }
+  }
+  fixRangerHands(p); calcStats(p); UI.refreshBag(); UI.refreshStash(); UI.refreshChar(); saveGame();
+}
+function repairGear() {
+  const p = P_; if (!nearMerchant(['crier'])) return;
+  const c = repairAllCost(p); if (!c) return;
+  if (p.gold < c) { log(`You need ${fmt(c)} gold to repair your gear (you have ${fmt(p.gold)}).`, '#ff6040'); return; }
+  p.gold -= c; repairAll(p); sfx('anvil' in SOUNDS ? 'anvil' : 'coin'); log(`Your gear has been repaired for ${fmt(c)} gold.`, '#f0d060');
+  UI.refreshBag(); UI.refreshChar(); UI.updateHUD(); saveGame();
+}
+function restAtInn() {
+  const p = P_; if (!nearMerchant(['inn'])) return;
+  p.hp = p.st.maxHp; p.mp = p.st.maxMp; log('You feel well rested.', '#80e080');
+}
+// spend EXP on attributes ('a:str'), skills ('s:swords') and bought health/mana ('b:hp'): the plan from the character window
+function trainPlanCost(P) {
+  const p = P_; let c = 0;
+  for (const key in P) { const [kind, k] = key.split(':'), n = P[key];
+    for (let i = 0; i < n; i++) c += kind === 'a' ? attrCost((p.alloc[k] || 0) + i) : kind === 's' ? skillCost(((p.skills || {})[k] || 0) + i) : boughtCost(((p.bought || {})[k] || 0) + i, k); }
+  return c;
+}
+function trainApply(P, final) {
+  const p = P_; P = P || {};
+  // only real attributes, skills this class can train (up to their cap) and health/mana within their cap
+  for (const key in P) {
+    const [kind, k] = key.split(':'), n = P[key];
+    if (!(n > 0) || n !== Math.floor(n) || n > 1000) return;
+    if (kind === 'a') { if (!STAT_KEYS.includes(k)) return; }
+    else if (kind === 's') { if (!SKILL_DEFS.some(d => d[0] === k) || !classSkillOk(p.cls, k) || ((p.skills || {})[k] || 0) + n > skillCap(p, k)) return; }
+    else if (kind === 'b') { if (!BUY[k] || ((p.bought || {})[k] || 0) + n > boughtCap(p, k)) return; }
+    else return;
+  }
+  const cost = trainPlanCost(P);
+  if (!cost) return; if (cost > (p.expBank || 0) && !(final && p.level >= MAX_LEVEL)) { log('Not enough EXP.', '#ff8060'); return; }
+  p.skills = p.skills || {}; p.bought = p.bought || {};
+  for (const key in P) { const [kind, k] = key.split(':'), n = P[key];
+    if (kind === 'a') p.alloc[k] = (p.alloc[k] || 0) + n; else if (kind === 's') p.skills[k] = (p.skills[k] || 0) + n; else p.bought[k] = (p.bought[k] || 0) + n; }
+  const spentNow = Math.min(cost, p.expBank || 0); p.expBank = Math.max(0, (p.expBank || 0) - cost);
+  calcStats(p); sfx('levelup', 0.4); log(`Training confirmed: ${fmt(spentNow)} EXP spent.`, '#c0a0ff'); saveGame(); UI.refreshChar(); UI.updateHUD();
+  return true;
+}
+// training reset at the Town Crier: the fee is worked out here, never taken from the request
+function resetTrainingPaid() {
+  const p = P_; if (!nearMerchant(['crier'])) return;
+  const r = trainingSpent(p), c = resetCost(); if (!r) return;
+  if (p.gold < c) { log(`You need ${fmt(c)} gold to reset your training.`, '#ff6040'); return; }
+  resetTraining(c);
+}
+// the jeweler's work needs the jeweler
+function combineGemsAtJeweler() { if (!nearMerchant(['jeweler'])) { log('Visit the jeweler to combine gems.', '#ff6040'); return; } combineGems(); }
+function extractAtJeweler(u) { if (!nearMerchant(['jeweler'])) { log('Visit the jeweler to extract gems.', '#ff6040'); return; } const it = itemByUid(u); if (it) extractFrom(it); }
+function buyFromProvisioner(what) { if (!['cache', 'hp', 'mp', 'hp5', 'mp5'].includes(what) || !nearMerchant(['provisioner'])) return; buy(what); }
+// items named by their id (they keep it wherever they are)
+function itemByUid(u) { const p = P_; for (const s of SLOTS) if (p.equip[s] && p.equip[s].uid === u) return p.equip[s]; return p.bag.find(x => x && x.uid === u) || null; }
+function upgradeByUid(u, orbUid) { const it = itemByUid(u); if (it) return tryUpgrade(it, orbUid); }
+function socketByUid(u, gemUid) { const it = itemByUid(u); if (it) return trySocketGem(it, gemUid); }
+
+// ---------- the world: objects, travel, crafting, shops ----------
+// use a thing in the world (chest, crate, ore vein, herb, waystone...) by its place in the map's object list
+function interactObj(i) {
+  const p = P_, o = G.map.objects[i]; if (!o || p.dead) return;
+  if (!['chest', 'wchest', 'node', 'waystone', 'portal', 'solo', 'exit'].includes(o.type)) return; // (NPCs, stash and stations only open windows)
+  if (dist(p, o) > (o.r || 1.8) + 1.2) return; // must be next to it
+  interact(o);
+}
+// waystone travel: only to a waystone you have found, and only while standing at one
+function nearWaystone() { const p = P_; return G.map === G.world && (G.world.waystones || []).some(w => dist2(w.x, w.y, p.x, p.y) < 36); }
+function travelToWs(id) { const p = P_; if (id !== 'town' && !p.ws.includes(id)) return; if (!nearWaystone()) { log('Stand at a waystone to travel.', '#ff8060'); return; } travelTo(id); }
+function craftById(id, count) { const r = RECIPES.find(x => x.id === id); if (r) craftRecipe(r, count); }
+function stopCraft() { const q = P_.craftQ; P_.craftQ = null; cancelLockpick('Crafting stopped'); if (q) log(`Crafting stopped (${q.done} of ${q.total} made).`, '#ff8060'); if (UI.open_.prof) UI.refreshProf(); }
+// a merchant's wares: rolled for each player (the server keeps everyone's own); shopOf picks whose
+function shopOf(o) { return o; }
+function openShop(i) { const o = G.map.objects[i]; if (!o || o.type !== 'npc' || o.role !== 'shop' || dist(P_, o) > 7) return; refreshStock(shopOf(o)); }
+function buyStockAt(i, k) { const o = G.map.objects[i]; if (!o || o.type !== 'npc' || o.role !== 'shop' || dist(P_, o) > 7) return; buyStock(shopOf(o), k); }
+
+// ---------- the Owner's own powers (Owner rank only: checked here, which in server play is the server) ----------
+const isOwnerNow = () => staffLevel(P_) >= 3;
+function staffGodToggle() { if (isOwnerNow()) toggleGod(); }
+function staffOhkToggle() { if (!isOwnerNow()) return; P_.ohk = !P_.ohk; updateStaffTags(); log(`One-hit kill ${P_.ohk ? 'ON' : 'OFF'}.`, P_.ohk ? '#f0c040' : '#a0a0a0'); }
+function staffGoldSelf(amt) { if (isOwnerNow() && amt > 0) staffGold(G.charIdx, amt); }
+function staffLevelSelf(L) { if (isOwnerNow()) staffSetLevel(G.charIdx, L); }
+function staffEditSelf(v) {
+  if (!isOwnerNow() || !v) return;
+  const n = x => Math.max(0, Math.floor(+x || 0)), obj = (o, keys) => { const r = {}; for (const k of keys) r[k] = n(o && o[k]); return r; };
+  staffEditChar(G.charIdx, { level: clamp(n(v.level) || 1, 1, MAX_LEVEL), xp: n(v.xp), expBank: n(v.expBank), gold: n(v.gold), alloc: obj(v.alloc, STAT_KEYS), skills: obj(v.skills, SKILL_DEFS.map(d => d[0])), bought: obj(v.bought, Object.keys(BUY)) });
+}
+function staffSpawnSelf(sp, toBank) {
+  if (!isOwnerNow() || !sp || typeof sp !== 'object') return;
+  const it = staffMakeItem(sp); if (!it || (it.kind === 'gear' && !it.base)) return;
+  if (deliverItem(toBank ? 'bank' : 'bag', it)) log(`Spawned [${itemName(it)}]${it.qty > 1 ? ' x' + it.qty : ''}.`, itemColor(it));
+}
+// stepping into an Illusion Gate (it must be on my map and within reach; the gate itself checks who may use it)
+function useGate(gid) { const g = G.igates.find(g => g.id === gid); if (!g || g.map !== G.map || !g.obj || dist(P_, g.obj) > g.obj.r + 1.2) return; useIllusionGate(g.obj); }
+function staffTeleportTo(wx, wy) { if (isOwnerNow() && G.map === G.world) staffTeleport(wx, wy); }
+
+// ---------- which functions are actions, and what they take ----------
+const ACT_ARGS = {
+  equipFromBag: ['bag'], unequipSlot: ['slot'], moveToStash: ['bag'], stashTake: ['stash'], stashSortPage: ['page'], moveItem: ['from', 'any', 'from', 'any'],
+  destroyItem: ['from', 'any'], sellBagItem: ['bag'], sellJunk: [], sellMats: [], buyFromProvisioner: ['id'], combineGemsAtJeweler: [], repairGear: [], restAtInn: [],
+  useProfItem: ['bag'], extractAtJeweler: ['uid'], upgradeByUid: ['uid', 'uid'], socketByUid: ['uid', 'uid'],
+  takeLoot: ['int'], lootAll: [], acceptQuest: ['id'], completeQuest: ['id'], trainApply: ['pend', 'bool'], resetTrainingPaid: [],
+  staffGodToggle: [], staffOhkToggle: [], staffGoldSelf: ['int9'], staffLevelSelf: ['int'], staffEditSelf: ['obj'], staffSpawnSelf: ['obj', 'bool'], staffTeleportTo: ['num', 'num'],
+  interactObj: ['int'], useGate: ['id'], travelToWs: ['id'], startRecall: [], cancelRecall: [], craftById: ['id', 'int'], stopCraft: [], openShop: ['int'], buyStockAt: ['int', 'int'],
+};
+const ACT = {};
+// the real functions are kept here; the names now point at a wrapper that asks the server in server play
+function makeRemote(name) { return function (...a) { if (typeof PLAY !== 'undefined' && PLAY.on) return PLAY.act(name, a); return ACT[name].apply(this, a); }; }
+ACT.useGate = useGate; useGate = makeRemote('useGate');
+ACT.equipFromBag = equipFromBag; equipFromBag = makeRemote('equipFromBag');
+ACT.unequipSlot = unequipSlot; unequipSlot = makeRemote('unequipSlot');
+ACT.moveToStash = moveToStash; moveToStash = makeRemote('moveToStash');
+ACT.stashTake = stashTake; stashTake = makeRemote('stashTake');
+ACT.stashSortPage = stashSortPage; stashSortPage = makeRemote('stashSortPage');
+ACT.moveItem = moveItem; moveItem = makeRemote('moveItem');
+ACT.destroyItem = destroyItem; destroyItem = makeRemote('destroyItem');
+ACT.sellBagItem = sellBagItem; sellBagItem = makeRemote('sellBagItem');
+ACT.sellJunk = sellJunk; sellJunk = makeRemote('sellJunk');
+ACT.sellMats = sellMats; sellMats = makeRemote('sellMats');
+ACT.buyFromProvisioner = buyFromProvisioner; buyFromProvisioner = makeRemote('buyFromProvisioner');
+ACT.combineGemsAtJeweler = combineGemsAtJeweler; combineGemsAtJeweler = makeRemote('combineGemsAtJeweler');
+ACT.repairGear = repairGear; repairGear = makeRemote('repairGear');
+ACT.restAtInn = restAtInn; restAtInn = makeRemote('restAtInn');
+ACT.useProfItem = useProfItem; useProfItem = makeRemote('useProfItem');
+ACT.extractAtJeweler = extractAtJeweler; extractAtJeweler = makeRemote('extractAtJeweler');
+ACT.upgradeByUid = upgradeByUid; upgradeByUid = makeRemote('upgradeByUid');
+ACT.socketByUid = socketByUid; socketByUid = makeRemote('socketByUid');
+ACT.takeLoot = takeLoot; takeLoot = makeRemote('takeLoot');
+ACT.lootAll = lootAll; lootAll = makeRemote('lootAll');
+// quests: only what the quest givers offer you, at the right quest giver, and only finished quests can be handed in
+// (the same rules as their windows; in server play the server checks them)
+{ const acc0 = acceptQuest, comp0 = completeQuest;
+  const giverOf = q => QUESTS.includes(q) ? 'quest' : 'dquest';
+  ACT.acceptQuest = function (id) {
+    const p = P_, q = questDef(id); if (!q || p.quests.active.some(a => a.id === id) || p.quests.done.includes(id)) return;
+    if (!nearMerchant([giverOf(q)])) { log('Talk to the quest giver to take that quest.', '#ff8060'); return; }
+    if (p.level < q.req) return;
+    if (QUESTS.includes(q) && QUESTS[p.quests.main] !== q) return; // the Warden's quests come one after another
+    return acc0(id);
+  };
+  ACT.completeQuest = function (id) {
+    const p = P_, q = questDef(id), a = p.quests.active.find(x => x.id === id); if (!q || !a) return;
+    if (!nearMerchant([giverOf(q)])) { log('Return to the quest giver to hand that in.', '#ff8060'); return; }
+    if (!(a.prog >= q.count)) return;
+    return comp0(id);
+  };
+}
+acceptQuest = makeRemote('acceptQuest');
+completeQuest = makeRemote('completeQuest');
+ACT.trainApply = trainApply; trainApply = makeRemote('trainApply');
+ACT.resetTrainingPaid = resetTrainingPaid; resetTrainingPaid = makeRemote('resetTrainingPaid');
+ACT.interactObj = interactObj; ACT.travelToWs = travelToWs; ACT.craftById = craftById; ACT.stopCraft = stopCraft; ACT.openShop = openShop; ACT.buyStockAt = buyStockAt;
+interactObj = makeRemote('interactObj'); travelToWs = makeRemote('travelToWs'); craftById = makeRemote('craftById'); stopCraft = makeRemote('stopCraft'); openShop = makeRemote('openShop'); buyStockAt = makeRemote('buyStockAt');
+ACT.startRecall = startRecall; startRecall = makeRemote('startRecall');
+// (Esc asks whether there was a recall to cancel: in server play the answer is what the server last said)
+ACT.cancelRecall = cancelRecall; cancelRecall = function () { if (typeof PLAY !== 'undefined' && PLAY.on) { if (!P_ || !P_.recall) return false; P_.recall = null; PLAY.act('cancelRecall', []); return true; } return ACT.cancelRecall(); };
+for (const [n, f] of [['staffGodToggle', staffGodToggle], ['staffOhkToggle', staffOhkToggle], ['staffGoldSelf', staffGoldSelf], ['staffLevelSelf', staffLevelSelf], ['staffEditSelf', staffEditSelf], ['staffSpawnSelf', staffSpawnSelf], ['staffTeleportTo', staffTeleportTo]]) ACT[n] = f;
+staffGodToggle = makeRemote('staffGodToggle'); staffOhkToggle = makeRemote('staffOhkToggle'); staffGoldSelf = makeRemote('staffGoldSelf'); staffLevelSelf = makeRemote('staffLevelSelf'); staffEditSelf = makeRemote('staffEditSelf'); staffSpawnSelf = makeRemote('staffSpawnSelf'); staffTeleportTo = makeRemote('staffTeleportTo');
+// in server play the staff menu's own buttons ask the server (which checks the Owner rank); only your online character
+{ const on = () => typeof PLAY !== 'undefined' && PLAY.on;
+  const tg0 = toggleGod; toggleGod = function () { if (on()) return staffGodToggle(); return tg0(); };
+  const gd0 = staffGold; staffGold = function (i, amt) { if (on()) { if (i === G.charIdx) staffGoldSelf(Math.max(0, Math.min(1e9, Math.floor(amt)))); else log('In server play, gold can only be spawned for the character you are playing.', '#ff8060'); return; } return gd0(i, amt); };
+  const lv0 = staffSetLevel; staffSetLevel = function (i, L) { if (on()) { if (i === G.charIdx) staffLevelSelf(clamp(Math.floor(L) || 1, 1, MAX_LEVEL)); else log('In server play, only the character you are playing can be changed.', '#ff8060'); return; } return lv0(i, L); };
+  const ed0 = staffEditChar; staffEditChar = function (i, v) { if (on()) { if (i === G.charIdx) staffEditSelf(v); else log('In server play, only the character you are playing can be changed.', '#ff8060'); return; } return ed0(i, v); };
+  const tp0 = staffTeleport; staffTeleport = function (wx, wy) { if (on()) return staffTeleportTo(+wx, +wy); return tp0(wx, wy); };
+}
+// in server play the windows ask through these (the same buttons as before)
+{ const ix = o => G.map.objects.indexOf(o);
+  const interact0 = interact; interact = function (o) {
+    if (!(typeof PLAY !== 'undefined' && PLAY.on)) return interact0(o);
+    if (o && ['npc', 'stash', 'station', 'waystone'].includes(o.type)) { if (o.type === 'waystone' && !P_.ws.includes(o.id)) interactObj(ix(o)); return interact0(o); } // windows open here
+    if (o && ['chest', 'wchest', 'node', 'portal'].includes(o.type)) return interactObj(ix(o));
+    if (o && o.type === 'solo') { // a solo dungeon: confirm here, the server checks and uses the key
+      const D = DUNGEONS[o.dungeon], KY = KEYS[D.key];
+      if (!countIn(P_.bag, 'k' + D.key)) { const [lo, hi] = keyWindow(D.key); log(`The way down is sealed. You need ${KY.name} — they drop from monsters of level ${lo} to ${hi}.`, '#ff8060'); return; }
+      askConfirm(`<div style="font-size:15px;margin-bottom:6px">Enter <b>${D.name}</b>?</div><small>Solo dungeon · levels ${D.range[0]}–${D.range[1]} · uses one ${KY.name}.</small>`, () => interactObj(ix(o)), 'Use key & enter'); return;
+    }
+    if (o && o.type === 'exit') { askConfirm(`<div style="font-size:15px;margin-bottom:6px">Are you sure you want to leave?</div><small>${G.map.solo ? 'You will be taken back outside the entrance.' : 'You will be taken back to the dungeon entrance.'}</small>`, () => interactObj(ix(o)), 'Leave dungeon'); return; }
+    if (o && o.type === 'igate') return useGate(o.gid);
+    if (o && o.corpse) return interact0(o);
+    log('That is not available in server play yet.', '#a0a0a0');
+  };
+  const travel0 = travelTo; travelTo = function (id) { if (typeof PLAY !== 'undefined' && PLAY.on) return travelToWs(id); return travel0(id); };
+  const craft0 = craftRecipe; craftRecipe = function (r, count, next) { if (typeof PLAY !== 'undefined' && PLAY.on) return craftById(r.id, Math.max(0, Math.min(999, count | 0))); return craft0(r, count, next); };
+  const stock0 = refreshStock; refreshStock = function (v) { if (typeof PLAY !== 'undefined' && PLAY.on) { if (PLAY.shopAsked !== v) { PLAY.shopAsked = v; v.stock = v.stock || []; openShop(ix(v)); } return; } return stock0(v); };
+  const buyS0 = buyStock; buyStock = function (v, k) { if (typeof PLAY !== 'undefined' && PLAY.on) return buyStockAt(ix(v), k); return buyS0(v, k); };
+  // upgrades and socketing: the server rolls the result; the window waits for it, then shows the success / failure
+  const up0 = upgradeByUid; upgradeByUid = function (u, orbUid) { if (typeof PLAY !== 'undefined' && PLAY.on) { const o = P_.bag.find(x => x && x.uid === orbUid); PLAY.pendRes = { name: 'upgradeByUid', ot: o && o.otype, tier: o && o.tier }; ACT_send('upgradeByUid', [u, orbUid]); return null; } return up0(u, orbUid); };
+  const so0 = socketByUid; socketByUid = function (u, gemUid) { if (typeof PLAY !== 'undefined' && PLAY.on) { const g = P_.bag.find(x => x && x.uid === gemUid); PLAY.pendRes = { name: 'socketByUid', gem: g && g.gem, tier: g && g.tier }; ACT_send('socketByUid', [u, gemUid]); return null; } return so0(u, gemUid); };
+}
+function ACT_send(name, a) { PLAY.act(name, a); }
+// the server checks every argument before running an action (anything else is ignored)
+function actArgsOk(name, a) {
+  const spec = ACT_ARGS[name]; if (!spec || !Array.isArray(a) || a.length > spec.length) return false;
+  const p = P_;
+  for (let k = 0; k < spec.length; k++) {
+    const t = spec[k], v = a[k];
+    if (t === 'bag') { if (!Number.isInteger(v) || v < 0 || v >= p.bag.length) return false; }
+    else if (t === 'stash') { if (!Number.isInteger(v) || v < 0 || v >= G.save.stash.length) return false; }
+    else if (t === 'slot') { if (!SLOTS.includes(v)) return false; }
+    else if (t === 'from') { if (!['bag', 'stash', 'equip'].includes(v)) return false; }
+    else if (t === 'page') { if (!Number.isInteger(v) || v < 0 || v >= STASH_PAGES) return false; }
+    else if (t === 'int') { if (!Number.isInteger(v) || v < 0 || v > 1000) return false; }
+    else if (t === 'bool') { if (v !== undefined && typeof v !== 'boolean') return false; }
+    else if (t === 'id') { if (typeof v !== 'string' || v.length > 40) return false; }
+    else if (t === 'uid') { if (v !== undefined && v !== null && typeof v !== 'string' && typeof v !== 'number') return false; }
+    else if (t === 'pend') { if (!v || typeof v !== 'object' || Array.isArray(v) || Object.keys(v).length > 40) return false; for (const key in v) if (typeof key !== 'string' || key.length > 30 || !Number.isInteger(v[key])) return false; }
+    else if (t === 'any') { if (typeof v !== 'string' && !Number.isInteger(v)) return false; }
+    else if (t === 'int9') { if (!Number.isInteger(v) || v < 0 || v > 1e9) return false; }
+    else if (t === 'num') { if (typeof v !== 'number' || !Number.isFinite(v) || v < 0 || v > 5000) return false; }
+    else if (t === 'obj') { if (!v || typeof v !== 'object' || Array.isArray(v) || JSON.stringify(v).length > 2000) return false; }
+  }
+  // positions given with a place must fit that place
+  if (name === 'moveItem' || name === 'destroyItem') {
+    const fit = (w, i) => w === 'equip' ? SLOTS.includes(i) : Number.isInteger(+i) && +i >= 0 && +i < (w === 'bag' ? p.bag.length : G.save.stash.length);
+    if (!fit(a[0], a[1]) || (name === 'moveItem' && !fit(a[2], a[3]))) return false;
+    if (a[0] !== 'equip') a[1] = +a[1]; if (name === 'moveItem' && a[2] !== 'equip') a[3] = +a[3];
+  }
+  return true;
 }
 
 // ===== Input, title screen, main loop =====
@@ -12788,7 +13422,7 @@ setInterval(fitBanners, 250); addEventListener('resize', fitBanners);
 setInterval(() => { const on = G.mode === 'play'; if (document.body.classList.contains('playing') !== on) document.body.classList.toggle('playing', on); }, 200);
 // rank of one of my characters on the game server: Owner only for the owner's own character(s), staff ranks per account
 function srvRankFor(name) { return (G.srvOwnerChars || []).includes(String(name || '').toLowerCase()) ? 'owner' : G.srvAcctRank || null; }
-function logout() { saveGame(); try { NET.party = null; NET.trade = null; } catch (e) { } if (window.SRV) window.SRV.logout(); showLogin('You have been logged out.'); }
+function logout() { PLAY.stop(); saveGame(); try { NET.party = null; NET.trade = null; } catch (e) { } if (window.SRV) window.SRV.logout(); showLogin('You have been logged out.'); }
 function exitGame() {
   saveGame(); G.mode = 'title'; UI.closeAll();
   $('hud').classList.add('hidden'); $('title').classList.add('hidden'); $('login').classList.add('hidden'); $('farewell').classList.remove('hidden');
@@ -12917,6 +13551,7 @@ function startGame(i, fresh) {
   if (P_._expMsg) { const b = P_._expMsg; delete P_._expMsg; log(`Sorry — a bug kept resetting your spent EXP at every login. It is fixed, and ${fmt(b)} EXP you lost has been given back. Open your character (C) → Spend EXP.`, '#c080ff'); banner('EXP restored', '+' + fmt(b) + ' EXP', '#c080ff'); saveGame(); }
   if (P_._trainMsg) { const b = P_._trainMsg; delete P_._trainMsg; log(`EXP spending was rebalanced: each point now costs more the more you have in it. Your training was reset for free and all ${fmt(b)} EXP you had spent is back — open your character (C) and press Spend EXP to rebuild.`, '#c080ff'); banner('Training refunded', fmt(b) + ' EXP returned', '#c080ff'); saveGame(); }
   if (G.world.zone[G.world.idx(Math.floor(P_.x), Math.floor(P_.y))] < 0) banner('Cinderhallow', 'Sanctuary', '#d9a441');
+  if (PLAY.wanted()) PLAY.start(); // server play: the game server runs the world
 }
 // the saved logout spot, nudged to the nearest open ground if something now stands there; town only as a last resort
 function safeLoginPos(pos) {
@@ -12957,8 +13592,8 @@ function frameBody(now) {
   if (G.mode !== 'play') return;
   if (G.mouse.down && !G.mouse.holdMove && now - G.mouse.downT > 220 && !(G.hover && G.hover.kind !== 'drop')) { G.mouse.holdMove = true; P_.path = null; }
   const c0 = performance.now();
-  updateWorld(dt);
-  NET.tick(dt); COOP.tick(dt);
+  if (PLAY.on) PLAY.update(dt); else updateWorld(dt);
+  NET.tick(dt); if (!PLAY.on) COOP.tick(dt);
   if (G.parts.length > GFX.parts) G.parts.splice(0, G.parts.length - GFX.parts);
   render();
   updateHover();

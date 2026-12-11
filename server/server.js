@@ -48,6 +48,27 @@ const NAME_RE = /^[A-Za-z0-9_\-]{3,16}$/;
 const HASH_RE = /^(?:[0-9a-f]{64}|f[0-9a-f]{1,8})$/;
 
 // ---------------- accounts: one file per account, written safely, with hourly backups ----------------
+// ---- server play (config.json "serverPlay": true): the game runs on this server, browsers only send what they do ----
+const SP = { on: false, game: null,
+  // what an upload may change: new characters (made by the game server) and deleted ones; nothing else
+  merge(key, oldText, newText) {
+    const old = oldText ? JSON.parse(oldText) : { v: 1, chars: [], stash: null }, up = JSON.parse(newText), G = SP.game;
+    if (!up || !Array.isArray(up.chars)) throw new Error('bad save');
+    const has = n => (old.chars || []).find(c => c && String(c.name || '').toLowerCase() === String(n || '').toLowerCase());
+    const out = Object.assign({}, old, { chars: [] });
+    for (const c of up.chars.slice(0, 8)) {
+      if (!c || typeof c.name !== 'string') continue;
+      const mine = has(c.name);
+      if (mine) { out.chars.push(mine); continue; }
+      if (!G) continue;
+      const made = G.SRV.newChar(out, c.name, c.cls, c.gender, c.spec); if (made) out.chars.push(made);
+    }
+    // a character playing right now cannot be deleted from under the game server
+    for (const c of old.chars || []) if (c && !out.chars.includes(c) && G && G.conns.has(key) && G.conns.get(key).s.p.name.toLowerCase() === String(c.name).toLowerCase()) out.chars.push(c);
+    out.stash = old.stash; out.madeCls = out.madeCls || old.madeCls;
+    return JSON.stringify(out);
+  },
+};
 function Accounts(dir, log) {
   const UDIR = path.join(dir, 'accounts'), BDIR = path.join(dir, 'backups');
   fs.mkdirSync(UDIR, { recursive: true }); fs.mkdirSync(BDIR, { recursive: true });
@@ -80,14 +101,16 @@ function Accounts(dir, log) {
   const sessions = new Map(); // token -> key
   const fails = new Map(), made = new Map(); // ip -> [times]
   const recent = (m, ip, ms) => { const t = Date.now(), l = (m.get(ip) || []).filter(x => t - x < ms); m.set(ip, l); return l; };
-  const isOwner = key => (cfg().owners || []).map(s => String(s).toLowerCase()).includes(key);
+  // the Owner is the account mustbeozzi, always (fixed here, so a changed or broken config.json can never make anyone else Owner)
+  const OWNER_ACCOUNT = 'mustbeozzi';
+  const isOwner = key => key === OWNER_ACCOUNT;
   // staff ranks are kept by the server (data/staff.json), per account: nobody can give themselves one
   const staffFile = path.join(dir, 'staff.json');
   let staffC = null;
   const staffMap = () => { if (staffC) return staffC; try { staffC = JSON.parse(fs.readFileSync(staffFile, 'utf8')) || {}; } catch (e) { staffC = {}; } return staffC; };
   // the Owner rank belongs to the owner's own character(s) only (config "ownerCharacters", default Mustbeozzi); the
   // owner's other characters are normal players. Admin and Moderator ranks are for the whole account.
-  const ownerChars = () => (Array.isArray(cfg().ownerCharacters) ? cfg().ownerCharacters : ['mustbeozzi']).map(n => String(n).toLowerCase());
+  const ownerChars = () => ['mustbeozzi']; // the Owner rank is on the character Mustbeozzi of that account only
   const acctRank = key => key && !isOwner(key) ? ({ admin: 'admin', mod: 'mod' })[staffMap()[key]] || null : null;
   const rankFor = (key, charName) => !key ? null : isOwner(key) ? (ownerChars().includes(String(charName || '').toLowerCase()) ? 'owner' : null) : acctRank(key);
   const LV = { owner: 3, admin: 2, mod: 1 };
@@ -132,11 +155,25 @@ function Accounts(dir, log) {
     save(token, text) {
       const key = sessions.get(token); if (!key) return { ok: false, auth: true };
       const a = read(key); if (!a) return { ok: false, auth: true };
+      // server play: the game server owns characters and the stash. An upload may only add new characters (made here,
+      // by the server, from just their name / class / look) and remove characters; everything else comes from the account
+      if (SP.on) { try { text = SP.merge(key, a.save, text); } catch (e) { return { ok: false, err: 'That is not a valid save.' }; } }
       let clean; try { clean = cleanSave(key, text); } catch (e) { return { ok: false, err: 'That is not a valid save.' }; }
       a.save = clean; a.savedAt = Date.now(); write(key, a);
       return { ok: true };
     },
     logout(token) { sessions.delete(token); return { ok: true }; },
+    // server play: the account's save as data, and one character (plus the shared stash) written back by the game server
+    saveData(key) { const a = read(key); if (!a || !a.save) return null; try { return JSON.parse(a.save); } catch (e) { return null; } },
+    banned(key) { const a = read(key); return !a || flagOn(a, 'banned'); },
+    putChar(key, char, stash) {
+      const a = read(key); if (!a || !char || !char.name) return false;
+      let sv; try { sv = JSON.parse(a.save || '{}'); } catch (e) { return false; }
+      const n = String(char.name).toLowerCase(), i = (sv.chars || []).findIndex(c => c && String(c.name || '').toLowerCase() === n);
+      if (i < 0) return false; // deleted meanwhile: not brought back
+      sv.chars[i] = char; if (Array.isArray(stash)) sv.stash = stash;
+      a.save = cleanSave(key, JSON.stringify(sv)); a.savedAt = Date.now(); write(key, a); return true;
+    },
     whoIs(token) { return sessions.get(token) || null; },
     rankFor, levelFor, targetLevel, acctRank, cfgReload() { cfgC = null; },
     isMuted(key) { const a = key && read(key); return flagOn(a, 'muted'); },
@@ -213,6 +250,16 @@ function Accounts(dir, log) {
       }
     },
     count() { try { return fs.readdirSync(UDIR).filter(f => f.startsWith('u_')).length; } catch (e) { return 0; } },
+    // every account (for the Owner's character check)
+    keys() { try { return fs.readdirSync(UDIR).filter(f => f.startsWith('u_') && f.endsWith('.json')).map(f => f.slice(2, -5)); } catch (e) { return []; } },
+    // change an account's save on the server: fn(save) returns true when it changed something
+    editSave(key, fn) {
+      const a = read(key); if (!a || !a.save) return false;
+      let sv; try { sv = JSON.parse(a.save); } catch (e) { return false; }
+      if (!fn(sv)) return false;
+      a._bk = 0; // always keep a backup of the version before this change
+      a.save = cleanSave(key, JSON.stringify(sv)); a.savedAt = Date.now(); write(key, a); return true;
+    },
   };
 }
 function writeAtomic(f, text) { const tmp = f + '.tmp' + process.pid; fs.writeFileSync(tmp, text); fs.renameSync(tmp, f); }
@@ -328,7 +375,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
   return new Promise((resolve, reject) => {
     const send = (res, code, obj) => { const b = JSON.stringify(obj); res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(b); };
     const api = (req, res, p) => {
-      if (p === '/api/hello') return send(res, 200, { ok: true, grimpyre: 1, accounts: true });
+      if (p === '/api/hello') return send(res, 200, { ok: true, grimpyre: 1, accounts: true, serverPlay: SP.on });
       if (req.method !== 'POST') return send(res, 405, { ok: false });
       let size = 0; const parts = [];
       req.on('data', c => { size += c.length; if (size > MAX_BODY) { req.destroy(); } else parts.push(c); });
@@ -408,6 +455,31 @@ function start(port, log = console.log, gameDir, opts = {}) {
             log(`Announcement by ${lastAnn.by}: ${text}`);
             return send(res, 200, { ok: true, sent: n });
           }
+          if (p === '/api/admin/check') { // owner only: the character check
+            const key = acc.whoIs(String(b.token || ''));
+            if (!key || acc.levelFor(key, b.char) < 3) return send(res, 403, { ok: false, err: 'Only the owner can use the character check.' });
+            const op = String(b.op || ''), id = String(b.id || '');
+            if (op === 'run') { const v = CC.run(); log(`Character check run by ${b.char || key}: ${v.list.length} finding(s) in ${v.accounts} account(s)`); return send(res, 200, Object.assign({ ok: true }, v)); }
+            if (op === 'view') return send(res, 200, Object.assign({ ok: true }, CC.view()));
+            if (op === 'decide') { const r = CC.decide(id, String(b.choice || '')); return send(res, r.ok ? 200 : 400, Object.assign(r, CC.view())); }
+            if (op === 'removeAll') {
+              if (!CC.report) return send(res, 400, Object.assign({ ok: false, err: 'Run the check again first.' }, CC.view()));
+              const d = CC.load(); let n = 0;
+              for (const f of CC.report.list) if (f.sev === 'impossible' && !d.decisions[f.id]) { const r = CC.decide(f.id, 'remove'); if (r.ok) n++; }
+              return send(res, 200, Object.assign({ ok: true, n }, CC.view()));
+            }
+            if (op === 'ban') {
+              const f = CC.report && CC.report.byId.get(id); if (!f) return send(res, 400, Object.assign({ ok: false, err: 'Run the check again first.' }, CC.view()));
+              if (f.key === key || acc.targetLevel(f.key) >= 3) return send(res, 400, Object.assign({ ok: false, err: 'You cannot ban that account.' }, CC.view()));
+              acc.setFlag(f.key, 'banned', true, 0);
+              const note = JSON.stringify({ t: 'staff', act: 'ban', by: String(b.char || acc.nameOf(key)).slice(0, 20), rank: null, muted: false, until: 0 });
+              for (const [, pr] of peers) if (pr.key === f.key && pr.ws.readyState === 1) { pr.ws.send(note); setTimeout(() => { try { pr.ws.close(); } catch (e) { } }, 3000); }
+              if (SP.game && SP.game.conns.has(f.key)) { const c = SP.game.conns.get(f.key); setTimeout(() => { try { c.ws.close(); } catch (e) { } }, 3000); }
+              log(`Character check: ${b.char || key} banned ${f.account} permanently`);
+              return send(res, 200, Object.assign({ ok: true, msg: `${f.account} has been banned permanently.` }, CC.view()));
+            }
+            return send(res, 400, { ok: false, err: 'Unknown action.' });
+          }
           if (p === '/api/admin/update-countdown') { // owner only: minutes of the System update countdown (changes a running one too)
             const key = acc.whoIs(String(b.token || ''));
             if (!key || acc.levelFor(key, b.char) < 3) return send(res, 403, { ok: false, err: 'Only the owner can change this.' });
@@ -443,7 +515,92 @@ function start(port, log = console.log, gameDir, opts = {}) {
     const server = http.createServer(onRequest);
     let secureServer = null, secure = false;
     const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_MSG });
-    const onUpgrade = (req, sock, head) => { if ((req.url || '').split('?')[0] !== '/ws') return sock.destroy(); wss.handleUpgrade(req, sock, head, ws => wss.emit('connection', ws, req)); };
+    const onUpgrade = (req, sock, head) => {
+      const u = (req.url || '').split('?')[0];
+      if (u === '/play' && SP.game) return SP.game.upgrade(req, sock, head);
+      if (u !== '/ws') return sock.destroy(); wss.handleUpgrade(req, sock, head, ws => wss.emit('connection', ws, req));
+    };
+    // ---- Character check (Owner only): finds what the game can never make in saved characters. It only reports; the
+    // Owner decides per finding (Remove / Keep / Ban). Removals wait until nobody's browser can upload an old copy back:
+    // they are made when the server starts with server play on, or (server play already on) for accounts not playing.
+    const CC = {
+      file: path.join(dataDir, 'charcheck.json'), chk: null, chkOf: null, report: null,
+      load() { try { const d = JSON.parse(fs.readFileSync(this.file, 'utf8')); if (d && d.decisions) return d; } catch (e) { } return { decisions: {}, done: [] }; },
+      store(d) { writeAtomic(this.file, JSON.stringify(d, null, 1)); },
+      checker() { // the game's own rules, from the game players get right now
+        const html = path.join(gameRoot(), 'index.html'), mt = fs.statSync(html).mtimeMs + ':' + html;
+        if (!this.chk || this.chkOf !== mt) {
+          const { loadCore } = require(path.join(__dirname, 'gserver', 'core.js'));
+          const core = loadCore({ srcHtml: html, worldJson: path.join(gameRoot(), 'spr', 'world.json') });
+          this.chk = require(path.join(__dirname, 'gserver', 'charcheck.js')).makeChecker(core); this.chkOf = mt;
+        }
+        return this.chk;
+      },
+      run() {
+        const K = this.checker(), all = [];
+        for (const key of acc.keys()) { const sv = acc.saveData(key); if (sv) for (const f of K.scanAccount(key, acc.nameOf(key), sv)) all.push(f); }
+        this.report = { at: Date.now(), list: all, byId: new Map(all.map(f => [f.id, f])) };
+        return this.view();
+      },
+      view() {
+        const d = this.load(), r = this.report;
+        const list = r ? r.list.map(f => Object.assign({}, f, { decision: d.decisions[f.id] ? d.decisions[f.id].choice : null, applied: d.decisions[f.id] ? d.decisions[f.id].applied || null : null, banned: acc.banned(f.key), prot: acc.targetLevel(f.key) >= 3 })) : null;
+        const kept = Object.values(d.decisions).filter(x => x.choice === 'keep').map(x => ({ id: x.f.id, account: x.f.account, char: x.f.char, what: x.f.what }));
+        const waiting = Object.values(d.decisions).filter(x => x.choice === 'remove' && !x.applied).length;
+        return { at: r ? r.at : 0, list: list ? list.filter(f => f.decision !== 'keep') : null, kept, waiting, done: d.done.slice(-50), serverPlay: SP.on, accounts: acc.keys().length };
+      },
+      decide(id, choice) {
+        const d = this.load();
+        if (choice === 'undo') { const x = d.decisions[id]; if (!x) return { ok: false, err: 'Nothing to undo.' }; if (x.applied) return { ok: false, err: 'That change has already been made.' }; delete d.decisions[id]; this.store(d); return { ok: true }; }
+        const f = this.report && this.report.byId.get(id); if (!f) return { ok: false, err: 'Run the check again first.' };
+        if (choice !== 'remove' && choice !== 'keep') return { ok: false, err: 'Unknown choice.' };
+        if (d.decisions[id] && d.decisions[id].applied) return { ok: false, err: 'That change has already been made.' };
+        d.decisions[id] = { choice, f, at: Date.now() }; this.store(d);
+        if (choice === 'remove' && SP.on) this.applyPending();
+        return { ok: true };
+      },
+      // make the waiting removals (only when server play is on; never for an account that is playing right now)
+      applyPending(onlyKey) {
+        if (!SP.on) return 0;
+        const d = this.load(); let n = 0;
+        const todo = Object.values(d.decisions).filter(x => x.choice === 'remove' && !x.applied && (!onlyKey || x.f.key === onlyKey) && !(SP.game && SP.game.conns.has(x.f.key)));
+        if (!todo.length) return 0;
+        const K = this.checker();
+        for (const x of todo) {
+          let what = null;
+          try { acc.editSave(x.f.key, sv => { what = K.apply(sv, x.f); return !!what; }); } catch (e) { log('Character check: could not change ' + x.f.key + ': ' + e.message); continue; }
+          x.applied = { at: Date.now(), what: what || 'nothing changed (already gone, fixed or moved)' }; n++;
+          d.done.push({ at: x.applied.at, account: x.f.account, char: x.f.char, what: x.f.what, result: x.applied.what });
+          log(`Character check: ${x.f.account}${x.f.char ? ' / ' + x.f.char : ''}: ${x.f.what} — ${x.applied.what}`);
+        }
+        d.done = d.done.slice(-500); this.store(d); return n;
+      },
+    };
+    if (acc.cfg().serverPlay) {
+      try {
+        const root = gameRoot();
+        SP.game = require(path.join(__dirname, 'gserver', 'gameserver.js')).startGameServer({
+          srcHtml: path.join(root, 'index.html'), worldJson: path.join(root, 'spr', 'world.json'), WebSocketServer, log: m => log('[game] ' + m),
+          // who joins with which character: the account of the login token, the character from the account's save
+          join(m) {
+            const key = acc.whoIs(String(m.token || '')); if (!key) return { err: 'Please log in again.' };
+            if (acc.banned(key)) return { err: 'This account has been banned.' };
+            try { CC.applyPending(key); } catch (e) { log('Character check: ' + e.message); }
+            const sv = acc.saveData(key), n = String(m.name || '').toLowerCase(), c = sv && (sv.chars || []).find(x => x && String(x.name || '').toLowerCase() === n);
+            if (!c) return { err: 'That character was not found on the server.' };
+            if (c.banned) return { err: c.name + ' is banned from Grimpyre.' };
+            return { key, account: key, char: c, stash: Array.isArray(sv.stash) ? sv.stash : null };
+          },
+          save(key, account, data) {
+            if (data && data.char) acc.putChar(account, data.char, data.stash);
+            if (SP.game && !SP.game.conns.has(key)) { try { CC.applyPending(account); } catch (e) { log('Character check: ' + e.message); } } // just left: waiting changes now
+          },
+          gifts(account, charName) { return acc.takeInbox(account, charName); },
+        });
+        SP.on = true; log('Server play is ON: the game runs on this server.');
+        try { const n = CC.applyPending(); if (n) log(`Character check: ${n} waiting change(s) made.`); } catch (e) { log('Character check: ' + e.message); }
+      } catch (e) { log('Server play could not start: ' + (e && e.stack || e)); SP.game = null; SP.on = false; }
+    }
     server.on('upgrade', onUpgrade);
     const peers = new Map(); // id -> { ws, s, key }
     let seq = 0, pending = false;

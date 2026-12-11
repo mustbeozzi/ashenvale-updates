@@ -1,0 +1,508 @@
+// ===== Runs inside the game's own scope on the server (appended after the game code) =====
+// Turns the one-player browser game into a many-player simulation: every player has a session holding the things that
+// are "yours" in the browser (P_, keys held, mouse, current zone); withPlayer() switches to a session while that player
+// acts. Instances are maps (the open world, each dungeon run) with their own monsters, projectiles and telegraphs.
+module.exports = String.raw`
+var SRV = { sessions: new Map(), ses: null, inst: null, insts: new Map(), events: null, tagMark: null };
+// --- what players see and hear is not drawn here: it is collected per map and sent to the players who can see it ---
+// effects, particles and floating texts go into the map's lists (G.effects / G.parts / G.texts) as in the browser; a
+// floating text made while a player acts (their damage numbers, "Not enough mana") is only for that player
+{ const ft0 = ftext; ftext = function (x, y, text, col, size, z) { ft0(x, y, text, col, size, z); const t = G.texts[G.texts.length - 1]; if (t && SRV.ses && SRV.phase === 'p') t.ses = SRV.ses; }; }
+sfx = function (name, vol, x, y) { const I = SRV.inst; if (!I || !name) return; if (x === undefined && P_) { x = P_.x; y = P_.y; } if (I.sounds.length < 60) I.sounds.push([name, vol === undefined ? 1 : vol, x, y, SRV.phase === 'p' && x === undefined ? SRV.ses : null]); };
+banner = function (title, sub, col) { if (SRV.ses) SRV.ses.out.push(['banner', String(title), String(sub || ''), col || '']); };
+if (typeof Music !== 'undefined') Music.play = function () { };
+saveGame = function () { if (SRV.ses) SRV.ses.dirty = true; };
+log = function (msg, col) { if (SRV.ses) { const q = SRV.ses.out; if (q.length < 200) q.push(['log', String(msg), col || '']); } };
+for (const k of Object.keys(UI)) if (typeof UI[k] === 'function') UI[k] = function () { };
+SETTINGS.moveMode = 'wasd'; SETTINGS.dmgNums = false; SETTINGS.bots = false;
+G.mode = 'play';
+SRV.kills = 0; SRV.deaths = 0;
+{ const k0 = killMonster; killMonster = function (m) { SRV.kills++; m.lootOwner = P_; return k0(m); }; const d0 = playerDie; playerDie = function () { SRV.deaths++; return d0(); }; }
+// --- sessions: switching who "you" are ---
+SRV.enterSes = function (s) {
+  const o = SRV.ses; if (o === s) return;
+  if (o) { o.curZone = G.curZone; o.safe = G.safe; o.lootSrc = G.lootSrc; }
+  SRV.ses = s;
+  if (!s) return;
+  { P_ = s.p; G.move = s.move; G.mouse = s.mouse; G.curZone = s.curZone; G.safe = s.safe; G.save = s.save; G.lootSrc = s.lootSrc || null; G.autoLoot = null; }
+};
+withPlayer = function (p, fn) {
+  if (!p || p === P_ || !p._ses) return fn();
+  const was = SRV.ses; SRV.enterSes(p._ses);
+  try { return fn(); } finally { SRV.enterSes(was); }
+};
+simPlayers = function () { return SRV.inst ? SRV.inst.players : (P_ ? [P_] : []); };
+// the player a monster is dealing with: the one it has most threat on (alive, near), otherwise the nearest one
+monFocus = function (m) {
+  const I = SRV.inst; if (!I || !I.players.length) return P_;
+  let best = null, bv = -1;
+  if (m.threat) for (const [who, v] of m.threat) if (who.isPlayer && who._ses && who._ses.inst === I && !who.dead && v > bv && Math.hypot(who.x - m.x, who.y - m.y) < 25) { best = who; bv = v; }
+  if (best) return best;
+  let bd = Infinity; const L = I.pgrid ? SRV.near(m.x, m.y, SRV._n) : I.players;
+  for (const q of L) { if (q.dead) continue; const d = (q.x - m.x) * (q.x - m.x) + (q.y - m.y) * (q.y - m.y); if (d < bd) { bd = d; best = q; } }
+  if (best && bd < SRV.PG * SRV.PG) return best; // (the grid is exact within 40 tiles; further away, look at everyone)
+  for (const q of I.players) { if (q.dead) continue; const d = (q.x - m.x) * (q.x - m.x) + (q.y - m.y) * (q.y - m.y); if (d < bd) { bd = d; best = q; } } // nobody near: the nearest anywhere
+  return best || I.players[0];
+};
+// where the players of the instance are: a grid of 40-tile cells, rebuilt every tick (monsters wake within 40 tiles)
+SRV.PG = 40;
+SRV.buildGrid = function (I) {
+  const g = I.pgrid || (I.pgrid = new Map()); g.clear();
+  for (const q of I.players) { const k = Math.floor(q.x / SRV.PG) * 4096 + Math.floor(q.y / SRV.PG); let L = g.get(k); if (!L) g.set(k, L = []); L.push(q); }
+};
+// players in the cells around (x, y): everyone within 40 tiles is among them
+SRV.near = function (x, y, out) {
+  const I = SRV.inst, g = I.pgrid, cx = Math.floor(x / SRV.PG), cy = Math.floor(y / SRV.PG); out.length = 0;
+  for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const L = g.get((cx + ox) * 4096 + cy + oy); if (L) for (const q of L) out.push(q); }
+  return out;
+};
+SRV._n = [];
+nearPlayer = function (x, y, r2, players) {
+  if (!SRV.inst || !SRV.inst.pgrid || r2 > SRV.PG * SRV.PG) return players.some(q => dist2(x, y, q.x, q.y) < r2);
+  for (const q of SRV.near(x, y, SRV._n)) if (dist2(x, y, q.x, q.y) < r2) return true;
+  return false;
+};
+// the other players a monster can also turn on (co-op targets in the browser game): those near it
+coopMatesOf = function (q, m) { if (!SRV.inst) return null; const o = SRV.near(m.x, m.y, []).filter(x => x !== q); return o.length ? o : null; };
+COOP.mates = function () { const I = SRV.inst; return I ? I.players.filter(x => x !== P_) : []; };
+COOP.isHost = function () { return false; }; COOP.following = function () { return false; }; COOP.host = function () { return null; };
+COOP.onTele = function () { }; COOP.onBarrage = function () { }; COOP.onKill = function () { }; // telegraphs are shared by everyone on the map already
+// a monster hits another player than the one it was updated as
+COOP.hitPeer = function (r, dmg, m) { withPlayer(r, () => hurtPlayer(dmg, m)); };
+NET.on = false; NET.bots = []; NET.partyNear = function () { return 0; };
+// monsters pushed apart: the same pairs in the same order as the browser's loop, but only pairs that can touch (a grid of
+// 3-tile cells: the widest pair, two bosses, touches below 3 tiles)
+separateMonsters = function (act, map) {
+  const C = 3, grid = new Map();
+  for (let i = 0; i < act.length; i++) { const a = act[i], k = Math.floor(a.x / C) * 65536 + Math.floor(a.y / C); let L = grid.get(k); if (!L) grid.set(k, L = []); L.push(i); }
+  const cand = [];
+  for (let i = 0; i < act.length; i++) {
+    const a = act[i], cx = Math.floor(a.x / C), cy = Math.floor(a.y / C); cand.length = 0;
+    for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const L = grid.get((cx + ox) * 65536 + cy + oy); if (L) for (const j of L) if (j > i) cand.push(j); }
+    if (cand.length > 1) cand.sort((x, y) => x - y);
+    for (const j of cand) sepPair(a, act[j], map);
+  }
+};
+// --- instances ---
+SRV.newInst = function (id, map, monsters) {
+  const I = { id, map, monsters, players: [], projs: [], teles: [], drops: [], effects: [], zonesFx: [], timers: [], parts: [], texts: [], sounds: [] };
+  SRV.insts.set(id, I); return I;
+};
+SRV.enterInst = function (I) {
+  SRV.inst = I;
+  G.map = I.map; G.monsters = I.monsters; G.projs = I.projs; G.teles = I.teles; G.drops = I.drops; G.effects = I.effects; G.zonesFx = I.zonesFx; G.timers = I.timers; G.parts = I.parts; G.texts = I.texts;
+};
+// tag things a player just made (shots, ground zones, delayed hits) with that player, so they act as them later
+SRV.mark = function () { return [G.projs.length, G.teles.length, G.zonesFx.length, G.timers.length, G.drops.slice()]; };
+SRV.tag = function (mk, p) {
+  for (let i = mk[0]; i < G.projs.length; i++) { const x = G.projs[i]; if (!x.owner && !x.enemy) x.owner = p; }
+  for (let i = mk[1]; i < G.teles.length; i++) { const x = G.teles[i]; if (!x.owner && x.player) x.owner = p; }
+  for (let i = mk[2]; i < G.zonesFx.length; i++) { const x = G.zonesFx[i]; if (!x.owner) x.owner = p; }
+  for (let i = mk[3]; i < G.timers.length; i++) { const x = G.timers[i]; if (!x.owner) x.owner = p; }
+  for (const x of G.drops) if (!x.dOwner && !mk[4].includes(x)) x.dOwner = p.name; // (a full bag: it lies at their feet, for them)
+};
+SRV.addPlayer = function (key, c, I, x, y, stash) {
+  const s = { key, p: null, move: {}, mouse: { x: 0, y: 0, down: false, wx: 0, wy: 0 }, curZone: -99, safe: false, inst: null, out: [], dirty: false, inputs: [], outfits: new Map(), lastSeq: 0, lootSrc: null, lastChar: '',
+    save: { v: 1, chars: [], stash: Array.isArray(stash) && stash.length === STASH_SIZE ? stash : new Array(STASH_SIZE).fill(null) } };
+  const was = SRV.ses; SRV.ses = s; P_ = null;
+  try { s.p = makePlayer(c); } finally { SRV.ses = was; if (was) P_ = was.p; }
+  s.p._ses = s; s.p.coopP = true; s.p.lvl = s.p.level; s.p.name = c.name;
+  SRV.sessions.set(key, s); SRV.joinInst(s, I, x, y);
+  return s;
+};
+// leaving a map: off its player list, and no longer someone its monsters can fight (they forget the player)
+SRV.leaveInst = function (s) {
+  const I = s.inst; if (!I) return;
+  const L = I.players, k = L.indexOf(s.p); if (k >= 0) L.splice(k, 1);
+  for (const m of I.monsters) if (m.threat && m.threat.has(s.p)) { m.threat.delete(s.p); if (m.lastHit === s.p) m.lastHit = null; }
+  s.p.m = null; s.inst = null;
+};
+SRV.joinInst = function (s, I, x, y) {
+  SRV.leaveInst(s);
+  s.inst = I; I.players.push(s.p); s.p.x = x; s.p.y = y; s.p.target = null; s.p.path = null; s.p.m = null;
+};
+SRV.removePlayer = function (key) { const s = SRV.sessions.get(key); if (!s) return; s.sessionGone = true; const T = SRV.tradeOf(s); if (T) SRV.tradeEnd(T, s.p.name + ' left — trade cancelled.'); SRV.leaveInst(s); SRV.sessions.delete(key); if (SRV.ses === s) SRV.ses = null; };
+// one server tick: the clock moves once, then every instance with players in it
+SRV.tk = 0;
+SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) SRV.closeEmptyRuns(); };
+// one instance: each player acts as themself, then the shared map moves on
+SRV.tickInst = function (I, dt) {
+  if (!I.players.length) return;
+  SRV.enterInst(I);
+  // what is shown this tick: only new things (the browsers make them move and fade themselves)
+  I.parts.length = 0; I.texts.length = 0; I.effects.length = 0; I.sounds.length = 0;
+  SRV.phase = 'p';
+  for (const p of I.players.slice()) {
+    const s = p._ses; SRV.enterSes(s);
+    const mk = SRV.mark();
+    try {
+      if (s.ai) s.ai(dt);
+      for (const a of s.inputs.splice(0, 40)) { if (typeof a === 'function') a(); else SRV.input(s, a); } s.inputs.length = 0; // (at most 40 per tick; flooding is dropped)
+      updatePlayer(dt); updateAutoLoot(dt);
+      if (p.lootTarget) { const m = p.lootTarget; if (!m.loot || !m.loot.length) p.lootTarget = null; }
+    } finally { SRV.tag(mk, p); }
+    p.lvl = p.level; p.m = NET.mapKey();
+  }
+  if (!I.players.length) { SRV.phase = null; return; } // (everyone left this map during their turn, e.g. into a dungeon)
+  SRV.enterSes(I.players[0]._ses);
+  SRV.buildGrid(I);
+  SRV.phase = 'm';
+  updateGroupScale(dt);
+  updateMapSim(dt);
+  SRV.phase = null;
+};
+
+{ const ag0 = ageCosmetics; ageCosmetics = function (dt) { if (!SRV.inst) return ag0(dt); }; } // (on a server map the lists hold only this tick's new things; the browsers age them)
+// respawning (in the browser: every chasing monster goes home) only sends home the monsters fighting this player
+{ const rs0 = respawn; respawn = function () {
+  if (!SRV.inst) return rs0();
+  const me = P_, keep = G.monsters.filter(m => m.state === 'chase' && !(m.threat && m.threat.has(me)) && SRV.inst.players.some(q => q !== me && !q.dead && Math.hypot(q.x - m.x, q.y - m.y) < 25));
+  rs0(); for (const m of keep) m.state = 'chase';
+  for (const m of G.monsters) if (m.threat) m.threat.delete(me);
+}; }
+
+// ----- each player's own wares at a merchant -----
+shopOf = function (o) { const s = SRV.ses; if (!s) return o; s.shops = s.shops || new Map(); let v = s.shops.get(o); if (!v) { v = Object.create(o); v.stock = null; s.shops.set(o, v); } s.shopOpen = o; return v; };
+// ----- travelling only ends the fights of the one who travels -----
+{ const tr0 = travelTo; travelTo = function (id) {
+  if (!SRV.inst) return tr0(id);
+  const me = P_, keep = G.monsters.filter(m => m.state === 'chase' && !(m.threat && m.threat.has(me)));
+  tr0(id); for (const m of keep) m.state = 'chase'; for (const m of G.monsters) if (m.threat) m.threat.delete(me);
+}; }
+// ----- a chest's loot is for the one who opened it -----
+{ const oc0 = openChest, ow0 = openWorldChest;
+  openChest = function (o) { const had = o.loot && o.loot.length; const r = oc0(o); if (!had && o.loot && o.loot.length) o.lootOwner = P_; return r; };
+  openWorldChest = function (o) { const was = o.opened; const r = ow0(o); if (!was && o.opened) o.lootOwner = P_; return r; }; }
+// ----- player trading: the server holds both offers and swaps the items itself -----
+SRV.trades = new Map(); SRV.tradeSeq = 0;
+SRV.sesByName = function (n) { n = String(n || '').toLowerCase(); for (const s of SRV.sessions.values()) if (s.p && s.p.name.toLowerCase() === n) return s; return null; };
+SRV.tradeOf = function (s) { return s.trade ? SRV.trades.get(s.trade) || null : null; };
+SRV.tradeEnd = function (T, msg) { SRV.trades.delete(T.id); for (const k of ['a', 'b']) { const x = T[k]; if (x.trade === T.id) x.trade = null; x.out.push(['trx', msg || '']); } };
+SRV.tradeNear = function (a, b) { return a.inst && a.inst === b.inst && !a.p.dead && !b.p.dead && Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y) <= 15; };
+SRV.tradeInput = function (s, a) {
+  const op = a[1];
+  if (op === 'req') { // ask someone near me to trade
+    const o = SRV.sesByName(a[2]); if (!o || o === s) return;
+    if (SRV.tradeOf(s)) { s.out.push(['log', 'Finish your current trade first.', '#ff8060']); return; }
+    if (!SRV.tradeNear(s, o)) { s.out.push(['log', o.p.name + ' is too far away to trade. Get closer.', '#ff8060']); return; }
+    if (SRV.tradeOf(o)) { s.out.push(['log', o.p.name + ' is busy trading.', '#ff8060']); return; }
+    const id = 't' + (++SRV.tradeSeq); s.tradeAsk = { id, to: o }; o.out.push(['trq', s.p.name, id]); s.out.push(['log', 'You ask ' + o.p.name + ' to trade.', '#e0c080']); return;
+  }
+  if (op === 'acc' || op === 'dec') { // answer a request
+    const from = SRV.sesByName(a[2]); if (!from || !from.tradeAsk || from.tradeAsk.to !== s || from.tradeAsk.id !== a[3]) return;
+    const id = from.tradeAsk.id; from.tradeAsk = null;
+    if (op === 'dec') { from.out.push(['log', s.p.name + ' declines your trade request.', '#a0a0a0']); return; }
+    if (SRV.tradeOf(s) || SRV.tradeOf(from) || !SRV.tradeNear(s, from)) return;
+    const off = () => ({ items: [], gold: 0, ready: false, ok: false });
+    const T = { id, a: from, b: s, off: new Map([[from, off()], [s, off()]]) }; SRV.trades.set(id, T); from.trade = s.trade = id;
+    from.out.push(['tro', s.p.name, id]); s.out.push(['tro', from.p.name, id]); return;
+  }
+  const T = SRV.tradeOf(s); if (!T) return;
+  const mine = T.off.get(s), other = T.a === s ? T.b : T.a, theirs = T.off.get(other);
+  const changed = () => { mine.ready = false; mine.ok = false; theirs.ok = false; };
+  if (op === 'can') { SRV.tradeEnd(T, s.p.name + ' cancelled the trade.'); return; }
+  if (op === 'it') { // offer / take back an item from my bag
+    const u = a[2], k = mine.items.indexOf(u);
+    if (k >= 0) mine.items.splice(k, 1);
+    else { const it = s.p.bag.find(x => x && x.uid === u); if (!it) return; if (it.bound) { s.out.push(['log', 'That item cannot be traded.', '#ff8060']); return; } if (mine.items.length >= TRADE_MAX) return; mine.items.push(u); }
+    changed(); return;
+  }
+  if (op === 'gd') { const g = Math.floor(+a[2]); if (!Number.isFinite(g)) return; mine.gold = Math.max(0, Math.min(s.p.gold, g)); changed(); return; }
+  if (op === 'rd') { mine.ready = !!a[2]; if (!mine.ready) mine.ok = false; return; }
+  if (op === 'ok') {
+    if (!mine.ready || !theirs.ready) { s.out.push(['log', 'Both players must press Ready first.', '#ff8060']); return; }
+    mine.ok = true; return;
+  }
+};
+// both accepted: check everything again, then swap in one go (or not at all)
+SRV.tradeCheck = function (T) {
+  const A = T.a, B = T.b;
+  if (!SRV.sessions.has(A.key) || !SRV.sessions.has(B.key) || A.sessionGone || B.sessionGone) { SRV.tradeEnd(T, 'The other player left — trade cancelled.'); return; }
+  if (!SRV.tradeNear(A, B)) { SRV.tradeEnd(T, 'Too far apart — trade cancelled.'); return; }
+  const oa = T.off.get(A), ob = T.off.get(B); if (!(oa.ok && ob.ok)) return;
+  const take = (s, o) => { const its = o.items.map(u => s.p.bag.find(x => x && x.uid === u)); return its.some(x => !x || x.bound) || o.gold > s.p.gold ? null : its; };
+  const ia = take(A, oa), ib = take(B, ob);
+  if (!ia || !ib) { SRV.tradeEnd(T, 'Something in the trade changed — trade cancelled.'); return; }
+  const freeA = A.p.bag.filter(x => !x).length + ia.length, freeB = B.p.bag.filter(x => !x).length + ib.length;
+  if (ib.length > freeA || ia.length > freeB) { oa.ok = ob.ok = false; A.out.push(['log', 'Not enough bag space for the trade.', '#ff8060']); B.out.push(['log', 'Not enough bag space for the trade.', '#ff8060']); return; }
+  for (const it of ia) A.p.bag[A.p.bag.indexOf(it)] = null; for (const it of ib) B.p.bag[B.p.bag.indexOf(it)] = null;
+  for (const it of ib) A.p.bag[A.p.bag.indexOf(null)] = it; for (const it of ia) B.p.bag[B.p.bag.indexOf(null)] = it;
+  A.p.gold += ob.gold - oa.gold; B.p.gold += oa.gold - ob.gold;
+  A.dirty = B.dirty = true;
+  SRV.tradeEnd(T, 'Trade complete.');
+  console.log('[trade] ' + A.p.name + ' <-> ' + B.p.name + ': ' + ia.length + ' items + ' + oa.gold + 'g for ' + ib.length + ' items + ' + ob.gold + 'g');
+};
+// what the trade window shows (my offer, their offer with the actual items)
+SRV.tradeView = function (s) {
+  const T = SRV.tradeOf(s); if (!T) return null;
+  const other = T.a === s ? T.b : T.a, m = T.off.get(s), o = T.off.get(other);
+  return { id: T.id, w: other.p.name, me: { it: m.items, gd: m.gold, rd: m.ready, ok: m.ok }, them: { it: o.items.map(u => other.p.bag.find(x => x && x.uid === u)).filter(Boolean), gd: o.gold, rd: o.ready, ok: o.ok } };
+};
+
+// ----- saving: the character as it is on the server, in the same form the browser saved it -----
+SRV.saveOf = function (s) {
+  if (!s || !s.p || !s.inst) return null;
+  const wasS = SRV.ses, wasI = SRV.inst; SRV.enterInst(s.inst); SRV.enterSes(s);
+  const wasR = G.returnPos; G.returnPos = s.returnPos || null; // (in a dungeon a save puts you back at its entrance)
+  try { return { char: playerToSave(s.p), stash: s.save.stash }; }
+  finally { G.returnPos = wasR; SRV.enterSes(wasS); if (wasI) SRV.enterInst(wasI); }
+};
+// gifts from staff waiting in the account (gold and items), given while the character is online
+SRV.giveGifts = function (s, list) {
+  const was = SRV.ses; SRV.enterSes(s);
+  try {
+    for (const e of list || []) {
+      const by = e.by ? ' from ' + e.by : '';
+      if (e.gold > 0) { s.p.gold += Math.floor(e.gold); log('You received ' + fmt(Math.floor(e.gold)) + ' gold' + by + '.', '#ffd060'); }
+      if (e.item && typeof e.item === 'object') { const it = Object.assign({}, e.item, { uid: uid() }), name = itemName(it) + (it.qty > 1 ? ' x' + it.qty : ''); if (addToContainer(s.p.bag, it)) log('You received [' + name + ']' + by + '.', itemColor(it)); else if (addToContainer(s.save.stash, it)) log('You received [' + name + ']' + by + ' (your bags were full: it is in your stash).', itemColor(it)); }
+    }
+    s.dirty = true;
+  } finally { SRV.enterSes(was); }
+};
+// a new character, made by the server from just a name, class, look and specialisation (never from the browser's data)
+SRV.newChar = function (save, name, cls, gender, spec) {
+  if (!CLASSES[cls] || (gender !== 'm' && gender !== 'f') || typeof name !== 'string' || !/^[A-Za-z][A-Za-z0-9]{2,13}$/.test(name)) return null;
+  const c = newCharacter(name, cls, gender, typeof spec === 'string' ? spec.slice(0, 20) : undefined);
+  giveStarterGem(save, c); delete c.rank; c.muted = false;
+  return c;
+};
+
+// ===== parties and dungeon runs =====
+// a party counts only when both players say so: each player's own party list must name the other (same party id)
+SRV.partyMates = function (a, b) { return !!(a && b && a !== b && a.party && b.party && a.party.id === b.party.id && a.party.mem.includes(b.p.name.toLowerCase()) && b.party.mem.includes(a.p.name.toLowerCase())); };
+SRV.mates = function (s) { const out = []; for (const o of SRV.sessions.values()) if (o.inst === s.inst && SRV.partyMates(s, o)) out.push(o); return out; };
+NET.partyNear = function () { const s = SRV.ses; if (!s) return 0; let n = 0; for (const o of SRV.mates(s)) if (!o.p.dead && Math.hypot(o.p.x - s.p.x, o.p.y - s.p.y) < 40) n++; return n; };
+// a run of a dungeon: its own map, monsters and boss; party members entering the same dungeon join it
+SRV.newRun = function (di, seed, lvl) {
+  const map = genDungeon(di, seed, lvl), I = SRV.newInst('d' + di + ':' + seed + ':' + lvl, map, []);
+  I.dungeon = di; I.seed = seed; I.lvl = lvl;
+  const wasI = SRV.inst; SRV.enterInst(I); try { I.monsters.push(...dungeonMonsters(di, map)); } finally { if (wasI) SRV.enterInst(wasI); }
+  return I;
+};
+SRV.enterDungeonFor = function (s, di, back) {
+  const D = DUNGEONS[di], p = s.p; if (!D) return;
+  if (!D.solo && p.level < D.lvl) { s.out.push(['log', D.name + ' requires level ' + D.lvl + '.', '#ff6040']); return; }
+  let I = null;
+  if (!D.solo) for (const o of SRV.mates(s).concat([...SRV.sessions.values()].filter(o => o.inst && o.inst.dungeon === di && SRV.partyMates(s, o)))) if (o.inst && o.inst.dungeon === di) { I = o.inst; s.out.push(['log', 'You join ' + o.p.name + "'s run of " + D.name + '.', '#7ab8ff']); break; }
+  if (!I) I = SRV.newRun(di, Math.floor(Math.random() * 1e9), dungeonLvl(di, p.level));
+  if (s.inst === SRV.world) s.returnPos = back || { x: p.x, y: p.y };
+  SRV.joinInst(s, I, I.map.spawnPoint.x, I.map.spawnPoint.y);
+  s.out.push(['banner', D.name, (D.solo ? 'Solo' : 'Group') + ' Dungeon — Level ' + I.map.lvl, D.solo ? '#ffb060' : '#ff6040']);
+  s.out.push(['log', D.solo ? 'You descend into ' + D.name + '. Defeat ' + D.boss.name + ' to unseal ' + D.vault + '. The stairs by the entrance lead back up.' : 'You enter ' + D.name + '. Defeat ' + D.boss.name + ' to unseal the hoard.', '#ff9060']);
+};
+SRV.leaveToWorld = function (s, pos) {
+  const sp = pos || s.returnPos || G.world.spawnPoint;
+  SRV.joinInst(s, SRV.world, sp.x, sp.y); s.returnPos = null;
+};
+// runs nobody is in any more are closed after two minutes (time to come back after a disconnect)
+SRV.closeEmptyRuns = function () { const now = Date.now(); for (const [id, I] of SRV.insts) { if (I === SRV.world) continue; if (I.players.length) I.emptyAt = 0; else if (!I.emptyAt) I.emptyAt = now; else if (now - I.emptyAt > 120000) SRV.insts.delete(id); } };
+// the game's own "go there" functions move the player between the server's maps (and leave the shared map alone)
+enterWorld = function (pos) { if (SRV.ses) SRV.leaveToWorld(SRV.ses, pos); };
+enterDungeon = function (di) { if (SRV.ses) SRV.enterDungeonFor(SRV.ses, di); };
+{ const in0 = interact; interact = function (o) {
+  const s = SRV.ses; if (!SRV.inst || !s) return in0(o);
+  const p = s.p;
+  if (o.type === 'portal') { SRV.enterDungeonFor(s, o.dungeon, { x: o.x + 1.5, y: o.y + 1.5 }); return; }
+  if (o.type === 'solo') { // a solo dungeon: one of its keys is used up on the way in
+    const D = DUNGEONS[o.dungeon], KY = KEYS[D.key], kk = 'k' + D.key, [lo, hi] = keyWindow(D.key);
+    if (!countIn(p.bag, kk)) { log('The way down is sealed. You need ' + KY.name + ' — they drop from monsters of level ' + lo + ' to ' + hi + '.', '#ff8060'); return; }
+    if (!takeFromBag(kk, 1)) return; s.dirty = true;
+    SRV.enterDungeonFor(s, o.dungeon, { x: o.x, y: o.y + 0.8 }); return;
+  }
+  if (o.type === 'exit') { if (G.map.kind !== 'dungeon') return; SRV.leaveToWorld(s); log(G.map.solo ? 'You return to the surface.' : 'You leave the dungeon.', '#80c0ff'); return; }
+  return in0(o);
+}; }
+// ----- something that fell on the ground (a full bag) is only picked up by the one it fell for -----
+{ const pd0 = pickupDrops; pickupDrops = function () {
+  if (!SRV.inst) return pd0();
+  const all = G.drops, mine = all.filter(d => !d.dOwner || d.dOwner === P_.name); if (!mine.length) return;
+  const was = new Set(mine); G.drops = mine; // (the game takes picked-up things out of this list)
+  try { pd0(); } finally { const left = new Set(G.drops); G.drops = all; for (let i = all.length - 1; i >= 0; i--) if (was.has(all[i]) && !left.has(all[i])) all.splice(i, 1); }
+}; }
+// ----- herbs and ore veins regrow by the clock: the game asks once per player, the server lets it count once per tick -----
+{ const tpn0 = tickProfNodes; tickProfNodes = function (dt) { if (!SRV.inst) return tpn0(dt); if (SRV.nodeTk === SRV.tk) return; SRV.nodeTk = SRV.tk; tpn0(dt); }; }
+// ----- Illusion Gate: a portal for 30 seconds; its maker and their party members (on that map) step in to go to town -----
+SRV.gates = new Map(); SRV.gateN = 0;
+// the maker's session now (they may have reconnected since), or null when they are offline
+SRV.gateMaker = function (g) { for (const o of SRV.sessions.values()) if (!o.sessionGone && o.p.name.toLowerCase() === g.owner) return o; return null; };
+SRV.gateCanUse = function (s, g) {
+  if (s.p.name.toLowerCase() === g.owner) return true;
+  if (!g.pid || !s.party || s.party.id !== g.pid) return false;
+  const mk = SRV.gateMaker(g);
+  return mk ? SRV.partyMates(s, mk) : s.party.mem.includes(g.owner); // its maker logged out: the party they were in
+};
+openIllusionGate = function (p, ab) {
+  const s = SRV.ses, I = SRV.inst; if (!s || !I) return;
+  for (const [id, g] of SRV.gates) if (g.owner === p.name.toLowerCase()) SRV.gates.delete(id); // one gate at a time
+  const gx = p.x + 1.2, gy = p.y + 1.2, ok = !G.map.blocked(gx, gy);
+  const g = { id: 'g' + (++SRV.gateN), owner: p.name.toLowerCase(), by: p.name, pid: s.party ? s.party.id : null, inst: I, x: ok ? gx : p.x, y: ok ? gy : p.y, until: G.time + IGATE_LIFE };
+  SRV.gates.set(g.id, g);
+  fx('puff', p.x, p.y, { dur: 0.6, col: '#d0b0ff' });
+  log('An Illusion Gate opens for 30 seconds. ' + (g.pid ? 'You and your party members' : 'You') + ' can step in to teleport to Cinderhallow.', '#c0a0ff');
+};
+// (asked once per player per tick: by the clock, so asking more often changes nothing)
+tickIllusionGates = function () {
+  for (const [id, g] of SRV.gates) if (G.time >= g.until) { SRV.gates.delete(id); const mk = SRV.gateMaker(g); if (mk) mk.out.push(['log', 'Your Illusion Gate fades.', '#c0a0ff']); }
+};
+closeIllusionGates = function () { };
+ACT.useGate = function (gid) {
+  const s = SRV.ses, p = P_, g = SRV.gates.get(gid);
+  if (!s || !g || g.inst !== s.inst || p.dead || G.time >= g.until || Math.hypot(p.x - g.x, p.y - g.y) > 1.8 + 1.2) return;
+  if (!SRV.gateCanUse(s, g)) { log('Only ' + g.by + ' and their party can use this gate.', '#a0a0a0'); return; }
+  p.recall = null; p.attacking = false;
+  travelTo('town');
+  banner('Cinderhallow', 'Through the Illusion Gate', '#c0a0ff');
+};
+// the gates I can use on my map: [id, x, y, seconds left, maker]
+SRV.gatesFor = function (s) { const out = []; for (const g of SRV.gates.values()) if (g.inst === s.inst && G.time < g.until && SRV.gateCanUse(s, g)) out.push([g.id, R1(g.x), R1(g.y), R1(g.until - G.time), g.by]); return out; };
+// a group run starts over (everyone in it goes to the new run's entrance)
+SRV.resetRun = function (s) {
+  const I = s.inst; if (!I || I.dungeon === undefined || DUNGEONS[I.dungeon].solo) return;
+  const N = SRV.newRun(I.dungeon, Math.floor(Math.random() * 1e9), I.lvl);
+  for (const q of I.players.slice()) { const o = q._ses; const back = o.returnPos; SRV.joinInst(o, N, N.map.spawnPoint.x, N.map.spawnPoint.y); o.returnPos = back; o.out.push(['log', 'The dungeon stirs anew...', '#ff9060']); }
+};
+// every party member near a kill gets their own EXP, loot and quest credit (as in the browser's co-op)
+{ const k1 = killMonster; killMonster = function (m) {
+  const killer = P_, I = SRV.inst; const r = k1(m);
+  if (!I || !killer || !killer._ses || (m.lastHit && m.lastHit.bot)) return r;
+  for (const o of SRV.mates(killer._ses)) {
+    const q = o.p; if (q.dead || Math.hypot(q.x - m.x, q.y - m.y) > 40) continue;
+    withPlayer(q, () => {
+      let xp = 1.5 * (10 + m.lvl * 5) * (1 + m.lvl / 60) * (m.boss ? 30 : m.named ? 12 : m.elite ? 3 : 1);
+      if (greyLevel(m.lvl, q.level)) xp = 0; xp *= 1 + 0.1 * NET.partyNear();
+      if (!m.add && xp > 0) gainXp(Math.round(xp));
+      const mine = { nid: m.nid, x: m.x, y: m.y, def: m.def, name: m.name, loot: [], lootOwner: q, corpseOf: m };
+      LOOT_SINK = mine.loot; try { dropLoot(m); } finally { LOOT_SINK = null; }
+      (m.lootFor || (m.lootFor = new Map())).set(q, mine);
+      questEvent('kill', m); o.dirty = true;
+    });
+  }
+  return r;
+}; }
+// a dungeon boss: everyone in the run gets the clear (quest credit), the loot of the boss is per player as above
+{ const ob0 = onBossKilled; onBossKilled = function (m) {
+  const r = ob0(m), I = SRV.inst; if (!I) return r;
+  for (const q of I.players) if (q !== P_) withPlayer(q, () => { questEvent('dungeon', DUNGEONS[I.map.dungeon].id); q._ses.out.push(['banner', 'Victory', m.name + ' has fallen', '#ffd060']); q._ses.dirty = true; });
+  return r;
+}; }
+// ===== network: monster ids, what each player is sent, what each player may do =====
+SRV.nid = 0;
+{ const sm0 = spawnMonster; spawnMonster = function (sp, map) { const m = sm0(sp, map); m.nid = ++SRV.nid; return m; }; }
+const R1 = v => Math.round(v * 100) / 100, R0 = v => Math.round(v);
+// a monster's spawn: its index in the map's spawn list (the browser has the very same list), or -1 (adds, bosses...)
+SRV.spIdx = function (m, map) { if (!m.sp || !map.spawns) return -1; if (m.sp._ix === undefined) map.spawns.forEach((x, i) => { x._ix = i; }); return m.sp._ix === undefined ? -1 : m.sp._ix; };
+SRV.mFlags = function (m) {
+  return (m.dead ? 1 : 0) | (m.state === 'chase' ? 2 : 0) | (m.state === 'return' ? 4 : 0) | (m.stun > 0 || m.frozenT > 0 ? 8 : 0) | (m.sleepT > 0 ? 16 : 0) | (m.fearT > 0 ? 32 : 0) | (m.banishT > 0 ? 64 : 0) | (m.enraged ? 128 : 0)
+    | (m.elite ? 1024 : 0) | (m.named !== undefined && m.named !== null && m.named !== false ? 2048 : 0) | (m.boss ? 4096 : 0) | (m.add ? 8192 : 0) | (m.slowT > 0 ? 16384 : 0) | (m.frozenT > 0 ? 32768 : 0);
+};
+// a reference the browser can resolve: a monster (number), a player ('p:name') or nothing
+SRV.ref = function (o) { if (!o) return null; if (o.nid) return o.nid; if (o.isPlayer && o.name) return 'p:' + o.name; return null; };
+// an effect / particle as plain data (live references become ids)
+SRV.plain = function (o) {
+  const r = {}; for (const k in o) { const v = o[k]; if (v === null || v === undefined || typeof v === 'function') continue; if (typeof v === 'object') { if (k === 'ses') continue; const id = SRV.ref(v); if (id !== null) r[k] = { ref: id }; else if (Array.isArray(v) && v.every(x => typeof x === 'number')) r[k] = v; continue; } r[k] = typeof v === 'number' ? Math.round(v * 1000) / 1000 : v; }
+  return r;
+};
+SRV.buffs = function (p) { return p.buffs.map(b => [b.id, b.name || '', R1(b.t), R1(b.dur || b.t), b.mods || {}, b.icon && b.icon.id && ABIL_BY_ID[b.icon.id] === b.icon ? b.icon.id : null]); };
+SRV.outfit = function (p) { try { return JSON.stringify(playerOutfit(p)); } catch (e) { return ''; } };
+SRV.VIEW = 34; // tiles: what a player is sent (the screen shows about 20 tiles each way at the widest zoom)
+SRV.snap = function (s) {
+  const p = s.p, I = s.inst, V2 = SRV.VIEW * SRV.VIEW, near = (x, y) => (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) < V2;
+  const cds = {}; for (const k in p.cds) if (p.cds[k] > 0) cds[k] = R1(p.cds[k]);
+  const me = { x: p.x, y: p.y, hp: R1(p.hp), mp: R1(p.mp), mhp: R0(p.st.maxHp), mmp: R0(p.st.maxMp), dead: !!p.dead, lv: p.level, xp: p.xp, eb: p.expBank, gold: p.gold,
+    gcd: R1(p.gcd), cd: cds, cast: p.casting ? [p.casting.ab.id, R1(p.casting.t), R1(p.casting.dur)] : null, bf: SRV.buffs(p), tg: SRV.ref(p.target), at: !!p.attacking,
+    abs: R0(p.absorb || 0), rc: p.recall ? [R1(p.recall.t), p.recall.dur] : null, god: p.god ? 1 : 0, ohk: p.ohk ? 1 : 0, pk: p.picking ? [p.picking.label || '', R1(p.picking.t), R1(p.picking.dur), p.picking.kind || '', p.picking.tool || '', R1(p.picking.o.x), R1(p.picking.o.y), p.picking.o.name || ''] : null, cq: p.craftQ || null, ct: R1(Math.min(99, p.combatT)), act: p.act ? [p.act.kind, R1(p.act.t), R1(p.act.dur)] : null, f: p.facing, d: p.dir | 0, mv: !!p.moving, st: p.stealthT > 0 ? 1 : 0, q: s.lastSeq | 0 };
+  const pl = [];
+  for (const q of I.players) {
+    if (q === p || !near(q.x, q.y)) continue;
+    const ok = SRV.outfit(q), e = [q.name, R1(q.x), R1(q.y), q.dir | 0, q.facing, q.moving ? 1 : 0, q.act ? q.act.kind : 0, Math.round(q.hp / q.st.maxHp * 100), q.dead ? 1 : 0, q.cls, q.gender, q.level, q.stealthT > 0 ? 1 : 0];
+    if (s.outfits.get(q.name) !== ok) { s.outfits.set(q.name, ok); e.push(ok); }
+    pl.push(e);
+  }
+  const mo = [];
+  for (const m of I.monsters) {
+    if (!near(m.x, m.y) || (m.dead && m.deathT > 6)) continue;
+    mo.push([m.nid, SRV.spIdx(m, I.map), m.type, m.lvl, R1(m.x), R1(m.y), R0(m.hp), R0(m.maxHp), SRV.mFlags(m) | (m.dead && ((m.lootOwner === p && hasLoot(m)) || (m.lootFor && hasLoot(m.lootFor.get(p)))) ? 65536 : 0), m.facing < 0 ? 1 : 0, m.act ? m.act.kind : 0, m.dead ? R1(m.deathT) : 0]);
+  }
+  const pr = []; for (const x of I.projs) if (near(x.x, x.y)) pr.push([R1(x.x), R1(x.y), R1(x.z || 0), x.col || '#fff', x.size || 4, x.style || '', x.arrow ? 1 : 0, R1(x.ang || 0), x.enemy ? 1 : 0]);
+  const te = []; for (const x of I.teles) if (near(x.x, x.y)) te.push([R1(x.x), R1(x.y), R1(x.r), R1(x.t), R1(x.dur), x.col || '#f00', x.player ? 1 : 0]);
+  const zn = []; for (const x of I.zonesFx) if (near(x.x, x.y)) zn.push(SRV.plain({ kind: x.kind, x: x.x, y: x.y, r: x.r, col: x.col, t: x.t, vx: x.vx, vy: x.vy }));
+  // new effects, particles (nearest first, at most 80) and texts (mine, and nobody's) this tick
+  const fx = []; for (const x of I.effects) if (near(x.x, x.y)) fx.push(SRV.plain(x));
+  let pa = I.parts.filter(x => near(x.x, x.y));
+  if (pa.length > 80) pa = pa.sort((a, b) => ((a.x - p.x) ** 2 + (a.y - p.y) ** 2) - ((b.x - p.x) ** 2 + (b.y - p.y) ** 2)).slice(0, 80);
+  pa = pa.map(x => [R1(x.x), R1(x.y), R1(x.z), R1(x.vx), R1(x.vy), R1(x.vz), R1(x.life), x.col, R1(x.size), (x.add ? 1 : 0) | (x.float ? 2 : 0) | (x.streak ? 4 : 0)]);
+  const tx = []; for (const x of I.texts) if ((!x.ses || x.ses === s) && near(x.x, x.y)) tx.push([R1(x.x), R1(x.y), R1(x.z), x.text, x.col, x.size]);
+  const so = []; for (const x of I.sounds) if ((!x[4] || x[4] === s) && (x[2] === undefined || near(x[2], x[3]))) so.push([x[0], x[1], x[2] === undefined ? null : R1(x[2]), x[3] === undefined ? null : R1(x[3])]);
+  const ev = s.out.splice(0);
+  const out = { t: 's', tk: SRV.tk, map: NET_KEY(I), me, pl, mo, pr, te, zn, fx, pa, tx, so, ev };
+  if (s.dirty || SRV.tk % 4 === 0) { s.dirty = false; const c = SRV.charData(s); if (c !== s.lastChar) { s.lastChar = c; out.ch = c; } }
+  const L = s.lootSrc; if (L && (!hasLoot(L) || L.lootOwner !== p || Math.hypot(L.x - p.x, L.y - p.y) > 5)) s.lootSrc = null;
+  out.lt = s.lootSrc ? [s.lootSrc.nid || ('o' + I.map.objects.indexOf(s.lootSrc)), s.lootSrc.loot] : null;
+  // chests, crates and gathering spots near me: open, empty, used up (and a crate's new look after it refills)
+  const ob = []; I.map.objects.forEach((o, i) => { if ((o.type === 'chest' || o.type === 'wchest' || o.type === 'node') && near(o.x, o.y)) ob.push([i, o.opened ? 1 : 0, o.loot && o.loot.length ? 1 : 0, o.depleted ? 1 : 0, o.tier === undefined ? -1 : o.tier, o.name || '', o.loot && o.loot.length && o.lootOwner === p ? 1 : 0]); });
+  out.ob = ob;
+  out.ig = SRV.gatesFor(s);
+  // things on the ground I can pick up (sent when they change)
+  const dr = []; for (const d of I.drops) if ((!d.dOwner || d.dOwner === p.name) && near(d.x, d.y)) dr.push([d.id, R1(d.x), R1(d.y), d.gold || 0, d.gold ? null : d.item]);
+  const dk = JSON.stringify(dr); if (dk !== s.lastDr) { s.lastDr = dk; out.dr = dr; }
+  // my own wares at the merchant I have open
+  const shp = s.shopOpen && s.shops && s.shops.get(s.shopOpen);
+  if (shp && shp.stock && dist(p, s.shopOpen) < 8) { const k = JSON.stringify(shp.stock); if (k !== s.shopSent) { s.shopSent = k; out.sh = [I.map.objects.indexOf(s.shopOpen), shp.stock]; } } else s.shopSent = '';
+  out.tr = SRV.tradeView(s);
+  out.dn = I.dungeon !== undefined ? [I.dungeon, I.seed, I.lvl] : null;
+  if (I.dungeon !== undefined) { const ex = I.map.bossDead ? I.map.objects.filter(o => o.type === 'exit' && !o.stairs).pop() : null; out.dg = [I.map.bossDead ? 1 : 0, ex ? [ex.x, ex.y] : null]; }
+  return out;
+};
+// everything of the character the browser shows in its windows (as JSON text; sent only when it changed)
+SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar'];
+SRV.charData = function (s) { const p = s.p, o = {}; for (const k of SRV.CHAR_KEYS) o[k] = p[k]; o.stash = s.save.stash; return JSON.stringify(o); };
+function NET_KEY(I) { return I.id; }
+// ----- what a player may send (everything is checked: the browser is never trusted) -----
+SRV.MOVE = { u: 'moveUp', d: 'moveDown', l: 'moveLeft', r: 'moveRight' };
+SRV.findMon = function (I, id) { id = +id; if (!id) return null; for (const m of I.monsters) if (m.nid === id) return m; return null; };
+SRV.input = function (s, a) {
+  const p = s.p, I = s.inst; if (!Array.isArray(a) || typeof a[0] !== 'string') return;
+  const num = (v, lo, hi) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : null; };
+  switch (a[0]) {
+    case 'mv': { // keys held: a string of u/d/l/r
+      const k = String(a[1] || ''); s.move = {}; for (const c of k.slice(0, 4)) if (SRV.MOVE[c]) s.move[SRV.MOVE[c]] = true; G.move = s.move; break; }
+    case 'go': { // walk to a spot (click to move)
+      const x = num(a[1], 0, I.map.w - 1), y = num(a[2], 0, I.map.h - 1); if (x === null || y === null || p.dead) break;
+      if (Math.hypot(x - p.x, y - p.y) > 60) break;
+      p.path = I.map.findPath(p.x, p.y, x, y, 4000); p.interact = null; p.moveTarget = null;
+      if (p.recall && p.path && p.path.length) cancelRecall();
+      break; }
+    case 'st': p.path = null; break; // stop walking
+    case 'tg': { // select a target (a monster near me) or nothing
+      if (a[1] === null || a[1] === undefined) { p.target = null; p.attacking = false; break; }
+      const m = SRV.findMon(I, a[1]); if (m && !m.dead && Math.hypot(m.x - p.x, m.y - p.y) < 40) { if (p.target !== m) { p.target = m; p.queued = null; } } break; }
+    case 'at': p.attacking = !!a[1] && !!p.target; break;
+    case 'ab': { // use the ability in bar slot i, aimed at a spot (ground spells, dashes)
+      const i = a[1] | 0; if (i < 0 || i >= p.bar.length) break;
+      const x = num(a[2], 0, I.map.w - 1), y = num(a[3], 0, I.map.h - 1); if (x !== null && y !== null) { s.mouse.wx = x; s.mouse.wy = y; G.mouse = s.mouse; }
+      useAbility(i); break; }
+    case 'pot': if (a[1] === 'hp' || a[1] === 'mp') usePotion(a[1]); break;
+    case 'rsp': if (p.dead) respawn(); break; // back to town after dying
+    case 'do': { // an action (see 08j_actions.js): named, with checked arguments
+      const name = String(a[1] || ''), args = Array.isArray(a[2]) ? a[2] : [];
+      if (!Object.prototype.hasOwnProperty.call(ACT_ARGS, name) || !actArgsOk(name, args)) break;
+      if (p.dead && name !== 'acceptQuest') break;
+      try { const r = ACT[name].apply(null, args); if (name === 'upgradeByUid' || name === 'socketByUid') s.out.push(['res', name, r === undefined ? null : r]); } catch (e) { console.log('action ' + name + ' failed: ' + (e && e.stack || e)); }
+      s.dirty = true; break; }
+    case 'lo': { // open the loot of a corpse (mine, next to me)
+      const m = SRV.findMon(I, a[1]); G.lootSrc = s.lootSrc = null;
+      const src = m && m.dead ? (m.lootOwner === p ? m : m.lootFor && m.lootFor.get(p)) : null;
+      if (src && hasLoot(src) && Math.hypot(m.x - p.x, m.y - p.y) < 4) G.lootSrc = s.lootSrc = src;
+      break; }
+    case 'lc': G.lootSrc = s.lootSrc = null; break; // loot window closed
+    case 'tr': SRV.tradeInput(s, a); break;
+    case 'pt': { // my party, as my browser has it (counts only when the other members say the same)
+      const id = typeof a[1] === 'string' ? a[1].slice(0, 40) : null, mem = Array.isArray(a[2]) ? a[2].slice(0, 4).map(x => String(x).toLowerCase().slice(0, 20)) : [];
+      s.party = id && mem.length > 1 && mem.includes(p.name.toLowerCase()) ? { id, mem } : null; break; }
+    case 'rr': SRV.resetRun(s); break;
+    case 'bar': { // the action bar layout: only this class's abilities
+      if (!Array.isArray(a[1])) break; const own = new Set(classAbilities(p.cls).map(x => x.id));
+      p.bar = a[1].slice(0, BAR_SIZE).map(x => typeof x === 'string' && own.has(x) ? x : null); while (p.bar.length < BAR_SIZE) p.bar.push(null); break; }
+  }
+};
+`;
