@@ -1147,7 +1147,7 @@ const ZONES = [
 
 // ===== Dungeons =====
 const DUNGEONS = [
-  { id: 'crypt', name: 'Crypt of the Hollow King', lvl: 40, floor: 10, mons: ['crypt_skel', 'crypt_ghoul', 'crypt_mage'], wall: 'cwall', torch: '#ffb040',
+  { id: 'crypt', name: 'Crypt of the Hollow King', lvl: 40, floor: 10, mons: ['crypt_skel', 'crypt_ghoul', 'crypt_mage'], wall: 'cwall', torch: '#8cffa8',
     boss: { name: 'The Hollow King', base: 'crypt_skel', size: 2.0, pal: { body: '#d8d0b0', dark: '#5a5444', light: '#fff8e0', eye: '#40ff80', cloth: '#3a1a4a' }, opts: { weapon: 'axe', helm: 'crown', shield: false }, mech: ['slam', 'summon', 'nova'] } },
   { id: 'frost', name: 'Frostbound Halls', lvl: 60, wall: 'fwall', floor: 11, mons: ['ice_wraith', 'ice_golem', 'ice_wolf'], torch: '#80d0ff',
     boss: { name: 'Queen Rimeveil', base: 'ice_wraith', size: 2.0, mech: ['nova', 'barrage', 'slam', 'summon'] } },
@@ -3199,6 +3199,8 @@ function stepChunkJob(J, ms) {
   }
   return { c, ox, oy, d: renderDecorLayer(map, cx, cy, ox0, oy0, W0, H0) };
 }
+// standing things that hide what is behind them (they fade when you walk behind them)
+const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone']);
 const FLAT_DECOR = new Set(['bush', 'reeds', 'bones', 'flowers', 'rock', 'icerock', 'lavarock', 'rock_void', 'stump']);
 const DECOR_PAD = { x: 90, t: 150, b: 30 };
 function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
@@ -3331,7 +3333,7 @@ function genOverworld() {
     const [x, y] = findSpot(ZONE_C[z][0] + dx / d * 36 * WS / 1.5, ZONE_C[z][1] + dy / d * 36 * WS / 1.5, 2, z, false);
     map.objects.push({ type: 'portal', x, y, dungeon: di, name: DUNGEONS[di].name, col: pcols[di], r: 2 });
     map.lights.push({ x, y, r: 4, col: pcols[di] }); reserve(x, y, 4);
-    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.4, px = x + Math.cos(a) * 3.2, py = y + Math.sin(a) * 3.2; if (!map.blocked(px, py)) { map.addProp({ x: Math.floor(px) + 0.5, y: Math.floor(py) + 0.5, kind: 'decor', spr: buildDecor('pillar', k + di), tall: true }); map.block[map.idx(Math.floor(px), Math.floor(py))] = 1; } }
+    for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.4, px = x + Math.cos(a) * 3.2, py = y + Math.sin(a) * 3.2; if (!map.blocked(px, py)) { map.addProp({ x: Math.floor(px) + 0.5, y: Math.floor(py) + 0.5, kind: 'decor', spr: buildDecor(DUN_SET[DUNGEONS[di].id] ? DUN_SET[DUNGEONS[di].id].col : 'pillar', k % 2), tall: true }); map.block[map.idx(Math.floor(px), Math.floor(py))] = 1; } }
   });
   // solo dungeon entrances: a ruined stairwell sunk into the ground (forest stone, sandstone, icy rock or obsidian),
   // off the roads, part-way between the zone's hub and town
@@ -3355,6 +3357,23 @@ function genOverworld() {
     reserve(bx + 2, by + 3, 7);
   });
   buildTown(map, reserved);
+  // every land has its own light, its own standing stones and its own camp things (instead of fire bowls and the same
+  // dark pillars everywhere): lanterns in the green lands, glowing mushrooms in the swamp, oil lamps in the dunes,
+  // grave candles in the Bonefields, ice lanterns in the north, skull braziers in the Hellscape, void orbs in the Rift
+  const ZONE_LOOK = [
+    { light: 'lantern_post', stone: 'totem', stoneV: [0], extra: [['totem', 0], ['banner_stand', 1]] },                       // Greenwood Vale: goblins
+    { light: 'lantern_post', stone: 'banner_stand', stoneV: [0], extra: [['chainpost', 0], ['banner_stand', 0], ['cart', 1]] }, // Outlaw Woods: bandits
+    { light: 'glowshroom', stone: 'totem', stoneV: [1], extra: [['cauldron', 0], ['glowshroom', 1], ['totem', 1]] },          // Murkmire Swamp: hags
+    { light: 'oil_lamp', stone: 'sand_col', stoneV: [0], extra: [['banner_stand', 3], ['gold_urn', 0], ['gold_urn', 1]] },    // Scorched Dunes: raiders
+    { light: 'grave_candles', stone: 'crypt_col', stoneV: [0, 1], extra: [['gravestone', 0], ['gravestone', 1], ['skullpile', 0], ['coffin', 1]] }, // The Bonefields: the dead
+    { light: 'ice_lantern', stone: 'ice_col', stoneV: [0, 1], extra: [['snowdrift', 0], ['frozen_statue', 1], ['banner_stand', 5]] }, // Frostpeak Reaches
+    { light: 'skull_brazier', stone: 'bone_col', stoneV: [0, 1], extra: [['ash_pile', 0], ['chainpost', 0], ['molten_pool', 0]] }, // Ashen Hellscape: demons
+    { light: 'void_orb', stone: 'rune_obelisk', stoneV: [0, 1], extra: [['void_ring', 0], ['void_ring', 1], ['rune_obelisk', 1]] }, // Voidscar Rift
+  ];
+  // the fortress walls, towers and keep of each land (prop themes 4-8 are the first five lands; 1-3 the frost, fire and void)
+  const FORT_THEME = [4, 5, 6, 7, 8, 1, 2, 3];
+  // a light of the land at a tile (blocks it); returns false if the tile is taken
+  const olight = (px, py, z, type) => { px = Math.floor(px); py = Math.floor(py); if (map.block[map.idx(px, py)]) return false; map.block[map.idx(px, py)] = 1; lightProp(map, px + 0.5, py + 0.5, type || ZONE_LOOK[z].light, 0, null, !type && z === 3); return true; }; // (the dunes' lamps glow without a flame: few fires out in the world)
   // structures: camps, farms, ruins
   const STRUCT = [['farm', 'farm', 'camp'], ['camp', 'camp', 'farm'], ['hut', 'ruins', 'hut'], ['camp', 'ruins', 'camp'], ['ruins', 'crypt', 'ruins'], ['farm', 'camp', 'ruins'], ['ruins', 'ruins', 'camp'], ['ruins', 'ruins', 'ruins']];
   const rng = new RNG(4242);
@@ -3375,11 +3394,11 @@ function genOverworld() {
         if (kind === 'farm') { prop(bx + 3, by - 2, 'haystack', 0); prop(bx - 3, by + 3, 'haystack', 1); prop(bx + 3, by + 3, 'cart', 0); }
         else prop(bx + 3, by + 2, 'barrel', 0);
       } else if (kind === 'camp') {
-        prop(bx, by, 'campfire', 0, true, false, true);
+        if (z <= 3 || z === 5) prop(bx, by, 'campfire', 0, true, false, true); else { map.block[map.idx(bx, by)] = 1; lightProp(map, bx + 0.5, by + 0.5, ZONE_LOOK[z].light, 0); }
         prop(bx - 3, by - 2, 'tent', z + placed); prop(bx + 2, by - 3, 'tent', z + placed + 1); prop(bx - 2, by + 3, 'tent', z + placed + 2);
         prop(bx + 3, by + 2, 'crate', 0);
       } else {
-        for (let k = 0; k < 6; k++) { const px = bx + rng.int(-4, 4), py = by + rng.int(-4, 4); if (map.block[map.idx(px, py)]) continue; prop(px, py, rng.next() < 0.5 ? 'pillar' : 'ruin', rng.int(0, 9), true, true); }
+        for (let k = 0; k < 6; k++) { const px = bx + rng.int(-4, 4), py = by + rng.int(-4, 4); if (map.block[map.idx(px, py)]) continue; const ZL = ZONE_LOOK[z], st = rng.next() < 0.5, v = rng.int(0, 9); prop(px, py, st ? ZL.stone : 'ruin', st ? ZL.stoneV[v % ZL.stoneV.length] : v, true, true); }
       }
       reserve(x, y, 5); placed++;
     }
@@ -3389,12 +3408,11 @@ function genOverworld() {
   const ORNG = new RNG(9191);
   const areaFree = (bx, by, R, z) => { for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { if (dx * dx + dy * dy > R * R) continue; const tx = bx + dx, ty = by + dy; if (!map.inb(tx, ty)) return false; const i = map.idx(tx, ty); if (reserved[i] || map.block[i] || map.zone[i] !== z || map.ground[i] === 9 || map.ground[i] === 16) return false; } return true; };
   const oprop = (px, py, type, v, blk = true, tall = false, fire = false) => { px = Math.floor(px); py = Math.floor(py); if (map.block[map.idx(px, py)]) return; map.addProp({ x: px + 0.5, y: py + 0.5, kind: 'decor', spr: buildDecor(type, v), tall, fire }); if (blk) map.block[map.idx(px, py)] = 1; if (fire) map.lights.push({ x: px + 0.5, y: py + 0.5, r: 5, col: '#ffa040', fire: true }); };
-  const ofire = (px, py) => oprop(px, py, 'brazier', 0, true, true, true);
   { const WALLT = z => z === 5 ? 11 : z === 6 ? 12 : z === 7 ? 13 : 10;
     const BANNER = ['#2a5a1a', '#6a1a14', '#3a4a1a', '#8a5a14', '#4a4a50', '#1a4a7a', '#9a2a10', '#5a1a7a'];
     // tall 3D curtain-wall tiles (rendered like the houses); the old flat blocks are the fallback while assets load
-    const rampSpr = (th, axis, v) => (WA.ready && propSprite((axis ? 'rampy' : 'rampx') + (th - 10), v)) || buildWallBlock(th, v);
-    const towerSpr = th => (WA.ready && propSprite('rtower', th - 10)) || null;
+    const rampSpr = (th, axis, v, z) => (WA.ready && propSprite((axis ? 'rampy' : 'rampx') + FORT_THEME[z], v)) || buildWallBlock(th, v);
+    const towerSpr = (th, z) => (WA.ready && propSprite('rtower', FORT_THEME[z])) || null;
     const K = WS / 1.5;
     // each zone dresses its camps in its own materials: wood and canvas in the green lands, stone in the dunes and
     // bonefields, ice in the north, rock spikes and lava in the hellscape, void crystals in the rift
@@ -3464,11 +3482,11 @@ function genOverworld() {
       {},
       {},
       { haystack: 'mushroom', cart: 'stump', stall: 'stump', lavarock: 'rock', deadtree_burnt: 'deadtree', dummy: 'stump' },
-      { stump: 'rock', mushroom: 'rock', haystack: 'crate', lavarock: 'rock', deadtree: ['deadtree', 'deadtree_burnt'], dummy: 'bones' },
-      { haystack: 'bones', cart: 'tomb', stall: 'tomb', crate: 'tomb', barrel: 'bones', stump: 'deadtree', mushroom: 'bones', dummy: 'statue', lavarock: 'rock', anvil: 'statue', deadtree_burnt: 'deadtree' },
-      { haystack: 'crate', stump: 'icerock', mushroom: 'icerock', deadtree: 'pine', deadtree_burnt: 'pine', lavarock: 'icerock', rock: ['rock', 'icerock'], bones: ['bones', 'icerock'] },
-      { haystack: 'lavarock', cart: 'spike', stall: 'spike', crate: 'lavarock', barrel: 'lavarock', stump: 'deadtree_burnt', deadtree: 'deadtree_burnt', mushroom: 'lavarock', dummy: 'spike', rock: ['rock', 'lavarock'] },
-      { haystack: 'rock_void', cart: 'crystal_void', stall: 'spike_void', crate: 'rock_void', barrel: 'rock_void', stump: 'rock_void', deadtree: 'spike_void', deadtree_burnt: 'spike_void', mushroom: 'rock_void', dummy: 'spike_void', lavarock: 'crystal_void', rock: 'rock_void', anvil: 'crystal_void', bones: ['bones', 'rock_void'] },
+      { stump: 'rock', mushroom: 'rock', haystack: 'crate', lavarock: 'rock', deadtree: ['deadtree', 'deadtree_burnt'], dummy: 'bones', statue: 'scarab' },
+      { haystack: 'bones', cart: 'coffin', stall: 'tomb', crate: 'gravestone', barrel: 'bones', stump: 'deadtree', mushroom: 'bones', dummy: 'gravestone', lavarock: 'rock', anvil: 'sarcoph', deadtree_burnt: 'deadtree', statue: ['statue', 'gravestone', 'sarcoph'] },
+      { haystack: 'crate', stump: 'icerock', mushroom: 'icerock', deadtree: 'pine', deadtree_burnt: 'pine', lavarock: 'icerock', rock: ['rock', 'icerock'], bones: ['bones', 'icerock', 'snowdrift'], statue: 'frozen_statue' },
+      { haystack: 'lavarock', cart: 'spike', stall: 'spike', crate: 'lavarock', barrel: 'lavarock', stump: 'deadtree_burnt', deadtree: 'deadtree_burnt', mushroom: 'lavarock', dummy: 'spike', rock: ['rock', 'lavarock', 'ash_pile'], statue: 'bone_col', anvil: 'crucible' },
+      { haystack: 'rock_void', cart: 'crystal_void', stall: 'spike_void', crate: 'rock_void', barrel: 'rock_void', stump: 'rock_void', deadtree: 'spike_void', deadtree_burnt: 'spike_void', mushroom: 'rock_void', dummy: 'spike_void', lavarock: 'crystal_void', rock: 'rock_void', anvil: 'crystal_void', bones: ['bones', 'rock_void'] , statue: 'rune_obelisk' },
     ];
     const zoneCamps = [];
     const RMAX = 112;
@@ -3530,8 +3548,8 @@ function genOverworld() {
           if (map.block[i]) continue;
           since++;
           const tower = corner || diagOnly || nearGate || (since > 9 && ORR.next() < 0.25);
-          if (tower && towerSpr(th)) { since = 0; map.addProp({ x: tx + 0.5, y: ty + 0.5, kind: 'wall', spr: towerSpr(th), wall: true, tall: true }); }
-          else { const hv = ((tx * 73856093) ^ (ty * 19349663)) >>> 0, v = hv % 13 < 8 ? 0 : hv % 13 < 10 ? 1 : hv % 13 < 12 ? 3 : 2; map.addProp({ x: tx + 0.5, y: ty + 0.5, kind: 'wall', spr: rampSpr(th, (oN || oS) ? 0 : 1, v), wall: true, tall: true }); }
+          if (tower && towerSpr(th, z)) { since = 0; map.addProp({ x: tx + 0.5, y: ty + 0.5, kind: 'wall', spr: towerSpr(th, z), wall: true, tall: true }); }
+          else { const hv = ((tx * 73856093) ^ (ty * 19349663)) >>> 0, v = hv % 13 < 8 ? 0 : hv % 13 < 10 ? 1 : hv % 13 < 12 ? 3 : 2; map.addProp({ x: tx + 0.5, y: ty + 0.5, kind: 'wall', spr: rampSpr(th, (oN || oS) ? 0 : 1, v, z), wall: true, tall: true }); }
           map.block[i] = 1;
         }
       } else {
@@ -3540,7 +3558,7 @@ function genOverworld() {
       }
       for (const [gx, gy, d] of gates) { // braziers just inside each gate
         const ox = d === 'h' ? 0 : (isIn(gx + 1, gy) ? 1 : -1), oy = d === 'h' ? (isIn(gx, gy + 1) ? 1 : -1) : 0;
-        if (d === 'h') { ofire(X(gx - 3), Y(gy + oy)); ofire(X(gx + 3), Y(gy + oy)); } else { ofire(X(gx + ox), Y(gy - 3)); ofire(X(gx + ox), Y(gy + 3)); }
+        if (d === 'h') { olight(X(gx - 3), Y(gy + oy), z); olight(X(gx + 3), Y(gy + oy), z); } else { olight(X(gx + ox), Y(gy - 3), z); olight(X(gx + ox), Y(gy + 3), z); }
       }
       // ---- the inside: pick spots away from walls and gates, spaced apart
       const free = cells.filter(([dx, dy]) => dW(dx, dy) >= 2 && !gates.some(([gx, gy]) => Math.hypot(gx - dx, gy - dy) < 5));
@@ -3557,10 +3575,10 @@ function genOverworld() {
         if (best) {
           const kx = X(best[0]), ky = Y(best[1]);
           for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) map.block[map.idx(kx + i, ky + j)] = 1;
-          map.addProp({ x: kx + 2.5, y: ky + 2.5, kind: 'house', spr: (WA.ready && propSprite('keep', th - 10)) || buildKeep(th, BANNER[z]), house: { x: kx, y: ky, w: 4, h: 4 }, tall: true });
+          map.addProp({ x: kx + 2.5, y: ky + 2.5, kind: 'house', spr: (WA.ready && propSprite('keep', FORT_THEME[z])) || buildKeep(th, BANNER[z]), house: { x: kx, y: ky, w: 4, h: 4 }, tall: true });
           map.lights.push({ x: kx + 2, y: ky + 5, r: 4, col: '#ff8a30', fire: true });
           for (let j = -2; j < 8; j++) for (let i = -2; i < 8; i++) used.push([best[0] + i, best[1] + j]);
-          ofire(kx + 6, ky + 1); ofire(kx + 1, ky + 6);
+          olight(kx + 6, ky + 1, z); olight(kx + 1, ky + 6, z);
           const cand = [[6.5, 6.5], [7.5, 3.5], [3.5, 7.5], [8.5, 8.5]].map(([a, b]) => [kx + a, ky + b]).find(([a, b]) => !map.blocked(a, b));
           champ = cand ? { x: cand[0], y: cand[1] } : { x: kx + 2.5, y: ky + 6.5 };
         }
@@ -3583,21 +3601,26 @@ function genOverworld() {
       // each land uses its own version of a thing (a frozen pine instead of a stump, void crystals instead of crates...)
       const zp = t => { const r = ZONE_PROP[z][t]; return r === undefined ? t : Array.isArray(r) ? r[ORR.int(0, r.length - 1)] : r; };
       // one decoration on an inside cell (never near a gate or against the wall, never on something else)
-      const put = (dx, dy, t, v, fire) => { if (!freeSet.has(dx + ',' + dy) || map.block[map.idx(X(dx), Y(dy))]) return false; t = zp(t); oprop(X(dx), Y(dy), t, v === undefined ? ORR.int(0, 5) : v, true, TALLP.includes(t) || !!fire, !!fire); if (fire) map.lights.push({ x: X(dx) + 0.5, y: Y(dy) + 0.5, r: 5, col: '#ff9040', fire: true }); return true; };
+      const ZL = ZONE_LOOK[z];
+      const put = (dx, dy, t, v, fire) => { if (!freeSet.has(dx + ',' + dy) || map.block[map.idx(X(dx), Y(dy))]) return false; const pl = t === 'pillar'; t = pl ? ZL.stone : zp(t); if (pl) v = ZL.stoneV[ORR.int(0, ZL.stoneV.length - 1)]; oprop(X(dx), Y(dy), t, v === undefined ? ORR.int(0, 5) : v, true, TALLP.includes(t) || TALL_DECOR.has(t) || !!fire, !!fire); if (fire) map.lights.push({ x: X(dx) + 0.5, y: Y(dy) + 0.5, r: 5, col: '#ff9040', fire: true }); return true; };
       const pile = c => { put(c[0], c[1], 'crate'); put(c[0] + 1, c[1], 'crate'); put(c[0], c[1] + 1, 'barrel', ORR.int(0, 1)); if (ORR.next() < 0.5) put(c[0] + 1, c[1] + 1, 'barrel', ORR.int(0, 1)); };
-      const forge = c => { put(c[0], c[1], 'anvil', 0); ofire(X(c[0]) + 1, Y(c[1]) + 1); put(c[0] - 1, c[1] + 1, 'barrel', 1); put(c[0] + 1, c[1] - 1, 'crate'); };
+      const forge = c => { put(c[0], c[1], 'anvil', 0); olight(X(c[0]) + 1, Y(c[1]) + 1, z, 'forge_brazier'); put(c[0] - 1, c[1] + 1, 'barrel', 1); put(c[0] + 1, c[1] - 1, 'crate'); };
       const row = (c, n, step, t, alongX) => { for (let k = 0; k < n; k++) put(c[0] + (alongX ? k * step : 0), c[1] + (alongX ? 0 : k * step), t); };
-      const ring = (c, R, n, t, fireEvery) => { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; const dx = Math.round(c[0] + Math.cos(a) * R), dy = Math.round(c[1] + Math.sin(a) * R); if (fireEvery && k % fireEvery === 0) { if (freeSet.has(dx + ',' + dy)) ofire(X(dx), Y(dy)); } else put(dx, dy, t); } };
+      const ring = (c, R, n, t, fireEvery) => { for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; const dx = Math.round(c[0] + Math.cos(a) * R), dy = Math.round(c[1] + Math.sin(a) * R); if (fireEvery && k % fireEvery === 0) { if (freeSet.has(dx + ',' + dy)) olight(X(dx), Y(dy), z); } else put(dx, dy, t); } };
       const many = (n, minW, gap, f) => { for (let k = 0; k < n; k++) { const c = take(minW, 99, gap); if (!c) break; f(c, k); } };
-      const fireCamp = c => { if (CT.fire === 'campfire') { put(c[0], c[1], 'campfire', 0, false); map.lights.push({ x: X(c[0]) + 0.5, y: Y(c[1]) + 0.5, r: 8, col: '#ff9040', fire: true }); } else ofire(X(c[0]), Y(c[1])); };
+      // one campfire per camp at most (green lands and dunes); the other gathering spots get the land's own light
+      let campfires = 0;
+      const fireCamp = c => { if (CT.fire === 'campfire' && !fort && campfires++ === 0) { if (freeSet.has(c[0] + ',' + c[1])) olight(X(c[0]), Y(c[1]), z, 'campfire'); } else if (freeSet.has(c[0] + ',' + c[1])) olight(X(c[0]), Y(c[1]), z); };
       const sz = free.length;
       // tents (fewer or more by style)
       const nTents = Math.max(fort ? 2 : 2, Math.round(sz / (fort ? 420 : 300) * S.tents));
       for (let k = 0; k < nTents; k++) { const c = take(2, 4, 8); if (!c) break; for (let j = 0; j < 3; j++) { const t = CT.tent === 'tent' ? 'tent' : CT.tent[(k + j) % CT.tent.length]; oprop(X(c[0]) + j * 3 - 3, Y(c[1]) + (j % 2), t, z * 7 + k * 3 + j, true, t !== 'tent' && t !== 'lavarock' && t !== 'rock_void'); } }
       // the style's own features
       S.build({ many, put, pile, forge, row, ring, fireCamp, sz, fort, CT, rng: ORR });
-      // braziers spread around (some styles keep it darker, others brighter)
-      for (let k = 0; k < Math.round(sz / 260 * S.fires); k++) { const c = take(3, 99, 6); if (!c) break; ofire(X(c[0]), Y(c[1])); }
+      // the land's own lights spread around (half as many as the old fire bowls; some styles darker, others brighter)
+      for (let k = 0; k < Math.round(sz / 520 * S.fires); k++) { const c = take(3, 99, 6); if (!c) break; olight(X(c[0]), Y(c[1]), z); }
+      // the land's own things (goblin totems, bandit gallows, witches' cauldrons, raider banners, graves, frozen dead...)
+      for (let k = 0; k < Math.max(3, Math.round(sz / 300)); k++) { const c = take(2, 99, 6); if (!c) break; const [t, v] = ZL.extra[k % ZL.extra.length]; put(c[0], c[1], t, v); }
       // loose ground clutter in the style's own mix
       const GC = S.ground || ['rock', 'rock', 'bones'];
       for (let k = 0; k < Math.round(sz / 90); k++) { const c = free[ORR.int(0, free.length - 1)]; if (c) { const t = zp(GC[k % GC.length]); if (FLAT_DECOR.has(t)) oprop(X(c[0]), Y(c[1]), t, ORR.int(0, 5), false); else put(c[0], c[1], t); } } // flat things lie loose, anything standing blocks its tile
@@ -3649,7 +3672,7 @@ function genOverworld() {
     }
     if (!best) continue;
     const [bx, by] = best, W = WORLD_BOSSES[z];
-    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + 0.3; if (k === 1) continue; oprop(bx + Math.cos(a) * 7, by + Math.sin(a) * 7, k % 3 === 0 ? 'brazier' : 'pillar', k, true, true, k % 3 === 0); }
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2 + 0.3; if (k === 1) continue; const ZL = ZONE_LOOK[z]; if (k % 3 === 0) olight(bx + Math.cos(a) * 7, by + Math.sin(a) * 7, z); else oprop(bx + Math.cos(a) * 7, by + Math.sin(a) * 7, ZL.stone, ZL.stoneV[k % ZL.stoneV.length], true, true); }
     for (let k = 0; k < 8; k++) oprop(bx + ORNG.int(-5, 5), by + ORNG.int(-5, 5), z === 3 ? 'bones' : k % 2 ? 'bones' : 'rock', ORNG.int(0, 5), false);
     map.bossLairs.push({ x: bx + 0.5, y: by + 0.5, z, name: W.name, lvl: Math.min(100, ZONES[z].max + 2) });
     reserve(bx, by, 11);
@@ -3914,6 +3937,13 @@ function tidyOverlaps(map) {
   map.tidied = { decorRemoved: gone.size, spawnsMoved: moved };
   return map;
 }
+// each group dungeon's own decorations: columns, room light, room kinds, clutter, corridor debris
+const DUN_SET = {
+  crypt: { col: 'crypt_col', light: 'ghosturn', kinds: ['tombs', 'ossuary', 'chapel', 'catacomb', 'colonnade'], scatter: ['bones', 'skullpile', 'coffin', 'bones'], debris: 'bones' },
+  frost: { col: 'ice_col', light: 'ice_lantern', kinds: ['grotto', 'colonnade', 'fallen', 'shards', 'throne'], scatter: ['icerock', 'crystal_ice', 'snowdrift', 'snowdrift'], debris: 'snowdrift' },
+  forge: { col: 'iron_col', light: 'forge_brazier', kinds: ['smithy', 'foundry', 'stores', 'chains', 'colonnade'], scatter: ['lavarock', 'crate', 'barrel', 'ash_pile'], debris: 'ash_pile' },
+  void: { col: 'rune_obelisk', light: 'void_orb', kinds: ['rift', 'shrine', 'spires', 'rings', 'colonnade'], scatter: ['crystal_void', 'rock_void', 'spike_void'], debris: 'rock_void' },
+};
 function genDungeon(di, seed, lvl) {
   const base = genDungeonBase(di, seed, lvl);
   const map = tidyOverlaps(enlargeDungeon(base, DUNGEONS[di], DSCALE, new RNG(seed ^ 0x5bd1e995)));
@@ -4103,37 +4133,46 @@ function genDungeonBase(di, seed, lvl) {
     // keep doorways free: a tile is usable for dressing only if no corridor mouth is next to it
     const nearDoor = (x, y) => corridors.some(c2 => x >= c2.x - 2 && x <= c2.x + c2.w + 1 && y >= c2.y - 2 && y <= c2.y + c2.h + 1);
     const T = D.floor, glowCol = D.torch;
-    const lit = (t, x, y) => { if (/crystal|lavarock/.test(t)) map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3.5, col: glowCol }); };
-    const put = (t, x, y, v = rng.int(0, 5), blk = t !== 'bones') => { if (nearDoor(x, y)) return false; const okp = deco(t, x, y, v, blk, t === 'brazier'); if (okp) lit(t, x, y); return okp; };
-    // themed room kinds per dungeon
-    const KINDS = { 10: ['tombs', 'ossuary', 'chapel', 'tombs', 'colonnade'], 11: ['grotto', 'colonnade', 'frozen', 'grotto', 'shards'], 12: ['smithy', 'foundry', 'stores', 'foundry', 'colonnade'], 13: ['rift', 'shrine', 'spires', 'rift', 'colonnade'] }[T];
-    const SCATTER = { 10: ['bones', 'bones', 'tomb', 'barrel'], 11: ['icerock', 'crystal_ice', 'bones'], 12: ['lavarock', 'crate', 'barrel', 'spike'], 13: ['crystal_void', 'rock_void', 'spike_void'] }[T];
+    // every dungeon has its own things: columns, the light in its rooms, its statues and clutter (DUN_SET below)
+    const DS = DUN_SET[D.id];
+    const lit = (t, x, y) => { if (/crystal|lavarock|molten|rime/.test(t)) map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3.5, col: glowCol }); };
+    const put = (t, x, y, v = rng.int(0, 5), blk = !FLAT_DECOR.has(t) && t !== 'skullpile' && t !== 'ash_pile' && t !== 'snowdrift') => { if (nearDoor(x, y)) return false; const okp = deco(t, x, y, v, blk, !!LIGHT_PROPS[t] && t !== 'cauldron'); if (okp) lit(t, x, y); return okp; };
+    const spot = r => [r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3)];
     rooms.forEach((r, ri) => {
       const cx = r.x + (r.w >> 1), cy = r.y + (r.h >> 1);
-      // light: braziers in two or four corners
+      // light: the dungeon's own lamps in the corners (every room is lit, so none is a dark hole)
       const corners = [[r.x + 2, r.y + 2], [r.x + r.w - 3, r.y + 2], [r.x + 2, r.y + r.h - 3], [r.x + r.w - 3, r.y + r.h - 3]];
-      corners.forEach(([x, y], k) => { if (ri >= NR - 1 || k % 3 === 0 || r.w > 13) put('brazier', x, y, 0); });
+      corners.forEach(([x, y], k) => { if (ri >= NR - 1 || k % 3 === 0 || r.w > 12) put(DS.light, x, y, 0); });
       if (ri === 0 || ri >= NR - 1) return;
-      const kind = r.kind = KINDS[(ri + rng.int(0, 4)) % KINDS.length];
-      if (kind === 'colonnade') { for (let x = r.x + 3; x < r.x + r.w - 2; x += 3) { put('pillar', x, r.y + 3, x % 4); put('pillar', x, r.y + r.h - 4, x % 4); } }
-      else if (kind === 'tombs') { for (let y = r.y + 3; y < r.y + r.h - 3; y += 3) for (let x = r.x + 3; x < r.x + r.w - 3; x += 4) put('tomb', x, y); put('statue', cx, r.y + 1, 1); }
-      else if (kind === 'ossuary') { for (let k = 0; k < 14; k++) put('bones', r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3)); for (const [x, y] of corners) put('pillar', x, y, 1); }
-      else if (kind === 'chapel') { put('statue', cx, cy, 2); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; put(k % 2 ? 'pillar' : 'brazier', Math.round(cx + Math.cos(a) * 4), Math.round(cy + Math.sin(a) * 4), 0); } }
-      else if (kind === 'grotto') { for (let k = 0; k < 9; k++) put(rng.next() < 0.6 ? 'crystal_ice' : 'icerock', r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3)); }
-      else if (kind === 'frozen') { put('statue', cx - 2, cy, 0); put('statue', cx + 2, cy, 3); for (const [x, y] of corners) put('crystal_ice', x, y); }
-      else if (kind === 'shards') { for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; put('crystal_ice', Math.round(cx + Math.cos(a) * 3.5), Math.round(cy + Math.sin(a) * 3.5)); } put('icerock', cx, cy); }
-      else if (kind === 'smithy') { put('anvil', cx - 2, cy); put('anvil', cx + 2, cy); furn('wrack', 0, r.x + 2, r.y + 1, 2, 1); furn('wrack', 1, r.x + r.w - 4, r.y + 1, 2, 1); put('lavarock', cx, cy - 2); for (let k = 0; k < 3; k++) put(k ? 'crate' : 'barrel', r.x + 1 + k, r.y + r.h - 2); }
-      else if (kind === 'foundry') { for (let k = 0; k < 7; k++) put(rng.next() < 0.65 ? 'lavarock' : 'spike', r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3)); }
-      else if (kind === 'stores') { for (let k = 0; k < 10; k++) put(rng.next() < 0.5 ? 'crate' : 'barrel', r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3)); }
-      else if (kind === 'rift') { for (let k = 0; k < 8; k++) put(rng.next() < 0.55 ? 'crystal_void' : 'rock_void', r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3)); }
-      else if (kind === 'shrine') { put('statue', cx, cy, 2); for (const [x, y] of corners) put('pillar', x, y, 2); put('crystal_void', cx - 2, cy - 2); put('crystal_void', cx + 2, cy + 2); }
-      else if (kind === 'spires') { for (let k = 0; k < 7; k++) put('spike_void', r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3)); }
-      for (let k = 0; k < 4; k++) put(rng.pick(SCATTER), r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3));
+      const kind = r.kind = DS.kinds[(ri + rng.int(0, 4)) % DS.kinds.length];
+      const col = DS.col;
+      if (kind === 'colonnade') { for (let x = r.x + 3; x < r.x + r.w - 2; x += 3) { put(col, x, r.y + 3, x % 4); put(col, x, r.y + r.h - 4, x % 4); } }
+      // ---- Crypt of the Hollow King
+      else if (kind === 'tombs') { for (let y = r.y + 3; y < r.y + r.h - 3; y += 3) for (let x = r.x + 3; x < r.x + r.w - 3; x += 4) put(rng.next() < 0.6 ? 'sarcoph' : 'coffin', x, y); }
+      else if (kind === 'ossuary') { for (let k = 0; k < 6; k++) put('skullpile', ...spot(r)); for (let k = 0; k < 8; k++) put('bones', ...spot(r)); for (const [x, y] of corners) put(col, x, y, 1); }
+      else if (kind === 'chapel') { put('sarcoph', cx, cy, 1); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; put(k % 2 ? col : DS.light, Math.round(cx + Math.cos(a) * 4), Math.round(cy + Math.sin(a) * 4), 0); } }
+      else if (kind === 'catacomb') { for (let x = r.x + 2; x < r.x + r.w - 2; x += 2) { put('coffin', x, r.y + 1, x % 2); put('coffin', x, r.y + r.h - 2, (x + 1) % 2); } put('skullpile', cx, cy); }
+      // ---- Frostbound Halls
+      else if (kind === 'grotto') { for (let k = 0; k < 9; k++) put(rng.next() < 0.5 ? 'crystal_ice' : rng.next() < 0.5 ? 'icerock' : 'snowdrift', ...spot(r)); }
+      else if (kind === 'fallen') { for (let k = 0; k < 5; k++) put('frozen_statue', ...spot(r)); for (const [x, y] of corners) put('crystal_ice', x, y); }
+      else if (kind === 'shards') { for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; put('crystal_ice', Math.round(cx + Math.cos(a) * 3.5), Math.round(cy + Math.sin(a) * 3.5)); } put(col, cx, cy, 1); }
+      else if (kind === 'throne') { put('frozen_statue', cx - 2, cy, 0); put('frozen_statue', cx + 2, cy, 1); for (let x = r.x + 3; x < r.x + r.w - 2; x += 4) put(col, x, r.y + 2, 0); }
+      // ---- The Infernal Forge
+      else if (kind === 'smithy') { put('anvil', cx - 2, cy); put('anvil', cx + 2, cy); furn('wrack', 0, r.x + 2, r.y + 1, 2, 1); furn('wrack', 1, r.x + r.w - 4, r.y + 1, 2, 1); put('crucible', cx, cy - 2); for (let k = 0; k < 3; k++) put(k ? 'crate' : 'barrel', r.x + 1 + k, r.y + r.h - 2); }
+      else if (kind === 'foundry') { for (let k = 0; k < 3; k++) put('molten_pool', ...spot(r), k); for (let k = 0; k < 3; k++) put('crucible', ...spot(r)); for (let k = 0; k < 3; k++) put('lavarock', ...spot(r)); }
+      else if (kind === 'stores') { for (let k = 0; k < 10; k++) put(rng.next() < 0.5 ? 'crate' : 'barrel', ...spot(r)); }
+      else if (kind === 'chains') { for (let x = r.x + 3; x < r.x + r.w - 2; x += 3) { put('chainpost', x, r.y + 2); put('chainpost', x, r.y + r.h - 3); } put('molten_pool', cx, cy, 1); }
+      // ---- Sanctum of the Unmaking
+      else if (kind === 'rift') { for (let k = 0; k < 8; k++) put(rng.next() < 0.55 ? 'crystal_void' : 'rock_void', ...spot(r)); }
+      else if (kind === 'shrine') { put('void_ring', cx, cy, 0); for (const [x, y] of corners) put(col, x, y, 1); }
+      else if (kind === 'spires') { for (let k = 0; k < 6; k++) put(rng.next() < 0.5 ? 'spike_void' : col, ...spot(r)); }
+      else if (kind === 'rings') { put('void_ring', cx - 3, cy, 0); put('void_ring', cx + 3, cy, 1); put(DS.light, cx, cy - 3); put(DS.light, cx, cy + 3); }
+      for (let k = 0; k < 4; k++) put(rng.pick(DS.scatter), ...spot(r));
     });
-    // boss hall: pillars down both sides
-    { const br = rooms[NR - 1]; for (let k = 0; k < 4; k++) { put('pillar', br.x + 3 + k * 4, br.y + 3, 3); put('pillar', br.x + 3 + k * 4, br.y + br.h - 4, 3); } }
-    // corridors: scattered bones / debris
-    corridors.forEach(c2 => { if (rng.next() < 0.6) deco('bones', c2.x + 1, c2.y + 1, rng.int(0, 5), false); });
+    // boss hall: the dungeon's columns down both sides
+    { const br = rooms[NR - 1]; for (let k = 0; k < 4; k++) { put(DS.col, br.x + 3 + k * 4, br.y + 3, 0); put(DS.col, br.x + 3 + k * 4, br.y + br.h - 4, 0); } }
+    // corridors: the dungeon's own debris
+    corridors.forEach(c2 => { if (rng.next() < 0.6) deco(DS.debris, c2.x + 1, c2.y + 1, rng.int(0, 5), false); });
     // monsters
     const mlvl = D.lvl;
     for (let ri = 1; ri < NR - 1; ri++) {
@@ -4242,7 +4281,7 @@ function genBarracks(di, seed, lvl) {
     map.addProp({ x: tx + w / 2, y: ty + h / 2, kind: 'decor', spr, house: { x: tx, y: ty }, tall });
     return true;
   };
-  const deco = (type, tx, ty, v = 0, blk = true, fire = false) => { if (!open(tx, ty)) return; if (blk) map.block[ty * N + tx] = 1; map.addProp({ x: tx + 0.5, y: ty + 0.5, kind: 'decor', spr: buildDecor(type, v), fire, tall: fire }); if (fire) map.lights.push({ x: tx + 0.5, y: ty + 0.5, r: 5, col: D.torch, fire: true }); };
+  const deco = (type, tx, ty, v = 0, blk = true, fire = false) => { if (!open(tx, ty)) return; if (blk) map.block[ty * N + tx] = 1; if (fire) lightProp(map, tx + 0.5, ty + 0.5, type, v, D.torch); else map.addProp({ x: tx + 0.5, y: ty + 0.5, kind: 'decor', spr: buildDecor(type, v), tall: TALL_DECOR.has(type) }); };
   for (const r of rooms) {
     const dx0 = r.x + 4, back = r.side < 0 ? r.y : r.y + r.h - 1; // door column / far wall row
     const doorRow = r.side < 0 ? r.y + r.h - 1 : r.y;
@@ -4266,15 +4305,16 @@ function genBarracks(di, seed, lvl) {
     r.free = (tx, ty) => open(tx, ty) && freeOfDoor(tx, ty);
   }
   // drill hall: braziers along both edges between the doors, banners via the walls; bones and debris
-  for (let x = HX0 + 2; x < HX1; x += 7) { const nearDoor = rooms.some(r => Math.abs(x - (r.x + 5)) <= 2); if (!nearDoor) { deco('brazier', x, HY, 0, true, true); deco('brazier', x, HY + HH - 1, 0, true, true); } }
+  for (let x = HX0 + 2; x < HX1; x += 7) { const nearDoor = rooms.some(r => Math.abs(x - (r.x + 5)) <= 2); if (!nearDoor) { deco('lantern_post', x, HY, 0, true, true); deco('banner_stand', x + 3, HY, 0); deco('lantern_post', x, HY + HH - 1, 0, true, true); } }
   for (let k = 0; k < 10; k++) deco('bones', rng.int(HX0, HX1), rng.int(HY + 1, HY + HH - 2), rng.int(0, 5), false);
   // entry: stairs back up, braziers
   map.objects.push({ type: 'exit', stairs: true, x: entry.x + 2, y: entry.y + entry.h / 2, name: 'Leave Dungeon', col: '#ffd8a0', r: 2 });
   furn('stairsup', 0, entry.x, entry.y + entry.h / 2 - 1, 2, 2, false);
-  deco('brazier', entry.x + 6, entry.y + 2, 0, true, true); deco('brazier', entry.x + 6, entry.y + entry.h - 3, 0, true, true);
+  deco('lantern_post', entry.x + 6, entry.y + 2, 0, true, true); deco('lantern_post', entry.x + 6, entry.y + entry.h - 3, 0, true, true);
   map.lights.push({ x: entry.x + 2, y: entry.y + entry.h / 2, r: 5, col: '#ffe0b0' });
   // the Warden's hall: braziers, training dummies, racks along the back
-  for (const [dx, dy] of [[2, 2], [boss.w - 3, 2], [2, boss.h - 3], [boss.w - 3, boss.h - 3]]) deco('brazier', boss.x + dx, boss.y + dy, 0, true, true);
+  for (const [dx, dy] of [[2, 2], [boss.w - 3, 2], [2, boss.h - 3], [boss.w - 3, boss.h - 3]]) deco('lantern_post', boss.x + dx, boss.y + dy, 0, true, true);
+  for (const [dx, dy] of [[5, 2], [boss.w - 6, 2]]) deco('banner_stand', boss.x + dx, boss.y + dy, 0);
   for (let k = 0; k < 4; k++) furn('wrack', k, boss.x + 4 + k * 2, boss.y + 1, 2, 1);
   // monsters: 1-2 small packs per room, three in the hall, a patrol walking the hall
   const L = lvl, mons = D.mons, pick2 = () => rng.pick(mons), LV = d => clamp(L + d, D.range[0], D.range[1]); // monsters match the dungeon level (inside its range)
@@ -4310,6 +4350,30 @@ function genBarracks(di, seed, lvl) {
 }
 
 // ===== shared helpers for the solo dungeons =====
+// things that light the place up: the colour of their light, how far it reaches, and whether a flame burns on top
+// (flame: its colour, fy: how high above the ground it burns, in screen pixels; flame false = a glow, no fire)
+const LIGHT_PROPS = {
+  brazier: { r: 5, fy: 18 },
+  campfire: { r: 8, flame: '#ff9a30', col: '#ff9040', fy: 18 },
+  ghosturn: { r: 5.5, flame: '#8cffa8', col: '#8cffa8', fy: 38 },        // Crypt: green ghostfire
+  ice_lantern: { r: 5.5, flame: false, col: '#9ad8ff' },                 // Frostbound Halls
+  forge_brazier: { r: 6, flame: '#ff8a30', col: '#ff8a30', fy: 44 },     // Infernal Forge
+  void_orb: { r: 5.5, flame: false, col: '#c080ff' },                    // Sanctum of the Unmaking
+  lantern_post: { r: 5.5, flame: false, col: '#ffc878' },                // Sunken Barracks, the green lands
+  oil_lamp: { r: 5.5, flame: '#ffb050', col: '#ffb050', fy: 46 },        // Tomb of the Sand King, the dunes
+  rime_crystal: { r: 5.5, flame: false, col: '#bfefff' },                // Rimebound Caverns
+  skull_brazier: { r: 5.5, flame: '#ff6a20', col: '#ff6a20', fy: 34 },   // Cinder Ossuary
+  glowshroom: { r: 4.5, flame: false, col: '#70f0d0' },                  // Murkmire Swamp
+  grave_candles: { r: 4, flame: false, col: '#ffd890' },                 // The Bonefields
+  lava_vent: { r: 4.5, flame: false, col: '#ff7a30' },                   // Ashen Hellscape
+  cauldron: { r: 4, flame: false, col: '#9cff70' },
+};
+// a light-giving prop at a tile: the prop (with its flame, if any) and its light
+function lightProp(map, x, y, type, v, col, noFlame) {
+  const LP = LIGHT_PROPS[type] || LIGHT_PROPS.brazier, flame = LP.flame !== false && !noFlame;
+  map.addProp({ x, y, kind: 'decor', spr: buildDecor(type, v), fire: flame, flameCol: flame ? (LP.flame || null) : null, fy: LP.fy || 18, tall: true });
+  map.lights.push({ x, y, r: LP.r, col: LP.col || col || '#ffb060', fire: flame });
+}
 function soloKit(map, D, rng, L) {
   const N = map.w;
   const open = (x, y) => map.inb(x, y) && !map.block[y * N + x];
@@ -4323,7 +4387,7 @@ function soloKit(map, D, rng, L) {
     const spr = sp3(type, v); if (spr) map.addProp({ x: tx + w / 2, y: ty + h / 2, kind: 'decor', spr, house: { x: tx, y: ty }, tall });
     return true;
   };
-  const deco = (type, tx, ty, v = 0, blk = true, fire = false) => { if (!open(tx, ty)) return false; if (blk) map.block[ty * N + tx] = 1; map.addProp({ x: tx + 0.5, y: ty + 0.5, kind: 'decor', spr: buildDecor(type, v), fire, tall: fire || ['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb'].includes(type) }); if (fire) map.lights.push({ x: tx + 0.5, y: ty + 0.5, r: 5, col: D.torch, fire: true }); return true; };
+  const deco = (type, tx, ty, v = 0, blk = true, fire = false) => { if (!open(tx, ty)) return false; if (blk) map.block[ty * N + tx] = 1; if (fire) { lightProp(map, tx + 0.5, ty + 0.5, type, v, D.torch); return true; } map.addProp({ x: tx + 0.5, y: ty + 0.5, kind: 'decor', spr: buildDecor(type, v), tall: TALL_DECOR.has(type) }); return true; };
   const LV = d => clamp(L + d, D.range[0], D.range[1]);
   const pack = (cx, cy, n, elite) => { for (let k = 0; k < n; k++) { const x = cx + (n > 1 ? rng.range(-1.2, 1.2) : 0), y = cy + (n > 1 ? rng.range(-1.2, 1.2) : 0); if (map.blocked(x, y)) continue; map.spawns.push({ type: k === 0 && elite ? D.mons[0] : rng.pick(D.mons), lvl: k === 0 && elite ? LV(1) : LV(rng.int(-1, 0)), x, y, elite: elite && k === 0, noRespawn: true, soft: true }); } };
   return { N, open, sp3, carve, carveDisk, fill, furn, deco, LV, pack };
@@ -4419,11 +4483,12 @@ function genTomb(di, seed, lvl) {
   }
   soloWalls(map, D);
   // dressing: pillars along the rings, sarcophagi and urns in the niches, statues in the chamber
-  for (let t = 16; t < 84; t += 7) { deco('pillar', t, 12, t % 4); deco('pillar', t, 87, t % 4); deco('pillar', 12, t, t % 4); deco('pillar', 87, t, t % 4); }
-  for (let t = 33; t < 68; t += 8) { deco('brazier', t, 30, 0, true, true); deco('brazier', 30, t, 0, true, true); }
-  for (const [x, y] of niches) { deco('tomb', x + 1, y + 1, rng.int(0, 5)); deco('tomb', x + 7, y + 1, rng.int(0, 5)); deco('barrel', x + 1, y + 6, 0); deco('bones', x + 4, y + 4, rng.int(0, 5), false); deco('brazier', x + 4, y + 1, 0, true, true); }
-  for (const [dx, dy] of [[1, 1], [14, 1], [1, 14], [14, 14]]) deco('statue', 42 + dx, 42 + dy, rng.int(0, 3));
-  deco('brazier', 44, 44, 0, true, true); deco('brazier', 55, 44, 0, true, true);
+  for (let t = 16; t < 84; t += 7) { deco('sand_col', t, 12, 0); deco('sand_col', t, 87, 0); deco('sand_col', 12, t, 0); deco('sand_col', 87, t, 0); }
+  for (let t = 19; t < 81; t += 14) { deco('oil_lamp', t, 12, 0, true, true); deco('oil_lamp', t, 87, 0, true, true); deco('oil_lamp', 12, t, 0, true, true); deco('oil_lamp', 87, t, 0, true, true); }
+  for (let t = 33; t < 68; t += 8) { deco('oil_lamp', t, 30, 0, true, true); deco('oil_lamp', 30, t, 0, true, true); }
+  for (const [x, y] of niches) { deco('tomb', x + 1, y + 1, rng.int(0, 5)); deco('tomb', x + 7, y + 1, rng.int(0, 5)); deco('gold_urn', x + 1, y + 6, rng.int(0, 1)); deco('gold_urn', x + 7, y + 6, rng.int(0, 1)); deco('bones', x + 4, y + 4, rng.int(0, 5), false); deco('oil_lamp', x + 4, y + 1, 0, true, true); }
+  for (const [dx, dy] of [[1, 1], [14, 1], [1, 14], [14, 14]]) deco('scarab', 42 + dx, 42 + dy, 0);
+  deco('oil_lamp', 44, 44, 0, true, true); deco('oil_lamp', 55, 44, 0, true, true);
   for (let k = 0; k < 18; k++) deco('bones', rng.int(13, 86), rng.int(13, 86), rng.int(0, 5), false);
   // monsters: packs in the niches and along both rings, a patrol circling the outer ring
   for (const [x, y] of niches) pack(x + 4.5, y + 4, rng.int(1, 3), rng.next() < 0.25);
@@ -4472,9 +4537,11 @@ function genCave(di, seed, lvl) {
     if (openN < 2600) continue;
     soloWalls(map, D);
     // ice crystals, frozen rocks, bones
-    for (const [x, y] of soloSpots(map, rng, 40, 6, [[12, 56, 7], [84, 56, 10], [100, 56, 5]])) { if (deco(rng.next() < 0.6 ? 'crystal_ice' : 'icerock', x, y, rng.int(0, 5))) map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3.5, col: '#80d8ff' }); }
+    for (const [x, y] of soloSpots(map, rng, 75, 4, [[12, 56, 7], [84, 56, 10], [100, 56, 5]])) { const t = rng.next(); if (t < 0.25) deco('rime_crystal', x, y, rng.int(0, 1), true, true); else if (deco(t < 0.55 ? 'ice_stalag' : t < 0.7 ? 'frozen_pool' : 'icerock', x, y, rng.int(0, 5))) { if (t >= 0.55 && t < 0.7) map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3, col: '#9ad8ff' }); } }
     for (let k = 0; k < 20; k++) { const [x, y] = [rng.int(5, 90), rng.int(10, N - 10)]; deco('bones', x, y, rng.int(0, 5), false); }
-    deco('crystal_ice', 78, 50, 2); deco('crystal_ice', 90, 62, 4); deco('brazier', 9, 52, 0, true, true); deco('brazier', 9, 60, 0, true, true);
+    // ice growing along the cave walls
+    for (const [x, y] of soloSpots(map, rng, 60, 3, [[12, 56, 7], [84, 56, 10], [100, 56, 5]])) { let wall = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (map.block[(y + dy) * N + x + dx]) wall = true; if (wall) deco(rng.next() < 0.6 ? 'ice_stalag' : 'icerock', x, y, rng.int(0, 5)); }
+    deco('rime_crystal', 78, 50, 0, true, true); deco('rime_crystal', 90, 62, 1, true, true); deco('rime_crystal', 9, 52, 0, true, true); deco('rime_crystal', 9, 60, 1, true, true);
     // monsters spread through the cave
     for (const [x, y] of soloSpots(map, rng, 34, 9, [[12, 56, 14], [84, 56, 11], [100, 56, 6]])) pack(x + 0.5, y + 0.5, rng.int(1, 3), rng.next() < 0.18);
     const chests = soloSpots(map, rng, rng.int(2, 4), 20, [[12, 56, 16], [84, 56, 12], [100, 56, 6]]);
@@ -4514,9 +4581,10 @@ function genMaze(di, seed, lvl) {
   carve(1, cy0(CH >> 1) - 1, 6, 9); carve(5, cy0(CH >> 1) + 2, 2, 3);
   soloWalls(map, D);
   // lava rocks, spikes, braziers, bones
-  for (const [x, y] of soloSpots(map, rng, 34, 6, [[3, cy0(CH >> 1) + 3, 6], [bx + 7, by + 8, 9]])) { const t = rng.next(); if (deco(t < 0.4 ? 'lavarock' : t < 0.7 ? 'spike' : 'bones', x, y, rng.int(0, 5), t < 0.7)) if (t < 0.4) map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3, col: '#ff6010' }); }
-  for (const [c, r] of halls) { deco('brazier', cx0(c) + 2, cy0(r) + 2, 0, true, true); deco('brazier', cx0(c) + 12, cy0(r) + 12, 0, true, true); deco('statue', cx0(c) + 7, cy0(r) + 7, rng.int(0, 3)); }
-  for (const [dx, dy] of [[1, 1], [12, 1], [1, 14], [12, 14]]) deco('brazier', bx + dx, by + dy, 0, true, true);
+  for (const [x, y] of soloSpots(map, rng, 34, 6, [[3, cy0(CH >> 1) + 3, 6], [bx + 7, by + 8, 9]])) { const t = rng.next(); if (deco(t < 0.4 ? 'lavarock' : t < 0.6 ? 'spike' : t < 0.8 ? 'ash_pile' : 'bones', x, y, rng.int(0, 5), t < 0.6)) if (t < 0.4) map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3, col: '#ff6010' }); }
+  for (const [c, r] of halls) { deco('skull_brazier', cx0(c) + 2, cy0(r) + 2, 0, true, true); deco('skull_brazier', cx0(c) + 12, cy0(r) + 12, 0, true, true); deco('bone_col', cx0(c) + 7, cy0(r) + 7, rng.int(0, 3)); }
+  for (const [dx, dy] of [[1, 1], [12, 1], [1, 14], [12, 14]]) deco('skull_brazier', bx + dx, by + dy, 0, true, true);
+  for (const [dx, dy] of [[4, 3], [9, 3], [4, 12], [9, 12]]) deco('bone_col', bx + dx, by + dy, dx % 2);
   // monsters: a pack in most cells, bigger groups in the halls
   for (const [x, y] of soloSpots(map, rng, 38, 7, [[3, cy0(CH >> 1) + 3, 12], [bx + 7, by + 8, 10]])) pack(x + 0.5, y + 0.5, rng.int(1, 2), rng.next() < 0.16);
   for (const [c, r] of halls) pack(cx0(c) + 7.5, cy0(r) + 9.5, 3, true);
@@ -6921,7 +6989,10 @@ function updatePlayer(dt) {
   pickupDrops();
   // waystone discovery
   for (const w of map.waystones || []) if (!p.ws.includes(w.id) && dist2(w.x, w.y, p.x, p.y) < 20) { p.ws.push(w.id); log(`Waystone discovered: ${w.name}`, '#80d0ff'); banner('Waystone Discovered', w.name, '#80d0ff'); }
-  // zone change
+  zoneCheck(p, map);
+}
+// where am I: the zone name, its banner, the music and the zone's colour change as I walk into another area
+function zoneCheck(p, map) {
   const z = map.kind === 'world' ? map.zoneAt(p.x, p.y) : 100 + map.dungeon;
   if (z !== G.curZone) {
     G.curZone = z;
@@ -6948,8 +7019,8 @@ function stepProj(pr, i, dt, players) {
   if (!t || t.dead) { G.projs.splice(i, 1); return; }
   const dx = t.x - pr.x, dy = t.y - pr.y, d = Math.hypot(dx, dy), s = pr.spd * dt;
   pr.ang = Math.atan2(toScreen(dx, dy).y, toScreen(dx, dy).x);
-  if (pr.style && pr.style !== 'arrow' && Math.random() < 0.8) G.parts.push({ x: pr.x, y: pr.y, z: pr.z, vx: 0, vy: 0, vz: rr(-5, 10), life: 0.35, t: 0, col: pr.col, size: rr(2, 4), add: true, float: true });
-  if (pr.ab && pr.ab.id === 'parrow' && Math.random() < 0.7) G.parts.push({ x: pr.x, y: pr.y, z: pr.z, vx: 0, vy: 0, vz: 5, life: 0.4, t: 0, col: '#7fe060', size: 2.5, add: true, float: true });
+  if (pr.style && pr.style !== 'arrow' && Math.random() < 0.8) G.parts.push({ x: pr.x, y: pr.y, z: pr.z, vx: 0, vy: 0, vz: rr(-5, 10), life: 0.35, t: 0, col: pr.col, size: rr(2, 4), add: true, float: true , trail: true });
+  if (pr.ab && pr.ab.id === 'parrow' && Math.random() < 0.7) G.parts.push({ x: pr.x, y: pr.y, z: pr.z, vx: 0, vy: 0, vz: 5, life: 0.4, t: 0, col: '#7fe060', size: 2.5, add: true, float: true , trail: true });
   if (d <= s + 0.2) {
     G.projs.splice(i, 1);
     if (pr.enemy) { if (t.coopP) COOP.hitPeer(t, pr.dmg, pr.src); else if (t.bot) botHurt(t, pr.dmg, pr.src); else withPlayer(t, () => hurtPlayer(pr.dmg, pr.src)); burst(t.x, t.y, pr.col, 6, 1, 30); return; }
@@ -7597,7 +7668,7 @@ function drawProp(pr, pss, p) {
   if (alpha < 1) ctx.globalAlpha = alpha;
   ctx.drawImage(spr.c, s.x - spr.ax, s.y - spr.ay);
   if (alpha < 1) ctx.globalAlpha = 1;
-  if (pr.fire) drawFlame(s.x, s.y - 18, 1, (pr.x * 7 + pr.y * 3) % 10, G.map.kind === 'dungeon' ? DUNGEONS[G.map.dungeon].torch : '#ff9a30');
+  if (pr.fire) drawFlame(s.x, s.y - (pr.fy || 18), 1, (pr.x * 7 + pr.y * 3) % 10, pr.flameCol || (G.map.kind === 'dungeon' ? DUNGEONS[G.map.dungeon].torch : '#ff9a30'));
 }
 function drawFlame(x, y, sc, seed, col) {
   const t = G.time * 8 + seed;
@@ -7933,7 +8004,7 @@ function drawObject(o) {
 }
 function drawLighting(map, z, W, H, t) {
   const dungeon = map.kind === 'dungeon';
-  const dark = dungeon ? 0.7 : 0.18; // dungeons: dim, never pitch black
+  const dark = dungeon ? 0.58 : 0.18; // dungeons: dim, never pitch black (every room has its own lamps)
   const lw = lc.width, lh = lc.height;
   lctx.globalCompositeOperation = 'source-over';
   lctx.clearRect(0, 0, lw, lh);
@@ -12570,6 +12641,16 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-11e', date: '11 December 2026', title: 'A new look for every dungeon and land',
+    items: [
+      'Every dungeon has its own decorations and its own light: green ghostfire urns, coffins and sarcophagi in the Crypt of the Hollow King, ice lanterns and frozen warriors in Frostbound Halls, crucibles, chains and pools of molten metal in the Infernal Forge, rune obelisks and floating void orbs in the Sanctum of the Unmaking, lanterns and war flags in the Sunken Barracks, sandstone columns, golden urns and oil lamps in the Tomb of the Sand King, glowing ice crystals in the Rimebound Caverns and bone columns with skull braziers in the Cinder Ossuary.',
+      'Dungeons are brighter: every room is lit by its own lamps.',
+      'Every land has its own look: lanterns and goblin totems in Greenwood Vale, gallows and blood-red flags in Outlaw Woods, glowing mushrooms and witches\' cauldrons in Murkmire Swamp, raider flags and oil lamps in the Scorched Dunes, graves and candles in the Bonefields, ice lanterns in Frostpeak Reaches, skull braziers in the Ashen Hellscape and void orbs in the Voidscar Rift. Fortresses are built in their land\'s own stone and colours.',
+      'Far fewer fires out in the world: a camp has one campfire at most.',
+      'Spells and arrows fly smoothly, and the name, music and colours of the area you walk into show correctly again.',
+    ],
+  },
+  {
     id: '2026-12-11d', date: '11 December 2026', title: 'Illusion Gate',
     items: [
       'Illusion Gate (Mage) now summons a portal lasting 30 seconds that teleports you and your party members back to town (Cinderhallow), also from inside a dungeon. Only you and your party see and use it.',
@@ -12735,9 +12816,17 @@ const PLAY = {
     // every tick that arrived, in order (a slow frame must not lose what only one of them carried: chat, my bag, sounds...)
     if (PLAY.queue.length) for (const s of PLAY.queue.splice(0)) PLAY.apply(s);
     PLAY.predict(dt);
+    if (p && G.map) zoneCheck(p, G.map); // the area's name, banner, colour and music, as in the browser game
     // others glide to where the server says they are
     for (const m of G.monsters) PLAY.glide(m, dt, m.spd || 2);
     for (const r of PLAY.peers.values()) PLAY.glide(r, dt, 5);
+    // shots fly on smoothly between ticks (the next tick puts them where the server has them), with their trail
+    for (const pr of G.projs) {
+      if (pr.age < 0.15) { pr.x += pr.vx * dt; pr.y += pr.vy * dt; pr.age += dt; }
+      const k = Math.min(1, dt * 60); // the trail is as thick at any frame rate as in the browser game
+      if (pr.style && pr.style !== 'arrow' && Math.random() < 0.8 * k) G.parts.push({ x: pr.x, y: pr.y, z: pr.z, vx: 0, vy: 0, vz: rr(-5, 10), life: 0.35, t: 0, col: pr.col, size: rr(2, 4), add: true, float: true });
+      if (pr.pa && Math.random() < 0.7 * k) G.parts.push({ x: pr.x, y: pr.y, z: pr.z, vx: 0, vy: 0, vz: 5, life: 0.4, t: 0, col: '#7fe060', size: 2.5, add: true, float: true });
+    }
     if (p.act) { p.act.t += dt; if (p.act.t >= p.act.dur) p.act = null; }
     ageCosmetics(dt);
   },
@@ -12862,7 +12951,7 @@ const PLAY = {
     }
     for (const n of [...PLAY.peers.keys()]) if (!seenP.has(n)) PLAY.peers.delete(n);
     // shots, telegraphs, ground zones: shown as the server has them
-    G.projs = (s.pr || []).map(e => ({ x: e[0], y: e[1], z: e[2], col: e[3], size: e[4], style: e[5] || undefined, arrow: !!e[6], ang: e[7], enemy: !!e[8] }));
+    G.projs = (s.pr || []).map(e => ({ x: e[0], y: e[1], z: e[2], col: e[3], size: e[4], style: e[5] || undefined, arrow: !!e[6], ang: e[7], enemy: !!e[8], vx: +e[9] || 0, vy: +e[10] || 0, pa: !!e[11], age: 0 }));
     G.teles = (s.te || []).map(e => ({ x: e[0], y: e[1], r: e[2], t: e[3], dur: e[4], col: e[5], player: !!e[6] }));
     G.zonesFx = (s.zn || []).map(z => Object.assign({}, z));
     // new effects, particles, floating texts and sounds of this tick

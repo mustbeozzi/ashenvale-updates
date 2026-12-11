@@ -357,6 +357,13 @@ ACT.useGate = function (gid) {
   travelTo('town');
   banner('Cinderhallow', 'Through the Illusion Gate', '#c0a0ff');
 };
+// how fast a shot moves right now (tiles a second), so the browser can move it smoothly between ticks
+SRV.projVel = function (x) {
+  if (x.free) return [Math.round(x.vx * 100) / 100, Math.round(x.vy * 100) / 100];
+  const t = x.tgt; if (!t || t.dead) return [0, 0];
+  const dx = t.x - x.x, dy = t.y - x.y, d = Math.hypot(dx, dy); if (d < 0.01) return [0, 0];
+  return [Math.round(dx / d * x.spd * 100) / 100, Math.round(dy / d * x.spd * 100) / 100];
+};
 // the gates I can use on my map: [id, x, y, seconds left, maker]
 SRV.gatesFor = function (s) { const out = []; for (const g of SRV.gates.values()) if (g.inst === s.inst && G.time < g.until && SRV.gateCanUse(s, g)) out.push([g.id, R1(g.x), R1(g.y), R1(g.until - G.time), g.by]); return out; };
 // a group run starts over (everyone in it goes to the new run's entrance)
@@ -427,12 +434,12 @@ SRV.snap = function (s) {
     if (!near(m.x, m.y) || (m.dead && m.deathT > 6)) continue;
     mo.push([m.nid, SRV.spIdx(m, I.map), m.type, m.lvl, R1(m.x), R1(m.y), R0(m.hp), R0(m.maxHp), SRV.mFlags(m) | (m.dead && ((m.lootOwner === p && hasLoot(m)) || (m.lootFor && hasLoot(m.lootFor.get(p)))) ? 65536 : 0), m.facing < 0 ? 1 : 0, m.act ? m.act.kind : 0, m.dead ? R1(m.deathT) : 0]);
   }
-  const pr = []; for (const x of I.projs) if (near(x.x, x.y)) pr.push([R1(x.x), R1(x.y), R1(x.z || 0), x.col || '#fff', x.size || 4, x.style || '', x.arrow ? 1 : 0, R1(x.ang || 0), x.enemy ? 1 : 0]);
+  const pr = []; for (const x of I.projs) if (near(x.x, x.y)) pr.push([R1(x.x), R1(x.y), R1(x.z || 0), x.col || '#fff', x.size || 4, x.style || '', x.arrow ? 1 : 0, R1(x.ang || 0), x.enemy ? 1 : 0, ...SRV.projVel(x), x.ab && x.ab.id === 'parrow' ? 1 : 0]);
   const te = []; for (const x of I.teles) if (near(x.x, x.y)) te.push([R1(x.x), R1(x.y), R1(x.r), R1(x.t), R1(x.dur), x.col || '#f00', x.player ? 1 : 0]);
   const zn = []; for (const x of I.zonesFx) if (near(x.x, x.y)) zn.push(SRV.plain({ kind: x.kind, x: x.x, y: x.y, r: x.r, col: x.col, t: x.t, vx: x.vx, vy: x.vy }));
   // new effects, particles (nearest first, at most 80) and texts (mine, and nobody's) this tick
   const fx = []; for (const x of I.effects) if (near(x.x, x.y)) fx.push(SRV.plain(x));
-  let pa = I.parts.filter(x => near(x.x, x.y));
+  let pa = I.parts.filter(x => !x.trail && near(x.x, x.y)); // (a shot's trail is drawn by the browser itself, every frame)
   if (pa.length > 80) pa = pa.sort((a, b) => ((a.x - p.x) ** 2 + (a.y - p.y) ** 2) - ((b.x - p.x) ** 2 + (b.y - p.y) ** 2)).slice(0, 80);
   pa = pa.map(x => [R1(x.x), R1(x.y), R1(x.z), R1(x.vx), R1(x.vy), R1(x.vz), R1(x.life), x.col, R1(x.size), (x.add ? 1 : 0) | (x.float ? 2 : 0) | (x.streak ? 4 : 0)]);
   const tx = []; for (const x of I.texts) if ((!x.ses || x.ses === s) && near(x.x, x.y)) tx.push([R1(x.x), R1(x.y), R1(x.z), x.text, x.col, x.size]);

@@ -14,6 +14,8 @@ function startGameServer(opts) {
   const t0 = Date.now();
   core.run(`(() => { const w = tidyOverlaps(genOverworld()); placeProfNodes(w); G.world = w; G.worldMons = w.spawns.map(sp => spawnMonster(sp, w)); SRV.world = SRV.newInst('w', w, G.worldMons); })()`);
   const SRV = core.run('SRV');
+  // a saved spot that something now stands on is moved to the nearest open ground (town if none); same as the browser
+  const safePos = core.run('safeLoginPos');
   log(`game world ready in ${Date.now() - t0} ms: ${core.run('G.world.spawns.length')} monsters`);
 
   const WebSocketServer = opts.WebSocketServer || require(WS_DIR).WebSocketServer; // (the main server passes its own)
@@ -35,7 +37,7 @@ function startGameServer(opts) {
         const j = opts.join(m); if (!j || j.err) { ws.send(JSON.stringify({ t: 'err', err: (j && j.err) || 'Could not join.' })); ws.close(); return; }
         if (conns.has(j.key)) { try { conns.get(j.key).ws.close(); } catch (e) { } SRV.removePlayer(j.key); conns.delete(j.key); } // logged in again elsewhere
         let s;
-        try { const pos = j.char.pos && Number.isFinite(j.char.pos.x) ? j.char.pos : core.run('G.world.spawnPoint'); s = SRV.addPlayer(j.key, j.char, SRV.world, pos.x, pos.y, j.stash); }
+        try { const pos = (j.char.pos && safePos(j.char.pos)) || core.run('G.world.spawnPoint'); s = SRV.addPlayer(j.key, j.char, SRV.world, pos.x, pos.y, j.stash); }
         catch (e) { log('join failed: ' + e.message); ws.send(JSON.stringify({ t: 'err', err: 'Could not join.' })); ws.close(); return; }
         me = { ws, s, key: j.key, account: j.account || j.key, id: ++seq };
         conns.set(j.key, me);
