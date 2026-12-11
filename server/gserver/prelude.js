@@ -106,6 +106,10 @@ SRV.addPlayer = function (key, c, I, x, y, stash) {
     save: { v: 1, chars: [], stash: Array.isArray(stash) && stash.length === STASH_SIZE ? stash : new Array(STASH_SIZE).fill(null) } };
   const was = SRV.ses; SRV.ses = s; P_ = null;
   try { s.p = makePlayer(c); } finally { SRV.ses = was; if (was) P_ = was.p; }
+  // the same tidy-up the game does on logging in: stacks over their size split, and extra sockets from older versions
+  // of the game come off (gems in them go back to the bag or bank)
+  normalizeStacks(s.p.bag); normalizeStacks(s.save.stash);
+  for (const it of [...Object.values(s.p.equip), ...s.p.bag, ...s.save.stash]) fixSockets(it, s.p.bag, s.save.stash);
   s.p._ses = s; s.p.coopP = true; s.p.lvl = s.p.level; s.p.name = c.name;
   SRV.sessions.set(key, s); SRV.joinInst(s, I, x, y);
   return s;

@@ -540,6 +540,10 @@ function start(port, log = console.log, gameDir, opts = {}) {
         const K = this.checker(), all = [];
         for (const key of acc.keys()) { const sv = acc.saveData(key); if (sv) for (const f of K.scanAccount(key, acc.nameOf(key), sv)) all.push(f); }
         this.report = { at: Date.now(), list: all, byId: new Map(all.map(f => [f.id, f])) };
+        // a waiting removal for something the check no longer finds (fixed since, or no longer counted as a problem) is dropped
+        const d = this.load(); let dropped = 0;
+        for (const [id, x] of Object.entries(d.decisions)) if (x.choice === 'remove' && !x.applied && !this.report.byId.has(id)) { delete d.decisions[id]; dropped++; }
+        if (dropped) { this.store(d); log(`Character check: ${dropped} waiting removal(s) dropped (no longer found)`); }
         return this.view();
       },
       view() {
@@ -568,7 +572,8 @@ function start(port, log = console.log, gameDir, opts = {}) {
         const K = this.checker();
         for (const x of todo) {
           let what = null;
-          try { acc.editSave(x.f.key, sv => { what = K.apply(sv, x.f); return !!what; }); } catch (e) { log('Character check: could not change ' + x.f.key + ': ' + e.message); continue; }
+          // only what the check still finds right now is changed
+          try { acc.editSave(x.f.key, sv => { if (!K.scanAccount(x.f.key, x.f.account, sv).some(f => f.id === x.f.id)) { what = 'no longer found by the check: left as it is'; return false; } what = K.apply(sv, x.f); return !!what; }); } catch (e) { log('Character check: could not change ' + x.f.key + ': ' + e.message); continue; }
           x.applied = { at: Date.now(), what: what || 'nothing changed (already gone, fixed or moved)' }; n++;
           d.done.push({ at: x.applied.at, account: x.f.account, char: x.f.char, what: x.f.what, result: x.applied.what });
           log(`Character check: ${x.f.account}${x.f.char ? ' / ' + x.f.char : ''}: ${x.f.what} — ${x.applied.what}`);

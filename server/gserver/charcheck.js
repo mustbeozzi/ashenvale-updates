@@ -36,7 +36,7 @@ function makeChecker(core) {
     // quantities
     if (it.kind !== 'gear') {
       if (!isInt(it.qty, 1, 9999)) bad(`a stack of ${it.qty} — stacks hold 1 to 9,999`);
-      else if (STACK10[it.kind] && it.qty > 10) out.push({ sev: 'suspicious', why: `a stack of ${it.qty} — these stack to 10`, fix: { qty: 10 } });
+      // (a stack over its normal size is split up by the game itself when the character logs in)
     }
     switch (it.kind) {
       case 'gem': if (!L.GEMS[it.gem]) bad('there is no such gem'); if (!isInt(it.tier, 0, 5)) bad(`gem tier ${it.tier} — the highest is ${L.GEM_TIERS[5]}`); return out;
@@ -57,15 +57,16 @@ function makeChecker(core) {
     if (it.grade !== undefined && !isInt(it.grade, 0, L.GRADES.length - 1)) { bad('there is no such grade'); return out; }
     if (!Array.isArray(it.sockets)) it.sockets = [];
     if (!it.stats || typeof it.stats !== 'object') it.stats = {};
-    // (checked before the update, which quietly lowers a too-high + level)
-    if (!isInt(it.plus || 0, 0, L.QUALITY_CAP[it.rarity])) bad(`+${it.plus} — ${QN(it.rarity)} gear goes up to +${L.QUALITY_CAP[it.rarity]}`);
+    // (a + level above the quality's limit is lowered by the game itself when the character logs in)
+    if (!Number.isInteger(it.plus || 0) || (it.plus || 0) < 0) bad('a broken + level');
     try { L.migrateItem3(it); } catch (e) { bad('it could not be read'); return out; }
     // an old item the game re-rolled on loading: a value above the limit may come from an older version of the game
     const over = oldItem ? odd : bad;
     const R = L.RARITY[it.rarity], gm = L.GRADES[it.grade || 0].mul;
     if (slotKey && !(B.slot === 'ring' ? ['ring1', 'ring2'] : [B.slot]).includes(slotKey)) bad(`worn in the ${L.SLOT_NAMES[slotKey] || slotKey} slot`);
     if (it.slot !== B.slot) bad(`a ${it.base} that claims to be ${it.slot} gear`);
-    if (it.sockets.length > R.sockets[1]) bad(`${it.sockets.length} sockets — ${QN(it.rarity)} gear has at most ${R.sockets[1]}`);
+    // (sockets above the quality's limit come from older versions of the game; the game removes them itself when the
+    // character logs in, and gives the gems in them back)
     for (const g of it.sockets) if (g && (!L.GEMS[g.gem] || !isInt(g.tier, 0, 5))) bad('a gem in a socket that does not exist');
     if (B.slot === 'weapon' && it.dmg !== undefined) {
       const maxAvg = (4 + it.ilvl * 1.8) * B.dmg * (B.spd / 1.5) * R.mul * 1.08;
