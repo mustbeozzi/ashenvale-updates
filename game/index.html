@@ -13131,18 +13131,17 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
-    id: '2026-12-12e', date: '12 December 2026', title: 'The Trial Tower door',
+    id: '2026-12-12f', date: '12 December 2026', title: 'Game updates',
     items: [
-      'The Keeper of the Trial has stepped away from the Trial Tower: click the tower\'s door to climb, collect your rewards and see the weekly leaderboard, just as before.',
+      'When an update is on its way, a countdown appears for everyone (usually 5 minutes). Nothing changes while it runs. When it ends, everyone is logged out, the update is put live, and you can log in again a moment later.',
+      'A short drop of your connection is no longer shown: the game reconnects by itself, and you only hear of it if it takes more than 10 seconds.',
+      'The Weekend Faire: you can walk around its grounds again (you could get stuck at the entrance), and its merchant, crier, wheel keeper, range master and pit master are back at their posts.',
     ],
   },
   {
-    id: '2026-12-12d', date: '12 December 2026', title: 'Smoother updates',
+    id: '2026-12-12e', date: '12 December 2026', title: 'The Trial Tower door',
     items: [
-      'Updates now arrive while you play. There is no more countdown and nobody is logged out: the new version loads in the background, and your game switches to it at a quiet moment, right where you stand, with your health, buffs, cooldowns, target and chat as they were.',
-      'If you are in a dungeon, the Trial Tower or a Faire game when an update arrives, you finish it first; you switch over when you come out.',
-      'A short drop of your connection is no longer shown: the game reconnects by itself, and you only hear of it if it takes more than 10 seconds.',
-      'The Weekend Faire: you can walk around its grounds again (you could get stuck at the entrance), and its merchant, crier, wheel keeper, range master and pit master are back at their posts. The Keeper of the Trial stands by the tower door again.',
+      'The Keeper of the Trial has stepped away from the Trial Tower: click the tower\'s door to climb, collect your rewards and see the weekly leaderboard, just as before.',
     ],
   },
   {
@@ -14317,6 +14316,7 @@ function systemUpdate(ms, kind) {
   $('sysupd').querySelector('.lgsub').textContent = rs ? 'Grimpyre is restarting' : 'Grimpyre is updating';
   if (SYSUPD) { SYSUPD.end = end; SYSUPD.kind = kind; SYSUPD.tick(); return; } // the owner changed the countdown: follow the new time
   $('sysupd').classList.remove('hidden');
+  try { const m = Math.max(1, Math.round((end - Date.now()) / 60000)); log(rs ? `The server restarts in ${m} minute${m === 1 ? '' : 's'}: everyone is logged out then. You can log in again a moment later.` : `A game update is on its way. In ${m} minute${m === 1 ? '' : 's'} everyone is logged out while it is put live; you can log in again a moment later.`, '#ffd060'); } catch (e) { }
   const finish = async () => {
     clearInterval(SYSUPD.t); $('sysupdT').textContent = '0:00'; $('sysupdMsg').textContent = 'Updating now — saving your progress…';
     try { saveGame(); } catch (e) { }

@@ -603,7 +603,9 @@ function start(port, log = console.log, gameDir, opts = {}) {
         const root = gameRoot();
         // the game runs on worker threads (gserver/host.js): new versions without a restart. Without it: in this thread.
         const hostFile = path.join(__dirname, 'gserver', 'host.js'); let canHost = fs.existsSync(hostFile); try { require('worker_threads'); } catch (e) { canHost = false; }
-        SP.seamless = canHost;
+        // updates go live the usual way: a countdown for everyone, then all are logged out and the server restarts on the
+        // new version. (config.json "seamlessUpdates": true would instead move players over while they play: not used.)
+        SP.seamless = canHost && acc.cfg().seamlessUpdates === true;
         const gopts = {
           gameDir: root, ver: verOf(root), bonus: () => bonusMsg(), goalFile: path.join(dataDir, 'goal.json'), onPrepared: () => { try { sendVer(); } catch (e) { } },
           srcHtml: path.join(root, 'index.html'), worldJson: path.join(root, 'spr', 'world.json'), WebSocketServer, log: m => log('[game] ' + m),
