@@ -85,6 +85,8 @@
     staffList: function () { return post('/api/staff/list', { token: token, char: myChar }).catch(function () { return { ok: false }; }); },
     updateMinutes: function () { return updMin; },
     setUpdateMinutes: function (m) { return post('/api/admin/update-countdown', { token: token, char: myChar, minutes: m }).then(function (r) { if (r.ok) updMin = r.minutes; return r; }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
+    // a new login with the same name and password (the server forgets logins when it restarts)
+    relogin: function () { if (!user || !hash) return Promise.resolve(false); return post('/api/login', { name: user, h: hash }).then(function (l) { if (l && l.ok) { token = l.token; authWs(); return true; } return false; }).catch(function () { return false; }); },
     logout: function () { var t = token; upload().then(function () { if (t) post('/api/logout', { token: t }).catch(function () { }); }); token = null; user = null; hash = null; saveKey = null; owner = false; myRank = null; },
   };
 
@@ -13281,7 +13283,8 @@ const PLAY = {
   on: false, ws: null, queue: [], out: [], q: 0, hist: [], mons: new Map(), peers: new Map(), sendT: 0,
   sent: { keys: '', tg: undefined, at: undefined, path: null, bar: '', hold: 0 }, buffKey: '', lastErr: '',
   wanted() { try { return window.GRIMPYRE_PLAY === true || /[?&]play=server\b/.test(location.search); } catch (e) { return false; } },
-  start() {
+  start(again) {
+    if (!again) { PLAY.reconn = 0; PLAY.noReconnect = false; }
     PLAY.stop();
     PLAY.on = true; PLAY.queue = []; PLAY.out = []; PLAY.q = 0; PLAY.hist = []; PLAY.mons.clear(); PLAY.peers.clear();
     PLAY.sent = { keys: '', tg: undefined, at: undefined, path: null, bar: '', hold: 0 };
@@ -13289,8 +13292,21 @@ const PLAY = {
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/play';
     const ws = PLAY.ws = new WebSocket(url);
     ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name: P_.name, token: window.SRV && window.SRV.token ? window.SRV.token() : null, char: playerToSave(P_), stash: G.save.stash })); // (the real server loads the character from the account; it ignores char / stash)
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === 's') { PLAY.queue.push(m); if (PLAY.queue.length > 200) PLAY.queue.shift(); } else if (m.t === 'joined') { PLAY.retry = 0; log('Connected to the game server.', '#80d0ff'); } else if (m.t === 'err') { PLAY.lastErr = m.err; if (/not found/.test(m.err) && (PLAY.retry | 0) < 4) { PLAY.retry = (PLAY.retry | 0) + 1; setTimeout(() => { if (G.mode === 'play') PLAY.start(); }, 1500); } else log(m.err, '#ff8060'); } }; // (a brand-new character may still be on its way to the server)
-    ws.onclose = () => { if (PLAY.ws === ws && PLAY.on) { log('Lost the connection to the game server.', '#ff8060'); PLAY.on = false; } };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === 's') { PLAY.queue.push(m); if (PLAY.queue.length > 200) PLAY.queue.shift(); } else if (m.t === 'joined') { PLAY.retry = 0; const was = PLAY.reconn; PLAY.reconn = 0; log(was ? 'Reconnected to the game server.' : 'Connected to the game server.', '#80d0ff'); } else if (m.t === 'err') { PLAY.lastErr = m.err;
+      if (m.elsewhere) { PLAY.noReconnect = true; log(m.err, '#ff8060'); } // (logged in somewhere else: this page stays out)
+      else if (/log in again/i.test(m.err) && window.SRV && window.SRV.relogin && (PLAY.reconn | 0) > 0) { window.SRV.relogin().then(ok => { if (ok && G.mode === 'play') setTimeout(() => PLAY.start(true), 300); else log('Please reload the page (F5) and log in again.', '#ff8060'); }); } // (the server restarted and forgot this login: log in again by itself)
+      else if (/not found/.test(m.err) && (PLAY.retry | 0) < 4) { PLAY.retry = (PLAY.retry | 0) + 1; setTimeout(() => { if (G.mode === 'play') PLAY.start(true); }, 1500); } else log(m.err, '#ff8060'); } }; // (a brand-new character may still be on its way to the server)
+    // the connection dropped (the server restarting after an update, a network hiccup): connect again by itself, every few
+    // seconds for about two minutes, keeping you in the game meanwhile
+    ws.onclose = () => {
+      if (PLAY.ws !== ws || !PLAY.on) return;
+      PLAY.ws = null;
+      if (PLAY.noReconnect || G.mode !== 'play') { log('Lost the connection to the game server.', '#ff8060'); PLAY.on = false; return; }
+      PLAY.reconn = (PLAY.reconn | 0) + 1;
+      if (PLAY.reconn === 1) log('Lost the connection to the game server — reconnecting…', '#ffb060');
+      if (PLAY.reconn > 40) { log('Could not reconnect to the game server. Please reload the page (F5).', '#ff8060'); PLAY.on = false; PLAY.reconn = 0; return; }
+      setTimeout(() => { if (G.mode === 'play' && PLAY.on && !PLAY.ws) PLAY.start(true); }, PLAY.reconn === 1 ? 1500 : 3000);
+    };
   },
   stop() { if (PLAY.ws) { const w = PLAY.ws; PLAY.ws = null; try { w.close(); } catch (e) { } } PLAY.on = false; },
   send(a) { if (PLAY.out.length < 40) PLAY.out.push(a); },

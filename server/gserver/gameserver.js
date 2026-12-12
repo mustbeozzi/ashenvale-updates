@@ -51,7 +51,7 @@ function startGameServer(opts) {
       if (!me) {
         if (m.t !== 'join') return;
         const j = opts.join(m); if (!j || j.err) { ws.send(JSON.stringify({ t: 'err', err: (j && j.err) || 'Could not join.' })); ws.close(); return; }
-        if (conns.has(j.key)) { try { conns.get(j.key).ws.close(); } catch (e) { } SRV.removePlayer(j.key); conns.delete(j.key); } // logged in again elsewhere
+        if (conns.has(j.key)) { const old = conns.get(j.key); try { old.ws.send(JSON.stringify({ t: 'err', err: 'You are playing this account somewhere else now.', elsewhere: true })); old.ws.close(); } catch (e) { } try { if (opts.save) opts.save(old.key, old.account, SRV.saveOf(old.s)); } catch (e) { } SRV.removePlayer(j.key); conns.delete(j.key); } // logged in again elsewhere
         let s;
         try { const pos = (j.char.pos && safePos(j.char.pos)) || core.run('G.world.spawnPoint'); s = SRV.addPlayer(j.key, j.char, SRV.world, pos.x, pos.y, j.stash); }
         catch (e) { log('join failed: ' + e.message); ws.send(JSON.stringify({ t: 'err', err: 'Could not join.' })); ws.close(); return; }
