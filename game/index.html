@@ -613,7 +613,7 @@ canvas,body,html{outline:none}
 #castbar .cbfill::after{content:'';position:absolute;right:-4px;top:-3px;bottom:-3px;width:8px;background:radial-gradient(ellipse at center,rgba(255,250,215,.95),rgba(255,230,150,.35) 45%,transparent 70%)}
 #castbar.cb-work .cbfill{background:linear-gradient(180deg,#d8e890 0%,#8fae3a 48%,#4e6a14 100%)}
 #castbar.cb-recall .cbfill{background:linear-gradient(180deg,#a8d8ff 0%,#4a8ad0 48%,#1e4a86 100%)}
-#castbar #cbName{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:600 14px var(--serif);letter-spacing:.03em;color:#fff7e2;text-shadow:0 1px 2px #000,0 0 4px #000}
+#castbar #cbName{position:absolute;inset:0;display:block;line-height:22px;text-align:center;padding:0 44px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 13px var(--serif);letter-spacing:.03em;color:#fff7e2;text-shadow:0 1px 2px #000,0 0 4px #000}
 #castbar #cbTime{position:absolute;right:8px;top:0;bottom:0;display:flex;align-items:center;font:600 11px var(--sans);color:#f4e4c4;text-shadow:0 1px 2px #000}
 body.hudedit #castbar{display:flex!important}
 .craftctl{display:flex;gap:5px;align-items:center;flex:none}.craftctl .cqty{width:58px;height:26px;background:rgba(0,0,0,.5);border:1px solid #4a3a28;color:#f0e8d8;font:12px var(--sans);padding:0 6px;text-align:center}.craftctl .cqty:disabled{opacity:.45}
@@ -8698,7 +8698,7 @@ function updateCastBar(p) {
   let kind = '', name = '', k = 0, left = 0, icon = '';
   if (p.casting && p.casting.ab) { const c = p.casting; kind = 'cast'; name = c.ab.name; k = c.t / c.dur; left = c.dur - c.t; icon = abilityIcon(c.ab); }
   else if (p.picking && p.picking.kind) { const c = p.picking; kind = 'work'; name = c.label ? c.label + (c.label === 'Crafting' && c.o ? ' ' + c.o.name : '') : 'Lockpicking'; k = c.t / c.dur; left = c.dur - c.t; icon = c.o && c.o.icon ? c.o.icon : ''; }
-  else if (p.recall) { kind = 'recall'; name = 'Recall — move or press Esc to cancel'; k = p.recall.t / p.recall.dur; left = p.recall.dur - p.recall.t; }
+  else if (p.recall) { kind = 'recall'; name = 'Recall (Esc to cancel)'; k = p.recall.t / p.recall.dur; left = p.recall.dur - p.recall.t; }
   if (!kind) { if (CB_STATE) { CB_STATE = ''; if (!document.body.classList.contains('hudedit')) el.classList.add('hidden'); } return; }
   const st = kind + '|' + name;
   if (st !== CB_STATE) {
