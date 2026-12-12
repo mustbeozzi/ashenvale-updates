@@ -24,6 +24,7 @@ const BOARDS = [
   ['towerFile', 'board', 'boardLoad', 'boardDirty', 'Trial Tower leaderboard'],
   ['faireFile', 'fboard', 'fboardLoad', 'fboardDirty', 'Weekend Faire scoreboard'],
   ['goalFile', 'goal', 'goalLoad', 'goalDirty', 'community goal'],
+  ['arenaFile', 'arena', 'arenaLoad', 'arenaDirty', 'Arena ladders'],
 ];
 let boardsOn = true;
 function loadBoards() {
@@ -65,7 +66,7 @@ function join(m) {
   let s;
   try {
     const pos = (m.char.pos && safePos(m.char.pos)) || core.run('G.world.spawnPoint');
-    s = SRV.addPlayer(m.key, m.char, SRV.world, pos.x, pos.y, m.stash);
+    s = SRV.addPlayer(m.key, m.char, SRV.world, pos.x, pos.y, m.stash); s.ip = typeof m.ip === 'string' ? m.ip.slice(0, 64) : ''; // (the internet address: the Arena gives no rating between players on the same one)
     if (m.live && typeof SRV.liveApply === 'function') { try { SRV.liveApply(s, m.live); } catch (e) { log('could not restore how ' + m.char.name + ' stood: ' + e.message); } }
   } catch (e) { log('join failed: ' + e.message); post({ t: 'jerr', id: m.id, err: 'Could not join.' }); return null; }
   const c = { id: m.id, key: m.key, account: m.account || m.key, s, slow: false };

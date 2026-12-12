@@ -128,7 +128,7 @@ SRV.joinInst = function (s, I, x, y) {
 SRV.removePlayer = function (key) { const s = SRV.sessions.get(key); if (!s) return; s.sessionGone = true; const T = SRV.tradeOf(s); if (T) SRV.tradeEnd(T, s.p.name + ' left — trade cancelled.'); SRV.leaveInst(s); SRV.sessions.delete(key); if (SRV.ses === s) SRV.ses = null; };
 // one server tick: the clock moves once, then every instance with players in it
 SRV.tk = 0;
-SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) { SRV.closeEmptyRuns(); SRV.boardRoll(); if (SRV.hasFaire) SRV.faireTick(); if (SRV.hasWev) SRV.wevTick(); if (SRV.hasGoal) SRV.goalTick(); } };
+SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) { SRV.closeEmptyRuns(); SRV.boardRoll(); if (SRV.hasFaire) SRV.faireTick(); if (SRV.hasWev) SRV.wevTick(); if (SRV.hasGoal) SRV.goalTick(); if (SRV.hasArena) SRV.arenaTick(); } };
 // one instance: each player acts as themself, then the shared map moves on
 SRV.tickInst = function (I, dt) {
   if (!I.players.length) return;
@@ -615,7 +615,7 @@ SRV.enterFaire = function (s, o) {
 ACT.faireBuy = function (id) {
   const s = SRV.ses, p = P_; if (!s || !SRV.nearFaire('fmerchant')) return;
   const F = faireOf(p), cos = FAIRE_LANTERNS[id] || FAIRE_TRAILS[id] || (FAIRE_TITLES[id] && !FAIRE_TITLES[id].won ? FAIRE_TITLES[id] : null), good = FAIRE_GOODS.find(g => g.id === id);
-  const it = cos || good; if (!it) return;
+  const it = cos || good; if (!it || it.arena || !(it.price > 0)) return; // (the Arena's things are bought with Arena Marks, from the Arena Master)
   if (cos && F.own.includes(id)) return;
   if (F.tok < it.price) { log('Not enough Faire Tokens.', '#ff8060'); return; }
   if (good) {
@@ -1075,7 +1075,7 @@ SRV.buffs = function (p) { return p.buffs.map(b => [b.id, b.name || '', R1(b.t),
 SRV.outfit = function (p) { try { return JSON.stringify(playerOutfit(p)); } catch (e) { return ''; } };
 SRV.VIEW = 34; // tiles: what a player is sent (the screen shows about 20 tiles each way at the widest zoom)
 SRV.snap = function (s) {
-  const p = s.p, I = s.inst, V2 = SRV.VIEW * SRV.VIEW, near = (x, y) => (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) < V2;
+  const p = s.p, I = s.inst, V2 = SRV.VIEW * SRV.VIEW, near = I && I.arena ? () => true : (x, y) => (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) < V2; // (in the Arena: the whole arena, so nobody vanishes across it)
   const cds = {}; for (const k in p.cds) if (p.cds[k] > 0) cds[k] = R1(p.cds[k]);
   const me = { x: p.x, y: p.y, hp: R1(p.hp), mp: R1(p.mp), mhp: R0(p.st.maxHp), mmp: R0(p.st.maxMp), dead: !!p.dead, lv: p.level, xp: p.xp, eb: p.expBank, gold: p.gold,
     gcd: R1(p.gcd), pc: R1(p.potCd || 0), cd: cds, cast: p.casting ? [p.casting.ab.id, R1(p.casting.t), R1(p.casting.dur)] : null, bf: SRV.buffs(p), tg: SRV.ref(p.target), at: !!p.attacking,
@@ -1190,4 +1190,420 @@ SRV.input = function (s, a) {
       p.bar = a[1].slice(0, BAR_SIZE).map(x => typeof x === 'string' && own.has(x) ? x : null); while (p.bar.length < BAR_SIZE) p.bar.push(null); break; }
   }
 };
+// ===== the Arena: queues, matches (every match on its own new map), ratings, the weekly ladders and their prizes =====
+// A player in a match is, for the other team, a stand-in "monster" (MONSTERS.arena_foe) that follows them: the other
+// team's abilities target and hit it as they would a monster, and whatever hits it is turned into a hit on the player
+// (at ARENA_DMG, through the player's own armour, dodging, shields...). While a player acts, the only monsters on the
+// map are the other team's stand-ins, so nobody can hit themself or their team. Stuns, freezes, sleeps and fears on a
+// stand-in become a short stun of the player (then a few seconds when they cannot be stunned again); slows a slow.
+// Against boosting: opponents are picked by the server; repeat wins against the same opponent within a day count for
+// less and then nothing; players from the same internet connection fight without rating; a winner gets no rating when
+// the other side dealt no damage at all; leaving is a loss; a weekly prize needs 10 matches against 5 opponents; the
+// owner can see who the top players fought and take a player off a ladder for the week.
+SRV.hasArena = typeof genArenaMap === 'function' && typeof ARENA_MODES !== 'undefined';
+SRV.arena = { wk: '', lad: {}, last: null, owed: {}, struck: {} }; SRV.arenaDirty = false;
+SRV.aq = []; SRV.aMatches = new Map(); SRV.aSeq = 0;
+SRV.aKey = function (n) { return String(n || '').toLowerCase(); };
+// a player's line on a ladder this week
+SRV.aEntry = function (lk, p, make) {
+  const L = SRV.arena.lad[lk] || (make ? (SRV.arena.lad[lk] = {}) : null); if (!L) return null;
+  const k = SRV.aKey(p.name); let e = L[k];
+  if (!e && make) e = L[k] = { n: p.name, r: ARENA_START, w: 0, l: 0, d: 0, m: 0, foes: {}, wins: {}, at: Date.now() };
+  return e || null;
+};
+SRV.aRating = function (lk, p) { const e = SRV.aEntry(lk, p, false); return e ? e.r : ARENA_START; };
+// who a team fought (the names of the other team, in order): one key per opponent or opposing team
+SRV.aFoeKey = function (team) { return team.map(s => SRV.aKey(s.p.name)).sort().join('+'); };
+// may this entry's weekly prize be given (enough real fighting, not taken off the ladder)
+SRV.aEligible = function (lk, e) { return e.m >= ARENA_PRIZE_MIN.matches && Object.keys(e.foes || {}).length >= ARENA_PRIZE_MIN.foes && !((SRV.arena.struck[lk] || []).includes(SRV.aKey(e.n))); };
+SRV.aSorted = function (lk) { const L = SRV.arena.lad[lk] || {}; return Object.values(L).filter(e => e.w + e.l + e.d > 0).sort((a, b) => b.r - a.r || b.w - a.w || a.at - b.at); };
+// ----- the week: Monday 00:00 (Amsterdam time) the ladders close, prizes are kept for everyone until they are online -----
+SRV.arenaRoll = function () {
+  if (!SRV.hasArena) return;
+  const wk = SRV.weekKey(Date.now()), A = SRV.arena; if (A.wk === wk) return;
+  const owed = A.owed && typeof A.owed === 'object' ? A.owed : {}; let last = A.last || null;
+  if (A.wk) {
+    last = { wk: A.wk, top: {} };
+    for (const lk of Object.keys(A.lad || {})) {
+      const [mode, b] = lk.split(':').map(Number); if (!ARENA_MODES.includes(mode) || !ARENA_BRACKETS[b]) continue;
+      const all = SRV.aSorted(lk), L = all.filter(e => SRV.aEligible(lk, e));
+      last.top[lk] = L.slice(0, 5).map(e => [e.n, e.r, e.w, e.l]);
+      L.slice(0, 20).forEach((e, i) => {
+        const rank = i + 1, k = SRV.aKey(e.n), o = owed[k] || (owed[k] = { marks: 0, gold: 0, items: [], titles: [], why: [] });
+        o.marks += arenaWeekMarks(rank);
+        const P = ARENA_PRIZES[i];
+        if (P) {
+          for (let j = 0; j < P.orbs; j++) o.items.push({ kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: P.orbT, qty: 1 });
+          for (let j = 0; j < P.gems; j++) o.items.push({ kind: 'gem', gem: pick(GEM_KEYS), tier: P.gemT, qty: 1 });
+          o.gold += arenaPrizeGold(b, rank);
+        }
+        if (rank <= 3 && !o.titles.includes('agladiator')) o.titles.push('agladiator');
+        if (rank === 1 && !o.titles.includes('agrand')) o.titles.push('agrand');
+        if (o.why.length < 8) o.why.push('rank ' + rank + ' in ' + arenaModeName(mode) + ' ' + arenaBracketName(b));
+        console.log('[arena] week ' + A.wk + ' ' + arenaModeName(mode) + ' ' + arenaBracketName(b) + ': ' + rank + '. ' + e.n + ' (' + e.r + ')');
+      });
+    }
+    console.log('[arena] week ' + A.wk + ' closed');
+  }
+  SRV.arena = { wk, lad: {}, last, owed, struck: {} }; SRV.arenaDirty = true;
+  if (A.wk) SRV.tell('A new Arena week begins: the ladders start again. Last week\'s top players receive their prizes when they are online.', '#e0a060', 'The Arena');
+};
+SRV.arenaGiveOwed = function (s, o) {
+  const p = s.p, F = faireOf(p), got = [];
+  for (const t of (o.titles || []).splice(0)) if (FAIRE_TITLES[t] && !F.own.includes(t)) { F.own.push(t); got.push('the title ' + FAIRE_TITLES[t].name); }
+  if (o.marks > 0) { F.am = arenaMarks(p) + o.marks; got.push(o.marks + ' Arena Marks'); o.marks = 0; }
+  if (o.gold > 0) { p.gold += o.gold; got.push(fmt(o.gold) + ' gold'); o.gold = 0; }
+  const left = [];
+  for (const x of o.items || []) {
+    const it = Object.assign({ uid: uid() }, x), bag = p.bag.map(y => y && Object.assign({}, y)), st = s.save && s.save.stash ? s.save.stash.map(y => y && Object.assign({}, y)) : null;
+    if (addToContainer(bag, it)) { for (let i = 0; i < bag.length; i++) p.bag[i] = bag[i]; got.push(itemName(it)); }
+    else if (st && addToContainer(st, it)) { for (let i = 0; i < st.length; i++) s.save.stash[i] = st[i]; got.push(itemName(it) + ' (in your stash)'); }
+    else left.push(x);
+  }
+  o.items = left;
+  if (got.length) { s.out.push(['banner', 'The Arena', 'Your weekly prize', '#e0a060']); s.out.push(['log', 'Arena prize (' + (o.why || []).join(', ') + '): ' + got.join(', ') + '.' + (left.length ? ' Your bags and stash are full: free a slot for the rest.' : ''), '#e0a060']); }
+  else if (left.length && !s._aFullT) { s._aFullT = true; s.out.push(['log', 'Your Arena prize is waiting: free a slot in your bags or stash.', '#ff8060']); }
+  if (!left.length) delete SRV.arena.owed[SRV.aKey(p.name)];
+  SRV.arenaDirty = true; s.dirty = true;
+};
+SRV.arenaLoad = function (d) {
+  if (!d || typeof d !== 'object' || typeof d.wk !== 'string') return;
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  SRV.arena = { wk: d.wk, lad: obj(d.lad), last: d.last || null, owed: obj(d.owed), struck: obj(d.struck) };
+};
+// ----- the queue -----
+SRV.aNear = function () { const p = P_, A = G.world && G.world.arenaSite; return !!(A && SRV.inst === SRV.world && !p.dead && Math.hypot(p.x - A.x, p.y - A.y) < 7); };
+SRV.aTeamOf = function (s, mode) { // the players who queue together: me alone, or my whole party (exactly mode players)
+  if (mode === 1) return [s];
+  if (!s.party) return null;
+  const out = [s];
+  for (const n of s.party.mem) { if (n === SRV.aKey(s.p.name)) continue; const o = SRV.sesByName(n); if (o && !o.sessionGone && SRV.partyMates(s, o)) out.push(o); }
+  return out.length === s.party.mem.length ? out : null;
+};
+SRV.aReady = function (s) { return !!(s && !s.sessionGone && SRV.sessions.get(s.key) === s && s.inst === SRV.world && !s.p.dead && !s.ar && !SRV.tradeOf(s)); };
+SRV.aTell = function (team, msg, col) { for (const s of team) s.out.push(['log', msg, col || '#e0a060']); };
+SRV.aDequeue = function (Q, why) { const i = SRV.aq.indexOf(Q); if (i >= 0) SRV.aq.splice(i, 1); for (const s of Q.team) if (s.aq === Q) s.aq = null; if (why) SRV.aTell(Q.team, why, '#ff9060'); };
+SRV.aQueue = function (s, mode) {
+  const p = s.p;
+  if (!SRV.hasArena || !ARENA_MODES.includes(mode)) return;
+  if (s.ar) { log('You are in an Arena match already.', '#ff8060'); return; }
+  if (s.aq) { log('You are in the Arena queue already.', '#ff8060'); return; }
+  if (!SRV.aNear()) { log('Talk to the Arena Master in Cinderhallow to join the queue.', '#ff8060'); return; }
+  const team = SRV.aTeamOf(s, mode);
+  if (!team) { log(mode === 1 ? '' : 'For ' + arenaModeName(mode) + ' you need a party of exactly ' + mode + ' players, all online.', '#ff8060'); return; }
+  if (team.length !== mode) { log('For ' + arenaModeName(mode) + ' you need a party of exactly ' + mode + ' players (yours has ' + team.length + ').', '#ff8060'); return; }
+  for (const o of team) {
+    if (o.p.level < ARENA_MIN_LVL) { log(o.p.name + ' is below level ' + ARENA_MIN_LVL + ': the Arena opens at level ' + ARENA_MIN_LVL + '.', '#ff8060'); return; }
+    if (o.aq || o.ar) { log(o.p.name + ' is already in the Arena queue or in a match.', '#ff8060'); return; }
+    if (!SRV.aReady(o)) { log(o.p.name + ' must be in the open world (not in a dungeon or the Faire), and alive.', '#ff8060'); return; }
+  }
+  const b = arenaBracket(Math.max(...team.map(o => o.p.level))), lk = arenaLadderKey(mode, b);
+  const Q = { mode, b, lk, team, since: Date.now(), r: Math.round(team.reduce((a, o) => a + SRV.aRating(lk, o.p), 0) / team.length) };
+  SRV.aq.push(Q); for (const o of team) o.aq = Q;
+  SRV.aTell(team, (mode === 1 ? 'You join' : p.name + ' puts your team in') + ' the Arena queue: ' + arenaModeName(mode) + ', ' + arenaBracketName(b) + '. You can keep playing in the open world; the match starts when an opponent is found.');
+};
+// pair teams: same mode and bracket, close in rating (the allowed gap grows the longer they wait); never the same
+// opponent twice in a row while anyone else is waiting
+SRV.aMatchmake = function () {
+  const now = Date.now();
+  for (const Q of SRV.aq.slice()) { // a team that broke up (left, logged out, party changed) leaves the queue
+    const gone = Q.team.find(s => s.sessionGone || SRV.sessions.get(s.key) !== s);
+    if (gone) { SRV.aDequeue(Q, gone.p.name + ' is no longer online: you have left the Arena queue.'); continue; }
+    if (Q.mode > 1) { const T = SRV.aTeamOf(Q.team[0], Q.mode); if (!T || T.length !== Q.mode || T.some(s => !Q.team.includes(s))) SRV.aDequeue(Q, 'Your party changed: you have left the Arena queue.'); }
+  }
+  const groups = new Map();
+  for (const Q of SRV.aq) { if (!Q.team.every(SRV.aReady)) continue; const k = Q.lk; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(Q); }
+  for (const L of groups.values()) {
+    L.sort((a, b) => a.since - b.since);
+    const used = new Set();
+    for (const A of L) {
+      if (used.has(A)) continue;
+      let best = null, bd = Infinity;
+      const others = L.filter(B => B !== A && !used.has(B));
+      for (const B of others) {
+        const wait = Math.max(now - A.since, now - B.since) / 1000, gap = Math.min(1000, 100 + wait * 8), d = Math.abs(A.r - B.r);
+        if (d > gap) continue;
+        const again = A.team.some(s => s.aLast === SRV.aFoeKey(B.team)) || B.team.some(s => s.aLast === SRV.aFoeKey(A.team));
+        if (again && others.length > 1) continue;
+        if (d < bd) { bd = d; best = B; }
+      }
+      if (!best) continue;
+      used.add(A); used.add(best);
+      SRV.aDequeue(A); SRV.aDequeue(best);
+      SRV.arenaBegin(A, best);
+    }
+  }
+};
+// ----- a match: a new map of its own, the two teams, their stand-ins -----
+SRV.arenaBegin = function (A, B) {
+  const seed = Math.floor(Math.random() * 1e9), map = genArenaMap(A.mode, seed), id = 'a' + (++SRV.aSeq) + ':' + seed;
+  const I = SRV.newInst(id, map, []);
+  const M = { id, I, mode: A.mode, b: A.b, lk: A.lk, seed, teams: [A.team, B.team], foes: [[], []], prox: new Map(), dmg: [0, 0], dmgBy: {}, phase: 'count', start: G.time + ARENA_COUNT, end: G.time + ARENA_COUNT + ARENA_FIGHT, out: new Set(), result: null };
+  M.r = [A.r, B.r];
+  // players from the same internet connection on both sides: the match is fought, but gives no rating
+  // (an address shared by more than 4 players online is a shared network, or the server sees everyone through one address: ignored)
+  const per = new Map(); for (const o of SRV.sessions.values()) if (o.ip) per.set(o.ip, (per.get(o.ip) || 0) + 1);
+  const ips = t => new Set(M.teams[t].map(s => s.ip).filter(x => x && per.get(x) <= 4)); const i0 = ips(0); M.rated = ![...ips(1)].some(x => i0.has(x));
+  I.arena = M; SRV.aMatches.set(id, M);
+  const wasI = SRV.inst;
+  try {
+    SRV.enterInst(I);
+    M.teams.forEach((team, t) => team.forEach((s, k) => {
+      const p = s.p, spot = arenaStart(t, k);
+      const T = SRV.tradeOf(s); if (T) SRV.tradeEnd(T, p.name + ' went to the Arena — trade cancelled.');
+      s.returnPos = { x: p.x, y: p.y }; s.ar = { M, team: t, spot };
+      p.recall = null; p.picking = null; p.attacking = false; p.target = null; p.path = null; p.interact = null; p.casting = null; G.lootSrc = s.lootSrc = null;
+      SRV.joinInst(s, I, spot.x, spot.y);
+      p.dead = false; p.hp = p.st.maxHp; p.mp = p.st.maxMp; p.buffs = p.buffs.filter(b => !b.mods || !(b.mods.arenaStun || b.id === 'arslow' || b.id === 'arimm'));
+      const m = spawnMonster({ type: 'arena_foe', lvl: p.level, x: spot.x, y: spot.y, noRespawn: true }, map);
+      m.arenaP = p; m.aM = M; m.aTeam = t; m.name = p.name; m.state = 'chase'; m.hp = p.hp; m.maxHp = p.st.maxHp;
+      M.foes[1 - t].push(m); M.prox.set(s, m);
+    }));
+  } finally { if (wasI) SRV.enterInst(wasI); }
+  for (let t = 0; t < 2; t++) {
+    const them = M.teams[1 - t].map(s => s.p.name + ' (level ' + s.p.level + ')').join(', ');
+    for (const s of M.teams[t]) {
+      s.out.push(['banner', 'The Arena', arenaModeName(M.mode) + ' · ' + arenaBracketName(M.b) + ' · the fight starts in ' + ARENA_COUNT + ' seconds', '#e0a060']);
+      s.out.push(['log', 'Arena ' + arenaModeName(M.mode) + ' against ' + them + '. Get ready: the fight starts in ' + ARENA_COUNT + ' seconds.' + (M.rated ? '' : ' (Players on the same internet connection are on both sides: this match gives no rating.)'), '#e0a060']);
+      s.dirty = true;
+    }
+  }
+  console.log('[arena] ' + id + ' ' + arenaModeName(M.mode) + ' ' + arenaBracketName(M.b) + ': ' + M.teams.map(T => T.map(s => s.p.name).join('+')).join(' vs ') + (M.rated ? '' : ' (unrated)'));
+};
+SRV.aMembers = function (M) { const out = []; M.teams.forEach((T, t) => { for (const s of T) if (s.ar && s.ar.M === M) out.push(s); }); return out; };
+SRV.aAlive = function (M, t) { return M.teams[t].filter(s => s.ar && s.ar.M === M && !M.out.has(s) && !s.p.dead).length; };
+// a player who leaves (logs out, presses Leave): out of the match, counted with the losers
+SRV.aLeave = function (s, why) {
+  const A = s.ar; if (!A) return;
+  const M = A.M, p = s.p;
+  if (M.phase !== 'end') { M.out.add(s); const m = M.prox.get(s); if (m) m.dead = true; SRV.aTell(SRV.aMembers(M).filter(o => o !== s), p.name + ' has left the match.', '#ff9060'); }
+  if (!M.left) M.left = new Set(); M.left.add(SRV.aKey(p.name));
+  SRV.aRestore(s); s.ar = null;
+  if (!s.sessionGone) { SRV.leaveToWorld(s); if (why) s.out.push(['log', why, '#ff9060']); }
+  if (!SRV.aMembers(M).length) { if (M.phase !== 'end') console.log('[arena] ' + M.id + ' ended: everyone left'); SRV.aMatches.delete(M.id); SRV.insts.delete(M.I.id); } // (nobody left in it: the map closes; no result if it was not decided)
+};
+SRV.aRestore = function (s) { const p = s.p; p.dead = false; p.hp = p.st.maxHp; p.mp = p.st.maxMp; p.absorb = 0; p.target = null; p.attacking = false; p.casting = null; p.buffs = p.buffs.filter(b => !(b.mods && b.mods.arenaStun) && b.id !== 'arslow' && b.id !== 'arimm'); withPlayer(p, () => calcStats(p)); s.dirty = true; };
+SRV.aCCKEYS = ['stun', 'frozenT', 'sleepT', 'fearT', 'banishT'];
+// before the players act: the clock, the stand-ins follow their players, their effects tick, who has won
+SRV.arenaPre = function (I, dt) {
+  const M = I.arena; SRV.enterInst(I);
+  if (M.phase === 'count' && G.time >= M.start) { M.phase = 'fight'; for (const s of SRV.aMembers(M)) { s.out.push(['banner', 'Fight!', arenaModeName(M.mode), '#ff7040']); s.out.push(['log', 'The fight has begun!', '#ff7040']); } I.sounds.push(['horn' in SOUNDS ? 'horn' : 'levelup', 0.8, undefined, undefined, null]); }
+  for (const s of SRV.aMembers(M)) {
+    const p = s.p, m = M.prox.get(s); if (!m) continue;
+    if (s.inst !== I) { M.out.add(s); m.dead = true; if (!M.left) M.left = new Set(); M.left.add(SRV.aKey(p.name)); SRV.aRestore(s); s.ar = null; continue; } // (somehow on another map: out of the match)
+    // knocked back (or pulled) by an ability of the other team: the player moves there too
+    if (M.phase === 'fight' && m._sx !== undefined && Math.abs(m.x - m._sx) + Math.abs(m.y - m._sy) > 0.05 && !p.dead && !I.map.blocked(m.x, m.y)) { p.x = m.x; p.y = m.y; p.path = null; }
+    m.x = m._sx = p.x; m.y = m._sy = p.y; m.facing = p.facing; m.lvl = p.level; m.maxHp = p.st.maxHp; m.hp = Math.max(0, p.hp); m.state = 'chase';
+    m.dead = !!p.dead || M.out.has(s); if (m.dead) m.deathT = 0;
+    if (M.phase !== 'fight' || m.dead) { m.dots.length = 0; for (const k of SRV.aCCKEYS) m[k] = 0; m.slowT = 0; m.slowF = 1; m._cc = false; continue; }
+    // its damage over time, and how long the things on it last
+    for (let i = m.dots.length - 1; i >= 0; i--) {
+      const d = m.dots[i]; d.t -= dt; d.acc += dt; const ev = d.every || 1;
+      if (d.acc >= ev) { d.acc -= ev; withPlayer(d.owner, () => hurtMonster(m, d.dps * ev, { col: d.col, small: true, dot: true })); }
+      if (p.dead) { m.dots.length = 0; break; }
+      if (d.t <= 0) { m.dots.splice(i, 1); if (d.explode) withPlayer(d.owner, () => dotExplode(m, d)); }
+    }
+    for (const k of ['slowT', 'healRedT', 'ignitedT', 'silenceT', 'chainedT', 'fireVulnT', 'vulnT', 'stackT', 'weakT', 'pacifyT', ...SRV.aCCKEYS]) if (m[k] > 0) m[k] = Math.max(0, m[k] - dt);
+    if (!(m.slowT > 0)) m.slowF = 1;
+    // stunned, frozen, asleep, afraid, banished: a short stun of the player, then a few seconds of being steadfast
+    const cc = Math.max(...SRV.aCCKEYS.map(k => m[k] || 0));
+    if (cc > 0 && !m._cc) {
+      m._cc = true;
+      if (p.buffs.some(b => b.mods && b.mods.ccImmune)) { for (const k of SRV.aCCKEYS) m[k] = 0; withPlayer(p, () => ftext(p.x, p.y, 'Steadfast', '#c8ffe0', 13, 70)); }
+      else {
+        const d = Math.min(cc, 1.5); for (const k of SRV.aCCKEYS) if (m[k] > 0) m[k] = Math.min(m[k], d);
+        withPlayer(p, () => { addBuff({ id: 'arstun', name: 'Stunned', dur: d, mods: { arenaStun: 1 } }); addBuff({ id: 'arimm', name: 'Steadfast', dur: d + 4, mods: { ccImmune: 1 } }); p.casting = null; p.path = null; ftext(p.x, p.y, 'Stunned', '#ffd080', 14, 70); });
+      }
+    }
+    if (cc <= 0) m._cc = false;
+    // slowed
+    if (m.slowT > 0 && m.slowF < 1 && m.slowT > (m._slowSeen || 0) + 0.01) {
+      if (!p.buffs.some(b => b.mods && b.mods.ccImmune)) withPlayer(p, () => addBuff({ id: 'arslow', name: 'Slowed', dur: Math.min(m.slowT, 4), mods: { speed: -Math.min(0.6, 1 - m.slowF) } }));
+    }
+    m._slowSeen = m.slowT;
+    // cleansed (by an ability that makes you immune to crowd control): the stun and slow end
+    if (p.buffs.some(b => b.mods && b.mods.ccImmune && b.id !== 'arimm') && p.buffs.some(b => b.id === 'arslow' || (b.mods && b.mods.arenaStun))) { p.buffs = p.buffs.filter(b => b.id !== 'arslow' && !(b.mods && b.mods.arenaStun)); withPlayer(p, () => calcStats(p)); }
+  }
+  if (M.phase === 'fight' || M.phase === 'count') {
+    const a0 = SRV.aAlive(M, 0), a1 = SRV.aAlive(M, 1);
+    if (!a0 || !a1) SRV.arenaFinish(M, !a0 && !a1 ? -1 : a0 ? 0 : 1, 'ko');
+    else if (M.phase === 'fight' && G.time >= M.end) SRV.arenaFinish(M, M.dmg[0] === M.dmg[1] ? -1 : M.dmg[0] > M.dmg[1] ? 0 : 1, 'time');
+  } else if (M.phase === 'end' && G.time >= M.endAt) SRV.arenaClose(M);
+};
+// the result: ratings, Marks, the ladders (and the checks against boosting)
+SRV.arenaFinish = function (M, win, how) {
+  M.phase = 'end'; M.endAt = G.time + ARENA_END_T;
+  const now = Date.now(), lk = M.lk, K = 32;
+  const lost = t => win !== -1 && t !== win;
+  // the losing side dealt no damage at all: the winners get no rating, and only a loss's Marks
+  const thrown = win !== -1 && M.dmg[1 - win] <= 0;
+  const E0 = 1 / (1 + Math.pow(10, (M.r[1] - M.r[0]) / 400));
+  M.result = [];
+  for (let t = 0; t < 2; t++) {
+    const foeKey = M.teams[1 - t].map(s => SRV.aKey(s.p.name)).sort().join('+');
+    const E = t === 0 ? E0 : 1 - E0, S0 = win === -1 ? 0.5 : win === t ? 1 : 0;
+    for (const s of M.teams[t]) {
+      const p = s.p, left = !!(M.left && M.left.has(SRV.aKey(p.name))), e = SRV.aEntry(lk, p, true), S = left ? 0 : S0;
+      let factor = 1, note = '';
+      // wins against the same opponent within a day: the 1st counts fully, the 2nd half, then no rating
+      if (S === 1) {
+        const W = e.wins[foeKey] = (e.wins[foeKey] || []).filter(x => now - x < 864e5);
+        factor = W.length === 0 ? 1 : W.length === 1 ? 0.5 : 0; W.push(now);
+        if (factor < 1) note = factor ? 'a repeat win against the same opponent today counts half' : 'repeat wins against the same opponent today give no rating';
+      }
+      if (!M.rated) { factor = 0; note = 'players on the same internet connection: no rating'; }
+      if (S === 1 && thrown) { factor = 0; note = 'the other side did no damage: no rating'; }
+      let dr = Math.round(K * (S - E) * (S >= 0.5 ? factor : 1)); if (!M.rated) dr = 0;
+      e.r = Math.max(0, e.r + dr); e.n = p.name; e.at = e.at || now;
+      if (S === 1) e.w++; else if (S === 0) e.l++; else e.d++;
+      if (M.rated && !thrown && win !== -1 || (M.rated && win === -1 && M.dmg[0] > 0 && M.dmg[1] > 0)) { e.m++; e.foes[foeKey] = (e.foes[foeKey] || 0) + 1; } // (counts towards a weekly prize: a real fight)
+      let marks = left ? 0 : S === 1 ? ARENA_MARKS.win : S === 0 ? ARENA_MARKS.loss : ARENA_MARKS.draw;
+      if (!left && (!M.rated || (S === 1 && factor === 0))) marks = ARENA_MARKS.loss;
+      if (marks && !s.sessionGone) { const F = faireOf(p); F.am = arenaMarks(p) + marks; s.dirty = true; }
+      s.aLast = foeKey;
+      M.result.push([p.name, t, dr, marks]);
+      if (s.ar && s.ar.M === M && !s.sessionGone) {
+        const head = win === -1 ? 'Draw' : S === 1 ? 'Victory!' : 'Defeat';
+        const sub = (dr > 0 ? '+' : '') + dr + ' rating · +' + marks + ' Arena Marks';
+        s.out.push(['banner', head, sub, S === 1 ? '#ffd060' : win === -1 ? '#e0c090' : '#ff7050']);
+        s.out.push(['log', 'Arena ' + arenaModeName(M.mode) + ': ' + head.replace('!', '') + (how === 'time' ? ' (time is up: ' + (win === -1 ? 'both teams did the same damage' : 'the team that did more damage wins') + ')' : '') + '. Rating ' + e.r + ' (' + (dr >= 0 ? '+' : '') + dr + '), +' + marks + ' Arena Marks.' + (note ? ' (' + note + ')' : ''), '#e0a060']);
+      }
+    }
+  }
+  SRV.arenaDirty = true;
+  // nobody can be hurt any more; everyone stands again at full health when they are sent back (SRV.arenaClose)
+  for (const s of SRV.aMembers(M)) { const m = M.prox.get(s); if (m) m.dead = true; s.p.attacking = false; s.p.target = null; }
+  console.log('[arena] ' + M.id + ' ' + (win === -1 ? 'draw' : 'won by ' + M.teams[win].map(s => s.p.name).join('+')) + ' (' + how + ', damage ' + Math.round(M.dmg[0]) + ' / ' + Math.round(M.dmg[1]) + (thrown ? ', no damage by the losers' : '') + ')');
+};
+SRV.arenaClose = function (M) {
+  for (const s of SRV.aMembers(M)) { SRV.aRestore(s); s.ar = null; if (!s.sessionGone) SRV.leaveToWorld(s); }
+  SRV.aMatches.delete(M.id); SRV.insts.delete(M.I.id);
+};
+SRV.arenaTick = function () {
+  if (!SRV.hasArena) return;
+  SRV.arenaRoll();
+  for (const s of SRV.sessions.values()) { const o = SRV.arena.owed[SRV.aKey(s.p.name)]; if (o && s.inst === SRV.world) SRV.arenaGiveOwed(s, o); }
+  SRV.aMatchmake();
+  for (const M of SRV.aMatches.values()) if (!SRV.insts.has(M.I.id)) { for (const s of SRV.aMembers(M)) { s.ar = null; } SRV.aMatches.delete(M.id); } // (never a match on a map the server no longer runs)
+};
+// what the Arena Master's window shows
+SRV.arenaView = function (s, mode, b) {
+  const p = s.p, lk = arenaLadderKey(mode, b), L = SRV.aSorted(lk), k = SRV.aKey(p.name), i = L.findIndex(e => SRV.aKey(e.n) === k), e = i >= 0 ? L[i] : null;
+  const struck = SRV.arena.struck[lk] || [];
+  const v = { wk: SRV.arena.wk, mode, b, left: Math.max(0, SRV.goalWeekEnd(SRV.arena.wk) - Date.now()), top: L.slice(0, 20).map(x => [x.n, x.r, x.w, x.l, x.d, SRV.aEligible(lk, x) ? 1 : 0]), n: L.length,
+    me: e ? [i + 1, e.r, e.w, e.l, e.d, e.m, Object.keys(e.foes || {}).length, SRV.aEligible(lk, e) ? 1 : 0] : null, last: SRV.arena.last, marks: arenaMarks(p), myB: arenaBracket(p.level) };
+  if (staffLevel(p) >= 3) v.rep = L.slice(0, 20).map(x => [x.n, Object.entries(x.foes || {}).sort((a, c) => c[1] - a[1]).slice(0, 3), x.m, struck.includes(SRV.aKey(x.n)) ? 1 : 0]);
+  return v;
+};
+SRV.aQState = function (s) { const Q = s.aq; return Q ? [Q.mode, Q.b, Math.round((Date.now() - Q.since) / 1000)] : null; };
+if (SRV.hasArena) {
+  ACT.arenaQueue = function (mode) { const s = SRV.ses; if (!s) return; SRV.aQueue(s, mode | 0); s.out.push(['aq', SRV.aQState(s)]); };
+  ACT.arenaLeave = function () {
+    const s = SRV.ses; if (!s) return;
+    if (s.aq) { const Q = s.aq; SRV.aDequeue(Q); SRV.aTell(Q.team.filter(o => o !== s), s.p.name + ' left the Arena queue: your team is no longer queued.', '#ff9060'); log('You have left the Arena queue.', '#e0a060'); }
+    else if (s.ar && s.ar.M.phase !== 'end') SRV.aLeave(s, 'You have left the match: it counts as a loss.');
+    s.out.push(['aq', SRV.aQState(s)]);
+  };
+  ACT.arenaBoard = function (mode, b) {
+    const s = SRV.ses; if (!s) return; const now = Date.now(); if (now - (s.abAt || 0) < 400) return; s.abAt = now;
+    if (!ARENA_MODES.includes(mode) || !ARENA_BRACKETS[b]) return;
+    SRV.arenaRoll(); s.out.push(['ab', SRV.arenaView(s, mode, b)]);
+  };
+  ACT.arenaBuy = function (id) {
+    const s = SRV.ses, p = P_; if (!s || !SRV.aNear()) return;
+    const it = arenaShopItem(id); if (!it) return;
+    const F = faireOf(p); if (F.own.includes(id)) return;
+    if (arenaMarks(p) < it.marks) { log('Not enough Arena Marks.', '#ff8060'); return; }
+    F.am -= it.marks; F.own.push(id); s.dirty = true;
+    log('You bought ' + it.name + ' for ' + fmt(it.marks) + ' Arena Marks. Wear it from the Wardrobe (Esc menu).', '#e0a060'); sfx('coin');
+  };
+  // the owner only: take a player off a ladder for this week (no prize), or put them back
+  ACT.arenaStrike = function (mode, b, name, on) {
+    const s = SRV.ses; if (!s || staffLevel(s.p) < 3 || !ARENA_MODES.includes(mode) || !ARENA_BRACKETS[b]) return;
+    const lk = arenaLadderKey(mode, b), k = SRV.aKey(name), L = SRV.arena.struck[lk] || (SRV.arena.struck[lk] = []);
+    if (on && !L.includes(k)) L.push(k); if (!on && L.includes(k)) L.splice(L.indexOf(k), 1);
+    SRV.arenaDirty = true; console.log('[arena] ' + s.p.name + (on ? ' took ' : ' put back ') + name + (on ? ' off ' : ' on ') + 'the ' + lk + ' ladder');
+    s.out.push(['ab', SRV.arenaView(s, mode, b)]);
+  };
+}
+// ----- the game's own functions, in a match -----
+{
+  const inMatch = () => { const s = SRV.ses; return s && s.ar && s.inst === s.ar.M.I ? s.ar : null; };
+  // while I act, the monsters on the map are the other team's stand-ins
+  const es0 = SRV.enterSes; SRV.enterSes = function (s) { es0(s); const I = SRV.inst; if (I && I.arena) G.monsters = s && s.ar && s.ar.M === I.arena && s.inst === I ? I.arena.foes[s.ar.team] : I.monsters; };
+  const ti0 = SRV.tickInst; SRV.tickInst = function (I, dt) { if (I.arena && I.players.length) SRV.arenaPre(I, dt); return ti0(I, dt); };
+  const um0 = updateMonster; updateMonster = function (m, dt) { if (m.arenaP) return; return um0(m, dt); };
+  const sm0 = separateMonsters; separateMonsters = function (act, map) { return sm0(act.some(m => m.arenaP) ? act.filter(m => !m.arenaP) : act, map); };
+  const cg0 = corpseGone; corpseGone = function (m) { return m.arenaP ? false : cg0(m); };
+  // a hit on a stand-in is a hit on its player
+  const hm0 = hurtMonster; hurtMonster = function (m, amt, o) {
+    if (!m || !m.arenaP) return hm0(m, amt, o);
+    o = o || {}; const M = m.aM, q = m.arenaP, me = P_, A = me && me._ses && me._ses.ar;
+    if (!M || M.phase !== 'fight' || !A || A.M !== M || A.team === m.aTeam || q.dead || m.dead || M.out.has(q._ses) || m.banishT > 0) return;
+    let vul = 1; if (m.vulnT > 0) vul += m.vulnPct || 0; if (m.stackT > 0) vul += (m.stacks || 0) * (m.stackPct || 0);
+    const a = Math.max(1, Math.round(amt * vul * ARENA_DMG)), ap = M.prox.get(me._ses);
+    const src = { lvl: q.level, x: me.x, y: me.y, type: 'arena_foe', state: 'chase', dead: false, ranged: Math.hypot(me.x - q.x, me.y - q.y) > 3.5, weakT: ap ? ap.weakT : 0, weakPct: ap ? ap.weakPct : 0 };
+    if (m.sleepT > 0) m.sleepT = 0;
+    m.hitT = 0.12;
+    const h0 = Math.max(0, q.hp), god = q.god; q.god = false;
+    try { withPlayer(q, () => hurtPlayer(a, src)); } finally { q.god = god; }
+    const dealt = Math.max(0, h0 - Math.max(0, q.hp));
+    M.dmg[A.team] += dealt; M.dmgBy[me.name] = (M.dmgBy[me.name] || 0) + dealt;
+    if (dealt && SETTINGS.dmgNums) ftext(m.x, m.y, String(Math.round(dealt)), o.col || (o.crit ? '#ffd040' : '#ffffff'), o.crit ? 20 : o.small ? 12 : 15, 70);
+    m.hp = Math.max(0, q.hp); if (q.dead) { m.dead = true; m.deathT = 0; }
+  };
+  // knocked out in a match: nothing is lost
+  const gw0 = gearWear; gearWear = function (p, kind) { if (p && p._ses && p._ses.ar) return; return gw0(p, kind); };
+  const pd0 = playerDie; playerDie = function () { const A = inMatch(); const r = pd0(); if (A && P_.dead) { const q = SRV.ses.out; for (let i = q.length - 1; i >= 0; i--) if (q[i][0] === 'log' && q[i][1] === 'You have been slain.') { q.splice(i, 1); break; } log('You have been knocked out. You come back at full health when the match ends.', '#ff9060'); SRV.aTell(SRV.aMembers(A.M).filter(o => o !== SRV.ses), P_.name + ' has been knocked out.', '#ffb080'); } return r; };
+  const rs0 = respawn; respawn = function () { if (inMatch()) return; return rs0(); };
+  if (typeof selfRez === 'function') { const sr0 = selfRez; selfRez = function (id) { if (inMatch()) { log('Nobody rises again in the Arena: wait for the match to end.', '#ff9060'); return; } return sr0(id); }; }
+  const tt0 = travelTo; travelTo = function (id) { if (inMatch()) return; return tt0(id); };
+  const ew0 = enterWorld; enterWorld = function (pos) { if (inMatch()) return; return ew0(pos); };
+  // stunned: no walking, no attacking, no casting (only abilities that free you from crowd control)
+  const stunned = p => p.buffs.some(b => b.mods && b.mods.arenaStun);
+  const up0 = updatePlayer; updatePlayer = function (dt) {
+    const s = SRV.ses, A = inMatch(), p = P_;
+    if (!A) return up0(dt);
+    if (stunned(p)) {
+      const mv = G.move, md = G.mouse.down, at = p.attacking; G.move = {}; G.mouse.down = false; p.attacking = false; p.path = null; p.casting = null;
+      try { up0(dt); } finally { G.move = mv; G.mouse.down = md; if (!p.dead) p.attacking = at && !!p.target; }
+    } else up0(dt);
+    // before the fight: each player stays by their starting place
+    if (s.ar === A && A.M.phase === 'count') { const h = arenaHoldPos(A.spot, p.x, p.y); if (h) { p.x = h.x; p.y = h.y; } }
+  };
+  const ua0 = useAbility; useAbility = function (i) {
+    const p = P_; if (!inMatch() || !stunned(p)) return ua0(i);
+    const ab = barAb(p, i); if (ab && (ab.breakCC || ab.cleanse)) { const r = ua0(i); p.buffs = p.buffs.filter(b => b.id !== 'arslow' && !(b.mods && b.mods.arenaStun)); calcStats(p); return r; }
+    ftext(p.x, p.y, 'Stunned', '#ffd080', 13, 70);
+  };
+  // heals go to your own team only
+  if (SRV.healTarget) { const ht0 = SRV.healTarget; SRV.healTarget = function (p) { const q = ht0(p); const a = p && p._ses && p._ses.ar; if (q && a && (!q._ses || !q._ses.ar || q._ses.ar.M !== a.M || q._ses.ar.team !== a.team)) return undefined; return q; }; }
+  // a save during a match: as if it had ended (full health, back where they came from)
+  const so0 = SRV.saveOf; SRV.saveOf = function (s) {
+    if (!s || !s.ar) return so0(s);
+    const p = s.p, keep = { hp: p.hp, mp: p.mp, dead: p.dead, buffs: p.buffs };
+    p.hp = p.st.maxHp; p.mp = p.st.maxMp; p.dead = false; p.buffs = p.buffs.filter(b => !(b.mods && b.mods.arenaStun) && b.id !== 'arslow' && b.id !== 'arimm');
+    try { return so0(s); } finally { p.hp = keep.hp; p.mp = keep.mp; p.dead = keep.dead; p.buffs = keep.buffs; }
+  };
+  const lo0 = SRV.liveOf; SRV.liveOf = function (s) { const L = lo0(s); if (L && s.ar) { L.where = 'run'; L.dead = false; L.hp = s.p.st.maxHp; } return L; };
+  // logging out: out of the queue, and out of a match (a loss)
+  const rp0 = SRV.removePlayer; SRV.removePlayer = function (key) {
+    const s = SRV.sessions.get(key);
+    if (s) { s.sessionGone = true; if (s.aq) { const Q = s.aq; SRV.aDequeue(Q); SRV.aTell(Q.team.filter(o => o !== s), s.p.name + ' logged out: your team has left the Arena queue.', '#ff9060'); } if (s.ar) SRV.aLeave(s); }
+    return rp0(key);
+  };
+  // the other team's stand-ins are the only monsters I am sent and can pick
+  const fm0 = SRV.findMon; SRV.findMon = function (I, id) { if (!I.arena) return fm0(I, id); const A = SRV.ses && SRV.ses.ar; if (!A || A.M !== I.arena) return null; id = +id; for (const m of I.arena.foes[A.team]) if (m.nid === id) return m; return null; };
+  const sn0 = SRV.snap; SRV.snap = function (s) {
+    const out = sn0(s), I = s.inst;
+    out.aq = SRV.aQState(s);
+    if (I && I.arena && s.ar && s.ar.M === I.arena) {
+      const M = I.arena, foes = M.foes[s.ar.team];
+      for (const m of foes) out.mo.push([m.nid, -1, m.type, m.lvl, R1(m.x), R1(m.y), R0(m.hp), R0(m.maxHp), SRV.mFlags(m), m.facing < 0 ? 1 : 0, 0, 0]);
+      const left = M.phase === 'count' ? M.start - G.time : M.phase === 'fight' ? M.end - G.time : M.endAt - G.time;
+      out.ar = [M.mode, M.seed, s.ar.team, M.phase === 'count' ? 0 : M.phase === 'fight' ? 1 : 2, R1(Math.max(0, left)), M.b, foes.map(m => [m.nid, m.name]), R1(s.ar.spot.x), R1(s.ar.spot.y), Math.round(M.dmg[s.ar.team]), Math.round(M.dmg[1 - s.ar.team]), M.teams[s.ar.team].map(o => o.p.name)];
+    }
+    return out;
+  };
+}
 `;

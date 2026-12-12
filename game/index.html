@@ -622,6 +622,10 @@ canvas,body,html{outline:none}
 .lgsub{font:600 clamp(15px,1.6vw,20px) var(--serif);letter-spacing:.18em;text-transform:uppercase;color:#d8c8b0;margin-top:2px}
 #wevbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;pointer-events:none;text-align:center;font:600 13px var(--serif);color:#f4e4c4;background:linear-gradient(180deg,rgba(24,16,10,.92),rgba(10,7,5,.92));border:1px solid #6e5430;border-radius:3px;padding:6px 16px;box-shadow:0 3px 12px rgba(0,0,0,.8);text-shadow:0 1px 2px #000;max-width:620px}
 #wevbar small{display:block;font:11.5px var(--sans);color:#d8c8a8;margin-top:2px}
+#arenabar{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:6;text-align:center;font:600 13px var(--serif);color:#f4e4c4;background:linear-gradient(180deg,rgba(30,18,10,.92),rgba(12,7,5,.92));border:1px solid #7a4a2a;border-radius:3px;padding:6px 14px;box-shadow:0 2px 10px rgba(0,0,0,.5);display:flex;align-items:center;gap:10px}
+#arenabar.hidden{display:none}
+#arenabar small{display:block;font:11.5px var(--sans);color:#d8c8a8;margin-top:2px}
+#arenabar .btn{pointer-events:auto}
 #castbar{position:fixed;left:50%;bottom:230px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;pointer-events:none;z-index:6}
 #castbar .cbicon{width:34px;height:34px;flex:none;background:#000;border:2px solid #8a6a3a;box-shadow:0 0 0 1px #000,0 3px 10px rgba(0,0,0,.85)}
 #castbar .cbicon img{display:block;width:100%;height:100%}
@@ -708,6 +712,7 @@ body:not(.playing) #announce.below{top:200px}
   <div id="tracker"><h4>Objectives</h4><div id="trackq"></div></div>
   <div id="chat"><div class="chatside"><button data-cs="up" title="Scroll up">&#9650;</button><button data-cs="down" title="Scroll down">&#9660;</button><button data-cs="end" title="Latest">&#8615;</button></div><div class="chatmain"><div id="chatlog"></div><input id="chatInput" maxlength="200" placeholder="Press Enter to chat · /help for commands" autocomplete="off"></div></div>
   <div id="wevbar" class="hidden"></div>
+  <div id="arenabar" class="hidden"></div>
   <div id="castbar" class="hidden"><div class="cbicon"><img id="cbImg" alt=""></div><div class="cbframe"><div class="cbfill" id="cbFill"></div><span id="cbName">Cast bar</span><b id="cbTime"></b></div></div>
 <div id="actionbar">
     <div class="abside" id="abL">
@@ -1113,6 +1118,7 @@ const MONSTERS = {
   // The Sunken Barracks (solo dungeon): deserters and their war-priests, turned hollow in the cellars
   rift_crystal: { name: 'Void Rift', shape: 'humanoid', pal: { body: '#8040c0', dark: '#40205a', light: '#c080ff', skin: '#8040c0', cloth: '#40205a', eye: '#fff' }, opts: {}, size: 1.6, hp: 45, dmg: 0, spd: 0, prop: 'crystal_void', passive: true, mats: ['voidshard'] },
   faire_dummy: { name: 'Target Dummy', shape: 'humanoid', pal: { body: '#a08050', dark: '#5a4428', light: '#c8a878', skin: '#a08050', cloth: '#a03030', eye: '#000' }, opts: {}, size: 1, hp: 1, dmg: 0, spd: 0, prop: 'dummy', passive: true, mats: ['insignia'] },
+  arena_foe: { name: 'Opponent', shape: 'humanoid', pal: { body: '#6a6058', dark: '#3a3430', light: '#9a9088', skin: '#c08a68', cloth: '#5a3a2a', eye: '#000' }, opts: {}, size: 1, hp: 1, dmg: 0, spd: 0, passive: true, arena: true, mats: [] }, // a player in the Arena, as the other team sees them (not drawn: the player is)
   barracks_footman: { name: 'Hollow Footman', shape: 'humanoid', pal: { body: '#6a6a70', dark: '#2a2a30', light: '#a0a0a8', skin: '#b09080', cloth: '#7a1e1e', eye: '#fff' }, opts: { weapon: 'sword', helm: 'helm', shield: true }, size: 1, hp: 1.05, dmg: 1.0, spd: 3.2, mats: ['insignia'] },
   barracks_bowman: { name: 'Barracks Crossbowman', shape: 'humanoid', pal: { body: '#5a4a3a', dark: '#2a2018', light: '#8a7058', skin: '#b09080', cloth: '#6a1a1a', eye: '#fff' }, opts: { weapon: 'bow', helm: 'helm' }, size: 1, hp: 0.85, dmg: 0.95, spd: 3.0, ranged: 7, proj: '#e0d0b0', mats: ['insignia'] },
   barracks_chaplain: { name: 'Battle Chaplain', shape: 'humanoid', pal: { body: '#4a3a5a', dark: '#201828', light: '#7a6a8a', skin: '#b09080', cloth: '#5a2a1a', eye: '#fff' }, opts: { weapon: 'staff', robe: true }, size: 1, hp: 0.85, dmg: 1.05, spd: 2.9, ranged: 7, proj: '#ffc860', mats: ['insignia'] },
@@ -2676,6 +2682,7 @@ const NPC_ART = {
   'Ser Wilm': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'chain_coif', main: 'longbow' },
   'Grista': { g: 'f', chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'chain_gloves', feet: 'chain_boots', head: 'head_long', main: 'battle_axe' },
   'Quartermaster Brann': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_short' },
+  'Arena Master': { g: 'm', chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'chain_gloves', feet: 'chain_boots', head: 'head_short', main: 'longsword' },
 };
 const GUARD_OUTFIT = g => ({ g, chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'chain_gloves', feet: 'chain_boots', head: 'plate_helm', main: 'longsword', off: 'kite_shield' });
 function npcRig(o) {
@@ -2765,6 +2772,23 @@ function propSprite(type, variant) {
   const [x, y, w, h, ox, oy] = list[Math.abs(variant | 0) % list.length];
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(WA.propImg, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
+}
+// a piece of fence cut from the fence sprites so pieces join up: along x (variant 1, its post at the +x end) or along y
+// (variant 0, its post at the +y end), with `len` tiles of rail running back from the post (0: the post alone);
+// noPost leaves the post out (where another piece's post already stands)
+function fenceSpr(dir, len, noPost) {
+  const key = 'fence_' + dir + '_' + len + (noPost ? 'n' : '');
+  if (ART.decor[key]) return ART.decor[key];
+  const base = propSprite('fence', dir === 'x' ? 1 : 0); if (!base || !base.c || !base.c.width) return buildDecor('fence', dir === 'x' ? 1 : 0);
+  const W = base.c.width, H = base.c.height, run = Math.round(HW * len), post = 6;
+  // along x the rail runs left of the post (towards -x), along y right of it (towards -y)
+  let x0, x1;
+  if (dir === 'x') { x0 = Math.max(0, base.ax - run - 1); x1 = noPost ? base.ax - post : W; }
+  else { x0 = noPost ? base.ax + post : 0; x1 = Math.min(W, base.ax + run + 1); }
+  if (len === 0) { if (dir === 'x') x0 = base.ax - post - 2; else x1 = base.ax + post + 2; }
+  const w = Math.max(1, x1 - x0), c = makeCanvas(w, H);
+  try { c.getContext('2d').drawImage(base.c, x0, 0, w, H, 0, 0, w, H); } catch (e) { return base; }
+  return (ART.decor[key] = { c, ax: base.ax - x0, ay: base.ay });
 }
 // half-size (tiles) of the ground each object covers; used for collision
 const PROP_FOOT = { stall: [1.0, 0.65], tent: [1.15, 1.0], cart: [1.1, 0.6], haystack: [0.85, 0.85], fountain: [1.45, 1.45] };
@@ -3585,7 +3609,13 @@ function genOverworld() {
         }
       } else {
         const CT = CAMP_THEME[z], tall = t => ['deadtree', 'pillar', 'crystal_ice', 'spike', 'spike_void', 'crystal_void', 'tomb'].includes(t);
-        for (const [dx, dy] of wall) { if (gateCells.has(dx + ',' + dy)) continue; if ((dx * 7 + dy * 3) % 11 === 0) continue; const t = CT.fence[Math.abs(dx * 3 + dy * 5) % CT.fence.length]; oprop(X(dx), Y(dy), t, ORR.int(0, 3), true, tall(t), false); if (t === 'lavarock' || t === 'crystal_void' || t === 'crystal_ice') map.lights.push({ x: X(dx) + 0.5, y: Y(dy) + 0.5, r: 3, col: t === 'lavarock' ? '#ff6010' : t === 'crystal_ice' ? '#80d8ff' : '#b060ff' }); }
+        // wooden fences join up into one fence along the wall (with its openings at the gates); rocks, trees and the
+        // like stand one per wall cell, with a few gaps, as before (the random numbers are drawn exactly as before)
+        const fenceCells = [], trees = new Set(), hasFence = CT.fence.includes('fence');
+        for (const [dx, dy] of wall) { if (gateCells.has(dx + ',' + dy)) continue; const gap = (dx * 7 + dy * 3) % 11 === 0, t = CT.fence[Math.abs(dx * 3 + dy * 5) % CT.fence.length], v = gap ? 0 : ORR.int(0, 3); if (t === 'fence') { if (!map.block[map.idx(X(dx), Y(dy))]) fenceCells.push([X(dx), Y(dy)]); continue; } if (gap) { if (hasFence && !map.block[map.idx(X(dx), Y(dy))]) fenceCells.push([X(dx), Y(dy)]); continue; } const freeT = !map.block[map.idx(X(dx), Y(dy))]; oprop(X(dx), Y(dy), t, v, true, tall(t), false); if (hasFence && freeT) trees.add(X(dx) + ',' + Y(dy)); if (t === 'lavarock' || t === 'crystal_void' || t === 'crystal_ice') map.lights.push({ x: X(dx) + 0.5, y: Y(dy) + 0.5, r: 3, col: t === 'lavarock' ? '#ff6010' : t === 'crystal_ice' ? '#80d8ff' : '#b060ff' }); }
+        // joined only along the outside edge of the wall (never across it), so the fence follows the camp's outline
+        const outside = (x, y) => !isIn(x - cx, y - cy);
+        if (fenceCells.length) placeFence(map, fenceCells, (x, y, x2, y2) => y === y2 ? outside(x, y - 1) || outside(x2, y - 1) || outside(x, y + 1) || outside(x2, y + 1) : outside(x - 1, y) || outside(x - 1, y2) || outside(x + 1, y) || outside(x + 1, y2), true, trees);
       }
       for (const [gx, gy, d] of gates) { // braziers just inside each gate
         const ox = d === 'h' ? 0 : (isIn(gx + 1, gy) ? 1 : -1), oy = d === 'h' ? (isIn(gx, gy + 1) ? 1 : -1) : 0;
@@ -3810,6 +3840,7 @@ function genOverworld() {
   buildTrialTower(map);
   buildFaireGate(map);
   buildGoalBoard(map);
+  buildArenaCorner(map);
   map.spawnPoint = { x: TOWN.x + 0.5, y: TOWN.y + 5.5 };
   map.reserved = reserved;
   return map;
@@ -3947,6 +3978,26 @@ const DSCALE = 1.6;
 // decoration move to the nearest clear floor; a decoration on top of a chest, node, NPC or other object is taken away.
 // (Deterministic, so party members still get the very same dungeon.)
 const STRONGHOLD_ELITE_GUARDS = false; // the two guards beside a zone elite are ordinary monsters, so one player can do the quest
+// ----- fences that join up: a piece of fence between every two side-by-side cells of a line or ring of cells -----
+// cells: [[x, y], ...] (tiles); link(x, y, x2, y2): whether those two neighbours are joined (default: always). Along x
+// a piece's post stands in the cell further along +x, along y the one further along +y; a cell where rails only arrive
+// (or a cell on its own) gets a post of its own, so every end of a fence has a post. block: the cells become solid.
+// holders: cells (Set of 'x,y') where something else stands that the fence is tied to (a dead tree): the fence runs to
+// it and on from it, with no post of its own there
+function placeFence(map, cells, link, block, holders) {
+  const hold = holders || new Set(), has = new Set(cells.map(([x, y]) => x + ',' + y).concat([...hold])), posted = new Set(hold);
+  const all = cells.concat([...hold].map(k => k.split(',').map(Number)));
+  for (const [x, y] of all) for (const [ox, oy, dir] of [[1, 0, 'x'], [0, 1, 'y']]) {
+    const bx = x + ox, by = y + oy, k = bx + ',' + by;
+    if (!has.has(k) || (hold.has(x + ',' + y) && hold.has(k)) || (link && !link(x, y, bx, by))) continue;
+    map.addProp({ x: bx + 0.5, y: by + 0.5, kind: 'decor', spr: fenceSpr(dir, 1, posted.has(k)), tall: false, fence: true });
+    posted.add(k);
+  }
+  for (const [x, y] of cells) {
+    if (!posted.has(x + ',' + y)) map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: fenceSpr('x', 0), tall: false, fence: true });
+    if (block && map.inb(x, y)) map.block[map.idx(x, y)] = 1;
+  }
+}
 function tidyOverlaps(map) {
   const solid = p => !p.flat && !p.wall && (p.kind === 'decor' || p.kind === 'furn');
   const cell = new Map(), key = (x, y) => Math.floor(x) + ',' + Math.floor(y);
@@ -5387,7 +5438,7 @@ const Music = {
 const ZONE_THEME = ['wild', 'wild', 'wild', 'desert', 'grave', 'frost', 'hell', 'void'];
 function musicForPlace() {
   if (!G.map) return 'town';
-  if (G.map.kind === 'dungeon' || G.map.kind === 'tower' || (G.map.kind === 'fgame' && G.map.fgame === 'pit')) return 'dungeon';
+  if (G.map.kind === 'dungeon' || G.map.kind === 'tower' || G.map.kind === 'arena' || (G.map.kind === 'fgame' && G.map.fgame === 'pit')) return 'dungeon';
   if (G.map.kind === 'faire' || G.map.kind === 'fgame') return 'town';
   return G.curZone === -1 || G.curZone < -1 ? 'town' : ZONE_THEME[G.curZone] || 'wild';
 }
@@ -6538,6 +6589,7 @@ function useAbility(i) {
   if (p.casting) return;
   if (p.level < ab.lvl) { log(`${ab.name} unlocks at level ${ab.lvl}.`, '#a0a0a0'); return; }
   if (ab.type === 'gate' && G.map && (G.map.kind === 'tower' || G.map.kind === 'fgame')) { log('The Trial Tower holds you: no Illusion Gate opens here. Use Leave the Tower by the entrance.', '#ff9070'); return; }
+  if (ab.type === 'gate' && G.map && G.map.kind === 'arena') { log('No Illusion Gate opens in the Arena.', '#ff9070'); return; }
   if ((p.cds[ab.id] || 0) > 0 || p.gcd > 0) return;
   const cost = Math.round(ab.cost * p.st.maxMp);
   if (p.god) p.mp = p.st.maxMp;
@@ -6789,6 +6841,7 @@ function startRecall() {
   if (G.map.kind === 'dungeon') { log('You cannot recall inside a dungeon. Use the exit portal.', '#ff8060'); return; }
   if (G.map.kind === 'tower') { log('You cannot recall inside the Trial Tower. Use Leave the Tower by the entrance.', '#ff8060'); return; }
   if (G.map.kind === 'fgame') { log('You cannot recall during a Faire game.', '#ff8060'); return; }
+  if (G.map.kind === 'arena') { log('You cannot recall in the Arena. To give up the match, press Leave in the Arena bar at the top.', '#ff8060'); return; }
   if ((p.cds.recall || 0) > 0) { log(`Recall is on cooldown (${Math.ceil(p.cds.recall)}s).`, '#a0a0a0'); return; }
   p.recall = { t: 0, dur: 3 }; p.path = null; p.attacking = false;
   log('Recalling to town...', '#80c0ff');
@@ -7083,7 +7136,7 @@ function updatePlayer(dt) {
 }
 // where am I: the zone name, its banner, the music and the zone's colour change as I walk into another area
 function zoneCheck(p, map) {
-  const z = map.kind === 'world' ? map.zoneAt(p.x, p.y) : map.kind === 'tower' ? 200 + map.tower : map.kind === 'faire' ? 300 : map.kind === 'fgame' ? 301 : 100 + map.dungeon;
+  const z = map.kind === 'world' ? map.zoneAt(p.x, p.y) : map.kind === 'tower' ? 200 + map.tower : map.kind === 'faire' ? 300 : map.kind === 'fgame' ? 301 : map.kind === 'arena' ? 302 : 100 + map.dungeon;
   if (z !== G.curZone) {
     G.curZone = z;
     if (map.kind === 'world') {
@@ -7723,8 +7776,7 @@ function genFaireMap() {
   put(C + 11.5, C - 1.5, 'faire_wheel', 0);
   put(C + 11.5, C + 4.5, 'faire_tent', 2); put(C + 7.5, C + 10.5, 'faire_tent', 0); put(C - 7.5, C + 10.5, 'faire_tent', 1);
   for (const [x, y] of [[C - 10.5, C - 11.5], [C - 8.5, C - 13.5], [C - 5.5, C - 13.5], [C - 11.5, C - 8.5]]) put(x, y, 'dummy', (x + y) % 2);
-  for (let k = 0; k < 7; k++) { put(C + 4.5 + k, C - 13.5, 'fence', 0, false); }
-  for (let k = 0; k < 3; k++) { put(C + 10.5, C - 12.5 + k, 'fence', 0, false); }
+  { const cells = []; for (let k = 0; k < 7; k++) cells.push([C + 4 + k, C - 14]); for (let k = 1; k <= 3; k++) cells.push([C + 10, C - 14 + k]); placeFence(map, cells, null, true); } // the pit's fence (one joined fence)
   for (const [x, y, t, v] of [[C - 3.5, C + 12.5, 'haystack', 0], [C + 4.5, C + 13.5, 'cart', 1], [C - 13.5, C + 7.5, 'barrel', 0], [C - 12.5, C + 8.5, 'crate', 0], [C + 13.5, C + 9.5, 'barrel', 0], [C - 2.5, C - 15.5, 'cart', 0]]) put(x, y, t, v);
   for (const [x, y, v] of [[C - 3.5, C - 3.5, 1], [C + 3.5, C - 3.5, 6], [C - 3.5, C + 3.5, 3], [C + 3.5, C + 3.5, 7]]) put(x, y, 'bunting', v);
   for (const [x, y] of [[C - 2.5, C + 15.5], [C + 3.5, C + 15.5], [C - 15.5, C - 0.5], [C + 15.5, C - 0.5], [C - 0.5, C - 15.5], [C - 9.5, C + 6.5], [C + 9.5, C - 6.5], [C - 9.5, C - 6.5], [C + 9.5, C + 6.5]]) { map.block[Math.floor(y) * N + Math.floor(x)] = 1; lightProp(map, x, y, 'lantern_post', 0); }
@@ -7745,7 +7797,7 @@ function genFaireGame(game, seed) {
     soloWalls(map, { wall: 'swall', torch: '#ffb060' });
     for (const [x, y] of [[C - 5.5, C + 0.5], [C + 0.5, C - 5.5], [C + 5.5, C + 0.5], [C + 0.5, C + 5.5]]) { map.block[Math.floor(y) * N + Math.floor(x)] = 1; lightProp(map, x, y, 'skull_brazier', 0); }
   } else {
-    for (let k = -R; k < R; k++) for (const [x, y] of [[C + k + 0.5, C - R - 0.5], [C - R - 0.5, C + k + 0.5]]) map.addProp({ x, y, kind: 'decor', spr: buildDecor('fence', 0) });
+    { const cells = [[C - R - 1, C - R - 1]]; for (let k = -R; k < R; k++) cells.push([C + k, C - R - 1], [C - R - 1, C + k]); placeFence(map, cells); } // the meadow's back fences, joined at the corner
     for (const [x, y] of [[C - 8.5, C - 8.5], [C + 8.5, C - 8.5], [C - 8.5, C + 8.5]]) { map.block[Math.floor(y) * N + Math.floor(x)] = 1; lightProp(map, x, y, 'lantern_post', 0); }
     map.lights.push({ x: C, y: C, r: 9, col: '#fff0c0', soft: true });
   }
@@ -7789,6 +7841,14 @@ function buildFaireGate(map) {
 function drawFaireLantern(e, s, id) {
   const L = FAIRE_LANTERNS[id]; if (!L || e.dead) return;
   const t = G.time + (e.x || 0), x = s.x + 24 + Math.cos(t * 0.9) * 3, y = s.y - 74 + Math.sin(t * 1.7) * 4;
+  if (L.banner) { // the Arena Pennant: a small dark-red pennant on a wooden pole, with an iron finial
+    const wv = Math.sin(t * 3) * 1.6;
+    ctx.save(); ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 6, y - 14); ctx.lineTo(x - 6, y + 14); ctx.stroke();
+    ctx.fillStyle = '#6a6460'; ctx.beginPath(); ctx.arc(x - 6, y - 15, 1.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = L.col; ctx.beginPath(); ctx.moveTo(x - 5, y - 12); ctx.lineTo(x + 9, y - 10 + wv * 0.5); ctx.lineTo(x + 6, y - 4 + wv); ctx.lineTo(x + 9, y + 2 + wv); ctx.lineTo(x - 5, y + 2); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#4a1a14'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#b08848'; ctx.fillRect(x - 2, y - 7 + wv * 0.4, 5, 5); ctx.restore(); return;
+  }
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 + 0.1 * Math.sin(t * 5); ctx.drawImage(lightSprite(L.col), x - 22, y - 22, 44, 44); ctx.restore();
   ctx.save(); ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.lineTo(x, y - 8); ctx.stroke();
   ctx.fillStyle = '#4a3420'; ctx.fillRect(x - 5, y - 8, 10, 2.5); ctx.fillRect(x - 5, y + 6, 10, 2.5);
@@ -7802,6 +7862,8 @@ function faireTrail(e, id, dt) {
     e._ftr -= 1;
     const x = e.x + rr(-0.3, 0.3), y = e.y + rr(-0.3, 0.3);
     if (id === 'petals') G.parts.push({ x, y, z: rr(18, 40), vx: rr(-0.4, 0.4), vy: rr(-0.4, 0.4), vz: rr(-14, -6), life: rr(1, 1.6), t: 0, col: pick(['#ff9ac8', '#ffc0dc', '#ff7ab0']), size: rr(2.2, 3.2), float: true });
+    else if (id === 'aembers') G.parts.push({ x, y, z: rr(4, 20), vx: rr(-0.3, 0.3), vy: rr(-0.3, 0.3), vz: rr(18, 40), life: rr(0.6, 1.1), t: 0, col: pick(['#d0703a', '#b85a2a', '#e09050']), size: rr(1.6, 2.6), add: true, float: true });
+    else if (id === 'asand') G.parts.push({ x, y, z: rr(2, 10), vx: rr(-0.5, 0.5), vy: rr(-0.5, 0.5), vz: rr(4, 14), life: rr(0.7, 1.2), t: 0, col: pick(['#b8a070', '#a08a60', '#c8b088']), size: rr(1.8, 3) });
     else if (id === 'confetti') G.parts.push({ x, y, z: rr(10, 34), vx: rr(-0.8, 0.8), vy: rr(-0.8, 0.8), vz: rr(10, 40), life: rr(0.8, 1.3), t: 0, col: pick(['#ffd040', '#40c0ff', '#ff5070', '#70e060', '#c070ff']), size: rr(2, 3) });
     else if (id === 'fireflies') G.parts.push({ x, y, z: rr(6, 30), vx: rr(-0.3, 0.3), vy: rr(-0.3, 0.3), vz: rr(6, 18), life: rr(1.2, 2), t: 0, col: pick(['#d8ff70', '#f0ff90', '#b0ff60']), size: rr(1.6, 2.6), add: true, float: true });
     else G.parts.push({ x, y, z: rr(20, 50), vx: 0, vy: 0, vz: rr(-30, -10), life: rr(0.6, 1), t: 0, col: pick(['#fff0b0', '#ffffff', '#ffe080']), size: rr(1.8, 3), add: true, streak: true });
@@ -7921,6 +7983,97 @@ function buildGoalBoard(map) {
   map.objects.push({ type: 'gboard', x: bx + 0.5, y: by + 1.3, name: 'Community Goal', col: '#e8c470', r: 1.6 });
   map.goalBoard = { x: bx + 0.5, y: by + 0.5 };
 }
+
+// ===== The Arena: 1v1, 2v2 and 3v3 fights between players, on the game server =====
+// The Arena Master stands in Cinderhallow. Players queue for a mode (alone for 1v1, as a party of exactly 2 or 3 for
+// 2v2 and 3v3); the server pairs teams of the same level bracket by rating, and every match is fought on its own new
+// map (an instance of its own). Nobody loses anything: everyone comes back to Cinderhallow at full health, gear does
+// not wear. Each mode and bracket has its own ladder, reset every week (Monday 00:00, Amsterdam time): the top 5 win
+// orbs, gems and gold, the top 20 Arena Marks, the top 3 the title Gladiator and the winner Grand Gladiator. Marks are
+// also earned for every match, and are spent at the Arena Master on cosmetics and titles.
+// The server decides everything; this file holds what both sides need (the rules, the prizes, the shop and the map).
+const ARENA_MIN_LVL = 20;
+const ARENA_MODES = [1, 2, 3];
+const ARENA_BRACKETS = [[20, 39], [40, 59], [60, 79], [80, 100]];
+const ARENA_START = 1000;              // everyone's rating at the start of a week
+const ARENA_COUNT = 10, ARENA_FIGHT = 240, ARENA_END_T = 6; // countdown, fight and "who won" (seconds)
+const ARENA_DMG = 0.5;                 // players hit players for half of what they would hit a monster for
+const ARENA_MARKS = { win: 3, loss: 1, draw: 2 };
+const ARENA_PRIZE_MIN = { matches: 10, foes: 5 }; // a weekly prize needs this much real fighting that week
+// the weekly prizes of the top 5 of each ladder (orb tier 4 = Divine, gem tier 4 = Draconic; gold: times a chest at the
+// bracket's top level)
+const ARENA_PRIZES = [
+  { orbs: 2, orbT: 4, gems: 2, gemT: 4, gold: 100 },
+  { orbs: 1, orbT: 4, gems: 1, gemT: 4, gold: 70 },
+  { orbs: 2, orbT: 3, gems: 2, gemT: 3, gold: 50 },
+  { orbs: 1, orbT: 3, gems: 1, gemT: 3, gold: 35 },
+  { orbs: 1, orbT: 2, gems: 1, gemT: 2, gold: 20 },
+];
+function arenaWeekMarks(rank) { return rank >= 1 && rank <= 20 ? 105 - rank * 5 : 0; } // rank 1: 100 ... rank 20: 5
+function arenaPrizeGold(b, rank) { const P = ARENA_PRIZES[rank - 1], B = ARENA_BRACKETS[b]; return P && B ? Math.round(chestGold(B[1]) * P.gold) : 0; }
+function arenaBracket(lvl) { for (let i = ARENA_BRACKETS.length - 1; i >= 0; i--) if (lvl >= ARENA_BRACKETS[i][0]) return i; return -1; }
+function arenaBracketName(b) { const B = ARENA_BRACKETS[b]; return B ? `Level ${B[0]}–${B[1]}` : ''; }
+function arenaModeName(n) { return n + 'v' + n; }
+function arenaLadderKey(mode, b) { return mode + ':' + b; }
+// the Arena's cosmetics and titles: kept with the Faire's (the same Wardrobe), bought with Arena Marks (not sold at the Faire)
+Object.assign(FAIRE_LANTERNS, {
+  abrazier: { name: "Gladiator's Brazier", col: '#d0783a', arena: true, marks: 600 },
+  asandlamp: { name: 'Sandstone Lamp', col: '#c8b080', arena: true, marks: 600 },
+  abanner: { name: 'Arena Pennant', col: '#8a3428', arena: true, marks: 3000, banner: true },
+});
+Object.assign(FAIRE_TRAILS, {
+  aembers: { name: 'Ember Trail', col: '#d0703a', arena: true, marks: 600 },
+  asand: { name: 'Sand Trail', col: '#b8a070', arena: true, marks: 600 },
+});
+Object.assign(FAIRE_TITLES, {
+  aduelist: { name: 'Duelist', col: '#c8a070', arena: true, marks: 900 },
+  abrawler: { name: 'Brawler', col: '#b86a4a', arena: true, marks: 1200 },
+  achampion: { name: 'Champion of the Sands', col: '#d8b060', arena: true, marks: 2000 },
+  agladiator: { name: 'Gladiator', col: '#d06a40', arena: true, won: 'arena' },          // a week's top 3 of any ladder
+  agrand: { name: '⚔ Grand Gladiator ⚔', col: '#ff8a3a', arena: true, won: 'arena1' },   // a week's number 1 of any ladder
+});
+const ARENA_SHOP = ['abrazier', 'asandlamp', 'abanner', 'aembers', 'asand', 'aduelist', 'abrawler', 'achampion'];
+function arenaShopItem(id) { return ARENA_SHOP.includes(id) ? FAIRE_LANTERNS[id] || FAIRE_TRAILS[id] || FAIRE_TITLES[id] : null; }
+// a character's Arena Marks (kept with the Faire record)
+function arenaMarks(p) { const F = faireOf(p); F.am = Math.max(0, Math.floor(+F.am || 0)); return F.am; }
+// ----- the Arena Master's corner in Cinderhallow (north-east of the square, beside the north road) -----
+const ARENA_SITE = { dx: 6, dy: -13 };
+function buildArenaCorner(map) {
+  const sx = TOWN.x + ARENA_SITE.dx, sy = TOWN.y + ARENA_SITE.dy;
+  const put = (x, y, type, v, tall = true) => { map.block[map.idx(x, y)] = 1; map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(type, v), tall }); };
+  put(sx - 2, sy - 1, 'sand_col', 0); put(sx + 2, sy - 1, 'sand_col', 0);
+  put(sx - 1, sy - 2, 'banner_stand', 3); put(sx + 1, sy - 2, 'banner_stand', 3);
+  put(sx - 3, sy + 1, 'wrack', 0); put(sx + 3, sy + 1, 'dummy', 0);
+  lightProp(map, sx + 0.5, sy - 2.5, 'brazier', 0); map.block[map.idx(sx, sy - 3)] = 1;
+  const look = { pal: { body: '#6a6058', cloth: '#7a3a2a', skin: '#c08a68', trim: '#a08050', hair: '#3a2a1a', helmC: '#9aa0aa' }, opts: { helm: 'hair_short', beard: true, weapon: 'sword' } };
+  map.objects.push({ type: 'npc', role: 'arena', x: sx + 0.5, y: sy + 0.5, name: 'Arena Master', title: 'The Arena', look, r: 2 });
+  map.block[map.idx(sx, sy)] = 1;
+  map.arenaSite = { x: sx + 0.5, y: sy + 0.5 };
+}
+// ----- an arena: a round sand pit with stone walls; the two teams start in the west and the east -----
+const ARENA_N = 62, ARENA_C = 31, ARENA_R = 27; // a big round floor, about 54 tiles across
+function genArenaMap(mode, seed) {
+  const N = ARENA_N, C = ARENA_C, map = new GameMap(N, N, 'arena');
+  map.arena = mode; map.seed = seed; map.spawns = []; map.waystones = []; map.lvl = 1;
+  const floor = DUNGEONS[towerDi('tomb')].floor;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x; if (Math.hypot(x + 0.5 - C, y + 0.5 - C) < ARENA_R) { map.block[i] = 0; map.zone[i] = 9; map.ground[i] = floor; }
+  }
+  soloWalls(map, { wall: 'swall', torch: '#ffb060' });
+  // pillars to fight around (cover from arrows and spells): an inner ring of 6 and an outer ring of 10; braziers by the walls
+  const col = (x, y) => { x = Math.round(x); y = Math.round(y); if (map.block[y * N + x]) return; map.block[y * N + x] = 1; map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor('sand_col', 0), tall: true }); };
+  for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; col(C - 0.5 + Math.cos(a) * 7, C - 0.5 + Math.sin(a) * 7); }
+  for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; col(C - 0.5 + Math.cos(a) * 16, C - 0.5 + Math.sin(a) * 16); }
+  for (let i = 0; i < 8; i++) { const a = Math.PI / 8 + i * Math.PI / 4, x = Math.round(C - 0.5 + Math.cos(a) * 24), y = Math.round(C - 0.5 + Math.sin(a) * 24); if (!map.block[y * N + x]) { map.block[y * N + x] = 1; lightProp(map, x + 0.5, y + 0.5, 'skull_brazier', 0); } }
+  map.lights.push({ x: C, y: C, r: 14, col: '#ffe0b0', soft: true });
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; map.lights.push({ x: C + Math.cos(a) * 15, y: C + Math.sin(a) * 15, r: 11, col: '#ffe0b0', soft: true }); }
+  map.spawnPoint = { x: C - 20 + 0.5, y: C + 0.5 };
+  return map;
+}
+// where the members of a team start (team 0 in the west, team 1 in the east), and how far they may walk before the fight
+const ARENA_HOLD = 2.5;
+function arenaStart(team, k) { const C = ARENA_C, x = team ? C + 20.5 : C - 19.5, y = C + 0.5 + [0, -1.5, 1.5][k % 3]; return { x, y }; }
+function arenaHoldPos(spot, x, y) { const dx = x - spot.x, dy = y - spot.y, d = Math.hypot(dx, dy); return d <= ARENA_HOLD ? null : { x: spot.x + dx / d * ARENA_HOLD, y: spot.y + dy / d * ARENA_HOLD }; }
 
 // ===== Rendering =====
 let cv, ctx, lc, lctx, vign;
@@ -8247,6 +8400,7 @@ function drawSprite(spr, frame, x, y, facing, alpha = 1) {
   if (alpha < 1) ctx.globalAlpha = 1;
 }
 function drawMonster(m) {
+  if (m.def.arena) return; // a player in the Arena: the player is drawn, this is only what the other team targets
   const s = toScreen(m.x, m.y), spr = m.sprite;
   let x = s.x, y = s.y;
   if (m.lunge > 0) { const ps = toScreen(P_.x, P_.y), dx = ps.x - x, dy = ps.y - y, d = Math.hypot(dx, dy) || 1, k = Math.sin(m.lunge / 0.18 * Math.PI) * 8; x += dx / d * k; y += dy / d * k; }
@@ -8604,7 +8758,7 @@ function drawOverlay() {
   // monster nameplates
   ctx.font = '600 11px Georgia, serif';
   for (const m of G.monsters) {
-    if (m.dead || (!SETTINGS.plates && !(G.hover && G.hover.o === m) && p.target !== m && !m.boss)) continue;
+    if (m.dead || m.def.arena || (!SETTINGS.plates && !(G.hover && G.hover.o === m) && p.target !== m && !m.boss)) continue;
     const s = w2s(m.x, m.y, m.sprite.h + 14);
     if (s.x < -60 || s.x > W + 60 || s.y < -20 || s.y > H + 40) continue;
     const hov = G.hover && G.hover.o === m, tgt = p.target === m;
@@ -9636,6 +9790,7 @@ const UI = {
     const p = P_;
     if (o.role === 'tower') { UI.openTower(o); return; }
     if (o.role === 'quartermaster') { UI.openGoal(o); return; }
+    if (o.role === 'arena') { UI.openArena(o); return; }
     if (FAIRE_ROLES.includes(o.role)) { UI.openFaire(o); return; }
     G.towerNpc = null; G.questNpc = o.role === 'quest' || o.role === 'dquest' ? o : null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
     if (o.role === 'shop' || o.role === 'provisioner') { G.vendor = o; UI.close('dialog'); UI.open('vendor'); UI.open('bag'); return; }
@@ -9910,6 +10065,7 @@ const UI = {
     let name, sub = '';
     if (map.kind === 'faire') { name = 'The Weekend Faire'; sub = 'Cinderhallow'; }
     else if (map.kind === 'fgame') { name = FAIRE_GAMES[map.fgame] || 'The Weekend Faire'; sub = G.fgameSub || ''; }
+    else if (map.kind === 'arena') { name = 'The Arena'; sub = G.arenaSub || ''; }
     else if (map.kind === 'tower') { name = 'The Trial Tower'; sub = `Floor ${map.tower} of ${TOWER_FLOORS} · Level ${map.lvl}`; }
     else if (map.kind === 'dungeon') { const D = DUNGEONS[map.dungeon]; name = D.name; sub = (D.solo ? 'Solo dungeon · ' : 'Group dungeon · ') + 'Level ' + (map.lvlTxt || map.lvl || D.lvl); }
     else if (G.curZone === -1) { name = 'Cinderhallow'; sub = 'Sanctuary'; }
@@ -9931,8 +10087,12 @@ const UI = {
   },
   showDeath(on) {
     $('death').classList.toggle('hidden', !on);
+    // knocked out in the Arena: nothing to press, everyone stands again when the match ends
+    const ar = !!(on && G.map && G.map.kind === 'arena'), h1 = $('death').querySelector('h1'), rb = $('respawnBtn');
+    if (h1) h1.textContent = ar ? 'KNOCKED OUT' : 'YOU DIED'; if (rb) rb.style.display = ar ? 'none' : '';
     const box = $('rezBtns'); if (!box) return;
     if (!on) { box.innerHTML = ''; return; }
+    if (ar) { box.innerHTML = '<div style="font:600 15px var(--serif);color:#e8d8b8;text-align:center">You come back at full health when the match ends.</div>'; return; }
     box.innerHTML = rezAbilities().map(ab => { const ok = rezReady(ab), left = Math.ceil(((P_.rezCd || {})[ab.id] - Date.now()) / 60000); return `<button class="btn big" data-rez="${ab.id}" ${ok ? '' : 'disabled'}>${ab.name}${ok ? ` — rise here with ${Math.round(ab.rez.hp * 100)}% health` : ` (ready in ${left} min)`}</button>`; }).join('');
     box.querySelectorAll('[data-rez]').forEach(b => b.onclick = () => selfRez(b.dataset.rez));
   },
@@ -9943,7 +10103,7 @@ const UI = {
     $('pmp').style.width = (p.mp / st.maxMp * 100) + '%'; $('pmpt').textContent = `${Math.floor(p.mp)} / ${st.maxMp}`; $('pmpp').textContent = Math.floor(p.mp / st.maxMp * 100) + '%';
     $('plvl').textContent = p.level;
     { const rd = $('mmReset'), show = G.map && G.map.kind === 'dungeon'; if (rd && rd.style.display !== (show ? 'block' : 'none')) rd.style.display = show ? 'block' : 'none'; }
-    wevUpdateBar();
+    wevUpdateBar(); arenaUpdateBar();
     UI._pfT = (UI._pfT || 0) + 1; if (UI._pfT % 15 === 0) UI.refreshParty(true); else UI.updatePartyBars();
     const t = p.target && !p.target.dead ? p.target : null;
     const ft = !t ? friendTarget() : null;
@@ -10007,7 +10167,7 @@ const UI = {
       const big = m.boss || m.named; x.fillStyle = big ? '#ff9a30' : m.elite ? '#ffd040' : '#e02a20';
       x.beginPath(); x.arc(a, b, (big ? 3.2 : 2) * k, 0, Math.PI * 2); x.fill(); x.lineWidth = k; x.strokeStyle = '#000'; x.stroke();
     }
-    for (const r of remotePlayersHere()) { const [a, b] = mm(r.x, r.y); if (!inR(a, b, 3 * k)) continue; const party = NET.party && NET.party.mem.includes(NET.key(r.name)); x.fillStyle = party ? '#7ab8ff' : '#f0f0f0'; x.beginPath(); x.arc(a, b, 2.6 * k, 0, Math.PI * 2); x.fill(); x.lineWidth = k; x.strokeStyle = '#000'; x.stroke(); }
+    for (const r of remotePlayersHere()) { const [a, b] = mm(r.x, r.y); if (!inR(a, b, 3 * k) || arenaFoe(r.name)) continue; const party = NET.party && NET.party.mem.includes(NET.key(r.name)); x.fillStyle = party ? '#7ab8ff' : '#f0f0f0'; x.beginPath(); x.arc(a, b, 2.6 * k, 0, Math.PI * 2); x.fill(); x.lineWidth = k; x.strokeStyle = '#000'; x.stroke(); }
     for (const o of G.map.objects) {
       if (o.type === 'villager' || o.inert || (o.type === 'wchest' && o.opened && !hasLoot(o))) continue;
       const [a, b] = mm(o.x, o.y); if (!inR(a, b, 4 * k)) continue;
@@ -10086,7 +10246,7 @@ const UI = {
     c.addEventListener('dblclick', () => { const Zc = UI.curMapZ(); Zc.z = 1; Zc.cx = W / 2; Zc.cy = H / 2; redraw(); });
   },
   drawDungeonMap() {
-    const c = $('bigmap'), x = c.getContext('2d'), map = G.map, W = c.width, H = c.height, p = P_, D = DUNGEONS[map.dungeon] || { name: map.kind === 'faire' ? 'The Weekend Faire' : FAIRE_GAMES[map.fgame] || '', solo: true, lvl: map.lvl || 1 };
+    const c = $('bigmap'), x = c.getContext('2d'), map = G.map, W = c.width, H = c.height, p = P_, D = DUNGEONS[map.dungeon] || { name: map.kind === 'faire' ? 'The Weekend Faire' : map.kind === 'arena' ? 'The Arena' : FAIRE_GAMES[map.fgame] || '', solo: true, lvl: map.lvl || 1 };
     $('mapTitle').textContent = map.kind === 'tower' ? `The Trial Tower · Floor ${map.tower}` : map.kind === 'faire' ? 'The Weekend Faire' : map.kind === 'fgame' ? FAIRE_GAMES[map.fgame] : D.name;
     UI.bindMapZoom(c);
     const Z = UI.curMapZ(), base = UI.dungeonMapImage(W * 2, H * 2);
@@ -10117,10 +10277,10 @@ const UI = {
     }
     if (map.boss && !map.boss.dead) { const [a, b] = mm(map.boss.x, map.boss.y); mapIcon(x, 'skull', a, b, 9 * k); mapLabel(x, map.boss.name, a, b + 20 * k, '#ff7050', `600 ${12 * Math.min(k, 1.3)}px Georgia, serif`); }
     // party members
-    for (const r of remotePlayersHere()) { const [a, b] = mm(r.x, r.y), party = NET.party && NET.party.mem.includes(NET.key(r.name)); x.fillStyle = party ? '#7ab8ff' : '#f0f0f0'; x.strokeStyle = '#000'; x.lineWidth = 1.2; x.beginPath(); x.arc(a, b, 4 * k, 0, Math.PI * 2); x.fill(); x.stroke(); if (Z.z >= 1.8) mapLabel(x, r.name, a, b - 8 * k, '#bcd8ff', '600 10px Georgia, serif'); }
+    for (const r of remotePlayersHere()) { if (arenaFoe(r.name)) continue; const [a, b] = mm(r.x, r.y), party = NET.party && NET.party.mem.includes(NET.key(r.name)); x.fillStyle = party ? '#7ab8ff' : '#f0f0f0'; x.strokeStyle = '#000'; x.lineWidth = 1.2; x.beginPath(); x.arc(a, b, 4 * k, 0, Math.PI * 2); x.fill(); x.stroke(); if (Z.z >= 1.8) mapLabel(x, r.name, a, b - 8 * k, '#bcd8ff', '600 10px Georgia, serif'); }
     { const [a, b] = mm(p.x, p.y); mapPlayer(x, a, b, t); }
     // legend
-    const L = [['you', 'You'], ['mon', 'Monster'], ['elite', 'Elite monster'], ['skull', 'Boss'], ['chest', 'Chest'], ['vault', 'Hoard / vault'], ['exit', 'Leave Dungeon']];
+    const L = map.kind === 'arena' ? [['you', 'You'], ['mon', 'The other team']] : [['you', 'You'], ['mon', 'Monster'], ['elite', 'Elite monster'], ['skull', 'Boss'], ['chest', 'Chest'], ['vault', 'Hoard / vault'], ['exit', 'Leave Dungeon']];
     { const lh = 44 + L.length * 17; x.textAlign = 'left'; x.fillStyle = 'rgba(0,0,0,0.62)'; x.fillRect(12, 12, 190, lh); x.strokeStyle = '#3a3028'; x.strokeRect(12.5, 12.5, 189, lh - 1); mapLabel(x, 'LEGEND', 22, 30, '#f0a040', '600 12px Cinzel, Georgia'); }
     L.forEach(([ic, tx2], i) => {
       const yy = 48 + i * 17, cx = 32, cy = yy - 4;
@@ -10132,9 +10292,10 @@ const UI = {
       mapLabel(x, tx2, 50, yy, '#e0d6c4', '11.5px Georgia');
     });
     const left = map.objects.filter(o => o.type === 'chest' && !o.opened).length;
-    x.textAlign = 'left'; mapLabel(x, `${alive} monsters left · ${left} chests unopened`, 22, 48 + L.length * 17 + 6, '#c8b898', '600 10.5px Inter, sans-serif');
+    if (map.kind !== 'arena') x.textAlign = 'left', mapLabel(x, `${alive} monsters left · ${left} chests unopened`, 22, 48 + L.length * 17 + 6, '#c8b898', '600 10.5px Inter, sans-serif');
     x.textAlign = 'right'; mapLabel(x, `Scroll to zoom${Z.z > 1.01 ? ` (${Z.z.toFixed(1)}x)` : ''} · drag to move · double-click to reset`, W - 14, H - 12, '#c8b898', '600 10.5px Inter, sans-serif'); x.textAlign = 'center';
-    $('mapguide').innerHTML = `<h4>${D.solo ? 'Solo' : 'Group'} Dungeon</h4><div class="gsub">${esc(D.name)} · Level ${map.lvlTxt || map.lvl || D.lvl}</div><div class="gsub">Red dots are monsters, orange dots elites, gold boxes chests (grey once opened). Defeat the boss to open the sealed gate to the ${D.solo ? 'vault' : 'final hoard'}.${D.solo ? ' The stairs at the entrance lead back up; a new run needs another key.' : ''}</div>`;
+    if (map.kind === 'arena') $('mapguide').innerHTML = `<h4>The Arena</h4><div class="gsub">${esc(G.arenaSub || '')}</div><div class="gsub">Red dots are the other team, blue dots your team.</div>`;
+    else $('mapguide').innerHTML = `<h4>${D.solo ? 'Solo' : 'Group'} Dungeon</h4><div class="gsub">${esc(D.name)} · Level ${map.lvlTxt || map.lvl || D.lvl}</div><div class="gsub">Red dots are monsters, orange dots elites, gold boxes chests (grey once opened). Defeat the boss to open the sealed gate to the ${D.solo ? 'vault' : 'final hoard'}.${D.solo ? ' The stairs at the entrance lead back up; a new run needs another key.' : ''}</div>`;
     if (UI.open_.map) requestAnimationFrame(() => { if (UI.open_.map && G.map !== G.world && G.map === map) UI.drawDungeonMap(); });
   },
   worldMapImage(W, H) {
@@ -12181,12 +12342,14 @@ function drawRemoteNames() {
     if (ps.x < -80 || ps.x > VW + 80 || ps.y < -40 || ps.y > VH + 40) continue;
     const party = NET.party && NET.party.mem.includes(NET.key(r.name));
     ctx.font = '600 12px Georgia, serif'; const rrk = r.bot ? null : rankOf(r), rnw = ctx.measureText(r.name).width;
-    textOutlined(r.name, ps.x + (rrk ? 9 : 0), ps.y, party ? PARTY_COL : rrk ? RANKS[rrk].color : '#e8e0c8');
+    const foe = arenaFoe(r.name), inAr = G.map && G.map.kind === 'arena';
+    textOutlined(r.name, ps.x + (rrk ? 9 : 0), ps.y, foe ? '#ff7a60' : party ? PARTY_COL : rrk ? RANKS[rrk].color : '#e8e0c8');
     if (rrk) drawRankBadge(rrk, ps.x - rnw / 2 - 5, ps.y - 6);
     if (r.gn) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(`<${r.gn}>`, ps.x, ps.y + 12, P_.guild && r.gi === P_.guild.id ? GUILD_COL : '#c8b890'); }
     if (tSh) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(tSh.name, ps.x, ps.y + (r.gn ? 24 : 12), tSh.col); }
     if (r.bubble) drawBubble(ps.x, ps.y - 20, r.bubble.text);
-    if (r.bot && (party || (r.hp < 100 && !r.dead))) { const w = 34, x = ps.x - w / 2, y = ps.y + (r.gn ? 16 : 5); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 1, y - 1, w + 2, 5); ctx.fillStyle = r.hp > 50 ? '#50c050' : r.hp > 25 ? '#d0b040' : '#d04030'; ctx.fillRect(x, y, w * Math.max(0, r.hp) / 100, 3); }
+    if (inAr && !r.dead) { const w = 44, x = ps.x - w / 2, y = ps.y + (r.gn ? 16 : 5) + (tSh ? 12 : 0); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 1, y - 1, w + 2, 6); ctx.fillStyle = foe ? '#7a1010' : '#204020'; ctx.fillRect(x, y, w, 4); ctx.fillStyle = foe ? '#e03020' : '#50c050'; ctx.fillRect(x, y, w * Math.max(0, r.hp) / 100, 4); } // the Arena: everyone's health under their name (red: the other team)
+    else if (r.bot && (party || (r.hp < 100 && !r.dead))) { const w = 34, x = ps.x - w / 2, y = ps.y + (r.gn ? 16 : 5); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 1, y - 1, w + 2, 5); ctx.fillStyle = r.hp > 50 ? '#50c050' : r.hp > 25 ? '#d0b040' : '#d04030'; ctx.fillRect(x, y, w * Math.max(0, r.hp) / 100, 3); }
   }
 }
 function hoverRemote(mx, my) {
@@ -13206,6 +13369,19 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-12j', date: '12 December 2026', title: 'The Arena',
+    items: [
+      'The Arena is open! Talk to the Arena Master, north-east of the Cinderhallow square by the north road, to fight other players in 1v1, 2v2 or 3v3. For 2v2 and 3v3, queue with a party of exactly 2 or 3 players. You can keep playing in the open world while you wait.',
+      'Every match is fought in an arena of its own. You get 10 seconds to get ready, then 4 minutes to fight. The last team standing wins, and when time runs out the team that did more damage wins.',
+      'Nothing is lost in the Arena: you are only knocked out, your gear does not wear, and everyone goes back to Cinderhallow at full health. Players hit each other for half their usual damage, and stuns last at most 1.5 seconds.',
+      'Teams are matched within level brackets (20–39, 40–59, 60–79 and 80–100) by rating. Each mode and bracket has its own weekly ladder, which starts again every Monday at 00:00 (Amsterdam time).',
+      'Weekly prizes on each ladder: the 1st place wins 2 Divine orbs, 2 Draconic gems and gold, and the 2nd to 5th places win smaller prizes. The top 3 earn the title Gladiator, and the 1st place also earns Grand Gladiator. The top 20 win Arena Marks.',
+      'Every match gives Arena Marks: 3 for a win, 1 for a loss and 2 for a draw. The Arena Master sells lanterns, trails, a pennant and titles for Marks.',
+      'Fair play: you cannot choose your opponent. Repeat wins against the same opponent within a day count for less. Players on the same internet connection get no rating against each other. Leaving a match counts as a loss. A weekly prize needs at least 10 matches against 5 different opponents.',
+      'Fences now join up properly: at the Weekend Faire, around the Target Range and around the camps in the wild.',
+    ],
+  },
+  {
     id: '2026-12-12i', date: '12 December 2026', title: 'Bags, the Jeweler, friends and guilds',
     items: [
       'Sorting your bags stays sorted (it no longer jumps back), and dragging an item out of your bags to destroy it works again. Only the item you dragged is ever destroyed.',
@@ -13424,7 +13600,7 @@ const PLAY = {
   start(again) {
     if (!again) { PLAY.reconn = 0; PLAY.noReconnect = false; }
     PLAY.stop();
-    PLAY.on = true; PLAY.queue = []; PLAY.out = []; PLAY.q = 0; PLAY.hist = []; PLAY.mons.clear(); PLAY.peers.clear(); PLAY.socSent = null; // (friends and guild: sent again on this connection)
+    PLAY.on = true; PLAY.queue = []; PLAY.out = []; PLAY.q = 0; PLAY.hist = []; PLAY.mons.clear(); PLAY.peers.clear(); PLAY.rigs = new Map(); PLAY.socSent = null; // (friends and guild: sent again on this connection)
     PLAY.sent = { keys: '', tg: undefined, at: undefined, path: null, bar: '', hold: 0 };
     G.monsters = []; G.projs = []; G.teles = []; G.zonesFx = []; G.effects = []; G.parts = []; G.texts = [];
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/play';
@@ -13518,6 +13694,7 @@ const PLAY = {
   // your own walking, as the server will do it (keys or a path), so it shows at once
   predict(dt) {
     const p = P_, map = G.map; if (p.dead || !map) return;
+    if (map.kind === 'arena' && p.buffs.some(b => b.mods && b.mods.arenaStun)) { p.moving = false; return; } // stunned in the Arena (the server holds me too)
     let spdMul = 1 + (p.st.speed || 0); for (const b of p.buffs) if (b.mods && b.mods.speed) spdMul += b.mods.speed;
     const spd = 4.4 * spdMul, mv = SETTINGS.moveMode === 'wasd' ? (G.move || {}) : {};
     let kx = 0, ky = 0; if (mv.moveUp) ky -= 1; if (mv.moveDown) ky += 1; if (mv.moveLeft) kx -= 1; if (mv.moveRight) kx += 1;
@@ -13529,6 +13706,7 @@ const PLAY = {
       const C = CLASSES[p.cls], d = dist(p, p.target); if (d > C.range && map.clearLineR(p.x, p.y, p.target.x, p.target.y)) { moveToward(p, p.target.x, p.target.y, spd, dt, map); p.moving = true; }
     }
     if (p.moving && !(kx || ky)) p.anim += dt * spd * 2.2;
+    if (map.kind === 'arena' && G.arena && G.arena.phase === 0 && G.arena.spot) { const h = arenaHoldPos(G.arena.spot, p.x, p.y); if (h) { p.x = h.x; p.y = h.y; } } // before the fight: by my starting place
     // walked up to something I clicked (a chest, a corpse, a merchant...): use it once I am next to it
     if (p.interact) {
       const o = p.interact, t = o.corpse || o, d = Math.hypot(t.x - p.x, t.y - p.y);
@@ -13551,7 +13729,8 @@ const PLAY = {
     // the server moved me to another map: the world, or a dungeon run (built here from the same numbers: the same layout)
     if (s.map && s.map !== PLAY.mapId) {
       PLAY.mapId = s.map; PLAY.mons.clear(); PLAY.peers.clear(); G.monsters = []; G.projs = []; G.teles = []; G.zonesFx = []; G.drops = []; G.lootSrc = null;
-      if (s.tw) { try { G.map = genTowerFloor(s.tw[0], s.tw[1]); } catch (e) { log('Could not build that floor here.', '#ff6040'); } } // a floor of the Trial Tower
+      if (s.ar) { try { G.map = genArenaMap(s.ar[0], s.ar[1]); } catch (e) { log('Could not build that arena here.', '#ff6040'); } } // an Arena match (a map of its own)
+      else if (s.tw) { try { G.map = genTowerFloor(s.tw[0], s.tw[1]); } catch (e) { log('Could not build that floor here.', '#ff6040'); } } // a floor of the Trial Tower
       else if (s.fm) G.map = G.faireMap || (G.faireMap = genFaireMap()); // the Faire grounds
       else if (s.fg) { try { G.map = genFaireGame(s.fg[0], s.fg[1]); } catch (e) { log('Could not build that game here.', '#ff6040'); } } // a Faire game
       else if (s.dn) { try { G.map = genDungeon(s.dn[0], s.dn[1], s.dn[2]); } catch (e) { log('Could not build that dungeon here.', '#ff6040'); } } else G.map = G.world;
@@ -13629,16 +13808,18 @@ const PLAY = {
     }
     for (const [id, m] of PLAY.mons) if (!seen.has(id)) { PLAY.mons.delete(id); if (P_.target === m) { P_.target = null; P_.attacking = false; } }
     G.monsters = list;
+    // the Arena: my match (the clock, the other team's names on their stand-ins) and my place in the queue
+    arenaFromSnap(s.ar, s.aq);
     // other players near me
     const seenP = new Set();
     for (const e of s.pl || []) {
       const [name, x, y, dir, facing, mv, act, hp, dead, cls, gender, lvl, stealth, tt, fc, outfit] = e;
       let r = PLAY.peers.get(name);
-      if (!r) { r = { peer: 'srv:' + name, srv: true, name, isPlayer: false, x, y }; PLAY.peers.set(name, r); }
+      if (!r) { r = { peer: 'srv:' + name, srv: true, name, isPlayer: false, x, y }; PLAY.peers.set(name, r); const rg = PLAY.rigs && PLAY.rigs.get(name); if (rg) r.rig = rg; } // (their look is sent once per connection: kept here for when they come back into view or onto my map)
       seenP.add(name);
       r.tx = x; r.ty = y; r.dir = dir; r.facing = facing; r.mvFlag = !!mv; r.hp = hp; r.dead = !!dead; r.cls = CLASSES[cls] ? cls : 'vanguard'; r.gender = gender === 'f' ? 'f' : 'm'; r.lvl = lvl; r.m = NET.mapKey(); r.at = Date.now(); r.stealth = !!stealth; r.tRank = clamp((tt | 0) & 7, 0, 4); r.tAura = !!((tt | 0) & 8); r.cos = faireCosParse(fc); // Trial Tower title and aura, Faire lantern, trail and title
       if (act && (!r.act || r.act.kind !== act)) r.act = { kind: act, t: 0, dur: 0.4 };
-      if (outfit) { try { const o = JSON.parse(outfit); r.rig = { outfit: o, key: outfit, k: 1 }; rigReady(r.rig); } catch (x2) { } }
+      if (outfit) { try { const o = JSON.parse(outfit); r.rig = { outfit: o, key: outfit, k: 1 }; rigReady(r.rig); if (PLAY.rigs) PLAY.rigs.set(name, r.rig); } catch (x2) { } }
       // party, guild, rank and chat bubbles still come with the player's presence
       const info = NET.byName(name); if (info) for (const k of ['rank', 'gi', 'gn', 'gr', 'pid', 'pt', 'bubble', 'bf', 'mp']) r[k] = info[k];
     }
@@ -13684,6 +13865,8 @@ const PLAY = {
     else if (e[0] === 'fb') { G.faireBoard = e[1]; if (UI.open_.dialog && G.faireNpc) UI.openFaire(G.faireNpc, true); }
     else if (e[0] === 'fw') UI.faireWheelSpin(e[1], e[2]);
     else if (e[0] === 'gb') { G.goalBoard = e[1]; if (UI.open_.dialog && G.goalNpc && $('dlgTitle').textContent === G.goalNpc.name) UI.openGoal(G.goalNpc, true); }
+    else if (e[0] === 'ab') { G.arenaBoard = e[1]; if (UI.open_.dialog && G.arenaNpc && $('dlgTitle').textContent.startsWith(G.arenaNpc.name)) UI.openArena(G.arenaNpc, true); }
+    else if (e[0] === 'aq') { G.arenaQ = Array.isArray(e[1]) ? { mode: e[1][0], b: e[1][1], wait: e[1][2], at: performance.now() } : null; if (UI.open_.dialog && G.arenaNpc && $('dlgTitle').textContent.startsWith(G.arenaNpc.name)) UI.openArena(G.arenaNpc, true); }
     else if (e[0] === 'tb') { G.towerBoard = e[1]; if (UI.open_.dialog && G.towerNpc) UI.openTower(G.towerNpc, true); }
     else if (e[0] === 'res') {
       const R = PLAY.pendRes, ok = e[2]; PLAY.pendRes = null; if (!R || ok === null) { UI.refreshEnchant && UI.refreshEnchant(); UI.refreshGemSock && UI.refreshGemSock(); return; }
@@ -13713,6 +13896,7 @@ const PLAY = {
     UI.refreshBag(); if (UI.open_.char) UI.refreshChar(); if (UI.open_.stash) UI.refreshStash(); if (UI.open_.quests) UI.refreshQuestLog && UI.refreshQuestLog();
     if (UI.open_.dialog && G.towerNpc) UI.openTower(G.towerNpc, true);
     if (UI.open_.dialog && G.faireNpc) UI.openFaire(G.faireNpc, true);
+    if (UI.open_.dialog && G.arenaNpc && $('dlgTitle').textContent.startsWith(G.arenaNpc.name)) UI.openArena(G.arenaNpc, true);
     if (UI.open_.gemsock) UI.refreshGemSock(); if (UI.open_.enchant) UI.refreshEnchant(); if (UI.open_.vendor) UI.refreshVendor(); if (UI.open_.jeweler) UI.refreshJeweler();
     // quests (accepted, progress, handed in): the objectives under the minimap and the quest-giver's window follow
     if (JSON.stringify(p.quests) + '|' + p.level !== q0) { UI.refreshTracker(); if (UI.open_.dialog && G.questNpc && $('dlgTitle').textContent === G.questNpc.name) UI.openNpc(G.questNpc); }
@@ -14136,12 +14320,12 @@ UI.openFaire = function (o, refresh) {
     h += `<div class="qrow">`;
     if (G.faireTab === 'cos') {
       h += `<b>Lanterns</b><small>A small lantern that floats beside you.</small>`;
-      for (const [id, L] of Object.entries(FAIRE_LANTERNS)) h += row(`<span style="color:${L.col}">● ${L.name}</span>`, '', buy(id, L.price, F.own.includes(id)));
+      for (const [id, L] of Object.entries(FAIRE_LANTERNS)) if (!L.arena) h += row(`<span style="color:${L.col}">● ${L.name}</span>`, '', buy(id, L.price, F.own.includes(id)));
       h += `<b style="display:block;margin-top:10px">Trails</b><small>Left behind you as you walk.</small>`;
-      for (const [id, T] of Object.entries(FAIRE_TRAILS)) h += row(`<span style="color:${T.col}">✦ ${T.name}</span>`, '', buy(id, T.price, F.own.includes(id)));
+      for (const [id, T] of Object.entries(FAIRE_TRAILS)) if (!T.arena) h += row(`<span style="color:${T.col}">✦ ${T.name}</span>`, '', buy(id, T.price, F.own.includes(id)));
     } else if (G.faireTab === 'titles') {
       h += `<b>Titles</b><small>Shown under your name. Choose which title you show in the Wardrobe (Esc menu).</small>`;
-      for (const [id, T] of Object.entries(FAIRE_TITLES)) if (T.won !== 'wev' && T.won !== 'goal') h += row(`<span style="color:${T.col}">${T.name}</span>`, T.won ? `Won by the top 3 of the ${FAIRE_GAMES[T.won]} each weekend` : '', T.won ? (F.own.includes(id) ? buy(id, 0, true) : `<span style="font:600 12px var(--serif);color:#8a7a60">Win it</span>`) : buy(id, T.price, F.own.includes(id)));
+      for (const [id, T] of Object.entries(FAIRE_TITLES)) if (T.won !== 'wev' && T.won !== 'goal' && !T.arena) h += row(`<span style="color:${T.col}">${T.name}</span>`, T.won ? `Won by the top 3 of the ${FAIRE_GAMES[T.won]} each weekend` : '', T.won ? (F.own.includes(id) ? buy(id, 0, true) : `<span style="font:600 12px var(--serif);color:#8a7a60">Win it</span>`) : buy(id, T.price, F.own.includes(id)));
     } else {
       h += `<b>Goods</b>`;
       for (const g of FAIRE_GOODS) h += row(g.name, '', `<button class="btn small" data-fbuy="${g.id}" ${on && F.tok >= g.price ? '' : 'disabled'}>${g.price} tokens</button>`);
@@ -14226,7 +14410,7 @@ UI.openWardrobe = function () {
     + F.own.filter(id => FAIRE_TITLES[id]).map(id => opt('title', id, FAIRE_TITLES[id].name, FAIRE_TITLES[id].col, F.title === id)).join('') + `</div>`;
   h += `<div class="qrow"><b>Lantern</b>` + opt('lantern', '', 'None', '', !F.lantern) + F.own.filter(id => FAIRE_LANTERNS[id]).map(id => opt('lantern', id, FAIRE_LANTERNS[id].name, FAIRE_LANTERNS[id].col, F.lantern === id)).join('') + `</div>`;
   h += `<div class="qrow"><b>Trail</b>` + opt('trail', '', 'None', '', !F.trail) + F.own.filter(id => FAIRE_TRAILS[id]).map(id => opt('trail', id, FAIRE_TRAILS[id].name, FAIRE_TRAILS[id].col, F.trail === id)).join('') + `</div>`;
-  if (!F.own.length) h += `<div class="hint">Lanterns, trails and titles are sold for tokens at the Weekend Faire.</div>`;
+  if (!F.own.length) h += `<div class="hint">Lanterns, trails and titles are sold for tokens at the Weekend Faire, and for Arena Marks by the Arena Master in Cinderhallow.</div>`;
   $('dlgTitle').textContent = 'Wardrobe'; $('dlgBody').innerHTML = h;
   $('dlgBody').querySelectorAll('[data-fw]').forEach(el => el.onclick = () => { const [slot, id] = el.dataset.fw.split('|'); faireWear(slot, id); F[slot] = id; UI.openWardrobe(); });
   UI.open('dialog');
@@ -14309,6 +14493,139 @@ UI.openGoal = function (o, refresh) {
     const what = L.map(r => `${esc(itemName(r.it))} ×${r.qty}`).join(', '), worth = L.reduce((a, r) => a + r.qty * r.each, 0);
     askConfirm(`<div style="font-size:15px;margin-bottom:6px">Give to the community goal?</div><small>${what} (worth ${fmt(worth)}). Only what the goal still needs is taken; the rest stays in your bags.</small>`, () => goalGive(key), 'Give');
   });
+};
+
+// ===== The Arena: the Arena Master's window (queue, ladders, shop), the bar at the top, and the actions they ask for =====
+// Everything is decided by the game server (gserver/prelude.js); in the normal game (no server) the Arena is not held.
+for (const n of ['arenaQueue', 'arenaLeave', 'arenaBoard', 'arenaBuy', 'arenaStrike']) ACT[n] = function () { };
+Object.assign(ACT_ARGS, { arenaQueue: ['int'], arenaLeave: [], arenaBoard: ['int', 'int'], arenaBuy: ['id'], arenaStrike: ['int', 'int', 'id', 'int'] });
+const arenaQueue = makeRemote('arenaQueue'), arenaLeave = makeRemote('arenaLeave'), arenaBoard = makeRemote('arenaBoard'), arenaBuy = makeRemote('arenaBuy'), arenaStrike = makeRemote('arenaStrike');
+function arenaOn() { return typeof PLAY !== 'undefined' && PLAY.on; }
+function arenaClock(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function arenaLeftNow() { const A = G.arena; return A ? A.left - (performance.now() - A.at) / 1000 : 0; }
+// what the server sent about my match (s.ar) and my place in the queue (s.aq)
+function arenaFromSnap(ar, aq) {
+  G.arenaQ = Array.isArray(aq) ? { mode: aq[0], b: aq[1], wait: aq[2], at: performance.now() } : null;
+  if (!Array.isArray(ar)) { G.arena = null; return; }
+  const A = G.arena && G.arena.seed === ar[1] ? G.arena : (G.arena = {});
+  Object.assign(A, { mode: ar[0], seed: ar[1], team: ar[2], phase: ar[3], left: ar[4], at: performance.now(), b: ar[5], foes: ar[6] || [], spot: { x: ar[7], y: ar[8] }, dmgMe: ar[9] | 0, dmgThem: ar[10] | 0, mates: ar[11] || [] });
+  A.foeNames = new Set(A.foes.map(f => String(f[1])));
+  for (const [id, name] of A.foes) { const m = PLAY.mons.get(id); if (m) m.name = String(name); }
+  const sub = arenaModeName(A.mode) + ' · ' + arenaBracketName(A.b); if (sub !== G.arenaSub) { G.arenaSub = sub; UI.refreshZone(); }
+}
+// another player in my match on the other team (drawn as a player; their stand-in is what I target)
+function arenaFoe(name) { return !!(G.arena && G.map && G.map.kind === 'arena' && G.arena.foeNames && G.arena.foeNames.has(name)); }
+// the bar at the top: in the queue, or the match's clock and damage
+function arenaUpdateBar() {
+  const el = document.getElementById('arenabar'); if (!el) return;
+  const A = G.map && G.map.kind === 'arena' ? G.arena : null, Q = !A ? G.arenaQ : null;
+  if (!A && !Q) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); el._h = ''; return; }
+  let h;
+  if (A) {
+    const t = arenaLeftNow(), head = `<b style="color:#e8a060">⚔ ${arenaModeName(A.mode)}</b> · ${arenaBracketName(A.b)}`;
+    if (A.phase === 0) h = `<div>${head} · the fight starts in <b>${Math.max(0, Math.ceil(t))}</b><small>Get ready: buff up, stay by your starting place.</small></div><button class="btn small" data-arleave="1">Leave</button>`;
+    else if (A.phase === 1) h = `<div>${head} · <b>${arenaClock(t)}</b> left<small>Damage done: your team ${fmt(A.dmgMe)} · the other team ${fmt(A.dmgThem)}</small></div><button class="btn small" data-arleave="1">Leave</button>`;
+    else h = `<div>${head} · the match is over<small>Back to Cinderhallow in ${Math.max(0, Math.ceil(t))}…</small></div>`;
+  } else {
+    const w = Q.wait + (performance.now() - Q.at) / 1000;
+    h = `<div><b style="color:#e8a060">⚔ Arena queue</b> · ${arenaModeName(Q.mode)} · ${arenaBracketName(Q.b)} · waiting ${arenaClock(w)}<small>You can keep playing in the open world. The match starts when an opponent is found.</small></div><button class="btn small" data-arleave="1">Leave queue</button>`;
+  }
+  if (el._h !== h) {
+    el._h = h; el.innerHTML = h;
+    const b = el.querySelector('[data-arleave]');
+    if (b) b.onclick = () => { if (G.map && G.map.kind === 'arena' && G.arena && G.arena.phase < 2) askConfirm('<div style="font-size:15px;margin-bottom:6px">Leave the match?</div><small>It counts as a loss, and you get no Arena Marks for it.</small>', () => arenaLeave(), 'Leave'); else arenaLeave(); };
+  }
+  el.classList.remove('hidden');
+}
+// ----- the Arena Master's window -----
+UI.openArena = function (o, refresh) {
+  const p = P_, on = arenaOn(), F = faireOf(p), owner = staffLevel(p) >= 3;
+  if (!refresh) {
+    G.arenaTab = G.arenaTab || 'fight';
+    if (G.arenaLadB === undefined || !ARENA_BRACKETS[G.arenaLadB]) G.arenaLadB = Math.max(0, arenaBracket(p.level));
+    if (!ARENA_MODES.includes(G.arenaLadM)) G.arenaLadM = 1;
+    if (on) arenaBoard(G.arenaLadM, G.arenaLadB);
+  }
+  if (G.arenaTab === 'check' && !owner) G.arenaTab = 'fight';
+  G.arenaNpc = o; G.goalNpc = null; G.towerNpc = null; G.faireNpc = null; G.questNpc = null;
+  $('p_dialog').style.width = '500px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
+  const sc = refresh ? $('dlgBody').scrollTop : 0, Bd = G.arenaBoard;
+  const row = (title, sub, btn) => `<div class="vrow" style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="flex:1"><b>${title}</b>${sub ? `<small style="margin:1px 0">${sub}</small>` : ''}</div>${btn || ''}</div>`;
+  const tabs = [['fight', 'Fight'], ['ladder', 'Ladders'], ['shop', 'Shop']].concat(owner ? [['check', 'Check']] : []);
+  let h = `<p class="npctext">"Steel against steel, spell against spell — and the sand keeps no grudges. Win or lose, you walk out whole. Come back when you want a name worth remembering."</p>`;
+  if (!on) h += `<div class="qrow"><small>The Arena is held on the game server (grimpyre.com).</small></div>`;
+  h += `<div style="display:flex;gap:4px;margin:4px 0">${tabs.map(([k, n]) => `<button class="btn small" data-atab="${k}" style="${G.arenaTab === k ? 'border-color:var(--gold);color:#fff' : ''}">${n}</button>`).join('')}<span style="margin-left:auto;font:600 13px var(--serif);color:#e8a060;align-self:center">${fmt(arenaMarks(p))} Arena Marks</span></div>`;
+  const ladderPick = () => `<div style="display:flex;gap:4px;flex-wrap:wrap;margin:4px 0">${ARENA_MODES.map(m => `<button class="btn small" data-alm="${m}" style="${G.arenaLadM === m ? 'border-color:var(--gold);color:#fff' : ''}">${arenaModeName(m)}</button>`).join('')}<span style="width:8px"></span>${ARENA_BRACKETS.map((B, i) => `<button class="btn small" data-alb="${i}" style="${G.arenaLadB === i ? 'border-color:var(--gold);color:#fff' : ''}">${B[0]}–${B[1]}</button>`).join('')}</div>`;
+  const boardOk = Bd && Bd.mode === G.arenaLadM && Bd.b === G.arenaLadB;
+  if (G.arenaTab === 'fight') {
+    const Q = G.arenaQ, inMatch = G.map && G.map.kind === 'arena', myB = arenaBracket(p.level), psz = NET.party && NET.party.mem ? NET.party.mem.length : 1;
+    h += `<div class="qrow"><b>Fight</b>`;
+    if (p.level < ARENA_MIN_LVL) h += `<small style="color:#ff9070">The Arena opens at level ${ARENA_MIN_LVL}.</small>`;
+    else h += `<small>Your bracket: <b>${arenaBracketName(myB)}</b>. A team fights in the bracket of its highest-level player.</small>`;
+    if (inMatch) h += `<small style="color:#e8a060">You are in a match right now.</small>`;
+    else if (Q) h += `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1;color:#e8a060">In the queue: ${arenaModeName(Q.mode)} · ${arenaBracketName(Q.b)}</span><button class="btn small" id="aLeaveQ">Leave queue</button></div>`;
+    const can = on && !Q && !inMatch && p.level >= ARENA_MIN_LVL;
+    h += row('1v1', 'Alone. You can be in a party and still fight alone.', `<button class="btn small" data-aq="1" ${can ? '' : 'disabled'}>Join queue</button>`);
+    for (const m of [2, 3]) h += row(arenaModeName(m), `A party of exactly ${m} players (yours: ${psz}). One of you joins for the whole party; everyone must be online, in the open world and level ${ARENA_MIN_LVL} or higher.`, `<button class="btn small" data-aq="${m}" ${can && psz === m ? '' : 'disabled'}>Join queue</button>`);
+    h += `</div><div class="qrow"><b>How it works</b>`
+      + `<small>• You can keep playing in the open world while you wait. When an opponent is found, both teams are taken to an arena of their own: every match is fought on its own map.</small>`
+      + `<small>• ${ARENA_COUNT} seconds to get ready, then ${ARENA_FIGHT / 60} minutes. The last team standing wins. When time runs out, the team that did more damage wins.</small>`
+      + `<small>• Nothing is lost: you are never killed, only knocked out, your gear does not wear, and everyone goes back to Cinderhallow at full health.</small>`
+      + `<small>• Players hit each other for half of what they hit monsters for. Stuns and freezes last at most 1.5 seconds, then you cannot be stunned again for 4 seconds.</small>`
+      + `<small>• Every match gives Arena Marks: ${ARENA_MARKS.win} for a win, ${ARENA_MARKS.loss} for a loss, ${ARENA_MARKS.draw} for a draw.</small>`
+      + `</div><div class="qrow"><b>Fair play</b>`
+      + `<small>• You cannot choose your opponent, and you will not meet the same opponent twice in a row while others are waiting.</small>`
+      + `<small>• Within a day, your second win against the same opponent gives half the rating, and later wins give no rating and only ${ARENA_MARKS.loss} Mark.</small>`
+      + `<small>• Players on the same internet connection can fight each other, but those matches give no rating and only ${ARENA_MARKS.loss} Mark each.</small>`
+      + `<small>• If the losing side did no damage at all, the winners get no rating and only ${ARENA_MARKS.loss} Mark. Leaving a match, or logging out during one, counts as a loss.</small>`
+      + `<small>• A weekly prize needs at least ${ARENA_PRIZE_MIN.matches} rated matches that week, against at least ${ARENA_PRIZE_MIN.foes} different opponents (different teams in 2v2 and 3v3).</small></div>`;
+  } else if (G.arenaTab === 'ladder') {
+    h += `<div class="qrow"><b>Ladders</b><small>One for each mode and bracket. Everyone starts the week at ${ARENA_START}. The week ends Monday 00:00 (Amsterdam time)${boardOk ? ` · ${goalLeftText(Bd.left)} left` : ''}.</small>${ladderPick()}`;
+    if (!on) h += `<small>The Arena is held on the game server.</small>`;
+    else if (!boardOk) h += `<small>Loading…</small>`;
+    else {
+      if (!Bd.top.length) h += `<small>Nobody has fought on this ladder this week yet.</small>`;
+      else h += `<div style="display:grid;grid-template-columns:30px 1fr 56px 70px;gap:2px 6px;margin-top:6px;font:12.5px var(--sans)"><b>#</b><b>Name</b><b>Rating</b><b>Won–lost</b>${Bd.top.map(([n, r, w, l, d, ok], i) => { const me = n.toLowerCase() === p.name.toLowerCase(), c = me ? '#7ab8ff' : i < 3 ? '#e8c470' : '#d8c8a8'; return `<span style="color:${c}">${i + 1}</span><span style="color:${c}">${esc(n)}${ok ? '' : ' <small style="display:inline;color:#8a7a60" title="Not enough matches or opponents for a prize yet">·</small>'}</span><span style="color:${c}">${r}</span><span style="color:${c}">${w}–${l}${d ? ' (' + d + ')' : ''}</span>`; }).join('')}</div>`;
+      if (Bd.me) h += `<small style="margin-top:6px">You: ${Bd.me[0]}${['st', 'nd', 'rd'][Bd.me[0] - 1] || 'th'} of ${Bd.n}, rating ${Bd.me[1]}, ${Bd.me[2]}–${Bd.me[3]}. Prize check: ${Bd.me[5]} / ${ARENA_PRIZE_MIN.matches} rated matches, ${Bd.me[6]} / ${ARENA_PRIZE_MIN.foes} opponents${Bd.me[7] ? ' ✓' : ''}.</small>`;
+      else h += `<small style="margin-top:6px">You have not fought on this ladder this week.</small>`;
+      h += `<small style="color:#8a7a60">· = not enough rated matches or opponents for a prize yet (they are left out when prizes are given).</small>`;
+    }
+    h += `</div><div class="qrow"><b>Weekly prizes (each ladder)</b>`
+      + ARENA_PRIZES.map((P, i) => `<small>${i + 1}${['st', 'nd', 'rd'][i] || 'th'}: ${P.orbs} ${ORB_TIERS[P.orbT].name} orb${P.orbs > 1 ? 's' : ''}, ${P.gems} ${GEM_TIERS[P.gemT]} gem${P.gems > 1 ? 's' : ''} (random kinds), ${fmt(arenaPrizeGold(G.arenaLadB, i + 1))} gold${i < 3 ? `, the title <span style="color:${FAIRE_TITLES.agladiator.col}">Gladiator</span>` : ''}${i === 0 ? ` and <span style="color:${FAIRE_TITLES.agrand.col}">${FAIRE_TITLES.agrand.name}</span>` : ''}</small>`).join('')
+      + `<small>Top 20: Arena Marks, from ${arenaWeekMarks(1)} for the 1st down to ${arenaWeekMarks(20)} for the 20th.</small></div>`;
+    const lt = boardOk && Bd.last && Bd.last.top ? Bd.last.top[arenaLadderKey(G.arenaLadM, G.arenaLadB)] : null;
+    if (lt && lt.length) h += `<div class="qrow"><b>Last week's top 5</b>${lt.map(([n, r, w, l], i) => `<div style="display:flex;justify-content:space-between;${i < 3 ? 'color:#e8c470' : ''}"><span>${i + 1}. ${esc(n)}</span><b>${r} (${w}–${l})</b></div>`).join('')}</div>`;
+  } else if (G.arenaTab === 'shop') {
+    const buy = (id, it) => F.own.includes(id) ? `<span style="font:600 12px var(--serif);color:#80d080">Owned</span>` : `<button class="btn small" data-abuy="${id}" ${on && arenaMarks(p) >= it.marks ? '' : 'disabled'}>${fmt(it.marks)} Marks</button>`;
+    h += `<div class="qrow"><b>Lanterns</b><small>Floats beside you.</small>`;
+    for (const id of ARENA_SHOP) if (FAIRE_LANTERNS[id]) { const L = FAIRE_LANTERNS[id]; h += row(`<span style="color:${L.col}">${L.banner ? '⚑' : '●'} ${L.name}</span>`, L.banner ? 'A small pennant of the Arena that follows you.' : '', buy(id, L)); }
+    h += `<b style="display:block;margin-top:10px">Trails</b><small>Left behind you as you walk.</small>`;
+    for (const id of ARENA_SHOP) if (FAIRE_TRAILS[id]) { const T = FAIRE_TRAILS[id]; h += row(`<span style="color:${T.col}">✦ ${T.name}</span>`, '', buy(id, T)); }
+    h += `<b style="display:block;margin-top:10px">Titles</b><small>Shown under your name. Choose what you wear in the Wardrobe (Esc menu).</small>`;
+    for (const id of ARENA_SHOP) if (FAIRE_TITLES[id]) { const T = FAIRE_TITLES[id]; h += row(`<span style="color:${T.col}">${T.name}</span>`, '', buy(id, T)); }
+    for (const id of ['agladiator', 'agrand']) { const T = FAIRE_TITLES[id]; h += row(`<span style="color:${T.col}">${T.name}</span>`, id === 'agrand' ? 'Won by the number 1 of any ladder at the end of a week' : 'Won by the top 3 of any ladder at the end of a week', F.own.includes(id) ? `<span style="font:600 12px var(--serif);color:#80d080">Owned</span>` : `<span style="font:600 12px var(--serif);color:#8a7a60">Not for sale</span>`); }
+    h += `<div style="margin-top:8px"><button class="btn small" id="aWard">Wardrobe</button></div></div>`;
+  } else if (G.arenaTab === 'check' && owner) {
+    h += `<div class="qrow"><b>Check (only you see this)</b><small>Who the top 20 of a ladder fought most this week. A player taken off a ladder gets no prize for that ladder this week.</small>${ladderPick()}`;
+    if (!boardOk || !Bd.rep) h += `<small>Loading…</small>`;
+    else if (!Bd.rep.length) h += `<small>Nobody on this ladder yet.</small>`;
+    else for (const [n, foes, m, off] of Bd.rep) {
+      const fl = foes.length ? foes.map(([k, c]) => `${esc(k)} ×${c}`).join(', ') : 'no rated matches';
+      h += row(`<span style="${off ? 'color:#ff7060;text-decoration:line-through' : ''}">${esc(n)}</span>`, `${m} rated matches · most fought: ${fl}`, `<button class="btn small" data-astrike="${esc(n)}" data-on="${off ? 0 : 1}">${off ? 'Put back' : 'Take off'}</button>`);
+    }
+    h += `</div>`;
+  }
+  $('dlgTitle').textContent = o.name + (o.title ? ' · ' + o.title : ''); $('dlgBody').innerHTML = h; $('dlgBody').scrollTop = sc;
+  if (!refresh || !UI.open_.dialog) UI.open('dialog');
+  const B = $('dlgBody');
+  B.querySelectorAll('[data-atab]').forEach(el => el.onclick = () => { G.arenaTab = el.dataset.atab; if (on && (G.arenaTab === 'ladder' || G.arenaTab === 'check')) arenaBoard(G.arenaLadM, G.arenaLadB); UI.openArena(o, true); });
+  B.querySelectorAll('[data-alm]').forEach(el => el.onclick = () => { G.arenaLadM = +el.dataset.alm; if (on) arenaBoard(G.arenaLadM, G.arenaLadB); UI.openArena(o, true); });
+  B.querySelectorAll('[data-alb]').forEach(el => el.onclick = () => { G.arenaLadB = +el.dataset.alb; if (on) arenaBoard(G.arenaLadM, G.arenaLadB); UI.openArena(o, true); });
+  B.querySelectorAll('[data-aq]').forEach(el => el.onclick = () => arenaQueue(+el.dataset.aq));
+  if ($('aLeaveQ')) $('aLeaveQ').onclick = () => arenaLeave();
+  if ($('aWard')) $('aWard').onclick = () => UI.openWardrobe();
+  B.querySelectorAll('[data-abuy]').forEach(el => el.onclick = () => { const id = el.dataset.abuy, it = arenaShopItem(id); if (!it) return; askConfirm(`Buy <b>${esc(it.name)}</b> for <b style="color:#e8a060">${fmt(it.marks)} Arena Marks</b>?`, () => arenaBuy(id), 'Buy'); });
+  B.querySelectorAll('[data-astrike]').forEach(el => el.onclick = () => { const n = el.dataset.astrike, on1 = +el.dataset.on; askConfirm(on1 ? `Take <b>${esc(n)}</b> off the ${arenaModeName(G.arenaLadM)} ${arenaBracketName(G.arenaLadB)} ladder for this week? They get no prize for it.` : `Put <b>${esc(n)}</b> back on this ladder?`, () => arenaStrike(G.arenaLadM, G.arenaLadB, n, on1), on1 ? 'Take off' : 'Put back'); });
 };
 
 // ===== Input, title screen, main loop =====

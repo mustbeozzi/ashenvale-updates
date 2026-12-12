@@ -31,8 +31,14 @@ function startGameServer(opts) {
     if (!opts.faireFile || !SRV.fboardDirty) return; SRV.fboardDirty = false;
     try { const tmp = opts.faireFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(SRV.fboard)); fs.renameSync(tmp, opts.faireFile); } catch (e) { SRV.fboardDirty = true; log('Weekend Faire scoreboard could not be saved: ' + e.message); }
   };
+  // the Arena's weekly ladders and the prizes still to give (opts.arenaFile)
+  if (opts.arenaFile && typeof SRV.arenaLoad === 'function') { try { if (fs.existsSync(opts.arenaFile)) SRV.arenaLoad(JSON.parse(fs.readFileSync(opts.arenaFile, 'utf8'))); } catch (e) { log('Arena ladders could not be read: ' + e.message); } }
+  const saveArena = () => {
+    if (!opts.arenaFile || !SRV.arenaDirty) return; SRV.arenaDirty = false;
+    try { const tmp = opts.arenaFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(SRV.arena)); fs.renameSync(tmp, opts.arenaFile); } catch (e) { SRV.arenaDirty = true; log('Arena ladders could not be saved: ' + e.message); }
+  };
   saveBoard();
-  const boardTimer = setInterval(() => { saveBoard(); saveFaire(); }, 5000);
+  const boardTimer = setInterval(() => { saveBoard(); saveFaire(); saveArena(); }, 5000);
 
   const WebSocketServer = opts.WebSocketServer || require(WS_DIR).WebSocketServer; // (the main server passes its own)
   const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
@@ -53,7 +59,7 @@ function startGameServer(opts) {
         const j = opts.join(m); if (!j || j.err) { ws.send(JSON.stringify({ t: 'err', err: (j && j.err) || 'Could not join.' })); ws.close(); return; }
         if (conns.has(j.key)) { const old = conns.get(j.key); try { old.ws.send(JSON.stringify({ t: 'err', err: 'You are playing this account somewhere else now.', elsewhere: true })); old.ws.close(); } catch (e) { } try { if (opts.save) opts.save(old.key, old.account, SRV.saveOf(old.s)); } catch (e) { } SRV.removePlayer(j.key); conns.delete(j.key); } // logged in again elsewhere
         let s;
-        try { const pos = (j.char.pos && safePos(j.char.pos)) || core.run('G.world.spawnPoint'); s = SRV.addPlayer(j.key, j.char, SRV.world, pos.x, pos.y, j.stash); }
+        try { const pos = (j.char.pos && safePos(j.char.pos)) || core.run('G.world.spawnPoint'); s = SRV.addPlayer(j.key, j.char, SRV.world, pos.x, pos.y, j.stash); s.ip = String((req && req.socket && req.socket.remoteAddress) || '').replace(/^::ffff:/, ''); }
         catch (e) { log('join failed: ' + e.message); ws.send(JSON.stringify({ t: 'err', err: 'Could not join.' })); ws.close(); return; }
         me = { ws, s, key: j.key, account: j.account || j.key, id: ++seq };
         conns.set(j.key, me);
@@ -101,7 +107,7 @@ function startGameServer(opts) {
     // hand a WebSocket upgrade for /play to the game
     upgrade(req, sock, head) { wss.handleUpgrade(req, sock, head, ws => wss.emit('connection', ws, req)); },
     saveAll,
-    stop() { clearTimeout(timer); clearInterval(saveTimer); clearInterval(boardTimer); saveAll(); saveBoard(); saveFaire(); for (const c of conns.values()) try { c.ws.close(); } catch (e) { } wss.close(); },
+    stop() { clearTimeout(timer); clearInterval(saveTimer); clearInterval(boardTimer); saveAll(); saveBoard(); saveFaire(); saveArena(); for (const c of conns.values()) try { c.ws.close(); } catch (e) { } wss.close(); },
   };
 }
 module.exports = { startGameServer, TICK };
