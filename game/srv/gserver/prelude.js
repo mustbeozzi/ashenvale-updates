@@ -1859,6 +1859,7 @@ if (SRV.hasHall) {
     const s = SRV.ses, p = P_, G = SRV.gOf(s); if (!G || !SRV.ghNearStash(s)) return;
     const it = p.bag[i]; if (!it || it.uid !== uidMeant) { log('That item has moved: try again.', '#ff8060'); s.out.push(['gst', SRV.ghStashView(s)]); return; }
     if (!['gear', 'gem', 'orb', 'mat', 'potion', 'prof'].includes(it.kind)) { log('That cannot go in the Guild Stash.', '#ff8060'); return; }
+    if (it.bound || it.trial) { log('That item cannot be traded, so it cannot go in the Guild Stash.', '#ff8060'); return; }
     const V = SRV.ghStashView(s), h = G.h, j = h.stash.indexOf(null);
     if (j < 0 || j >= V.n) { log('The Guild Stash is full.', '#ff8060'); return; }
     h.stash[j] = it; p.bag[i] = null; h.slog.push([Date.now(), p.name, 'put', itemName(it) + (it.qty > 1 ? ' x' + it.qty : '')]); if (h.slog.length > 100) h.slog.shift();
@@ -1983,4 +1984,252 @@ SRV.ghTick = function () {
 }; }
 // the hall's map is sent like a dungeon's (its level, colour and seed build the same map in the page)
 { const sn0 = SRV.snap; SRV.snap = function (s) { const out = sn0(s), I = s.inst; if (I && I.ghid) { const G = SRV.gdb.g[I.ghid]; out.gh = G ? [G.h.lvl, SRV.ghCv(G), SRV.ghSeed(G.id), G.name] : null; } return out; }; }
+// ===== The Trading Post: buy and sell orders, gear listings, the collection box (06i_tradepost.js has the rules) =====
+// Everything listed is held here from the moment it is listed (items out of the bag, gold for buy orders), so it can
+// never be sold twice. Orders are matched as soon as they are placed: a new order trades with the best older ones, at
+// the older order's price (a buyer who offered more gets the difference back). What a sale or purchase brings, and
+// whatever comes back (cancelled, run out), waits in the character's collection box until collected at the Trade
+// Clerk. After every change the Trading Post's file and the player's character are saved at once (SRV.tpFlush).
+SRV.hasTp = typeof tpCatalog === 'function';
+SRV.tp = { o: {}, box: {}, hist: {}, seq: 0, log: [] }; SRV.tpDirty = false; SRV.tpOff = false; SRV.tpFlush = new Set();
+SRV.tpOwn = function (obj, k) { return Object.prototype.hasOwnProperty.call(obj, k) ? obj[k] : null; };
+SRV.tpLoad = function (d) {
+  if (!d || typeof d !== 'object') return;
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  SRV.tp = { o: obj(d.o), box: obj(d.box), hist: obj(d.hist), seq: Number.isFinite(d.seq) ? d.seq : 0, log: Array.isArray(d.log) ? d.log : [] };
+  for (const b of Object.values(SRV.tp.box)) { if (!Array.isArray(b.it)) b.it = []; b.g = Math.max(0, +b.g || 0); }
+};
+SRV.tpCk = function (s) { return SRV.gk(s.p.name); };
+SRV.tpBox = function (ck, name) {
+  let b = SRV.tpOwn(SRV.tp.box, ck);
+  if (!b) { b = { n: name || ck, g: 0, it: [] }; SRV.tp.box[ck] = b; }
+  if (name) b.n = name; return b;
+};
+// into a collection box: stackable goods join what is there already (any amount); gear on its own
+SRV.tpBoxAdd = function (b, it) {
+  if (!it) return; const k = stackKey(it);
+  if (k) { const e = b.it.find(x => x && stackKey(x) === k); if (e) { e.qty += it.qty; return; } }
+  b.it.push(it);
+};
+SRV.tpMine = function (ck) { return Object.values(SRV.tp.o).filter(o => o.ck === ck); };
+SRV.tpLeft = function (o) { return Math.max(0, (o.q | 0) - (o.f | 0)); };
+// may this player use the Trading Post right now? ('' = yes, otherwise why not)
+SRV.tpGate = function (s) {
+  const p = s && s.p; if (!p || !SRV.hasTp) return 'x';
+  if (SRV.tpOff) return 'The Trading Post is closed for a moment while the game updates.';
+  if (p.level < TP_LEVEL) return 'You need to be level ' + TP_LEVEL + ' to use the Trading Post.';
+  const t = G.world && G.world.tradeSite;
+  if (!t || s.inst !== SRV.world || Math.hypot(p.x - t.x, p.y - t.y) > 5) return 'Use the Trading Post at the Trade Clerk in Cinderhallow.';
+  if (p.dead) return 'x';
+  if (SRV.tradeOf(s)) return 'Finish your trade first.';
+  return '';
+};
+SRV.tpErr = function (s, why) { if (why && why !== 'x') s.out.push(['log', why, '#ff8060']); };
+// a message for a character, if they are online (the one acting is told by their own action)
+SRV.tpTell = function (ck, msg) { for (const s of SRV.sessions.values()) if (s.p && s !== SRV.ses && SRV.gk(s.p.name) === ck) { s.out.push(['log', msg, '#e8c470']); s.out.push(['tpp']); } };
+// the usual price of a good: what it sold for lately (by amount; the last 30 sales of the last 14 days)
+SRV.tpGuide = function (gk) {
+  const H = SRV.tpOwn(SRV.tp.hist, gk); if (!Array.isArray(H)) return 0;
+  const since = Date.now() - 14 * 864e5; let n = 0, g = 0;
+  for (const e of H.slice(-30)) if (e[0] >= since) { n += e[2]; g += e[1] * e[2]; }
+  return n ? Math.max(1, Math.round(g / n)) : 0;
+};
+// ----- what the page is shown -----
+SRV.tpMarket = function () { // per good: [lowest sell price, amount for sale, highest buy price, amount wanted, usual price]
+  const m = {};
+  for (const o of Object.values(SRV.tp.o)) {
+    if (o.t !== 'b' && o.t !== 's') continue; const r = SRV.tpLeft(o); if (!r) continue;
+    const e = m[o.gk] || (m[o.gk] = [0, 0, 0, 0, 0]);
+    if (o.t === 's') { if (!e[0] || o.p < e[0]) e[0] = o.p; e[1] += r; } else { if (o.p > e[2]) e[2] = o.p; e[3] += r; }
+  }
+  for (const gk of Object.keys(SRV.tp.hist)) { const g = SRV.tpGuide(gk); if (g) (m[gk] || (m[gk] = [0, 0, 0, 0, 0]))[4] = g; }
+  for (const gk of Object.keys(m)) if (!tpGood(gk)) delete m[gk];
+  return m;
+};
+SRV.tpDepth = function (gk) { // one good: the cheapest sell prices, the best buy prices (amounts at each), the last sales
+  const S = new Map(), B = new Map();
+  for (const o of Object.values(SRV.tp.o)) { if (o.gk !== gk) continue; const r = SRV.tpLeft(o); if (!r) continue; const M = o.t === 's' ? S : o.t === 'b' ? B : null; if (M) M.set(o.p, (M.get(o.p) || 0) + r); }
+  const H = SRV.tpOwn(SRV.tp.hist, gk) || [];
+  return { k: gk, s: [...S.entries()].sort((a, b) => a[0] - b[0]).slice(0, 6), b: [...B.entries()].sort((a, b) => b[0] - a[0]).slice(0, 6), h: H.slice(-8).reverse(), g: SRV.tpGuide(gk) };
+};
+SRV.tpMy = function (s) {
+  const ck = SRV.tpCk(s), b = SRV.tpOwn(SRV.tp.box, ck);
+  return { lv: TP_LEVEL, n: TP_SLOTS, tax: TP_TAX,
+    my: SRV.tpMine(ck).sort((a, b) => a.at - b.at).map(o => [o.id, o.t, o.t === 'g' ? o.it : o.gk, o.p, o.q, o.f, o.ex]),
+    box: b ? { g: b.g, it: b.it.slice(0, 60), more: Math.max(0, b.it.length - 60) } : { g: 0, it: [], more: 0 } };
+};
+SRV.tpGearFits = function (o, f, ak) {
+  const it = o.it; if (!it) return false;
+  if (f.sl && it.slot !== f.sl) return false;
+  if (f.r && !((it.rarity | 0) >= f.r)) return false;
+  if (f.lo && it.req < f.lo) return false;
+  if (f.hi && it.req > f.hi) return false;
+  if (f.c && CLASSES[f.c]) {
+    const C = CLASSES[f.c];
+    if (it.slot === 'weapon' && !C.weapons.includes(it.base)) return false;
+    if (it.slot === 'offhand' && !C.offhands.includes(it.base) && !(it.base === 'dagger' && f.c === 'hunter')) return false;
+  }
+  if (f.q) { const n = String(itemName(it)).toLowerCase(); if (!n.includes(f.q)) return false; }
+  if (f.mine) return o.ak === ak;
+  return true;
+};
+SRV.tpGear = function (s, f) {
+  f = f && typeof f === 'object' ? f : {};
+  const F = { sl: typeof f.sl === 'string' && SLOT_VALUE[f.sl] ? f.sl : '', r: Math.max(0, Math.min(4, f.r | 0)), lo: Math.max(0, Math.min(MAX_LEVEL, f.lo | 0)), hi: Math.max(0, Math.min(MAX_LEVEL, f.hi | 0)),
+    c: typeof f.c === 'string' && CLASSES[f.c] ? f.c : '', q: typeof f.q === 'string' ? f.q.trim().toLowerCase().slice(0, 30) : '', so: ['p', 'pd', 'n', 'l'].includes(f.so) ? f.so : 'p', pg: Math.max(0, Math.min(999, f.pg | 0)) };
+  const L = Object.values(SRV.tp.o).filter(o => o.t === 'g' && SRV.tpGearFits(o, F, s.key));
+  const so = F.so; L.sort((a, b) => so === 'pd' ? b.p - a.p : so === 'n' ? b.at - a.at : so === 'l' ? (b.it.req - a.it.req) || (a.p - b.p) : (a.p - b.p) || (a.at - b.at));
+  const per = 12, pages = Math.max(1, Math.ceil(L.length / per)), pg = Math.min(F.pg, pages - 1);
+  return { f: F, pg, pages, n: L.length, list: L.slice(pg * per, pg * per + per).map(o => [o.id, o.it, o.p, o.n, o.ak === s.key ? 1 : 0, o.ex]) };
+};
+SRV.tpSend = function (s, what, f) {
+  if (what === 'mk') s.out.push(['tp', { w: 'mk', mk: SRV.tpMarket() }]);
+  else if (what === 'my') s.out.push(['tp', Object.assign({ w: 'my' }, SRV.tpMy(s))]);
+  else if (what === 'gd') { const k = f && typeof f.k === 'string' ? f.k : ''; if (tpGood(k)) s.out.push(['tp', Object.assign({ w: 'gd' }, SRV.tpDepth(k))]); }
+  else if (what === 'gear') s.out.push(['tp', Object.assign({ w: 'gear' }, SRV.tpGear(s, f))]);
+};
+// after a change by this player: saved at once, and their window brought up to date
+SRV.tpDone = function (s, msg, col) {
+  SRV.tpDirty = true; s.dirty = true; SRV.tpFlush.add(s);
+  if (msg) s.out.push(['log', msg, col || '#e8c470']);
+  SRV.tpSend(s, 'my'); SRV.tpSend(s, 'mk'); s.out.push(['tpp']);
+};
+// ----- orders -----
+SRV.tpNew = function (s, t, o) {
+  const now = Date.now(), id = 'o' + (++SRV.tp.seq).toString(36) + Math.floor(Math.random() * 1296).toString(36);
+  const O = Object.assign({ id, t, ck: SRV.tpCk(s), n: s.p.name, ak: s.key, f: 0, at: now, ex: now + TP_DAYS * 864e5 }, o);
+  SRV.tp.o[id] = O; SRV.tpDirty = true; return O;
+};
+// one trade between a buy order B and a sell order S: n of the good at price each
+SRV.tpFill = function (B, S, n, price) {
+  B.f += n; S.f += n;
+  const total = n * price, tax = tpTax(total), name = tpGoodName(B.gk);
+  const sb = SRV.tpBox(S.ck, S.n); sb.g += total - tax;
+  const bb = SRV.tpBox(B.ck, B.n); SRV.tpBoxAdd(bb, tpMakeItem(B.gk, n)); if (B.p > price) bb.g += n * (B.p - price);
+  const H = SRV.tpOwn(SRV.tp.hist, B.gk) || (SRV.tp.hist[B.gk] = []); H.push([Date.now(), price, n]); if (H.length > 60) H.splice(0, H.length - 60);
+  SRV.tp.log.push([Date.now(), B.n, S.n, name, n, price]); if (SRV.tp.log.length > 3000) SRV.tp.log.splice(0, SRV.tp.log.length - 3000);
+  console.log('[tradepost] ' + S.n + ' sold ' + n + ' ' + name + ' to ' + B.n + ' at ' + price + 'g each (' + tax + 'g tax)');
+  SRV.tpTell(S.ck, 'Trading Post: you sold ' + fmt(n) + ' ' + name + ' for ' + fmt(total - tax) + ' gold. Collect it at the Trade Clerk.');
+  SRV.tpTell(B.ck, 'Trading Post: you bought ' + fmt(n) + ' ' + name + '. Collect it at the Trade Clerk.');
+  SRV.tpDirty = true;
+};
+SRV.tpMatch = function (o) {
+  const sell = o.t === 's';
+  const L = Object.values(SRV.tp.o).filter(x => x.gk === o.gk && x.t === (sell ? 'b' : 's') && x.ak !== o.ak && SRV.tpLeft(x) > 0 && (sell ? x.p >= o.p : x.p <= o.p));
+  L.sort((a, b) => (sell ? b.p - a.p : a.p - b.p) || a.at - b.at);
+  for (const x of L) { const r = SRV.tpLeft(o); if (!r) break; const n = Math.min(r, SRV.tpLeft(x)); if (n > 0) { if (sell) SRV.tpFill(x, o, n, x.p); else SRV.tpFill(o, x, n, x.p); } }
+  for (const x of [o, ...L]) if (SRV.tpOwn(SRV.tp.o, x.id) === x && !SRV.tpLeft(x)) delete SRV.tp.o[x.id];
+};
+// an order or listing ends (cancelled or run out): what is left goes to the collection box
+SRV.tpReturn = function (o) {
+  const b = SRV.tpBox(o.ck, o.n), r = SRV.tpLeft(o);
+  if (o.t === 's' && r) SRV.tpBoxAdd(b, tpMakeItem(o.gk, r));
+  else if (o.t === 'b' && r) b.g += r * o.p;
+  else if (o.t === 'g' && o.it) b.it.push(o.it);
+  delete SRV.tp.o[o.id]; SRV.tpDirty = true;
+};
+SRV.tpSlotsFull = function (s) { return SRV.tpMine(SRV.tpCk(s)).length >= TP_SLOTS; };
+{
+  ACT.tpView = function (what, f) { const s = SRV.ses, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); s.out.push(['tp', { w: 'no', why: e }]); return; } SRV.tpSend(s, what, f); };
+  ACT.tpSell = function (gk, qty, price) {
+    const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
+    if (!tpGood(gk)) return;
+    if (!(qty >= 1) || !(price >= 1)) { log('Choose an amount and a price of at least 1.', '#ff8060'); return; }
+    if (qty * price > TP_MAX_TOTAL) { log('That order is worth too much gold at once.', '#ff8060'); return; }
+    if (SRV.tpSlotsFull(s)) { log('You already have ' + TP_SLOTS + ' orders and listings on the Trading Post.', '#ff8060'); return; }
+    let have = 0; for (const it of p.bag) if (it && stackKey(it) === gk && !it.bound) have += it.qty;
+    if (have < qty) { log('You do not have that many in your bags.', '#ff8060'); SRV.tpSend(s, 'my'); return; }
+    let need = qty;
+    for (let i = p.bag.length - 1; i >= 0 && need > 0; i--) { const it = p.bag[i]; if (!it || stackKey(it) !== gk || it.bound) continue; const n = Math.min(need, it.qty); it.qty -= n; need -= n; if (it.qty <= 0) p.bag[i] = null; }
+    const o = SRV.tpNew(s, 's', { gk, p: price, q: qty });
+    SRV.tpMatch(o);
+    const sold = o.f;
+    SRV.tpDone(s, sold >= qty ? 'Sold at once: ' + fmt(qty) + ' ' + tpGoodName(gk) + '. Collect the gold below.' : sold ? 'Sold ' + fmt(sold) + ' at once; the other ' + fmt(qty - sold) + ' wait for a buyer.' : 'Your sell order for ' + fmt(qty) + ' ' + tpGoodName(gk) + ' is up.');
+    sfx('coin');
+  };
+  ACT.tpBuy = function (gk, qty, price) {
+    const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
+    if (!tpGood(gk)) return;
+    if (!(qty >= 1) || !(price >= 1)) { log('Choose an amount and a price of at least 1.', '#ff8060'); return; }
+    const total = qty * price;
+    if (total > TP_MAX_TOTAL) { log('That order is worth too much gold at once.', '#ff8060'); return; }
+    if (SRV.tpSlotsFull(s)) { log('You already have ' + TP_SLOTS + ' orders and listings on the Trading Post.', '#ff8060'); return; }
+    if (!(p.gold >= total)) { log('You do not have enough gold for that order (' + fmt(total) + ').', '#ff8060'); return; }
+    p.gold -= total;
+    const o = SRV.tpNew(s, 'b', { gk, p: price, q: qty });
+    SRV.tpMatch(o);
+    const got = o.f;
+    SRV.tpDone(s, got >= qty ? 'Bought at once: ' + fmt(qty) + ' ' + tpGoodName(gk) + '. Collect it below.' : got ? 'Bought ' + fmt(got) + ' at once; the other ' + fmt(qty - got) + ' wait for a seller.' : 'Your buy order for ' + fmt(qty) + ' ' + tpGoodName(gk) + ' is up.');
+    sfx('coin');
+  };
+  ACT.tpList = function (i, uidMeant, price) {
+    const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
+    const it = p.bag[i]; if (!it || it.uid !== uidMeant) { log('That item has moved: try again.', '#ff8060'); SRV.tpSend(s, 'my'); return; }
+    if (it.kind !== 'gear') return;
+    if (it.bound || it.trial) { log('That item cannot be traded.', '#ff8060'); return; }
+    if (!(price >= 1) || price > TP_MAX_TOTAL) { log('Choose a price of at least 1.', '#ff8060'); return; }
+    if (SRV.tpSlotsFull(s)) { log('You already have ' + TP_SLOTS + ' orders and listings on the Trading Post.', '#ff8060'); return; }
+    p.bag[i] = null;
+    SRV.tpNew(s, 'g', { it, p: price, q: 1 });
+    SRV.tpDone(s, itemName(it) + ' is listed for ' + fmt(price) + ' gold.'); sfx('click');
+  };
+  ACT.tpBuyGear = function (id, priceSeen) {
+    const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
+    const o = SRV.tpOwn(SRV.tp.o, id);
+    if (!o || o.t !== 'g' || !o.it) { log('That item has already been sold or taken down.', '#ff8060'); SRV.tpSend(s, 'my'); s.out.push(['tpp']); return; }
+    if (o.ak === s.key) { log('You cannot buy your own listing.', '#ff8060'); return; }
+    if (o.p !== priceSeen) { log('The price has changed: look again.', '#ff8060'); s.out.push(['tpp']); return; }
+    if (!(p.gold >= o.p)) { log('You do not have enough gold (' + fmt(o.p) + ').', '#ff8060'); return; }
+    const k = p.bag.indexOf(null); if (k < 0) { log('Your bags are full.', '#ff8060'); return; }
+    const it = o.it, tax = tpTax(o.p);
+    p.gold -= o.p; p.bag[k] = it; delete SRV.tp.o[o.id];
+    const sb = SRV.tpBox(o.ck, o.n); sb.g += o.p - tax;
+    SRV.tp.log.push([Date.now(), p.name, o.n, itemName(it), 1, o.p]); if (SRV.tp.log.length > 3000) SRV.tp.log.splice(0, SRV.tp.log.length - 3000);
+    console.log('[tradepost] ' + o.n + ' sold ' + itemName(it) + ' to ' + p.name + ' for ' + o.p + 'g (' + tax + 'g tax)');
+    SRV.tpTell(o.ck, 'Trading Post: ' + itemName(it) + ' sold for ' + fmt(o.p - tax) + ' gold. Collect it at the Trade Clerk.');
+    SRV.tpDone(s, 'You bought ' + itemName(it) + ' for ' + fmt(o.p) + ' gold.'); sfx('coin');
+  };
+  ACT.tpCancel = function (id) {
+    const s = SRV.ses, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
+    const o = SRV.tpOwn(SRV.tp.o, id); if (!o || o.ck !== SRV.tpCk(s)) { SRV.tpSend(s, 'my'); return; }
+    SRV.tpReturn(o);
+    SRV.tpDone(s, (o.t === 'g' ? 'Listing' : 'Order') + ' taken down: what was left is in your collection box.');
+  };
+  ACT.tpCollect = function () {
+    const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
+    const ck = SRV.tpCk(s), b = SRV.tpOwn(SRV.tp.box, ck); if (!b) return;
+    const g = Math.floor(b.g); if (g > 0) { p.gold += g; b.g -= g; }
+    const keep = []; let n = 0;
+    for (const it of b.it) {
+      if (!it) continue;
+      const k = stackKey(it);
+      if (!k) { const j = p.bag.indexOf(null); if (j >= 0) { p.bag[j] = it; n++; } else keep.push(it); continue; }
+      const max = stackMax(it); let room = 0;
+      for (const x of p.bag) { if (!x) room += max; else if (stackKey(x) === k) room += Math.max(0, max - x.qty); }
+      const take = Math.min(room, it.qty);
+      if (take > 0 && addToContainer(p.bag, Object.assign({}, it, { uid: uid(), qty: take }))) { it.qty -= take; n++; }
+      if (it.qty > 0) keep.push(it);
+    }
+    b.it = keep;
+    if (!b.it.length && !(b.g > 0)) delete SRV.tp.box[ck];
+    SRV.tpDone(s, (g > 0 ? 'You collect ' + fmt(g) + ' gold' + (n ? ' and your items' : '') : n ? 'You collect your items' : 'Nothing to collect') + (keep.length ? '. Your bags are full: the rest stays in your collection box.' : '.'));
+    if (g > 0) sfx('coin');
+  };
+}
+// run out: back to the collection box (checked once a minute)
+SRV.tpTick = function () {
+  if (!SRV.hasTp || SRV.tpOff) return;
+  const now = Date.now();
+  for (const o of Object.values(SRV.tp.o)) if (o.ex && o.ex < now) {
+    SRV.tpReturn(o);
+    SRV.tpTell(o.ck, 'Trading Post: your ' + (o.t === 'g' ? 'listing of ' + itemName(o.it) : (o.t === 's' ? 'sell' : 'buy') + ' order for ' + tpGoodName(o.gk)) + ' ran out. What was left is in your collection box.');
+  }
+};
+{ const tk0 = SRV.tick; SRV.tick = function (dt) { tk0(dt); if (SRV.hasTp && SRV.tk % 1200 === 600) SRV.tpTick(); }; }
+// logging in: a word if something is waiting in the collection box
+{ const ap0 = SRV.addPlayer; SRV.addPlayer = function () {
+  const s = ap0.apply(this, arguments);
+  try { if (SRV.hasTp && s && s.p) { const b = SRV.tpOwn(SRV.tp.box, SRV.tpCk(s)); if (b && (b.g > 0 || b.it.length)) s.out.push(['log', 'You have ' + (b.g > 0 ? fmt(Math.floor(b.g)) + ' gold' + (b.it.length ? ' and items' : '') : 'items') + ' waiting at the Trade Clerk in Cinderhallow.', '#e8c470']); } } catch (e) { console.log('[tradepost] login: ' + e.message); }
+  return s;
+}; }
 `;

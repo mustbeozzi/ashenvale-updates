@@ -590,6 +590,7 @@ i.dot{width:8px;height:8px;border-radius:50%;background:#4a4440;flex:none;box-sh
 .gtable{max-height:360px;overflow:auto}.grsel{background:#0c0a08;color:#f0e6d0;border:1px solid #5a4630;font:12px var(--serif);padding:2px 3px}.rk-Leader{color:#ffd060;font-weight:600}.rk-Officer{color:#ffb070}.rk-Veteran{color:#9fd0ff}.rk-Recruit{color:#a89880}.gth,.gtr{display:grid;grid-template-columns:14px 1.2fr .9fr 40px 64px 1.1fr 150px;gap:6px;align-items:center;padding:4px 2px;font:12.5px var(--serif);color:#e8dcc4}
 .gth{color:#a08860;font-weight:600;border-bottom:1px solid #4a3c2c}.gtr{border-bottom:1px solid rgba(80,64,44,.35)}
 .tcols{display:flex;gap:12px}.tcol{flex:1}.tcol h4{margin:0 0 6px;font:600 13px var(--serif);color:#ffd890}
+.tpf input,.tpf select{background:#0c0a08;border:1px solid #4a3c2c;color:#f0e6d0;padding:3px 5px;font:12.5px var(--serif);outline:none}.tpf input[type=checkbox]{padding:0;accent-color:#d9a441}
 .tgrid{display:grid;grid-template-columns:repeat(3,44px);gap:4px}.tgold{margin:6px 0;font-size:12.5px}.tgold input{width:90px;background:#0c0a08;border:1px solid #4a3c2c;color:#f0d060;padding:3px 5px}
 .tstat{font:600 12px var(--serif);color:#a89880}.tstat.ok{color:#6fe07a}
 .tbag{display:grid;grid-template-columns:repeat(9,44px);grid-auto-rows:44px;gap:3px;margin:8px 0;max-height:190px;overflow:auto;min-height:44px}.tbag .islot{cursor:pointer}
@@ -2684,6 +2685,7 @@ const NPC_ART = {
   'Quartermaster Brann': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_short' },
   'Guild Steward': { g: 'm', chest: 'leather_chest', legs: 'cloth_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_short' },
   'Arena Master': { g: 'm', chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'chain_gloves', feet: 'chain_boots', head: 'head_short', main: 'longsword' },
+  'Trade Clerk': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'default_hands', feet: 'leather_boots', head: 'head_short' },
 };
 const GUARD_OUTFIT = g => ({ g, chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'chain_gloves', feet: 'chain_boots', head: 'plate_helm', main: 'longsword', off: 'kite_shield' });
 function npcRig(o) {
@@ -3843,6 +3845,7 @@ function genOverworld() {
   buildGoalBoard(map);
   buildArenaCorner(map);
   buildStewardCorner(map);
+  buildTradePost(map);
   map.spawnPoint = { x: TOWN.x + 0.5, y: TOWN.y + 5.5 };
   map.reserved = reserved;
   return map;
@@ -8236,6 +8239,53 @@ function ghRecolour(map, cv) {
   map.ghCv = cv;
 }
 
+// ===== The Trading Post: buying and selling between players, through the game server =====
+// Gems, orbs, materials, potions, keys and profession goods: buy and sell orders that the server matches on its own,
+// also while the players are offline (partly filled orders too). Gear: each piece listed on its own at a fixed price.
+// What you list is held by the Trading Post at once; sales, purchases and whatever comes back wait in your
+// collection box at the Trade Clerk in Cinderhallow. The server side is in gserver/prelude.js.
+const TP_LEVEL = 20;        // level needed to use the Trading Post
+const TP_SLOTS = 8;         // orders and gear listings per character at once
+const TP_TAX = 0.02;        // taken from what the seller receives
+const TP_DAYS = 7;          // orders and listings run out after this, and go back to the collection box
+const TP_MAX_TOTAL = 2e9;   // the most gold one order may be worth
+const TP_SITE = { dx: 3, dy: -8 }; // the Trade Clerk: the north-east of Cinderhallow's square
+function tpTax(total) { return Math.floor(total * TP_TAX); }
+// everything that can be bought and sold with orders: [stack key, group, the item (without uid and amount)]
+let TP_CAT = null, TP_CATK = null;
+const TP_GROUPS = ['Ore & herbs', 'Crafted goods', 'Monster materials', 'Gems', 'Upgrade orbs', 'Potions', 'Keys'];
+function tpCatalog() {
+  if (TP_CAT) return TP_CAT;
+  const L = [], add = (grp, it) => L.push({ k: stackKey(it), grp, it });
+  for (const id of Object.keys(PROF_ITEMS)) if (/^(ore|herb)\d$/.test(id)) add(0, { kind: 'prof', id });
+  for (const id of Object.keys(PROF_ITEMS)) if (!/^(ore|herb)\d$/.test(id)) add(1, { kind: 'prof', id });
+  for (const id of Object.keys(MATS)) add(2, { kind: 'mat', id });
+  for (const gem of GEM_KEYS) for (let tier = 0; tier < GEM_TIERS.length; tier++) add(3, { kind: 'gem', gem, tier });
+  for (const otype of Object.keys(ORB_TYPES)) for (let tier = 0; tier < ORB_TIERS.length; tier++) add(4, { kind: 'orb', otype, tier });
+  for (const id of ['hp', 'mp']) add(5, { kind: 'potion', id });
+  for (const id of Object.keys(KEYS)) add(6, { kind: 'key', id });
+  TP_CAT = L; TP_CATK = new Map(L.map(e => [e.k, e]));
+  return L;
+}
+function tpGood(k) { tpCatalog(); return TP_CATK.get(k) || null; }
+function tpGoodName(k) { const e = tpGood(k); return e ? itemName(e.it) : '?'; }
+function tpMakeItem(k, qty) { const e = tpGood(k); return e ? Object.assign({ uid: uid() }, e.it, { qty }) : null; }
+// may this item be put on the Trading Post?
+function tpCanSell(it) { return !!it && !it.bound && !it.trial && (it.kind === 'gear' || (stackKey(it) !== null && !!tpGood(stackKey(it)))); }
+// ----- the Trade Clerk's stall in Cinderhallow (built after the rest of the town) -----
+function buildTradePost(map) {
+  const sx = TOWN.x + TP_SITE.dx, sy = TOWN.y + TP_SITE.dy;
+  const put = (x, y, type, v) => map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(type, v) }); // (like the town's own stalls, crates and barrels)
+  const blk = (x, y) => { map.block[map.idx(x, y)] = 1; };
+  put(sx, sy - 2, 'stall', 3); blk(sx, sy - 2);
+  put(sx - 2, sy - 1, 'crate', 0); blk(sx - 2, sy - 1);
+  put(sx + 2, sy - 1, 'barrel', 0); blk(sx + 2, sy - 1);
+  const look = { pal: { body: '#5a4a3a', cloth: '#6a5a2a', skin: '#c08a68', trim: '#a08850', hair: '#3a2414', helmC: '#9aa0aa' }, opts: { helm: 'hair_short', beard: true } };
+  map.objects.push({ type: 'npc', role: 'tradepost', x: sx + 0.5, y: sy + 0.5, name: 'Trade Clerk', title: 'Trading Post', look, r: 2 });
+  blk(sx, sy);
+  map.tradeSite = { x: sx + 0.5, y: sy + 0.5 };
+}
+
 // ===== Rendering =====
 let cv, ctx, lc, lctx, vign;
 const SQ2 = Math.SQRT2;
@@ -9955,6 +10005,7 @@ const UI = {
     if (o.role === 'quartermaster') { UI.openGoal(o); return; }
     if (o.role === 'arena') { UI.openArena(o); return; }
     if (o.role === 'steward') { UI.openHall(o); return; }
+    if (o.role === 'tradepost') { UI.openTradePost(o); return; }
     if (FAIRE_ROLES.includes(o.role)) { UI.openFaire(o); return; }
     G.towerNpc = null; G.questNpc = o.role === 'quest' || o.role === 'dquest' ? o : null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
     if (o.role === 'shop' || o.role === 'provisioner') { G.vendor = o; UI.close('dialog'); UI.open('vendor'); UI.open('bag'); return; }
@@ -13554,6 +13605,19 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-12l', date: '12 December 2026', title: 'The Trading Post',
+    items: [
+      'The Trading Post: buy from and sell to other players, even while they are offline. Find the Trade Clerk on the north-east side of the Cinderhallow square. Open from level 20.',
+      'Gems, upgrade orbs, ore, herbs, monster materials, crafted goods, potions and keys: place a buy or sell order at your price. Orders are matched on their own, also in part, always against the best price waiting.',
+      'Never pay more than you need to: if someone already sells below your price, you pay their price and get the difference back.',
+      'Gear: list a piece at a fixed price. Other players can search by slot, quality, class, level and name, and see its full tooltip before buying.',
+      'Whatever you sell or buy waits in your collection box at the Trade Clerk. You are told when something sells, and when you log in if something is waiting for you.',
+      'Up to 8 orders and listings at a time. Unsold orders come back to your collection box after 7 days, and you can take one down at any time.',
+      'The Trading Post keeps 2% of every sale. You are warned before selling far below the usual price, or for less than a merchant would pay.',
+      'Trial Tower rewards cannot be put on the Trading Post.',
+    ],
+  },
+  {
     id: '2026-12-12k', date: '12 December 2026', title: 'Guild Halls',
     items: [
       'Guild Halls: every guild can now build a home of its own. Talk to the Guild Steward, west of the Cinderhallow square, to start yours.',
@@ -14071,6 +14135,8 @@ const PLAY = {
     else if (e[0] === 'gq') guildServerSays(e[1], e[2]);
     else if (e[0] === 'gtop') ghTopBanners(e[1]);
     else if (e[0] === 'gh') { G.hall = e[1]; if (UI.open_.dialog && G.hallNpc && $('dlgTitle').textContent.startsWith(G.hallNpc.name)) UI.openHall(G.hallNpc, true); }
+    else if (e[0] === 'tp') tpFromServer(e[1]); // the Trading Post
+    else if (e[0] === 'tpp') tpPing();
     else if (e[0] === 'gst') { G.ghStash = e[1]; if (UI.open_.dialog && $('dlgTitle').textContent === 'Guild Stash') UI.openGuildStash(true); }
     else if (e[0] === 'ab') { G.arenaBoard = e[1]; if (UI.open_.dialog && G.arenaNpc && $('dlgTitle').textContent.startsWith(G.arenaNpc.name)) UI.openArena(G.arenaNpc, true); }
     else if (e[0] === 'aq') { G.arenaQ = Array.isArray(e[1]) ? { mode: e[1][0], b: e[1][1], wait: e[1][2], at: performance.now() } : null; if (UI.open_.dialog && G.arenaNpc && $('dlgTitle').textContent.startsWith(G.arenaNpc.name)) UI.openArena(G.arenaNpc, true); }
@@ -15004,8 +15070,207 @@ UI.openGuildStash = function (refresh) {
   if (!refresh || !UI.open_.dialog) UI.open('dialog');
   const B = $('dlgBody');
   B.querySelectorAll('[data-gs]').forEach(el => { const it = S && S.it[+el.dataset.gs]; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'loot'), e); el.onmouseleave = () => UI.tip(null); if (S.can) el.onclick = () => { UI.tip(null); GR.ghTake(+el.dataset.gs, it.uid); }; });
-  B.querySelectorAll('[data-gb]').forEach(el => { const it = P_.bag[+el.dataset.gb]; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'bag'), e); el.onmouseleave = () => UI.tip(null); el.onclick = () => { UI.tip(null); askConfirm(`Put <b>${esc(itemName(it))}</b>${it.qty > 1 ? ' ×' + it.qty : ''} in the Guild Stash?${S && S.can ? '' : ' Only the Leader and Officers can take it out again.'}`, () => GR.ghPut(+el.dataset.gb, it.uid), 'Put in'); }; });
+  B.querySelectorAll('[data-gb]').forEach(el => { const it = P_.bag[+el.dataset.gb]; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'bag'), e); el.onmouseleave = () => UI.tip(null); el.onclick = () => { UI.tip(null); if (it.bound || it.trial) { log('That item cannot be traded, so it cannot go in the Guild Stash.', '#ff8060'); return; } askConfirm(`Put <b>${esc(itemName(it))}</b>${it.qty > 1 ? ' ×' + it.qty : ''} in the Guild Stash?${S && S.can ? '' : ' Only the Leader and Officers can take it out again.'}`, () => GR.ghPut(+el.dataset.gb, it.uid), 'Put in'); }; });
 };
+
+// ===== The Trading Post in the page: the Trade Clerk's window (market, gear, selling gear, my orders) =====
+// The game server keeps the orders, listings and collection boxes (gserver/prelude.js); this page shows them and
+// asks for changes. Without the server (the game in the browser only) the Trade Clerk explains it is for online play.
+for (const n of ['tpView', 'tpSell', 'tpBuy', 'tpList', 'tpBuyGear', 'tpCancel', 'tpCollect']) ACT[n] = function () { };
+Object.assign(ACT_ARGS, { tpView: ['id', 'obj'], tpSell: ['id', 'int9', 'int9'], tpBuy: ['id', 'int9', 'int9'], tpList: ['bag', 'uid', 'int9'], tpBuyGear: ['id', 'int9'], tpCancel: ['id'], tpCollect: [] });
+const TR = {};
+for (const n of ['tpView', 'tpSell', 'tpBuy', 'tpList', 'tpBuyGear', 'tpCancel', 'tpCollect']) TR[n] = makeRemote(n);
+G.tpD = { mk: null, my: null, gd: null, gear: null };
+G.tpS = { tab: 'mk', grp: -1, q: '', onlyOrders: true, k: '', bq: '', bp: '', sq: '', sp: '', gearF: { sl: '', r: 0, lo: 0, hi: 0, c: '', q: '', so: 'p', pg: 0 }, sel: -1, lp: '' };
+function tpWinOpen() { return UI.open_.dialog && $('dlgTitle').textContent === 'Trading Post'; }
+// what the server sends
+function tpFromServer(d) {
+  if (!d || typeof d !== 'object') return;
+  if (d.w === 'mk') G.tpD.mk = d.mk || {};
+  else if (d.w === 'my') G.tpD.my = d;
+  else if (d.w === 'gd') G.tpD.gd = d;
+  else if (d.w === 'gear') { G.tpD.gear = d; if (d.f) G.tpS.gearF.pg = d.pg | 0; }
+  else if (d.w === 'no') G.tpD.no = d.why;
+  if (tpWinOpen()) UI.openTradePost(G.tpNpc, true);
+}
+// something changed (a sale, a purchase): ask again for what the open tab shows
+function tpPing() {
+  if (!tpWinOpen()) return;
+  const S = G.tpS; TR.tpView('my', {}); TR.tpView('mk', {});
+  if (S.tab === 'mk' && S.k) TR.tpView('gd', { k: S.k });
+  if (S.tab === 'gear') TR.tpView('gear', S.gearF);
+}
+const tpG = n => fmt(Math.max(0, Math.floor(n))) + 'g';
+function tpIcon(it, sz = 30) { return `<img src="${itemIcon(it)}" style="width:${sz}px;height:${sz}px;vertical-align:middle">`; }
+function tpLeftTime(ex) { const s = Math.max(0, (ex - Date.now()) / 1000); return s > 86400 ? Math.floor(s / 86400) + 'd ' + Math.floor(s % 86400 / 3600) + 'h' : s > 3600 ? Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm' : Math.max(1, Math.floor(s / 60)) + 'm'; }
+// a merchant's price for one of these (to warn about selling for less)
+function tpVendorEach(it) { try { return it.kind === 'gear' ? sellValue(it) : Math.floor(sellValue(Object.assign({}, it, { qty: 1 }))); } catch (e) { return 0; } }
+UI.openTradePost = function (o, refresh) {
+  const on = ghOn(), S = G.tpS, D = G.tpD, p = P_;
+  G.tpNpc = o; G.hallNpc = null; G.goalNpc = null; G.towerNpc = null; G.faireNpc = null; G.questNpc = null; G.arenaNpc = null;
+  if (!refresh && on && p.level >= TP_LEVEL) { D.no = null; TR.tpView('mk', {}); TR.tpView('my', {}); if (S.tab === 'mk' && S.k) TR.tpView('gd', { k: S.k }); if (S.tab === 'gear') TR.tpView('gear', S.gearF); }
+  $('p_dialog').style.width = '600px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
+  // keep the scroll place and the box being typed in
+  const B = $('dlgBody'), sc = refresh ? B.scrollTop : 0, ae = document.activeElement, focusId = refresh && ae && B.contains(ae) && ae.id ? ae.id : '', caret = focusId && ae.selectionStart !== undefined ? ae.selectionStart : null;
+  let h = `<p class="npctext">"Gems, ore, orbs, a fine blade — name your price, and someone in the realm will meet it. Gold and goods wait here for you."</p>`;
+  if (!on) h += `<div class="qrow"><b>Online only</b><small>The Trading Post trades with other players, so it is open when you play online on the game server.</small></div>`;
+  else if (p.level < TP_LEVEL) h += `<div class="qrow"><b>Level ${TP_LEVEL} and up</b><small>The Trading Post is open to adventurers of level ${TP_LEVEL} and higher. Come back when you have reached level ${TP_LEVEL}.</small></div>`;
+  else if (D.no) h += `<div class="qrow"><small>${esc(D.no)}</small></div>`;
+  else {
+    const my = D.my, used = my ? my.my.length : 0, boxN = my ? (my.box.g > 0 ? 1 : 0) + my.box.it.length : 0;
+    const tabs = [['mk', 'Market'], ['gear', 'Buy gear'], ['sell', 'Sell gear'], ['my', `My orders (${used}/${TP_SLOTS})${boxN ? ' ●' : ''}`]];
+    h += `<div style="display:flex;gap:4px;margin:4px 0;flex-wrap:wrap">${tabs.map(([k, n]) => `<button class="btn small" data-tptab="${k}" style="${S.tab === k ? 'border-color:var(--gold);color:#fff' : ''}">${n}</button>`).join('')}<span style="flex:1"></span><small style="align-self:center;color:#c8b890">You have <b style="color:#f0d060">${tpG(p.gold)}</b></small></div>`;
+    if (boxN && S.tab !== 'my') h += `<div class="qrow" style="display:flex;align-items:center;gap:8px"><small style="flex:1;margin:0;color:#e8c470">Something is waiting in your collection box.</small><button class="btn small" id="tpCollect2">Collect all</button></div>`;
+    if (S.tab === 'mk') h += tpMarketHtml();
+    else if (S.tab === 'gear') h += tpGearHtml();
+    else if (S.tab === 'sell') h += tpSellHtml();
+    else h += tpMyHtml();
+    h += `<div class="qrow"><small>Level ${TP_LEVEL}+ · ${TP_SLOTS} orders and listings at once · ${Math.round(TP_TAX * 100)}% of every sale goes to the Trading Post · unsold orders come back after ${TP_DAYS} days. Everything you sell or buy waits in your collection box here.</small></div>`;
+  }
+  $('dlgTitle').textContent = 'Trading Post'; B.innerHTML = h; B.scrollTop = sc;
+  if (!refresh || !UI.open_.dialog) UI.open('dialog');
+  if (focusId && $(focusId)) { const el = $(focusId); el.focus(); try { if (caret !== null && el.setSelectionRange) el.setSelectionRange(caret, caret); } catch (e) { } }
+  tpWire(B);
+};
+// ----- Market: every good that is bought and sold with orders -----
+function tpMarketHtml() {
+  const S = G.tpS, M = G.tpD.mk || {}, cat = tpCatalog();
+  let h = `<div class="qrow tpf" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select id="tpGrp"><option value="-1">All goods</option>${TP_GROUPS.map((g, i) => `<option value="${i}" ${S.grp === i ? 'selected' : ''}>${g}</option>`).join('')}</select><input id="tpQ" placeholder="Search" value="${esc(S.q)}" style="width:150px"><label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#c8b890"><input type="checkbox" id="tpOnly" ${S.onlyOrders ? 'checked' : ''}>Only goods with orders</label></div>`;
+  if (S.k && tpGood(S.k)) h += tpGoodHtml(S.k);
+  const q = S.q.trim().toLowerCase();
+  const L = cat.filter(e => (S.grp < 0 || e.grp === S.grp) && (!q || itemName(e.it).toLowerCase().includes(q)) && (!S.onlyOrders || (M[e.k] && (M[e.k][1] || M[e.k][3]))));
+  if (!G.tpD.mk) h += `<div class="qrow"><small>Loading…</small></div>`;
+  else if (!L.length) h += `<div class="qrow"><small>${S.onlyOrders ? 'Nothing here has orders right now. Untick "Only goods with orders" to see every good and place the first order.' : 'Nothing found.'}</small></div>`;
+  else h += `<div class="qrow" style="padding:2px 6px">${L.map(e => { const m = M[e.k] || [0, 0, 0, 0, 0];
+    return `<div class="tprow" data-tpk="${e.k}" style="display:flex;align-items:center;gap:8px;padding:3px 2px;cursor:pointer;border-bottom:1px solid #2a2218;${S.k === e.k ? 'background:#2a2014' : ''}">${tpIcon(e.it, 26)}<span style="flex:1;color:${itemColor(e.it)}">${esc(itemName(e.it))}</span>
+      <small style="margin:0;width:130px;color:${m[1] ? '#9fe09f' : '#6a6050'}">${m[1] ? `${fmt(m[1])} for sale from ${tpG(m[0])}` : 'none for sale'}</small>
+      <small style="margin:0;width:120px;color:${m[3] ? '#9fd0ff' : '#6a6050'}">${m[3] ? `${fmt(m[3])} wanted at ${tpG(m[2])}` : 'nobody buying'}</small>
+      <small style="margin:0;width:70px;color:#c8b890">${m[4] ? `usual ${tpG(m[4])}` : ''}</small></div>`; }).join('')}</div>`;
+  return h;
+}
+function tpGoodHtml(k) {
+  const S = G.tpS, e = tpGood(k), D = G.tpD.gd && G.tpD.gd.k === k ? G.tpD.gd : null, p = P_;
+  let have = 0; for (const it of p.bag) if (it && stackKey(it) === k && !it.bound) have += it.qty;
+  const best = (D && D.s[0] && D.s[0][0]) || 0, bestB = (D && D.b[0] && D.b[0][0]) || 0, guide = D ? D.g : 0;
+  const bq = S.bq !== '' ? S.bq : '1', bp = S.bp !== '' ? S.bp : String(best || guide || ''), sq = S.sq !== '' ? S.sq : String(have || ''), sp = S.sp !== '' ? S.sp : String(bestB || guide || '');
+  const tbl = (rows, col, empty) => rows && rows.length ? rows.map(([pr, n]) => `<div style="display:flex;justify-content:space-between;font-size:12px"><span style="color:${col}">${tpG(pr)} each</span><span>${fmt(n)}</span></div>`).join('') : `<small style="margin:0;color:#6a6050">${empty}</small>`;
+  const bTot = (+bq | 0) * (+bp | 0), sTot = (+sq | 0) * (+sp | 0);
+  let h = `<div class="qrow tpf" style="border:1px solid #6a5030">
+    <div style="display:flex;align-items:center;gap:8px">${tpIcon(e.it, 34)}<b style="flex:1;color:${itemColor(e.it)}">${esc(itemName(e.it))}</b><small style="margin:0">${guide ? `Usual price: <b>${tpG(guide)}</b> each` : 'No sales yet'} · you have ${fmt(have)}</small><button class="btn small" id="tpGdX">Close</button></div>
+    <div style="display:flex;gap:14px;margin-top:6px"><div style="flex:1"><b style="font-size:12px">For sale (cheapest first)</b>${D ? tbl(D.s, '#9fe09f', 'Nobody is selling.') : '<small>Loading…</small>'}</div><div style="flex:1"><b style="font-size:12px">Wanted (best offers first)</b>${D ? tbl(D.b, '#9fd0ff', 'Nobody is buying.') : ''}</div>
+    <div style="flex:1"><b style="font-size:12px">Last sales</b>${D && D.h.length ? D.h.slice(0, 5).map(([t, pr, n]) => `<div style="display:flex;justify-content:space-between;font-size:12px"><span>${fmt(n)} at ${tpG(pr)}</span><span style="color:#8a7a60">${ago(t)}</span></div>`).join('') : '<small style="margin:0;color:#6a6050">None yet.</small>'}</div></div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <div style="flex:1;border-top:1px solid #3a3020;padding-top:5px"><b style="font-size:12px;color:#9fd0ff">Buy</b><div style="display:flex;gap:5px;align-items:center;margin-top:3px"><input id="tpBq" type="number" min="1" value="${esc(bq)}" style="width:70px" title="Amount"><span>×</span><input id="tpBp" type="number" min="1" value="${esc(bp)}" style="width:80px" title="Most you pay for one"><span>g</span></div>
+        <small style="margin:3px 0">Costs up to <b id="tpBtot">${tpG(bTot)}</b>, held until bought. You pay the seller's price if it is lower.</small><button class="btn small" id="tpBuyBtn" ${bTot > 0 && bTot <= p.gold ? '' : 'disabled'}>Place buy order</button></div>
+      <div style="flex:1;border-top:1px solid #3a3020;padding-top:5px"><b style="font-size:12px;color:#9fe09f">Sell</b><div style="display:flex;gap:5px;align-items:center;margin-top:3px"><input id="tpSq" type="number" min="1" max="${have}" value="${esc(sq)}" style="width:70px" title="Amount"><span>×</span><input id="tpSp" type="number" min="1" value="${esc(sp)}" style="width:80px" title="Least you take for one"><span>g</span></div>
+        <small style="margin:3px 0">You receive <b id="tpStot">${tpG(sTot - tpTax(sTot))}</b> (after ${Math.round(TP_TAX * 100)}%). Taken from your bags now.</small><button class="btn small" id="tpSellBtn" data-have="${have}" ${have > 0 && (+sq | 0) >= 1 && (+sq | 0) <= have && (+sp | 0) >= 1 ? '' : 'disabled'}>Place sell order</button></div>
+    </div></div>`;
+  return h;
+}
+// ----- Buy gear: listed pieces, with filters -----
+const TP_SLOT_NAMES = { weapon: 'Weapon', offhand: 'Off-hand', head: 'Head', chest: 'Chest', hands: 'Hands', feet: 'Feet', belt: 'Belt', neck: 'Amulet', ring: 'Ring' };
+function tpGearHtml() {
+  const F = G.tpS.gearF, D = G.tpD.gear;
+  let h = `<div class="qrow tpf" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+    <select id="tpFsl"><option value="">Any slot</option>${Object.entries(TP_SLOT_NAMES).map(([k, n]) => `<option value="${k}" ${F.sl === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <select id="tpFr">${RARITY.map((r, i) => `<option value="${i}" ${F.r === i ? 'selected' : ''}>${i ? r.name + ' or better' : 'Any quality'}</option>`).join('')}</select>
+    <select id="tpFc"><option value="">Any class</option>${CLASS_IDS.map(c => `<option value="${c}" ${F.c === c ? 'selected' : ''}>For ${CLASSES[c].name}</option>`).join('')}</select>
+    <span style="font-size:12px;color:#c8b890">Level</span><input id="tpFlo" type="number" min="0" value="${F.lo || ''}" placeholder="from" style="width:56px"><input id="tpFhi" type="number" min="0" value="${F.hi || ''}" placeholder="to" style="width:56px">
+    <input id="tpFq" placeholder="Name" value="${esc(F.q)}" style="width:110px">
+    <select id="tpFso"><option value="p" ${F.so === 'p' ? 'selected' : ''}>Cheapest</option><option value="pd" ${F.so === 'pd' ? 'selected' : ''}>Dearest</option><option value="l" ${F.so === 'l' ? 'selected' : ''}>Highest level</option><option value="n" ${F.so === 'n' ? 'selected' : ''}>Newest</option></select>
+    <button class="btn small" id="tpFgo">Search</button></div>`;
+  if (!D) return h + `<div class="qrow"><small>Loading…</small></div>`;
+  if (!D.list.length) return h + `<div class="qrow"><small>No gear listed that fits.</small></div>`;
+  h += `<div class="qrow" style="padding:2px 6px">${D.list.map(([id, it, pr, seller, mine, ex], i) => `<div style="display:flex;align-items:center;gap:8px;padding:3px 2px;border-bottom:1px solid #2a2218"><span data-tpgi="${i}" style="cursor:help">${tpIcon(it, 30)}</span>
+      <span style="flex:1"><span style="color:${itemColor(it)}">${esc(itemName(it))}</span><small style="margin:0;color:#a89880">Level ${it.req} ${TP_SLOT_NAMES[it.slot] || ''} · ${mine ? 'yours' : 'by ' + esc(seller)} · ${tpLeftTime(ex)} left</small></span>
+      <b style="color:#f0d060;width:90px;text-align:right">${tpG(pr)}</b>${mine ? `<button class="btn small" disabled style="width:52px">Yours</button>` : `<button class="btn small" data-tpbuy="${i}" style="width:52px" ${P_.gold >= pr ? '' : 'disabled'}>Buy</button>`}</div>`).join('')}
+    <div style="display:flex;justify-content:center;align-items:center;gap:8px;margin-top:5px"><button class="btn small" id="tpPgPrev" ${D.pg > 0 ? '' : 'disabled'}>‹</button><small style="margin:0">Page ${D.pg + 1} of ${D.pages} · ${fmt(D.n)} listed</small><button class="btn small" id="tpPgNext" ${D.pg + 1 < D.pages ? '' : 'disabled'}>›</button></div></div>`;
+  return h;
+}
+// ----- Sell gear: list a piece from your bags -----
+function tpSellHtml() {
+  const S = G.tpS, p = P_, my = G.tpD.my, full = my && my.my.length >= TP_SLOTS;
+  let h = `<div class="qrow"><b>Your gear</b><small>Click a piece to set its price. Trial Tower rewards cannot be traded.</small><div style="display:grid;grid-template-columns:repeat(10,40px);gap:3px;margin-top:6px">${p.bag.map((it, i) => { const ok = it && it.kind === 'gear' && tpCanSell(it);
+    return `<div ${ok ? `data-tpsel="${i}"` : (it ? `data-tptip="${i}"` : '')} style="width:40px;height:40px;border:1px solid ${S.sel === i ? 'var(--gold)' : '#3a3028'};background:#100c08;display:flex;align-items:center;justify-content:center;${ok ? 'cursor:pointer' : ''};${it && !ok ? 'opacity:.3' : ''}">${it ? tpIcon(it, 34) : ''}</div>`; }).join('')}</div></div>`;
+  const it = S.sel >= 0 ? p.bag[S.sel] : null;
+  if (it && it.kind === 'gear' && tpCanSell(it)) {
+    const pr = +S.lp | 0, v = tpVendorEach(it);
+    h += `<div class="qrow tpf" style="border:1px solid #6a5030"><div style="display:flex;align-items:center;gap:8px"><span data-tptip="${S.sel}" style="cursor:help">${tpIcon(it, 34)}</span><b style="flex:1;color:${itemColor(it)}">${esc(itemName(it))}</b><small style="margin:0">A merchant pays ${tpG(v)}</small></div>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><span>Price</span><input id="tpLp" type="number" min="1" value="${esc(S.lp)}" style="width:110px"><span>g</span><small style="flex:1;margin:0">You receive <b id="tpLrec">${tpG(pr - tpTax(pr))}</b> when it sells (after ${Math.round(TP_TAX * 100)}%).</small>
+      <button class="btn small" id="tpListBtn" data-full="${full ? 1 : 0}" ${pr >= 1 && !full ? '' : 'disabled'}>List it</button></div>${full ? `<small style="color:#ff9070">You already have ${TP_SLOTS} orders and listings.</small>` : ''}</div>`;
+  }
+  return h;
+}
+// ----- My orders and the collection box -----
+function tpMyHtml() {
+  const my = G.tpD.my; if (!my) return `<div class="qrow"><small>Loading…</small></div>`;
+  const b = my.box;
+  let h = `<div class="qrow"><b>Collection box</b>`;
+  if (!(b.g > 0) && !b.it.length) h += `<small>Empty. What you sell and buy comes here.</small>`;
+  else h += `<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">${b.g > 0 ? `<b style="color:#f0d060;margin-right:6px">${tpG(b.g)}</b>` : ''}${b.it.map((it, i) => `<span data-tpbx="${i}" style="position:relative;display:inline-block;cursor:help">${tpIcon(it, 32)}${it.qty > 1 ? `<span style="position:absolute;right:0;bottom:0;font:600 10px Inter;color:#fff;text-shadow:0 0 2px #000">${fmt(it.qty)}</span>` : ''}</span>`).join('')}${b.more ? `<small>+${b.more} more</small>` : ''}<span style="flex:1"></span><button class="btn small" id="tpCollect">Collect all</button></div>`;
+  h += `</div><div class="qrow"><b>My orders and listings (${my.my.length}/${TP_SLOTS})</b>`;
+  if (!my.my.length) h += `<small>None. Place orders on the Market tab, or list gear on the Sell gear tab.</small>`;
+  else h += my.my.map(([id, t, what, pr, q, f, ex]) => { const it = t === 'g' ? what : (tpGood(what) || {}).it; if (!it) return '';
+    const kind = t === 'b' ? '<span style="color:#9fd0ff">Buying</span>' : t === 's' ? '<span style="color:#9fe09f">Selling</span>' : '<span style="color:#e8c470">Listed</span>';
+    return `<div style="display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid #2a2218"><span data-tpmy="${esc(id)}" style="cursor:help">${tpIcon(it, 30)}</span><span style="flex:1">${kind} <span style="color:${itemColor(it)}">${esc(itemName(it))}</span><small style="margin:0;color:#a89880">${t === 'g' ? '' : `${fmt(f)} of ${fmt(q)} done · `}${tpG(pr)}${t === 'g' ? '' : ' each'} · ${tpLeftTime(ex)} left</small></span><button class="btn small" data-tpcan="${esc(id)}">${t === 'g' ? 'Take down' : 'Cancel'}</button></div>`; }).join('');
+  return h + `</div>`;
+}
+// the totals beside the amount and price boxes, and whether their buttons can be pressed
+function tpCalc() {
+  const n = id => $(id) ? Math.floor(+$(id).value) || 0 : 0;
+  if ($('tpBtot')) { const t = n('tpBq') * n('tpBp'); $('tpBtot').textContent = tpG(t); $('tpBuyBtn').disabled = !(t > 0 && t <= P_.gold); }
+  if ($('tpStot')) { const q = n('tpSq'), t = q * n('tpSp'), have = +$('tpSellBtn').dataset.have | 0; $('tpStot').textContent = tpG(t - tpTax(t)); $('tpSellBtn').disabled = !(have > 0 && q >= 1 && q <= have && n('tpSp') >= 1); }
+  if ($('tpLrec')) { const pr = n('tpLp'); $('tpLrec').textContent = tpG(pr - tpTax(pr)); $('tpListBtn').disabled = !(pr >= 1 && $('tpListBtn').dataset.full !== '1'); }
+}
+// ----- the window's buttons and boxes -----
+function tpWire(B) {
+  const S = G.tpS, o = G.tpNpc, re = () => UI.openTradePost(o, true), val = id => $(id) ? $(id).value : '';
+  B.querySelectorAll('[data-tptab]').forEach(el => el.onclick = () => { S.tab = el.dataset.tptab; S.sel = -1; if (S.tab === 'gear') TR.tpView('gear', S.gearF); if (S.tab === 'my' || S.tab === 'sell') TR.tpView('my', {}); if (S.tab === 'mk') { TR.tpView('mk', {}); if (S.k) TR.tpView('gd', { k: S.k }); } re(); });
+  for (const id of ['tpCollect', 'tpCollect2']) if ($(id)) $(id).onclick = () => TR.tpCollect();
+  // market
+  if ($('tpGrp')) $('tpGrp').onchange = () => { S.grp = +val('tpGrp'); re(); };
+  if ($('tpQ')) $('tpQ').oninput = () => { S.q = val('tpQ'); re(); };
+  if ($('tpOnly')) $('tpOnly').onchange = () => { S.onlyOrders = $('tpOnly').checked; re(); };
+  B.querySelectorAll('[data-tpk]').forEach(el => el.onclick = () => { const k = el.dataset.tpk; if (S.k !== k) { S.k = k; S.bq = ''; S.bp = ''; S.sq = ''; S.sp = ''; G.tpD.gd = null; } TR.tpView('gd', { k }); re(); B.scrollTop = 0; }); // (always asked again: prices change)
+  if ($('tpGdX')) $('tpGdX').onclick = () => { S.k = ''; re(); };
+  // (typing an amount or price only changes the totals and buttons: the window is not drawn again while typing)
+  for (const [id, key] of [['tpBq', 'bq'], ['tpBp', 'bp'], ['tpSq', 'sq'], ['tpSp', 'sp'], ['tpLp', 'lp']]) if ($(id)) $(id).oninput = () => { S[key] = val(id); tpCalc(); };
+  if ($('tpBuyBtn')) $('tpBuyBtn').onclick = () => {
+    const k = S.k, q = Math.floor(+val('tpBq')), pr = Math.floor(+val('tpBp')), D = G.tpD.gd, g = D && D.k === k ? D.g : 0; if (!(q >= 1 && pr >= 1)) return;
+    const go = () => { TR.tpBuy(k, q, pr); S.bq = ''; S.bp = ''; };
+    const warn = g && pr > g * 2 ? `That is more than twice the usual price (about ${tpG(g)} each).` : '';
+    askConfirm(`${warn ? `<span style="color:#ff9070">${warn}</span><br>` : ''}Place a buy order for <b>${fmt(q)} ${esc(tpGoodName(k))}</b> at up to <b>${tpG(pr)}</b> each? <b>${tpG(q * pr)}</b> is held until it is bought or you cancel.`, go, 'Place order');
+  };
+  if ($('tpSellBtn')) $('tpSellBtn').onclick = () => {
+    const k = S.k, q = Math.floor(+val('tpSq')), pr = Math.floor(+val('tpSp')), D = G.tpD.gd, g = D && D.k === k ? D.g : 0, e = tpGood(k); if (!(q >= 1 && pr >= 1) || !e) return;
+    const go = () => { TR.tpSell(k, q, pr); S.sq = ''; S.sp = ''; };
+    const v = tpVendorEach(e.it), w = [];
+    if (g && pr < g / 2) w.push(`That is less than half the usual price (about ${tpG(g)} each).`);
+    if (v && pr - pr * TP_TAX < v) w.push(`A merchant would pay you ${tpG(v)} each.`);
+    askConfirm(`${w.length ? `<span style="color:#ff9070">${w.join(' ')}</span><br>` : ''}Sell <b>${fmt(q)} ${esc(tpGoodName(k))}</b> at <b>${tpG(pr)}</b> each? They are taken from your bags now.`, go, 'Place order');
+  };
+  // gear
+  const gf = () => { const F = S.gearF; F.sl = val('tpFsl'); F.r = +val('tpFr') | 0; F.c = val('tpFc'); F.lo = Math.max(0, +val('tpFlo') | 0); F.hi = Math.max(0, +val('tpFhi') | 0); F.q = val('tpFq').slice(0, 30); F.so = val('tpFso') || 'p'; };
+  if ($('tpFgo')) { $('tpFgo').onclick = () => { gf(); S.gearF.pg = 0; G.tpD.gear = null; TR.tpView('gear', S.gearF); re(); }; for (const id of ['tpFsl', 'tpFr', 'tpFc', 'tpFso']) $(id).onchange = () => $('tpFgo').onclick(); if ($('tpFq')) $('tpFq').onkeydown = e => { if (e.key === 'Enter') $('tpFgo').onclick(); }; }
+  if ($('tpPgPrev')) $('tpPgPrev').onclick = () => { S.gearF.pg = Math.max(0, S.gearF.pg - 1); TR.tpView('gear', S.gearF); };
+  if ($('tpPgNext')) $('tpPgNext').onclick = () => { S.gearF.pg++; TR.tpView('gear', S.gearF); };
+  const GD = G.tpD.gear;
+  B.querySelectorAll('[data-tpgi]').forEach(el => { const r = GD && GD.list[+el.dataset.tpgi]; if (!r) return; el.onmouseenter = e => UI.tip(UI.itemTip(r[1], 'loot'), e); el.onmouseleave = () => UI.tip(null); });
+  B.querySelectorAll('[data-tpbuy]').forEach(el => { const r = GD && GD.list[+el.dataset.tpbuy]; if (!r) return; el.onclick = () => askConfirm(`Buy <b style="color:${itemColor(r[1])}">${esc(itemName(r[1]))}</b> from ${esc(r[3])} for <b>${tpG(r[2])}</b>?`, () => TR.tpBuyGear(r[0], r[2]), 'Buy'); });
+  // selling gear
+  B.querySelectorAll('[data-tpsel]').forEach(el => { const i = +el.dataset.tpsel, it = P_.bag[i]; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'bag'), e); el.onmouseleave = () => UI.tip(null); el.onclick = () => { UI.tip(null); if (S.sel !== i) { S.sel = i; S.lp = String(Math.max(1, tpVendorEach(it))); } re(); }; });
+  B.querySelectorAll('[data-tptip]').forEach(el => { const it = P_.bag[+el.dataset.tptip]; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'bag'), e); el.onmouseleave = () => UI.tip(null); });
+  if ($('tpListBtn')) $('tpListBtn').onclick = () => {
+    const i = S.sel, it = P_.bag[i], pr = Math.floor(+val('tpLp')); if (!it || !(pr >= 1)) return;
+    const v = tpVendorEach(it), warn = v && pr - tpTax(pr) < v ? `<span style="color:#ff9070">A merchant would pay you ${tpG(v)} for it.</span><br>` : '';
+    askConfirm(`${warn}List <b style="color:${itemColor(it)}">${esc(itemName(it))}</b> for <b>${tpG(pr)}</b>? It leaves your bags now; you can take it down again under My orders.`, () => { TR.tpList(i, it.uid, pr); S.sel = -1; S.lp = ''; }, 'List it');
+  };
+  // my orders
+  const MY = G.tpD.my;
+  B.querySelectorAll('[data-tpcan]').forEach(el => el.onclick = () => TR.tpCancel(el.dataset.tpcan));
+  B.querySelectorAll('[data-tpmy]').forEach(el => { const r = MY && MY.my.find(x => x[0] === el.dataset.tpmy); if (!r) return; const it = r[1] === 'g' ? r[2] : (tpGood(r[2]) || {}).it; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'loot'), e); el.onmouseleave = () => UI.tip(null); });
+  B.querySelectorAll('[data-tpbx]').forEach(el => { const it = MY && MY.box.it[+el.dataset.tpbx]; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'loot'), e); el.onmouseleave = () => UI.tip(null); });
+}
 
 // ===== Input, title screen, main loop =====
 function initInput() {

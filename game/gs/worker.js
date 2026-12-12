@@ -26,6 +26,7 @@ const BOARDS = [
   ['goalFile', 'goal', 'goalLoad', 'goalDirty', 'community goal'],
   ['arenaFile', 'arena', 'arenaLoad', 'arenaDirty', 'Arena ladders'],
   ['guildFile', 'gdb', 'gLoad', 'gdbDirty', 'guilds and their halls'],
+  ['tradeFile', 'tp', 'tpLoad', 'tpDirty', 'Trading Post'],
 ];
 let boardsOn = true;
 function loadBoards() {
@@ -91,6 +92,7 @@ function moveItem(c) {
 }
 function retire() {
   if (SRV.hasWev && SRV.wev) return post({ t: 'busy', why: 'world event' }); // never in the middle of a world event
+  SRV.tpOff = true; // (the Trading Post closes here first: the new version opens it with the file saved just now)
   saveBoards(true); boardsOn = false; retiring = true;
   SRV.boardRoll = function () { }; if (SRV.faireCloseWeekend) SRV.faireCloseWeekend = function () { };
   SRV.hasWev = false; SRV.hasGoal = false;
@@ -141,6 +143,8 @@ function loop() {
   while (now >= next && n < 3) {
     const a = process.hrtime.bigint();
     try { SRV.tick(TICK); } catch (e) { log('tick error: ' + (e && e.stack || e)); }
+    // the Trading Post changed: the players who changed it are saved at once, then its file
+    if (SRV.tpFlush && SRV.tpFlush.size) { for (const s of SRV.tpFlush) { const c = conns.get(byKey.get(s.key)); if (c && c.s === s) { try { post(saveMsg(c, false)); } catch (e) { log('save failed for ' + c.key + ': ' + e.message); } } } SRV.tpFlush.clear(); saveBoards(); }
     const out = [];
     for (const c of conns.values()) {
       if (c.slow) continue; // a slow connection: skip a snapshot rather than pile them up

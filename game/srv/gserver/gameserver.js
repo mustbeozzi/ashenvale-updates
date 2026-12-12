@@ -44,7 +44,13 @@ function startGameServer(opts) {
     if (!opts.guildFile || !SRV.gdbDirty) return; SRV.gdbDirty = false;
     try { const tmp = opts.guildFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(SRV.gdb)); fs.renameSync(tmp, opts.guildFile); } catch (e) { SRV.gdbDirty = true; log('Guilds could not be saved: ' + e.message); }
   };
-  const boardTimer = setInterval(() => { saveBoard(); saveFaire(); saveArena(); saveGuilds(); }, 5000);
+  // the Trading Post: orders, listings and collection boxes (opts.tradeFile)
+  if (opts.tradeFile && typeof SRV.tpLoad === 'function') { try { if (fs.existsSync(opts.tradeFile)) SRV.tpLoad(JSON.parse(fs.readFileSync(opts.tradeFile, 'utf8'))); } catch (e) { log('Trading Post could not be read: ' + e.message); } }
+  const saveTrade = () => {
+    if (!opts.tradeFile || !SRV.tpDirty) return; SRV.tpDirty = false;
+    try { const tmp = opts.tradeFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(SRV.tp)); fs.renameSync(tmp, opts.tradeFile); } catch (e) { SRV.tpDirty = true; log('Trading Post could not be saved: ' + e.message); }
+  };
+  const boardTimer = setInterval(() => { saveBoard(); saveFaire(); saveArena(); saveGuilds(); saveTrade(); }, 5000);
 
   const WebSocketServer = opts.WebSocketServer || require(WS_DIR).WebSocketServer; // (the main server passes its own)
   const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
@@ -92,6 +98,8 @@ function startGameServer(opts) {
     while (now >= next && n < 3) {
       const a = process.hrtime.bigint();
       try { SRV.tick(TICK); } catch (e) { log('tick error: ' + (e && e.stack || e)); }
+      // the Trading Post changed: the players who changed it are saved at once, then its file
+      if (SRV.tpFlush && SRV.tpFlush.size) { for (const s of SRV.tpFlush) { const c = conns.get(s.key); if (c && c.s === s) { try { if (opts.save) opts.save(c.key, c.account, SRV.saveOf(c.s)); } catch (e) { log('save failed for ' + c.key + ': ' + e.message); } } } SRV.tpFlush.clear(); saveTrade(); }
       for (const c of conns.values()) {
         if (c.ws.readyState !== 1) continue;
         if (c.ws.bufferedAmount > 512 * 1024) continue; // a slow connection: skip a snapshot rather than pile them up
@@ -113,7 +121,7 @@ function startGameServer(opts) {
     // hand a WebSocket upgrade for /play to the game
     upgrade(req, sock, head) { wss.handleUpgrade(req, sock, head, ws => wss.emit('connection', ws, req)); },
     saveAll,
-    stop() { clearTimeout(timer); clearInterval(saveTimer); clearInterval(boardTimer); saveAll(); saveBoard(); saveFaire(); saveArena(); saveGuilds(); for (const c of conns.values()) try { c.ws.close(); } catch (e) { } wss.close(); },
+    stop() { clearTimeout(timer); clearInterval(saveTimer); clearInterval(boardTimer); saveAll(); saveBoard(); saveFaire(); saveArena(); saveGuilds(); saveTrade(); for (const c of conns.values()) try { c.ws.close(); } catch (e) { } wss.close(); },
   };
 }
 module.exports = { startGameServer, TICK };

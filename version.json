@@ -1,8 +1,8 @@
 {
-"version": 1797103107,
+"version": 1797110624,
 "files": {
 "shell.html": "7867d80a20bf8284f6ea85a91c747c405e8be6770c7ebff30f971d6bf64c13fb",
-"index.html": "0936f6381df15544c8b3cf07be47513349d6fe3757e6e25ed02d826fbf9ce84f",
+"index.html": "ac3b20432581397f7a072696fc4b9d6c98bdb0028d4ac14116dc5d322bce9562",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
 "spr/m_leather_hood.webp": "beaf9db342f8c30fbbdb4828a611cdbc8b5d3f74b15e5bba5a8dd39c75d9499d",
@@ -163,10 +163,10 @@
 "gs/charcheck.js": "7fe0449a0b8942e0c40b1dbce0137f9eb224e84998e771f44de8e5cfcca8e8f5",
 "gs/core.js": "88d27c3e99e216aacfc3bc886b7ceab35cc9d050c37f2a5bd8f3b335a5d7b795",
 "gs/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
-"gs/worker.js": "631e4bcf980effd8a46bdcf0999e6181eb6c4cbb78b147ca0c51a574672af3e0",
-"gs/prelude.js": "586c86b48b96270db711713cb758068051f9cd4fd769a5421c105b4419ba51bf",
+"gs/worker.js": "ee3a06724c1d4dcdca7a6efaed96b7ce6ea1e3b3c45c7c1cc2a1e4e0b1bb2633",
+"gs/prelude.js": "8a1ab12fce8ffb9c637a5d4487104b72d4ca0aa8a05c6fd97e4684f3f844c095",
 "srv/acme.js": "0a3dc66e9447e9f4d82377af6d3b53e59ccdb1a1d65ae983779f82f41166471d",
-"srv/server.js": "341061cb7e9b87a67a9d8351ca3353cc87690f531caeb5726fb92fe5657d7830",
+"srv/server.js": "f20d2f9ad7f531ac18fbb779a97b5f81af3ddb9a07a3a9c0b24e37b043217668",
 "srv/node_modules/ws/browser.js": "010da44addea1d88b2b732540c3f1fd0cbcb28926b96623d4c64222e0ead2d0e",
 "srv/node_modules/ws/README.md": "9fee727f0a8c7fbebca126ba23e7449ffaf6b7cfb871b7bf80a19018fe8218f4",
 "srv/node_modules/ws/LICENSE": "2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef",
@@ -189,10 +189,10 @@
 "srv/gserver/charcheck.js": "7fe0449a0b8942e0c40b1dbce0137f9eb224e84998e771f44de8e5cfcca8e8f5",
 "srv/gserver/core.js": "88d27c3e99e216aacfc3bc886b7ceab35cc9d050c37f2a5bd8f3b335a5d7b795",
 "srv/gserver/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
-"srv/gserver/gameserver.js": "b06ea54bf2fb0afde221a1604bc791f264e72c5a8862453972b7ba1f26d7acd7",
-"srv/gserver/worker.js": "631e4bcf980effd8a46bdcf0999e6181eb6c4cbb78b147ca0c51a574672af3e0",
-"srv/gserver/prelude.js": "586c86b48b96270db711713cb758068051f9cd4fd769a5421c105b4419ba51bf",
-"srv/gserver/host.js": "cadafa82b4fc608fb2d63beae8939caf8e779adfa6307fd9aadd423ac9b6be86"
+"srv/gserver/gameserver.js": "591c91798d77f6754a1d50b568b519d1047b92e538ca5324c720cfa996488e78",
+"srv/gserver/worker.js": "ee3a06724c1d4dcdca7a6efaed96b7ce6ea1e3b3c45c7c1cc2a1e4e0b1bb2633",
+"srv/gserver/prelude.js": "8a1ab12fce8ffb9c637a5d4487104b72d4ca0aa8a05c6fd97e4684f3f844c095",
+"srv/gserver/host.js": "410e7d8eb8a116a9761d1a03820542cfc0e0b7af90b4de40a48e34c305892cc0"
 },
 "server": {
 "server.js": "627bc2ce433d4f4faad4731c86f5f9a332dc7d0e75030502e2f8bd161f519bc8",
