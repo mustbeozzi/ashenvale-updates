@@ -5533,6 +5533,7 @@ function playerToSave(p) {
 }
 function saveGame() {
   if (!G.save || !P_ || G.mode !== 'play') return; // the title screen's preview hero is never saved
+  if (typeof PLAY !== 'undefined' && PLAY.on && PLAY.sendSocial) PLAY.sendSocial(); // (server play: friends and guild go to the server)
   G.save.chars[G.charIdx] = playerToSave(P_);
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch (e) { /* storage unavailable */ }
 }
@@ -9223,7 +9224,7 @@ const UI = {
     $('mmOut').onclick = () => { UI.mmZoom = Math.max(1.0, UI.mmZoom / 1.25); UI.drawMinimap(); };
     document.querySelectorAll('.chatside button').forEach(b => b.onclick = () => { const l = $('chatlog'); l.scrollTop = b.dataset.cs === 'up' ? l.scrollTop - 60 : b.dataset.cs === 'down' ? l.scrollTop + 60 : l.scrollHeight; });
     $('lootAllBtn').onclick = () => lootAll();
-    $('sortBag').onclick = () => { sortContainer(P_.bag); sfx('click'); UI.refreshBag(); saveGame(); };
+    $('sortBag').onclick = () => { sortBagNow(); sfx('click'); };
     $('sortStash').onclick = () => stashSortPage(UI.stashPage | 0);
   },
   // ---------- loot window ----------
@@ -9628,7 +9629,7 @@ const UI = {
       <div class="hint">Combining costs 20 × tier² gold. Extracting costs ${extractCost()}g.</div>`;
     $('combine').onclick = () => combineGemsAtJeweler();
     $('enchBtn').onclick = () => openEnchant(null, null);
-    $('jewelBody').querySelectorAll('[data-orb]').forEach(b => b.onclick = () => { const ot = b.dataset.orb.slice(0, -1), t = +b.dataset.orb.slice(-1), c = orbPrice(t); if (P_.gold < c) { log('Not enough gold.', '#ff6040'); return; } if (!addToContainer(P_.bag, { uid: uid(), kind: 'orb', otype: ot, tier: t, qty: 1 })) { log('Your bags are full.', '#ff6040'); return; } P_.gold -= c; sfx('coin'); UI.refreshBag(); saveGame(); });
+    $('jewelBody').querySelectorAll('[data-orb]').forEach(b => b.onclick = () => { const ot = b.dataset.orb.slice(0, -1), t = +b.dataset.orb.slice(-1); buyOrbNow(ot, t); }); // (on the server in server play)
     $('extract').onclick = () => { G.extractMode = !G.extractMode; UI.refreshJeweler(); if (G.extractMode) { UI.open('bag'); log('Click an item in your bag or on your character to extract its gems.', '#d0b0ff'); } };
   },
   openNpc(o) {
@@ -10454,7 +10455,7 @@ function questOffer(q) {
 // ---------- Inventory actions ----------
 function bagClick(i, e) {
   const p = P_, it = p.bag[i]; if (!it) return;
-  if (e && e.shiftKey) { askConfirm(`Destroy ${esc(itemName(it))}? This cannot be undone.`, () => { if (p.bag[i] === it) destroyItem('bag', i); }); return; }
+  if (e && e.shiftKey) { askConfirm(`Destroy ${esc(itemName(it))}? This cannot be undone.`, () => { if (p.bag[i] === it) destroyItem('bag', i, it.uid); }); return; }
   if (G.socketMode) { socketInto(it); return; }
   if (G.extractMode) { G.extractMode = false; UI.refreshJeweler(); extractAtJeweler(it.uid); return; }
   if (UI.open_.gemsock && it.kind === 'gear') { G.gs.item = it; G.gs.flash = null; UI.refreshGemSock(); return; }
@@ -10628,7 +10629,7 @@ function handleDrop(src, tgt, el) {
     if (!it0) return;
     const destroy0 = () => {
       const cur = src.from === 'equip' ? p.equip[src.i] : box0[src.i]; if (cur !== it0) return;
-      destroyItem(src.from, src.i);
+      destroyItem(src.from, src.i, it0.uid);
     };
     if (SETTINGS.confirmDestroy === false) { destroy0(); return; }
     askConfirm(`<div style="font-size:15px;margin-bottom:6px">Destroy <b style="color:${itemColor(it0)}">${esc(itemName(it0))}</b>${it0.qty > 1 ? ' x' + it0.qty : ''}?</div><small>This cannot be undone.</small>`, destroy0, 'Destroy');
@@ -13205,6 +13206,14 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-12i', date: '12 December 2026', title: 'Bags, the Jeweler, friends and guilds',
+    items: [
+      'Sorting your bags stays sorted (it no longer jumps back), and dragging an item out of your bags to destroy it works again. Only the item you dragged is ever destroyed.',
+      'Orbs bought from the Jeweler stay in your bags.',
+      'Your friends list, your guild and guild applications are kept when you log out.',
+    ],
+  },
+  {
     id: '2026-12-12h', date: '12 December 2026', title: 'Community goals',
     items: [
       'Each week (Monday to Sunday, Amsterdam time) Cinderhallow sets one goal for the whole isle, such as rebuilding the town walls. See it on the Goal Board on the west side of the square, and hand in items at Quartermaster Brann beside it.',
@@ -13415,7 +13424,7 @@ const PLAY = {
   start(again) {
     if (!again) { PLAY.reconn = 0; PLAY.noReconnect = false; }
     PLAY.stop();
-    PLAY.on = true; PLAY.queue = []; PLAY.out = []; PLAY.q = 0; PLAY.hist = []; PLAY.mons.clear(); PLAY.peers.clear();
+    PLAY.on = true; PLAY.queue = []; PLAY.out = []; PLAY.q = 0; PLAY.hist = []; PLAY.mons.clear(); PLAY.peers.clear(); PLAY.socSent = null; // (friends and guild: sent again on this connection)
     PLAY.sent = { keys: '', tg: undefined, at: undefined, path: null, bar: '', hold: 0 };
     G.monsters = []; G.projs = []; G.teles = []; G.zonesFx = []; G.effects = []; G.parts = []; G.texts = [];
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/play';
@@ -13439,6 +13448,14 @@ const PLAY = {
   },
   stop() { if (PLAY.ws) { const w = PLAY.ws; PLAY.ws = null; try { w.close(); } catch (e) { } } PLAY.on = false; },
   send(a) { if (PLAY.out.length < 40) PLAY.out.push(a); },
+  // friends, friends' names, guild and guild application live in this page (they come from other players' pages): the
+  // server keeps them with the character, so they are sent whenever they change
+  sendSocial(force) {
+    const p = P_; if (!p) return;
+    const o = { friends: p.friends || [], fnames: p.fnames || {}, guild: p.guild || null, guildApp: p.guildApp || null }, k = JSON.stringify(o);
+    if (!force && k === PLAY.socSent) return; if (k.length > 60000) return;
+    PLAY.socSent = k; PLAY.send(['soc', o]);
+  },
   flush() {
     const ws = PLAY.ws; if (!ws || ws.readyState !== 1) return;
     const q = ++PLAY.q; ws.send(JSON.stringify({ t: 'in', q, a: PLAY.out.splice(0) }));
@@ -13726,9 +13743,11 @@ const PLAY = {
 
 // ---------- operations that used to live inside the windows' click handlers ----------
 // destroy an item (shift-click in the bag, or dragged out of a window)
-function destroyItem(from, i) {
+// (uid: the item meant; when it is no longer in that place, nothing is destroyed)
+function destroyItem(from, i, uidMeant) {
   const p = P_, box = from === 'bag' ? p.bag : from === 'stash' ? G.save.stash : null;
   const it = from === 'equip' ? p.equip[i] : box ? box[i] : null; if (!it) return;
+  if (uidMeant !== undefined && uidMeant !== null && it.uid !== uidMeant) { log('That item has moved: nothing was destroyed. Try again.', '#ff8060'); return; }
   if (from === 'equip') { p.equip[i] = null; fixRangerHands(p); calcStats(p); } else box[i] = null;
   sfx('upfail', 0.4); log(`Destroyed ${itemName(it)}.`, '#c08070');
   UI.refreshBag(); if (UI.open_.stash) UI.refreshStash(); if (UI.open_.char) UI.refreshChar(); saveGame();
@@ -13894,7 +13913,7 @@ function staffTeleportTo(wx, wy) { if (isOwnerNow() && G.map === G.world) staffT
 // ---------- which functions are actions, and what they take ----------
 const ACT_ARGS = {
   equipFromBag: ['bag'], unequipSlot: ['slot'], moveToStash: ['bag'], stashTake: ['stash'], stashSortPage: ['page'], moveItem: ['from', 'any', 'from', 'any'],
-  destroyItem: ['from', 'any'], sellBagItem: ['bag'], sellJunk: [], sellMats: [], buyFromProvisioner: ['id'], combineGemsAtJeweler: [], repairGear: [], restAtInn: [],
+  destroyItem: ['from', 'any', 'uid'], sellBagItem: ['bag'], sellJunk: [], sellMats: [], buyFromProvisioner: ['id'], combineGemsAtJeweler: [], repairGear: [], restAtInn: [],
   useProfItem: ['bag'], extractAtJeweler: ['uid'], upgradeByUid: ['uid', 'uid'], socketByUid: ['uid', 'uid'],
   takeLoot: ['int'], lootAll: [], acceptQuest: ['id'], completeQuest: ['id'], trainApply: ['pend', 'bool'], resetTrainingPaid: [],
   staffGodToggle: [], staffOhkToggle: [], staffGoldSelf: ['int9'], staffLevelSelf: ['int'], staffEditSelf: ['obj'], staffSpawnSelf: ['obj', 'bool'], staffTeleportTo: ['num', 'num'],
@@ -13904,6 +13923,20 @@ const ACT = {};
 // the real functions are kept here; the names now point at a wrapper that asks the server in server play
 function makeRemote(name) { return function (...a) { if (typeof PLAY !== 'undefined' && PLAY.on) return PLAY.act(name, a); return ACT[name].apply(this, a); }; }
 ACT.useGate = useGate; useGate = makeRemote('useGate');
+// sorting the bag: on the server too (in server play the server keeps your bag: a sort only in this page would be undone
+// by the next update, and a slot number sent after it would point at another item)
+ACT_ARGS.sortBag = [];
+ACT.sortBag = function () { sortContainer(P_.bag); UI.refreshBag(); saveGame(); };
+const sortBagNow = makeRemote('sortBag');
+// buying an orb from the Jeweler (Minor and Lesser): on the server too, next to the Jeweler
+ACT_ARGS.buyOrbAtJeweler = ['id', 'int'];
+ACT.buyOrbAtJeweler = function (ot, t) {
+  const p = P_; if (!ORB_TYPES[ot] || (t !== 0 && t !== 1) || !nearMerchant(['jeweler'])) return;
+  const c = orbPrice(t); if (p.gold < c) { log('Not enough gold.', '#ff6040'); return; }
+  if (!addToContainer(p.bag, { uid: uid(), kind: 'orb', otype: ot, tier: t, qty: 1 })) { log('Your bags are full.', '#ff6040'); return; }
+  p.gold -= c; sfx('coin'); UI.refreshBag(); if (UI.open_.jeweler) UI.refreshJeweler(); UI.updateHUD(); saveGame();
+};
+const buyOrbNow = makeRemote('buyOrbAtJeweler');
 ACT.equipFromBag = equipFromBag; equipFromBag = makeRemote('equipFromBag');
 ACT.unequipSlot = unequipSlot; unequipSlot = makeRemote('unequipSlot');
 ACT.moveToStash = moveToStash; moveToStash = makeRemote('moveToStash');

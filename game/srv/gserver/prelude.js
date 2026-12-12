@@ -1176,6 +1176,15 @@ SRV.input = function (s, a) {
       s.party = id && mem.length > 1 && mem.includes(p.name.toLowerCase()) ? { id, mem } : null; break; }
     case 'ft': s.ftName = typeof a[1] === 'string' && a[1] ? a[1].toLowerCase().slice(0, 20) : null; break; // the player I have selected (my heals go to them)
     case 'rr': SRV.resetRun(s); break;
+    case 'soc': { // my friends, their names, my guild and guild application (kept by the pages of the players involved): saved with my character
+      const o = a[1]; if (!o || typeof o !== 'object' || Array.isArray(o)) break;
+      let j = ''; try { j = JSON.stringify(o); } catch (e) { break; } if (j.length > 60000) break;
+      const str = (v, n) => typeof v === 'string' && v.length <= n;
+      if (Array.isArray(o.friends) && o.friends.length <= 200 && o.friends.every(v => str(v, 24))) p.friends = o.friends.slice();
+      if (o.fnames && typeof o.fnames === 'object' && !Array.isArray(o.fnames) && Object.keys(o.fnames).length <= 200 && Object.entries(o.fnames).every(([k, v]) => str(k, 24) && str(v, 24))) p.fnames = Object.assign({}, o.fnames);
+      if (o.guild === null || (o.guild && typeof o.guild === 'object' && !Array.isArray(o.guild) && str(o.guild.id, 40) && str(o.guild.name, 24))) p.guild = o.guild ? JSON.parse(JSON.stringify(o.guild)) : null;
+      if (o.guildApp === null || (o.guildApp && typeof o.guildApp === 'object' && !Array.isArray(o.guildApp) && JSON.stringify(o.guildApp).length <= 2000)) p.guildApp = o.guildApp ? JSON.parse(JSON.stringify(o.guildApp)) : null;
+      s.dirty = true; break; }
     case 'bar': { // the action bar layout: only this class's abilities
       if (!Array.isArray(a[1])) break; const own = new Set(classAbilities(p.cls).map(x => x.id));
       p.bar = a[1].slice(0, BAR_SIZE).map(x => typeof x === 'string' && own.has(x) ? x : null); while (p.bar.length < BAR_SIZE) p.bar.push(null); break; }
