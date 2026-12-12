@@ -25,6 +25,7 @@ const BOARDS = [
   ['faireFile', 'fboard', 'fboardLoad', 'fboardDirty', 'Weekend Faire scoreboard'],
   ['goalFile', 'goal', 'goalLoad', 'goalDirty', 'community goal'],
   ['arenaFile', 'arena', 'arenaLoad', 'arenaDirty', 'Arena ladders'],
+  ['guildFile', 'gdb', 'gLoad', 'gdbDirty', 'guilds and their halls'],
 ];
 let boardsOn = true;
 function loadBoards() {

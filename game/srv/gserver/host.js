@@ -22,7 +22,7 @@ function startHost(opts) {
   const workerFile = dir => { const f = path.join(dir, 'gs', 'worker.js'); return fs.existsSync(f) ? f : path.join(__dirname, 'worker.js'); };
   function spawn(dir, ver, standby) {
     const W = { ver, dir, ready: false, started: false, standby, queue: [] };
-    W.worker = new Worker(workerFile(dir), { workerData: { srcHtml: path.join(dir, 'index.html'), worldJson: path.join(dir, 'spr', 'world.json'), towerFile: opts.towerFile, faireFile: opts.faireFile, goalFile: opts.goalFile, arenaFile: opts.arenaFile, ver, standby: !!standby, dev: !!opts.dev } });
+    W.worker = new Worker(workerFile(dir), { workerData: { srcHtml: path.join(dir, 'index.html'), worldJson: path.join(dir, 'spr', 'world.json'), towerFile: opts.towerFile, faireFile: opts.faireFile, goalFile: opts.goalFile, arenaFile: opts.arenaFile, guildFile: opts.guildFile, ver, standby: !!standby, dev: !!opts.dev } });
     W.post = m => { try { W.worker.postMessage(m); } catch (e) { log('game worker: ' + e.message); } };
     W.worker.on('message', m => onMsg(W, m));
     W.worker.on('error', e => log('game worker (version ' + ver + ') error: ' + (e && e.stack || e)));

@@ -128,7 +128,7 @@ SRV.joinInst = function (s, I, x, y) {
 SRV.removePlayer = function (key) { const s = SRV.sessions.get(key); if (!s) return; s.sessionGone = true; const T = SRV.tradeOf(s); if (T) SRV.tradeEnd(T, s.p.name + ' left — trade cancelled.'); SRV.leaveInst(s); SRV.sessions.delete(key); if (SRV.ses === s) SRV.ses = null; };
 // one server tick: the clock moves once, then every instance with players in it
 SRV.tk = 0;
-SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) { SRV.closeEmptyRuns(); SRV.boardRoll(); if (SRV.hasFaire) SRV.faireTick(); if (SRV.hasWev) SRV.wevTick(); if (SRV.hasGoal) SRV.goalTick(); if (SRV.hasArena) SRV.arenaTick(); } };
+SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) { SRV.closeEmptyRuns(); SRV.boardRoll(); if (SRV.hasFaire) SRV.faireTick(); if (SRV.hasWev) SRV.wevTick(); if (SRV.hasGoal) SRV.goalTick(); if (SRV.hasArena) SRV.arenaTick(); if (SRV.hasHall) SRV.ghTick(); } };
 // one instance: each player acts as themself, then the shared map moves on
 SRV.tickInst = function (I, dt) {
   if (!I.players.length) return;
@@ -1079,7 +1079,7 @@ SRV.snap = function (s) {
   const cds = {}; for (const k in p.cds) if (p.cds[k] > 0) cds[k] = R1(p.cds[k]);
   const me = { x: p.x, y: p.y, hp: R1(p.hp), mp: R1(p.mp), mhp: R0(p.st.maxHp), mmp: R0(p.st.maxMp), dead: !!p.dead, lv: p.level, xp: p.xp, eb: p.expBank, gold: p.gold,
     gcd: R1(p.gcd), pc: R1(p.potCd || 0), cd: cds, cast: p.casting ? [p.casting.ab.id, R1(p.casting.t), R1(p.casting.dur)] : null, bf: SRV.buffs(p), tg: SRV.ref(p.target), at: !!p.attacking,
-    abs: R0(p.absorb || 0), rc: p.recall ? [R1(p.recall.t), p.recall.dur] : null, god: p.god ? 1 : 0, ohk: p.ohk ? 1 : 0, pk: p.picking ? [p.picking.label || '', R1(p.picking.t), R1(p.picking.dur), p.picking.kind || '', p.picking.tool || '', R1(p.picking.o.x), R1(p.picking.o.y), p.picking.o.name || ''] : null, cq: p.craftQ || null, ct: R1(Math.min(99, p.combatT)), act: p.act ? [p.act.kind, R1(p.act.t), R1(p.act.dur)] : null, f: p.facing, d: p.dir | 0, mv: !!p.moving, st: p.stealthT > 0 ? 1 : 0, q: s.lastSeq | 0 };
+    abs: R0(p.absorb || 0), rc: p.recall ? [R1(p.recall.t), p.recall.dur, p.recall.hall ? 1 : 0] : null, god: p.god ? 1 : 0, ohk: p.ohk ? 1 : 0, pk: p.picking ? [p.picking.label || '', R1(p.picking.t), R1(p.picking.dur), p.picking.kind || '', p.picking.tool || '', R1(p.picking.o.x), R1(p.picking.o.y), p.picking.o.name || ''] : null, cq: p.craftQ || null, ct: R1(Math.min(99, p.combatT)), act: p.act ? [p.act.kind, R1(p.act.t), R1(p.act.dur)] : null, f: p.facing, d: p.dir | 0, mv: !!p.moving, st: p.stealthT > 0 ? 1 : 0, q: s.lastSeq | 0 };
   const pl = [];
   for (const q of I.players) {
     if (q === p || !near(q.x, q.y)) continue;
@@ -1461,6 +1461,7 @@ SRV.arenaFinish = function (M, win, how) {
       if (!left && (!M.rated || (S === 1 && factor === 0))) marks = ARENA_MARKS.loss;
       if (marks && !s.sessionGone) { const F = faireOf(p); F.am = arenaMarks(p) + marks; s.dirty = true; }
       s.aLast = foeKey;
+      if (S === 1 && M.rated && factor > 0 && !thrown && SRV.ghBump) SRV.ghBump(s, 'arena', 1); // (a guild contract: rated wins)
       M.result.push([p.name, t, dr, marks]);
       if (s.ar && s.ar.M === M && !s.sessionGone) {
         const head = win === -1 ? 'Draw' : S === 1 ? 'Victory!' : 'Defeat';
@@ -1606,4 +1607,380 @@ if (SRV.hasArena) {
     return out;
   };
 }
+// ===== Guilds and Guild Halls: the server keeps every guild (its leader, members and ranks) and its hall =====
+// Founding, inviting, joining, ranks, removing, leaving and disbanding are decided here (the pages of the players only
+// show the invitations and the guild's chat). The guild's hall: its level, what was deposited for the next one (and by
+// whom), its colours and emblem, its shared stash, this week's contracts and Renown. Every hall is a map of its own.
+SRV.hasHall = typeof genGuildHall === 'function';
+SRV.gdb = { g: {}, dead: {}, wk: '', top: [], owed: {} }; SRV.gdbDirty = false;
+SRV.gk = function (n) { return String(n || '').trim().toLowerCase(); };
+SRV.gOf = function (s) { const g = s && s.p && s.p.guild; return g && g.id ? SRV.gdb.g[g.id] || null : null; };
+SRV.gRank = function (G, s) { const e = G && G.mem[SRV.gk(s.p.name)]; return e ? e.r : null; };
+SRV.gOfficer = function (G, s) { const r = SRV.gRank(G, s); return r === 'Leader' || r === 'Officer'; };
+SRV.gNew = function (id, name) {
+  return { id, name, ld: null, mem: {}, gone: [], inv: {}, made: Date.now(), h: { lvl: 0, fund: {}, by: {}, stash: [], slog: [], her: { c: 0, em: -1 }, ct: null, rent: 0 } };
+};
+SRV.gHall = function (G) { const h = G.h || (G.h = {}); h.lvl = Math.max(0, Math.min(GH_MAX, h.lvl | 0)); h.fund = h.fund || {}; h.by = h.by || {}; h.stash = Array.isArray(h.stash) ? h.stash : []; h.slog = Array.isArray(h.slog) ? h.slog : []; h.her = h.her || { c: 0, em: -1 }; h.rent = h.rent | 0; return h; };
+SRV.gLoad = function (d) {
+  if (!d || typeof d !== 'object') return;
+  const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+  SRV.gdb = { g: obj(d.g), dead: obj(d.dead), wk: typeof d.wk === 'string' ? d.wk : '', top: Array.isArray(d.top) ? d.top : [], owed: obj(d.owed) };
+  for (const G of Object.values(SRV.gdb.g)) { G.mem = obj(G.mem); G.gone = Array.isArray(G.gone) ? G.gone : []; G.inv = obj(G.inv); SRV.gHall(G); }
+};
+// what a member's page is told about their guild
+SRV.gView = function (s) {
+  const G = SRV.gOf(s); if (!G) return null;
+  const on = new Set([...SRV.sessions.values()].map(o => SRV.gk(o.p.name)));
+  return { id: G.id, name: G.name, rank: SRV.gRank(G, s), lvl: G.h.lvl, her: G.h.lvl >= 2 ? [G.h.her.c | 0, G.h.lvl >= 4 ? G.h.her.em : -1] : null,
+    ro: Object.entries(G.mem).slice(0, 250).map(([k, e]) => [k, e.n, e.c, e.l, e.r, on.has(k) ? 1 : 0, e.at || 0]) };
+};
+// a character's guild, as the registry has it (and its page told)
+SRV.gSync = function (s, msg, col) {
+  const p = s.p, G = SRV.gOf(s), k = SRV.gk(p.name);
+  if (G && G.mem[k]) { const apps = p.guild && p.guild.id === G.id && p.guild.apps ? p.guild.apps : undefined; p.guild = { id: G.id, name: G.name, rank: G.mem[k].r }; if (apps) p.guild.apps = apps; }
+  else p.guild = null;
+  s.dirty = true; s.out.push(['gu', SRV.gView(s), msg || '', col || '']);
+  // removed from the guild while in its hall: back to the world
+  if (s.inst && s.inst.ghid && (!p.guild || p.guild.id !== s.inst.ghid)) SRV.leaveToWorld(s);
+};
+SRV.gPush = function (G, msg, col, but) { for (const s of SRV.sessions.values()) if (s.p.guild && s.p.guild.id === G.id && s !== but) SRV.gSync(s, msg, col); };
+SRV.gTell = function (G, msg, col) { for (const s of SRV.sessions.values()) if (s.p.guild && s.p.guild.id === G.id) s.out.push(['log', msg, col || '#6fe08a']); };
+// first login after the guilds moved to the server: a guild the pages knew joins the registry as it was
+SRV.gLogin = function (s) {
+  const p = s.p, pg = p.guild, k = SRV.gk(p.name), now = Date.now();
+  if (pg && typeof pg.id === 'string' && pg.id) {
+    let G = SRV.gdb.g[pg.id], msg = '';
+    if (!G && SRV.gdb.dead[pg.id]) { p.guild = null; msg = 'Your guild <' + String(pg.name || '').slice(0, 24) + '> has been disbanded.'; }
+    else {
+      if (!G) { G = SRV.gdb.g[pg.id] = SRV.gNew(pg.id, String(pg.name || 'Guild').slice(0, 24)); G.mig = now; console.log('[guild] <' + G.name + '> joins the registry'); }
+      if (G.gone.includes(k)) { p.guild = null; msg = 'You are no longer in <' + G.name + '>.'; }
+      else if (!G.mem[k]) {
+        if (G.mig && now - G.mig < 30 * 864e5) {
+          let r = GRANKS.includes(pg.rank) ? pg.rank : 'Member';
+          if (r === 'Leader') { if (!G.ld) G.ld = k; else r = 'Officer'; }
+          G.mem[k] = { n: p.name, r, c: p.cls, l: p.level, at: now };
+        } else { p.guild = null; msg = 'You are no longer in <' + G.name + '>.'; }
+      }
+      // a guild without a leader for two weeks: its first Officer to come back leads it
+      if (G.mem[k] && !G.ld && G.mig && now - G.mig > 14 * 864e5 && G.mem[k].r === 'Officer') { G.ld = k; G.mem[k].r = 'Leader'; }
+    }
+    SRV.gdbDirty = true;
+    if (msg) s.out.push(['log', msg, '#ff8060']);
+  }
+  const G = SRV.gOf(s); if (G && G.mem[k]) { const e = G.mem[k]; e.n = p.name; e.c = p.cls; e.l = p.level; e.at = now; e.t = SRV.gTitles(p); }
+  SRV.gSync(s);
+  s.out.push(['gtop', SRV.gdb.top]);
+};
+SRV.gTitles = function (p) { const F = p.cos && Array.isArray(p.cos.own) ? p.cos.own : []; return F.filter(t => FAIRE_TITLES[t] && FAIRE_TITLES[t].won).slice(0, 12); };
+{ const ap0 = SRV.addPlayer; SRV.addPlayer = function () { const s = ap0.apply(this, arguments); try { if (s && s.p) SRV.gLogin(s); } catch (e) { console.log('[guild] login: ' + e.message); } return s; }; }
+// ----- founding, inviting, joining, ranks, removing, leaving, disbanding -----
+SRV.gNameOk = function (name) { return /^[A-Za-z0-9 '\-]{3,24}$/.test(name); };
+if (SRV.hasHall) {
+  ACT.guildCreate = function (name) {
+    const s = SRV.ses, p = P_; if (!s) return;
+    name = String(name || '').trim().replace(/\s+/g, ' ');
+    if (SRV.gOf(s)) { log('You are already in a guild.', '#ff8060'); return; }
+    if (!SRV.gNameOk(name)) { log('Guild names are 3–24 letters, numbers or spaces.', '#ff8060'); return; }
+    if (Object.values(SRV.gdb.g).some(G => G.name.toLowerCase() === name.toLowerCase())) { log('There is already a guild called <' + name + '>.', '#ff8060'); return; }
+    const id = 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), G = SRV.gdb.g[id] = SRV.gNew(id, name), k = SRV.gk(p.name);
+    G.ld = k; G.mem[k] = { n: p.name, r: 'Leader', c: p.cls, l: p.level, at: Date.now() }; p.guild = { id, name, rank: 'Leader' }; p.guildApp = null; SRV.gdbDirty = true;
+    SRV.gSync(s, 'You founded the guild <' + name + '>.', '#6fe08a'); console.log('[guild] ' + p.name + ' founded <' + name + '>');
+  };
+  // an invitation (or an accepted application) the invited player can take up
+  SRV.gInvite = function (s, name, app) {
+    const G = SRV.gOf(s); if (!G) { log('You are not in a guild.', '#ff8060'); return false; }
+    if (!SRV.gOfficer(G, s)) { log('Only the guild leader and officers can invite.', '#ff8060'); return false; }
+    const k = SRV.gk(name); if (!/^[a-z0-9 '\-]{2,24}$/.test(k)) return false;
+    if (G.mem[k]) { log(name + ' is already in your guild.', '#a0a0a0'); return false; }
+    if (Object.keys(G.mem).length >= 250) { log('Your guild is full (250 members).', '#ff8060'); return false; }
+    G.inv[k] = { by: s.p.name, at: Date.now(), app: app ? 1 : 0 }; SRV.gdbDirty = true; return true;
+  };
+  ACT.guildInvite = function (name) { const s = SRV.ses; if (!s) return; if (SRV.gInvite(s, name, false)) s.out.push(['gq', 'inv', String(name)]); };
+  ACT.guildApprove = function (name) { const s = SRV.ses; if (!s) return; if (SRV.gInvite(s, name, true)) s.out.push(['gq', 'app', String(name)]); };
+  ACT.guildJoin = function (gid) {
+    const s = SRV.ses, p = P_; if (!s) return;
+    const G = SRV.gdb.g[gid], k = SRV.gk(p.name); if (!G) { log('That guild no longer exists.', '#ff8060'); return; }
+    if (SRV.gOf(s)) { log('You are already in a guild.', '#ff8060'); return; }
+    const I = G.inv[k], life = I && I.app ? 3 * 864e5 : 30 * 60e3;
+    if (!I || Date.now() - I.at > life) { log('That invitation is no longer open.', '#ff8060'); delete G.inv[k]; return; }
+    delete G.inv[k]; G.gone = G.gone.filter(x => x !== k);
+    G.mem[k] = { n: p.name, r: I.app ? 'Recruit' : 'Member', c: p.cls, l: p.level, at: Date.now(), t: SRV.gTitles(p) };
+    p.guild = { id: G.id, name: G.name, rank: G.mem[k].r }; p.guildApp = null; SRV.gdbDirty = true;
+    SRV.gSync(s, I.app ? (I.by + ' accepted your application. Welcome to <' + G.name + '>!') : 'You have joined <' + G.name + '>.', '#6fe08a');
+    SRV.gPush(G, '', '', s); s.out.push(['gq', 'joined', I.by]);
+  };
+  ACT.guildKick = function (key) {
+    const s = SRV.ses, G = SRV.gOf(s); if (!G) return; const k = SRV.gk(key);
+    if (SRV.gRank(G, s) !== 'Leader') { log('Only the guild leader can remove members.', '#ff8060'); return; }
+    if (!G.mem[k] || k === SRV.gk(s.p.name)) return;
+    const n = G.mem[k].n; delete G.mem[k]; if (!G.gone.includes(k)) G.gone.push(k); if (G.gone.length > 200) G.gone.shift(); SRV.gdbDirty = true;
+    const o = SRV.sesByName(k); if (o) SRV.gSync(o, 'You have been removed from <' + G.name + '>.', '#ff8060');
+    SRV.gPush(G, n + ' has been removed from the guild.', '#6fe08a');
+  };
+  ACT.guildRank = function (key, rank) {
+    const s = SRV.ses, G = SRV.gOf(s); if (!G) return; const k = SRV.gk(key), me = SRV.gk(s.p.name);
+    if (SRV.gRank(G, s) !== 'Leader' || !G.mem[k] || k === me || !GRANKS.includes(rank) || G.mem[k].r === rank) return;
+    if (rank === 'Leader') { G.mem[k].r = 'Leader'; G.mem[me].r = 'Officer'; G.ld = k; SRV.gdbDirty = true; SRV.gPush(G, G.mem[k].n + ' is now the Leader of <' + G.name + '>.', '#6fe08a'); console.log('[guild] <' + G.name + '> is now led by ' + G.mem[k].n); return; }
+    G.mem[k].r = rank; SRV.gdbDirty = true; SRV.gPush(G, G.mem[k].n + ' is now ' + (/^[AEIOU]/.test(rank) ? 'an ' : 'a ') + rank + '.', '#6fe08a');
+  };
+  ACT.guildLeave = function () {
+    const s = SRV.ses, G = SRV.gOf(s); if (!G) { s.p.guild = null; SRV.gSync(s); return; } const k = SRV.gk(s.p.name);
+    if (G.mem[k] && G.mem[k].r === 'Leader') { log('The leader cannot leave: make someone else the leader first, or disband the guild.', '#ff8060'); return; }
+    const n = s.p.name; delete G.mem[k]; SRV.gdbDirty = true;
+    SRV.gSync(s, 'You left <' + G.name + '>.', '#6fe08a'); SRV.gPush(G, n + ' has left the guild.', '#6fe08a');
+  };
+  ACT.guildDisband = function () {
+    const s = SRV.ses, G = SRV.gOf(s); if (!G || SRV.gRank(G, s) !== 'Leader') return;
+    delete SRV.gdb.g[G.id]; SRV.gdb.dead[G.id] = Date.now(); SRV.gdbDirty = true;
+    for (const o of SRV.sessions.values()) if (o.p.guild && o.p.guild.id === G.id) SRV.gSync(o, '<' + G.name + '> has been disbanded.', '#ff8060');
+    for (const [id, I] of [...SRV.insts]) if (I.ghid === G.id && !I.players.length) SRV.insts.delete(id);
+    console.log('[guild] <' + G.name + '> disbanded by ' + s.p.name);
+  };
+}
+// my page sends my friends, guild applications... (never my guild itself: that is kept here)
+{ const in0 = SRV.input; SRV.input = function (s, a) {
+  if (a && a[0] === 'soc' && a[1] && typeof a[1] === 'object') {
+    const o = a[1], keep = s.p.guild, apps = o.guild && keep && o.guild.id === keep.id && o.guild.apps && typeof o.guild.apps === 'object' && !Array.isArray(o.guild.apps) && Object.keys(o.guild.apps).length <= 60 ? o.guild.apps : null;
+    const r = in0.call(this, s, a);
+    s.p.guild = keep ? Object.assign({}, keep) : null;
+    if (s.p.guild) { if (apps) { try { s.p.guild.apps = JSON.parse(JSON.stringify(apps)); } catch (e) { } } else if (keep && keep.apps) s.p.guild.apps = keep.apps; }
+    return r;
+  }
+  return in0.call(this, s, a);
+}; }
+// ----- the hall: depositing, building, colours, going there -----
+SRV.ghNearSteward = function () { const W = G.world, A = W && W.stewardSite, p = P_; return !!(A && SRV.inst === SRV.world && Math.hypot(p.x - A.x, p.y - A.y) < 7); };
+SRV.ghInOwn = function (s) { const G = SRV.gOf(s); return !!(G && s.inst && s.inst.ghid === G.id); };
+SRV.ghSeed = function (id) { let h = 2166136261; for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
+SRV.ghCv = function (G) { return ghColour(G.h.her.c | 0).v; };
+SRV.ghInstId = function (G) { return 'h:' + G.id + ':' + G.h.lvl; }; // (new colours do not make a new map: the pages change the banners)
+SRV.ghInst = function (G) {
+  const id = SRV.ghInstId(G); let I = SRV.insts.get(id);
+  if (!I) { I = SRV.newInst(id, genGuildHall(G.h.lvl, SRV.ghCv(G), SRV.ghSeed(G.id)), []); I.ghid = G.id; }
+  return I;
+};
+// the hall changed (a new level, new colours): everyone inside moves to the new hall
+SRV.ghRefresh = function (G) {
+  const id = SRV.ghInstId(G);
+  for (const [k, I] of [...SRV.insts]) if (I.ghid === G.id && k !== id) {
+    const N = SRV.ghInst(G);
+    for (const s of I.players.map(q => q._ses).filter(Boolean)) SRV.joinInst(s, N, N.map.spawnPoint.x + (Math.random() - 0.5) * 2, N.map.spawnPoint.y + (Math.random() - 0.5) * 2);
+    SRV.insts.delete(k);
+  }
+};
+SRV.ghEnter = function (s) {
+  const p = s.p, G = SRV.gOf(s);
+  if (!G || G.h.lvl < 1 || s.inst !== SRV.world || p.dead || s.ar) return;
+  const I = SRV.ghInst(G);
+  s.returnPos = { x: p.x, y: p.y };
+  SRV.joinInst(s, I, I.map.spawnPoint.x + (Math.random() - 0.5) * 2, I.map.spawnPoint.y + (Math.random() - 0.5) * 2);
+  s.out.push(['banner', '<' + G.name + '>', GH_LEVELS[G.h.lvl].name + ' · level ' + G.h.lvl, '#6fe08a']);
+};
+if (typeof guildHallArrive === 'function') guildHallArrive = function () { if (SRV.ses) SRV.ghEnter(SRV.ses); };
+// what the Project Board / the Steward / the guild window show
+SRV.ghView = function (s) {
+  const G = SRV.gOf(s), p = s.p; if (!G) return { none: 1 };
+  const h = SRV.gHall(G); SRV.ghWeek(G);
+  const k = SRV.gk(p.name), by = Object.entries(h.by).sort((a, b) => b[1] - a[1]);
+  const ct = h.ct && h.ct.wk === SRV.gdb.wk ? h.ct : null;
+  const lad = Object.values(SRV.gdb.g).filter(o => o.h && o.h.ct && o.h.ct.wk === SRV.gdb.wk && o.h.ct.ren > 0).sort((a, b) => b.h.ct.ren - a.h.ct.ren || (a.h.ct.last || 0) - (b.h.ct.last || 0)).slice(0, 10).map(o => [o.name, o.h.ct.ren, o.id === G.id ? 1 : 0]);
+  return { name: G.name, rank: SRV.gRank(G, s), lvl: h.lvl, fund: h.fund, next: ghCost(h.lvl + 1), by: by.slice(0, 10).map(([kk, v]) => [(G.mem[kk] && G.mem[kk].n) || kk, v]), me: h.by[k] || 0,
+    her: [h.her.c | 0, h.her.em], inOwn: SRV.ghInOwn(s) ? 1 : 0, nearSteward: SRV.ghNearSteward() ? 1 : 0,
+    ct: ct ? { left: Math.max(0, SRV.goalWeekEnd(SRV.gdb.wk) - Date.now()), ren: ct.ren | 0, list: ct.list.map(j => [j.k, j.need, j.got, j.done ? 1 : 0, (j.h && j.h[k]) || 0]) } : null,
+    lad, top: SRV.gdb.top, stash: [ghStash(h.lvl), h.stash.filter(Boolean).length],
+    troph: h.lvl >= 10 ? Object.values(G.mem).filter(e => e.t && e.t.length).slice(0, 60).map(e => [e.n, e.t]) : null };
+};
+SRV.ghWhere = function (s) { return SRV.ghNearSteward() || SRV.ghInOwn(s); };
+if (SRV.hasHall) {
+  ACT.ghView = function () { const s = SRV.ses; if (!s) return; const now = Date.now(); if (now - (s.ghAt || 0) < 300) return; s.ghAt = now; s.out.push(['gh', SRV.ghView(s)]); };
+  // depositing for the next level (one-way; never more than it still needs)
+  ACT.ghGive = function (key) {
+    const s = SRV.ses, p = P_, G = SRV.gOf(s); if (!G) return;
+    if (!SRV.ghWhere(s)) { log('Deposit at the Guild Steward in Cinderhallow, or at the Project Board in your Guild Hall.', '#ff8060'); return; }
+    const h = SRV.gHall(G), need = ghCost(h.lvl + 1); if (!need) { log('Your Guild Hall is at its highest level.', '#e8c470'); return; }
+    const all = /^all:(ore|herb|mat)$/.exec(key); let given = 0; const what = {};
+    for (let i = 0; i < p.bag.length; i++) {
+      const it = p.bag[i], w = goalWorth(it); if (!w || !need[w.k]) continue;
+      if (all ? w.k !== all[1] : goalItemKey(it) !== key) continue;
+      const room = need[w.k] - (h.fund[w.k] || 0); if (room <= 0) continue;
+      const take = Math.min(it.qty, Math.ceil(room / w.each)), pts = take * w.each;
+      h.fund[w.k] = (h.fund[w.k] || 0) + pts; given += pts; what[itemName(it)] = (what[itemName(it)] || 0) + take;
+      if (take >= it.qty) p.bag[i] = null; else it.qty -= take;
+    }
+    if (!given) { log('The hall needs none of that for its next level.', '#ff8060'); s.out.push(['gh', SRV.ghView(s)]); return; }
+    const k = SRV.gk(p.name); h.by[k] = (h.by[k] || 0) + given; SRV.gdbDirty = true; s.dirty = true;
+    log('You deposit ' + Object.entries(what).map(([n, q]) => n + ' x' + q).join(', ') + ' for <' + G.name + '> (+' + fmt(given) + ').', '#e8c470'); sfx('coin');
+    s.out.push(['gh', SRV.ghView(s)]);
+  };
+  ACT.ghGold = function (amt) {
+    const s = SRV.ses, p = P_, G = SRV.gOf(s); if (!G) return;
+    if (!SRV.ghWhere(s)) { log('Deposit at the Guild Steward in Cinderhallow, or at the Project Board in your Guild Hall.', '#ff8060'); return; }
+    const h = SRV.gHall(G), need = ghCost(h.lvl + 1); if (!need) return;
+    const n = Math.min(Math.floor(+amt || 0), p.gold, need.gold - (h.fund.gold || 0)); if (!(n > 0)) { log(p.gold > 0 ? 'The hall needs no more gold for its next level.' : 'You have no gold.', '#ff8060'); return; }
+    p.gold -= n; h.fund.gold = (h.fund.gold || 0) + n; const k = SRV.gk(p.name); h.by[k] = (h.by[k] || 0) + Math.ceil(n / 100); SRV.gdbDirty = true; s.dirty = true;
+    log('You deposit ' + fmt(n) + ' gold for <' + G.name + '>.', '#e8c470'); sfx('coin'); s.out.push(['gh', SRV.ghView(s)]);
+  };
+  ACT.ghBuild = function () {
+    const s = SRV.ses, G = SRV.gOf(s); if (!G) return;
+    if (!SRV.gOfficer(G, s)) { log('Only the guild leader and officers can build.', '#ff8060'); return; }
+    if (!SRV.ghWhere(s)) { log('Build at the Guild Steward in Cinderhallow, or at the Project Board in your Guild Hall.', '#ff8060'); return; }
+    const h = SRV.gHall(G), need = ghCost(h.lvl + 1); if (!need) return;
+    for (const k of Object.keys(need)) if ((h.fund[k] || 0) < need[k]) { log('The next level is not paid for yet.', '#ff8060'); return; }
+    for (const k of Object.keys(need)) h.fund[k] -= need[k];
+    h.lvl++; SRV.gdbDirty = true; SRV.ghWeek(G);
+    const L = GH_LEVELS[h.lvl];
+    SRV.gTell(G, '<' + G.name + '> has built its ' + (h.lvl === 1 ? 'Guild Hall' : L.name) + ' (level ' + h.lvl + ')! ' + L.opens.join('. ') + '.', '#ffd060');
+    for (const o of SRV.sessions.values()) if (o.p.guild && o.p.guild.id === G.id) o.out.push(['banner', '<' + G.name + '>', 'Guild Hall level ' + h.lvl + ': ' + L.name, '#ffd060']);
+    console.log('[guild] <' + G.name + '> built level ' + h.lvl + ' (' + s.p.name + ')');
+    SRV.ghRefresh(G); SRV.gPush(G); s.out.push(['gh', SRV.ghView(s)]);
+  };
+  ACT.ghHer = function (c, em1) { // (the emblem comes as 0 for none, 1-10 for the emblems)
+    const s = SRV.ses, G = SRV.gOf(s), em = (em1 | 0) - 1; if (!G) return;
+    if (SRV.gRank(G, s) !== 'Leader') { log('Only the guild leader chooses the colours and emblem.', '#ff8060'); return; }
+    const h = SRV.gHall(G);
+    if (!(c >= 0 && c < ghColoursOpen(h.lvl))) { log('That colour is not open yet.', '#ff8060'); return; }
+    if (!(em === -1 || (em >= 0 && em < ghEmblemsOpen(h.lvl)))) { log('That emblem is not open yet.', '#ff8060'); return; }
+    h.her = { c, em }; SRV.gdbDirty = true; for (const I of SRV.insts.values()) if (I.ghid === G.id) I.map.ghCv = SRV.ghCv(G); SRV.gPush(G, '<' + G.name + '> now flies ' + GH_COLOURS[c].name + (em >= 0 ? ' with the emblem ' + GH_EMBLEMS[em] : '') + '.', '#6fe08a');
+    s.out.push(['gh', SRV.ghView(s)]);
+  };
+  ACT.ghGo = function () {
+    const s = SRV.ses, p = P_, G = SRV.gOf(s); if (!G) { log('You are not in a guild.', '#ff8060'); return; }
+    if (G.h.lvl < 1) { log('Your guild has no hall yet: the Guild Steward in Cinderhallow helps you build one.', '#ff8060'); return; }
+    if (s.inst !== SRV.world) { log(s.inst && s.inst.ghid === G.id ? 'You are in your Guild Hall.' : 'You can only go to your Guild Hall from the open world.', '#ff8060'); return; }
+    if (p.dead || s.ar || SRV.tradeOf(s)) return;
+    if ((p.combatT || 0) < 5) { log('You cannot go to your Guild Hall while fighting.', '#ff8060'); return; }
+    p.recall = { t: 0, dur: 3, hall: 1 }; p.path = null; p.attacking = false;
+  };
+  // the Guild Stash: anyone in the guild puts things in; the Leader and Officers take things out
+  SRV.ghStashView = function (s) { const G = SRV.gOf(s); if (!G) return null; const h = SRV.gHall(G), n = ghStash(h.lvl); while (h.stash.length < n) h.stash.push(null); return { n, it: h.stash.slice(0, n), log: h.slog.slice(-25), can: SRV.gOfficer(G, s) ? 1 : 0 }; };
+  SRV.ghNearStash = function (s) { if (!SRV.ghInOwn(s)) return false; const o = s.inst.map.objects.find(x => x.gstash); return !!(o && Math.hypot(P_.x - o.x, P_.y - o.y) < 4.5); };
+  ACT.ghStash = function () { const s = SRV.ses; if (!s || !SRV.ghInOwn(s)) return; s.out.push(['gst', SRV.ghStashView(s)]); };
+  ACT.ghPut = function (i, uidMeant) {
+    const s = SRV.ses, p = P_, G = SRV.gOf(s); if (!G || !SRV.ghNearStash(s)) return;
+    const it = p.bag[i]; if (!it || it.uid !== uidMeant) { log('That item has moved: try again.', '#ff8060'); s.out.push(['gst', SRV.ghStashView(s)]); return; }
+    if (!['gear', 'gem', 'orb', 'mat', 'potion', 'prof'].includes(it.kind)) { log('That cannot go in the Guild Stash.', '#ff8060'); return; }
+    const V = SRV.ghStashView(s), h = G.h, j = h.stash.indexOf(null);
+    if (j < 0 || j >= V.n) { log('The Guild Stash is full.', '#ff8060'); return; }
+    h.stash[j] = it; p.bag[i] = null; h.slog.push([Date.now(), p.name, 'put', itemName(it) + (it.qty > 1 ? ' x' + it.qty : '')]); if (h.slog.length > 100) h.slog.shift();
+    SRV.gdbDirty = true; s.dirty = true; sfx('click');
+    for (const o of SRV.sessions.values()) if (o.inst === s.inst) o.out.push(['gst', SRV.ghStashView(o)]);
+  };
+  ACT.ghTake = function (j, uidMeant) {
+    const s = SRV.ses, p = P_, G = SRV.gOf(s); if (!G || !SRV.ghNearStash(s)) return;
+    if (!SRV.gOfficer(G, s)) { log('Only the guild leader and officers can take things out of the Guild Stash.', '#ff8060'); return; }
+    const h = G.h, it = h.stash[j]; if (!it || it.uid !== uidMeant) { s.out.push(['gst', SRV.ghStashView(s)]); return; }
+    const k = p.bag.indexOf(null); if (k < 0) { log('Your bags are full.', '#ff8060'); return; }
+    p.bag[k] = it; h.stash[j] = null; h.slog.push([Date.now(), p.name, 'took', itemName(it) + (it.qty > 1 ? ' x' + it.qty : '')]); if (h.slog.length > 100) h.slog.shift();
+    SRV.gdbDirty = true; s.dirty = true; sfx('click');
+    for (const o of SRV.sessions.values()) if (o.inst === s.inst) o.out.push(['gst', SRV.ghStashView(o)]);
+  };
+}
+// the way out of the hall
+{ const in0 = interact; interact = function (o) {
+  const s = SRV.ses; if (s && o && o.hall === 'leave' && s.inst && s.inst.ghid) { SRV.leaveToWorld(s); log('You leave the Guild Hall.', '#80c0ff'); return; }
+  return in0(o);
+}; }
+// ----- Contracts: this week's jobs for the whole guild -----
+SRV.ghWeek = function (G) {
+  const h = SRV.gHall(G), n = ghContracts(h.lvl); if (!n) return;
+  const wk = SRV.gdb.wk || SRV.weekKey(Date.now());
+  if (!h.ct || h.ct.wk !== wk) h.ct = { wk, list: [], ren: 0, size: Math.max(1, Object.keys(G.mem).length) };
+  const ct = h.ct;
+  if (ct.list.length < n) { // (a new level during the week adds its contracts at once)
+    const rng = new RNG(SRV.ghSeed(G.id + wk) || 1), all = Object.keys(GH_JOBS).sort((a, b) => rng.next() - 0.5);
+    for (const k of all) { if (ct.list.length >= n) break; if (!ct.list.some(j => j.k === k)) ct.list.push({ k, need: ghJobNeed(k, ct.size), got: 0, done: 0, h: {} }); }
+    SRV.gdbDirty = true;
+  }
+};
+SRV.ghBump = function (s, kind, n) {
+  if (!SRV.hasHall || !s || !(n > 0)) return;
+  const G = SRV.gOf(s); if (!G || G.h.lvl < 2) return;
+  SRV.ghWeek(G); const ct = G.h.ct; if (!ct) return;
+  const k = SRV.gk(s.p.name);
+  for (const j of ct.list) {
+    if (j.k !== kind || j.done) continue;
+    const add = Math.min(n, j.need - j.got); if (add <= 0) continue;
+    j.got += add; j.h[k] = (j.h[k] || 0) + add; SRV.gdbDirty = true;
+    if (j.got >= j.need) SRV.ghJobDone(G, j);
+  }
+};
+SRV.ghJobDone = function (G, j) {
+  const h = G.h, ct = h.ct; j.done = Date.now(); ct.ren = (ct.ren | 0) + GH_RENOWN; ct.last = j.done; h.rent = (h.rent | 0) + GH_RENOWN;
+  // some materials towards the next level
+  const need = ghCost(h.lvl + 1); if (need) for (const k of GH_KINDS) h.fund[k] = Math.min(need[k], (h.fund[k] || 0) + Math.round(need[k] * 0.05));
+  // a reward chest for every member who helped
+  const C = ghChest(h.lvl);
+  for (const key of Object.keys(j.h)) {
+    const e = G.mem[key]; if (!e) continue;
+    const o = SRV.gdb.owed[key] || (SRV.gdb.owed[key] = { gold: 0, items: [], why: [] });
+    o.gold += Math.round(chestGold(e.l || 1) * C.gold);
+    if (C.orbT >= 0) { o.items.push({ kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: C.orbT, qty: 1 }); o.items.push({ kind: 'gem', gem: pick(GEM_KEYS), tier: C.orbT, qty: 1 }); }
+    if (o.why.length < 6) o.why.push('contract "' + GH_JOBS[j.k].name + '"');
+  }
+  SRV.gTell(G, 'Contract finished: ' + GH_JOBS[j.k].text(j.need) + '! +' + GH_RENOWN + ' Renown for <' + G.name + '>, and a reward chest for everyone who helped.', '#ffd060');
+  console.log('[guild] <' + G.name + '> finished "' + j.k + '"');
+};
+// the week: the Renown ladder's top 3 hang their banners in town for the next week; their helpers get a prize
+SRV.ghRoll = function () {
+  const wk = SRV.weekKey(Date.now()), D = SRV.gdb; if (D.wk === wk) return;
+  if (D.wk) {
+    const L = Object.values(D.g).filter(G => G.h && G.h.ct && G.h.ct.wk === D.wk && G.h.ct.ren > 0).sort((a, b) => b.h.ct.ren - a.h.ct.ren || (a.h.ct.last || 0) - (b.h.ct.last || 0)).slice(0, 3);
+    D.top = L.map(G => [G.name, ghColour(G.h.her.c | 0).v, G.h.lvl >= 4 ? G.h.her.em : -1, G.h.ct.ren, GH_COLOURS[G.h.her.c | 0] ? G.h.her.c | 0 : 0]);
+    L.forEach((G, i) => {
+      const P = GH_TOP[i], helped = new Set(); for (const j of G.h.ct.list) for (const k of Object.keys(j.h || {})) helped.add(k);
+      for (const k of helped) {
+        const e = G.mem[k]; if (!e) continue;
+        const o = D.owed[k] || (D.owed[k] = { gold: 0, items: [], why: [] });
+        o.gold += Math.round(chestGold(e.l || 1) * P.gold);
+        o.items.push({ kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: P.orbT, qty: 1 }, { kind: 'gem', gem: pick(GEM_KEYS), tier: P.gemT, qty: 1 });
+        if (o.why.length < 6) o.why.push('<' + G.name + '> ' + (i + 1) + (['st', 'nd', 'rd'][i]) + ' on the Renown ladder');
+      }
+      console.log('[guild] week ' + D.wk + ' Renown ' + (i + 1) + '. <' + G.name + '> ' + G.h.ct.ren);
+    });
+    if (L.length) SRV.tell('The guilds of the week: ' + L.map((G, i) => (i + 1) + '. <' + G.name + '>').join(', ') + '. Their banners hang in Cinderhallow\'s square this week.', '#6fe08a', 'Guild Renown');
+  }
+  D.wk = wk; SRV.gdbDirty = true;
+  for (const s of SRV.sessions.values()) s.out.push(['gtop', D.top]);
+};
+SRV.ghGiveOwed = function (s, o) {
+  const p = s.p, got = [], left = [];
+  if (o.gold > 0) { p.gold += o.gold; got.push(fmt(o.gold) + ' gold'); o.gold = 0; }
+  for (const x of o.items || []) {
+    const it = Object.assign({ uid: uid() }, x), bag = p.bag.map(y => y && Object.assign({}, y));
+    if (addToContainer(bag, it)) { for (let i = 0; i < bag.length; i++) p.bag[i] = bag[i]; got.push(itemName(it)); } else left.push(x);
+  }
+  o.items = left;
+  if (got.length) { s.out.push(['banner', 'Guild reward', (o.why || []).slice(0, 2).join(', '), '#6fe08a']); s.out.push(['log', 'Guild reward (' + (o.why || []).join(', ') + '): ' + got.join(', ') + '.' + (left.length ? ' Your bags are full: free a slot for the rest.' : ''), '#6fe08a']); o.why = []; }
+  else if (left.length && !s._ghFullT) { s._ghFullT = true; s.out.push(['log', 'A guild reward is waiting: free a slot in your bags.', '#ff8060']); }
+  if (!left.length) delete SRV.gdb.owed[SRV.gk(p.name)];
+  SRV.gdbDirty = true; s.dirty = true;
+};
+SRV.ghTick = function () {
+  if (!SRV.hasHall) return;
+  SRV.ghRoll();
+  for (const s of SRV.sessions.values()) {
+    const o = SRV.gdb.owed[SRV.gk(s.p.name)]; if (o && (s.inst === SRV.world || (s.inst && s.inst.ghid))) SRV.ghGiveOwed(s, o);
+    const G = SRV.gOf(s); if (G) { const e = G.mem[SRV.gk(s.p.name)]; if (e && (e.l !== s.p.level || Date.now() - (e.at || 0) > 600e3)) { e.l = s.p.level; e.c = s.p.cls; e.at = Date.now(); e.t = SRV.gTitles(s.p); SRV.gdbDirty = true; } }
+  }
+};
+// ----- what counts for the contracts -----
+{
+  const km0 = killMonster; killMonster = function (m) {
+    const was = m && m.dead, s = SRV.ses, r = km0.apply(this, arguments);
+    if (m && !was && m.dead && s && !m.arenaP && !(m.def && m.def.passive)) { SRV.ghBump(s, 'kills', 1); if (m.boss) SRV.ghBump(s, 'boss', 1); }
+    return r;
+  };
+  const gn0 = gatherNode; gatherNode = function (o) { SRV._ghGather = SRV.ses; try { return gn0.apply(this, arguments); } finally { SRV._ghGather = null; } };
+  const pi0 = profItem; profItem = function (id, qty) { const it = pi0(id, qty), s = SRV._ghGather; if (s && PROF_ITEMS[id] && (PROF_ITEMS[id].type === 'ore' || PROF_ITEMS[id].type === 'herb')) SRV.ghBump(s, PROF_ITEMS[id].type, qty | 0); return it; };
+  if (SRV.towerCleared) { const tc0 = SRV.towerCleared; SRV.towerCleared = function (s) { const r = tc0.apply(this, arguments); SRV.ghBump(s, 'tower', 1); return r; }; }
+  if (SRV.faireEarn) { const fe0 = SRV.faireEarn; SRV.faireEarn = function (s, n) { const r = fe0.apply(this, arguments); if (n > 0) SRV.ghBump(s, 'faire', n | 0); return r; }; }
+}
+// the guild's emblem beside its members' names (from hall level 5), sent with their looks
+{ const ct0 = SRV.cosTag; SRV.cosTag = function (q) {
+  const t = ct0(q), G = q && q._ses ? SRV.gOf(q._ses) : null;
+  if (!G || G.h.lvl < 5 || !(G.h.her.em >= 0)) return t;
+  return (t || '||') + '|' + (G.h.her.c | 0) + '.' + G.h.her.em;
+}; }
+// the hall's map is sent like a dungeon's (its level, colour and seed build the same map in the page)
+{ const sn0 = SRV.snap; SRV.snap = function (s) { const out = sn0(s), I = s.inst; if (I && I.ghid) { const G = SRV.gdb.g[I.ghid]; out.gh = G ? [G.h.lvl, SRV.ghCv(G), SRV.ghSeed(G.id), G.name] : null; } return out; }; }
 `;

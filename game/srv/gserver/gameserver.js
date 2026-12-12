@@ -38,7 +38,13 @@ function startGameServer(opts) {
     try { const tmp = opts.arenaFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(SRV.arena)); fs.renameSync(tmp, opts.arenaFile); } catch (e) { SRV.arenaDirty = true; log('Arena ladders could not be saved: ' + e.message); }
   };
   saveBoard();
-  const boardTimer = setInterval(() => { saveBoard(); saveFaire(); saveArena(); }, 5000);
+  // the guilds and their halls (opts.guildFile)
+  if (opts.guildFile && typeof SRV.gLoad === 'function') { try { if (fs.existsSync(opts.guildFile)) SRV.gLoad(JSON.parse(fs.readFileSync(opts.guildFile, 'utf8'))); } catch (e) { log('Guilds could not be read: ' + e.message); } }
+  const saveGuilds = () => {
+    if (!opts.guildFile || !SRV.gdbDirty) return; SRV.gdbDirty = false;
+    try { const tmp = opts.guildFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(SRV.gdb)); fs.renameSync(tmp, opts.guildFile); } catch (e) { SRV.gdbDirty = true; log('Guilds could not be saved: ' + e.message); }
+  };
+  const boardTimer = setInterval(() => { saveBoard(); saveFaire(); saveArena(); saveGuilds(); }, 5000);
 
   const WebSocketServer = opts.WebSocketServer || require(WS_DIR).WebSocketServer; // (the main server passes its own)
   const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
@@ -107,7 +113,7 @@ function startGameServer(opts) {
     // hand a WebSocket upgrade for /play to the game
     upgrade(req, sock, head) { wss.handleUpgrade(req, sock, head, ws => wss.emit('connection', ws, req)); },
     saveAll,
-    stop() { clearTimeout(timer); clearInterval(saveTimer); clearInterval(boardTimer); saveAll(); saveBoard(); saveFaire(); saveArena(); for (const c of conns.values()) try { c.ws.close(); } catch (e) { } wss.close(); },
+    stop() { clearTimeout(timer); clearInterval(saveTimer); clearInterval(boardTimer); saveAll(); saveBoard(); saveFaire(); saveArena(); saveGuilds(); for (const c of conns.values()) try { c.ws.close(); } catch (e) { } wss.close(); },
   };
 }
 module.exports = { startGameServer, TICK };

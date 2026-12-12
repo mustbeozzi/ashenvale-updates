@@ -2682,6 +2682,7 @@ const NPC_ART = {
   'Ser Wilm': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'chain_coif', main: 'longbow' },
   'Grista': { g: 'f', chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'chain_gloves', feet: 'chain_boots', head: 'head_long', main: 'battle_axe' },
   'Quartermaster Brann': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_short' },
+  'Guild Steward': { g: 'm', chest: 'leather_chest', legs: 'cloth_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_short' },
   'Arena Master': { g: 'm', chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'chain_gloves', feet: 'chain_boots', head: 'head_short', main: 'longsword' },
 };
 const GUARD_OUTFIT = g => ({ g, chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'chain_gloves', feet: 'chain_boots', head: 'plate_helm', main: 'longsword', off: 'kite_shield' });
@@ -3841,6 +3842,7 @@ function genOverworld() {
   buildFaireGate(map);
   buildGoalBoard(map);
   buildArenaCorner(map);
+  buildStewardCorner(map);
   map.spawnPoint = { x: TOWN.x + 0.5, y: TOWN.y + 5.5 };
   map.reserved = reserved;
   return map;
@@ -6835,12 +6837,13 @@ function usePotion(id) {
   burst(p.x, p.y, id === 'hp' ? '#ff4040' : '#4070ff', 14, 0.8, 30);
   UI.refreshBag();
 }
-function cancelRecall() { const p = P_; if (!p || !p.recall) return false; p.recall = null; log('Recall cancelled.', '#a0a0a0'); return true; }
+function cancelRecall() { const p = P_; if (!p || !p.recall) return false; const h = p.recall.hall; p.recall = null; log(h ? 'The way to the Guild Hall is cancelled.' : 'Recall cancelled.', '#a0a0a0'); return true; }
 function startRecall() {
   const p = P_; if (p.dead) return;
   if (G.map.kind === 'dungeon') { log('You cannot recall inside a dungeon. Use the exit portal.', '#ff8060'); return; }
   if (G.map.kind === 'tower') { log('You cannot recall inside the Trial Tower. Use Leave the Tower by the entrance.', '#ff8060'); return; }
   if (G.map.kind === 'fgame') { log('You cannot recall during a Faire game.', '#ff8060'); return; }
+  if (G.map.kind === 'ghall') { log('Use the portal by the way in to go back to the world.', '#ff8060'); return; }
   if (G.map.kind === 'arena') { log('You cannot recall in the Arena. To give up the match, press Leave in the Arena bar at the top.', '#ff8060'); return; }
   if ((p.cds.recall || 0) > 0) { log(`Recall is on cooldown (${Math.ceil(p.cds.recall)}s).`, '#a0a0a0'); return; }
   p.recall = { t: 0, dur: 3 }; p.path = null; p.attacking = false;
@@ -7054,6 +7057,7 @@ function updatePlayer(dt) {
     if (Object.keys(G.move || {}).length || (p.path && p.path.length)) { cancelRecall(); }
     else {
       p.recall.t += dt;
+      if (p.recall.t >= p.recall.dur && p.recall.hall) { p.recall = null; burst(p.x, p.y, '#cfe8ff', 40, 3, 30); sfx('teleport', 0.7); if (typeof guildHallArrive === 'function') guildHallArrive(); return; } // (to the Guild Hall: the game server takes you there)
       if (p.recall.t >= p.recall.dur) { p.recall = null; p.cds.recall = 30; burst(p.x, p.y, '#cfe8ff', 40, 3, 30); sfx('teleport', 0.7); travelTo('town'); fx('impact', P_.x, P_.y, { dur: 0.6, col: '#bfe2ff', r: 1.6 }); burst(P_.x, P_.y, '#ffe6a0', 30, 2.5, 30); log('You arrive in town.', '#80c0ff'); }
       return;
     }
@@ -7136,7 +7140,7 @@ function updatePlayer(dt) {
 }
 // where am I: the zone name, its banner, the music and the zone's colour change as I walk into another area
 function zoneCheck(p, map) {
-  const z = map.kind === 'world' ? map.zoneAt(p.x, p.y) : map.kind === 'tower' ? 200 + map.tower : map.kind === 'faire' ? 300 : map.kind === 'fgame' ? 301 : map.kind === 'arena' ? 302 : 100 + map.dungeon;
+  const z = map.kind === 'world' ? map.zoneAt(p.x, p.y) : map.kind === 'tower' ? 200 + map.tower : map.kind === 'faire' ? 300 : map.kind === 'fgame' ? 301 : map.kind === 'arena' ? 302 : map.kind === 'ghall' ? 303 : 100 + map.dungeon;
   if (z !== G.curZone) {
     G.curZone = z;
     if (map.kind === 'world') {
@@ -7870,7 +7874,7 @@ function faireTrail(e, id, dt) {
   }
 }
 // the Faire cosmetics and title of someone around you, from the server: "lantern|trail|title"
-function faireCosParse(v) { const a = typeof v === 'string' ? v.split('|') : []; return { lantern: FAIRE_LANTERNS[a[0]] ? a[0] : '', trail: FAIRE_TRAILS[a[1]] ? a[1] : '', title: a[2] === 'none' || FAIRE_TITLES[a[2]] ? a[2] : '' }; }
+function faireCosParse(v) { const a = typeof v === 'string' ? v.split('|') : [], b = /^(\d)\.(\d)$/.exec(a[3] || ''); return { lantern: FAIRE_LANTERNS[a[0]] ? a[0] : '', trail: FAIRE_TRAILS[a[1]] ? a[1] : '', title: a[2] === 'none' || FAIRE_TITLES[a[2]] ? a[2] : '', badge: b ? { c: +b[1], em: +b[2] } : null }; } // (badge: the guild's colour and emblem, from Guild Hall level 5)
 const FAIRE_ROLES = ['fmerchant', 'fcrier', 'fwheel', 'frange', 'fpit'];
 // the Wheel of Fortune's slices (the server rolls one by its weight; the wheel shows them in this order)
 const FAIRE_WHEEL = [
@@ -8074,6 +8078,163 @@ function genArenaMap(mode, seed) {
 const ARENA_HOLD = 2.5;
 function arenaStart(team, k) { const C = ARENA_C, x = team ? C + 20.5 : C - 19.5, y = C + 0.5 + [0, -1.5, 1.5][k % 3]; return { x, y }; }
 function arenaHoldPos(spot, x, y) { const dx = x - spot.x, dy = y - spot.y, d = Math.hypot(dx, dy); return d <= ARENA_HOLD ? null : { x: spot.x + dx / d * ARENA_HOLD, y: spot.y + dy / d * ARENA_HOLD }; }
+
+// ===== Guild Halls: a home for every guild, built up together (levels 1-10) =====
+// The Guild Steward in Cinderhallow founds a guild's hall. Members deposit ore, herbs, monster materials, gems and gold
+// (one-way: nothing comes back out) and the Leader or an Officer builds the next level once it is paid for. Every
+// level grows the hall and opens something: weekly guild Contracts (jobs the whole guild works on, worth Renown and a
+// reward chest for every member who helped), the guild's colours and emblem, a shared Guild Stash. A weekly Renown
+// ladder ranks the guilds: the top 3 hang their banners in Cinderhallow's square for the next week.
+// The game server keeps the guilds (who leads, who is in, their ranks) and the halls; this file holds what both sides
+// need: the levels, what they cost and open, the contracts, the colours and emblems, and the hall's map.
+const GH_MAX = 10;
+const GH_LEVELS = [null,
+  { name: 'Plot', opens: ['The Guild Hall itself: its own map for the guild, the portal and the Project Board'] },
+  { name: 'Camp', opens: ['Guild Contracts: 2 a week', 'Guild colours (5 to choose from)'] },
+  { name: 'Lodge', opens: ['The Guild Stash: 20 slots'] },
+  { name: 'Longhouse', opens: ['3 Contracts a week', 'A guild emblem (5 to choose from)'] },
+  { name: 'Hall', opens: ['The Guild Stash grows to 40 slots', 'The guild banner over the gate', "Your emblem beside your members' names"] },
+  { name: 'Great Hall', opens: ['4 Contracts a week', 'Orbs and gems in the Contract reward chests'] },
+  { name: 'Manor', opens: ['The Guild Stash grows to 60 slots', 'A bigger hall with stone walls'] },
+  { name: 'Bastion', opens: ['5 Contracts a week', 'All 9 colours and all 10 emblems'] },
+  { name: 'Stronghold', opens: ['The Guild Stash grows to 80 slots', 'The best Contract reward chests'] },
+  { name: 'Keep', opens: ['6 Contracts a week', "The Keep, with its Trophy Hall of the members' titles"] },
+];
+// what a level costs: points of ore, herbs, monster materials and gems (as the Community Goal counts them: better
+// materials count more) and gold
+function ghCost(l) {
+  if (l < 1 || l > GH_MAX) return null;
+  const k = Math.pow(1.6, l - 1), r = v => v < 1000 ? Math.round(v / 10) * 10 : Math.round(v / 100) * 100;
+  return { ore: r(250 * k), herb: r(250 * k), mat: r(200 * k), gem: r(25 * k), gold: Math.round(2000 * Math.pow(1.75, l - 1) / 100) * 100 };
+}
+const GH_KINDS = ['ore', 'herb', 'mat', 'gem'];
+function ghContracts(l) { return l >= 10 ? 6 : l >= 8 ? 5 : l >= 6 ? 4 : l >= 4 ? 3 : l >= 2 ? 2 : 0; }
+function ghStash(l) { return l >= 9 ? 80 : l >= 7 ? 60 : l >= 5 ? 40 : l >= 3 ? 20 : 0; }
+// the guild's colours (the banner cloths there are) and emblems; the first 5 of each open first, the rest at level 8
+const GH_COLOURS = [
+  { v: 0, name: 'Crimson', col: '#c04040' }, { v: 1, name: 'Forest', col: '#5aa040' }, { v: 5, name: 'Navy', col: '#5a80c8' },
+  { v: 3, name: 'Ochre', col: '#d0a040' }, { v: 7, name: 'Violet', col: '#a070e0' },
+  { v: 6, name: 'Rust', col: '#d06a3a' }, { v: 2, name: 'Moss', col: '#9aa860' }, { v: 4, name: 'Ash', col: '#b0b0b0' }, { v: 8, name: 'Sable', col: '#8a8a9a' },
+];
+const GH_EMBLEMS = ['⚔', '✠', '♜', '✦', '❖', '☀', '☾', '⚜', '♛', '✚'];
+function ghColoursOpen(l) { return l >= 8 ? 9 : l >= 2 ? 5 : 0; }
+function ghEmblemsOpen(l) { return l >= 8 ? 10 : l >= 4 ? 5 : 0; }
+function ghColour(i) { return GH_COLOURS[i] || GH_COLOURS[0]; }
+// ----- Contracts: a week's jobs for the whole guild (what a member does counts for their guild) -----
+const GH_JOBS = {
+  kills: { name: 'Monster hunt', text: n => `Defeat ${fmt(n)} monsters`, base: 2000 },
+  boss: { name: 'Boss slayers', text: n => `Defeat ${fmt(n)} bosses (dungeon bosses and world bosses)`, base: 15 },
+  ore: { name: 'Mining drive', text: n => `Gather ${fmt(n)} ore`, base: 600 },
+  herb: { name: 'Herb harvest', text: n => `Gather ${fmt(n)} herbs`, base: 600 },
+  arena: { name: 'Arena glory', text: n => `Win ${fmt(n)} rated Arena matches`, base: 20 },
+  tower: { name: 'Tower climb', text: n => `Clear ${fmt(n)} Trial Tower floors`, base: 40 },
+  faire: { name: 'Faire fortune', text: n => `Earn ${fmt(n)} Weekend Faire tokens`, base: 400 },
+};
+const GH_RENOWN = 100; // per finished contract
+// how much a contract asks: more for bigger guilds (members at the start of the week)
+function ghJobNeed(kind, members) { const J = GH_JOBS[kind]; return J ? Math.max(1, Math.round(J.base * Math.max(1, Math.min(6, members / 5)))) : 0; }
+// the weekly Renown ladder's prizes (for members who helped with a finished contract that week); gold: chests at their level
+const GH_TOP = [{ orbT: 4, gemT: 4, gold: 30 }, { orbT: 3, gemT: 3, gold: 20 }, { orbT: 2, gemT: 2, gold: 12 }];
+// a contract's reward chest for a member who helped (gold: chests at their level; from hall level 6 an orb and a gem)
+function ghChest(hallLvl) { return { gold: 6 + hallLvl, orbT: hallLvl >= 9 ? 3 : hallLvl >= 7 ? 2 : hallLvl >= 6 ? 1 : -1 }; }
+// ----- the Guild Steward's corner in Cinderhallow (west of the square), and where the top guilds' banners hang -----
+const GH_SITE = { dx: -11, dy: 4 };
+const GH_TOP_SPOTS = [[3.5, -2.5], [3.6, 0.5], [3.5, 3.5]]; // east of the fountain (from TOWN), 1st in the middle
+function buildStewardCorner(map) {
+  const sx = TOWN.x + GH_SITE.dx, sy = TOWN.y + GH_SITE.dy;
+  const put = (x, y, type, v) => { map.block[map.idx(x, y)] = 1; map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(type, v), tall: true }); };
+  put(sx - 1, sy - 1, 'banner_stand', 1); put(sx - 1, sy + 1, 'banner_stand', 5); put(sx - 1, sy, 'wtable', 0); // (right behind the steward: no walled-in tile between them)
+  const look = { pal: { body: '#5a5048', cloth: '#2a4a3a', skin: '#d0a080', trim: '#a08850', hair: '#8a8a8a', helmC: '#9aa0aa' }, opts: { helm: 'hair_short', beard: true } };
+  map.objects.push({ type: 'npc', role: 'steward', x: sx + 0.5, y: sy + 0.5, name: 'Guild Steward', title: 'Guild Halls', look, r: 2 });
+  map.block[map.idx(sx, sy)] = 1;
+  map.stewardSite = { x: sx + 0.5, y: sy + 0.5 };
+}
+// ----- a guild's hall: grows with its level (lvl 1-10), in the guild's colour (cv: a banner cloth) -----
+function ghSide(l) { return 24 + 2 * clamp(l | 0, 1, GH_MAX); } // the open ground inside: 26 (Plot) to 44 tiles (Keep)
+function genGuildHall(lvl, cv, seed) {
+  lvl = clamp(lvl | 0, 1, GH_MAX); cv = GH_COLOURS.some(c => c.v === cv) ? cv : 0;
+  const S = ghSide(lvl), M = 5, N = S + M * 2, C = Math.floor(N / 2), lo = M, hi = M + S - 1, rng = new RNG((seed >>> 0) || 1);
+  const map = new GameMap(N, N, 'ghall'); map.ghall = lvl; map.ghCv = cv; map.spawns = []; map.waystones = []; map.lvl = 1;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, inside = x >= lo && x <= hi && y >= lo && y <= hi;
+    map.ground[i] = 0; map.zone[i] = inside ? -1 : -2; map.block[i] = inside ? 0 : 1;
+  }
+  const put = (x, y, type, v = 0, blk = true, tall = true) => { if (blk) map.block[Math.floor(y) * N + Math.floor(x)] = 1; map.addProp({ x, y, kind: 'decor', spr: buildDecor(type, v), tall, ghBanner: type === 'banner_stand' && v === cv }); };
+  const free = (x, y) => map.inb(x, y) && !map.block[y * N + x];
+  // a ring of trees round the outside
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const d = Math.max(lo - x, x - hi, lo - y, y - hi); if (d < 1 || d > 3) continue;
+    const front = x > hi || y > hi; // (the sides facing the camera: a few trees further out, so they never hide the hall)
+    if (front ? d === 3 && (x + y) % 3 === 0 : (x + y) % 2 === 0 || d === 1) put(x + 0.5, y + 0.5, rng.next() < 0.6 ? 'oak' : rng.next() < 0.5 ? 'oak2' : 'pine', rng.int(0, 3), true, true);
+  }
+  // the way in (south-west side, facing the camera) and the path to the middle; a paved yard from level 4
+  const gx = C, gy = hi;
+  for (let y = C; y <= hi; y++) for (let x = gx - 1; x <= gx + 1; x++) map.ground[y * N + x] = 9;
+  if (lvl >= 4) { const R = 3 + Math.floor(lvl / 2); for (let y = C - R; y <= C + R; y++) for (let x = C - R; x <= C + R; x++) if (map.inb(x, y)) map.ground[y * N + x] = 8; }
+  // the edge: one joined fence (with the opening for the way in); from level 7 the two back sides are stone walls
+  const edge = [];
+  for (let k = lo; k <= hi; k++) for (const [x, y] of [[k, lo], [k, hi], [lo, k], [hi, k]]) if (!edge.some(e => e[0] === x && e[1] === y)) edge.push([x, y]);
+  const opening = (x, y) => y === hi && Math.abs(x - gx) <= 1;
+  const back = (x, y) => lvl >= 7 && (y === lo || x === lo);
+  placeFence(map, edge.filter(([x, y]) => !opening(x, y) && !back(x, y)), null, true);
+  if (lvl >= 7) {
+    const th = 4;
+    for (const [x, y] of edge) if (back(x, y)) {
+      const corner = (x === lo && y === lo) || (x === lo && y === hi) || (x === hi && y === lo), axis = y === lo ? 0 : 1, v = ((x * 7 + y * 13) % 4);
+      const spr = corner ? (WA.ready && propSprite('rtower', th)) : (WA.ready && propSprite((axis ? 'rampy' : 'rampx') + th, v));
+      map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'wall', spr: spr || buildWallBlock(10, v), wall: true, tall: true }); map.block[y * N + x] = 1;
+    }
+  }
+  const O = map.objects;
+  // the portal home, with lanterns (and from level 2 the guild's banners)
+  O.push({ type: 'exit', hall: 'leave', x: gx + 0.5, y: gy - 2.5, name: 'Back to the world', col: '#80c0ff', r: 2 });
+  map.lights.push({ x: gx + 0.5, y: gy - 2.5, r: 4.5, col: '#80c0ff' });
+  map.spawnPoint = { x: gx + 0.5, y: gy - 4.5 };
+  lightProp(map, gx - 2 + 0.5, gy - 0.5, 'lantern_post', 0); map.block[(gy) * N + gx - 2] = 1;
+  lightProp(map, gx + 2 + 0.5, gy - 0.5, 'lantern_post', 0); map.block[(gy) * N + gx + 2] = 1;
+  if (lvl >= 2) { put(gx - 2.5, gy - 2.5, 'banner_stand', cv); put(gx + 3.5, gy - 2.5, 'banner_stand', cv); }
+  // the Project Board (building the next level), right of the way in
+  put(gx + 4.5, gy - 5.5, 'goal_board', 0);
+  O.push({ type: 'gboard', gh: true, x: gx + 5, y: gy - 4.2, name: 'Project Board', col: '#e8c470', r: 1.8 });
+  // the heart of the hall: a campfire, then a longhouse (4), a fountain (7) and the Keep (10)
+  const hx = C - 2, hy = lo + 3; // the hall building's corner (5 wide, 4 deep), at the back
+  if (lvl >= 10) {
+    for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) map.block[(hy + j) * N + hx + i] = 1;
+    map.addProp({ x: hx + 2.5, y: hy + 2.5, kind: 'house', spr: (WA.ready && propSprite('keep', 4)) || buildKeep(10, ghColour(GH_COLOURS.findIndex(c => c.v === cv)).col), house: { x: hx, y: hy, w: 4, h: 4 }, tall: true });
+    map.lights.push({ x: hx + 2, y: hy + 5, r: 4, col: '#ff8a30', fire: true });
+  } else if (lvl >= 4) {
+    for (let j = 0; j < 4; j++) for (let i = 0; i < 5; i++) map.block[(hy + j) * N + hx + i] = 1;
+    map.addProp({ x: hx + 2.5, y: hy + 2, kind: 'house', spr: buildHouse(5, 4, 1), house: { x: hx, y: hy, w: 5, h: 4 }, tall: true });
+  }
+  if (lvl >= 7) map.addProp({ x: C + 0.5, y: C + 0.5, kind: 'decor', spr: buildDecor('fountain', 0), tall: true });
+  else { lightProp(map, C + 0.5, C + 0.5, 'campfire', 0); map.block[C * N + C] = 1; }
+  // the Guild Stash (level 3), beside the hall
+  if (lvl >= 3) { O.push({ type: 'stash', gstash: true, x: hx + 7.5, y: hy + 2.5, name: 'Guild Stash', r: 1.8 }); map.block[(hy + 2) * N + hx + 7] = 1; }
+  // the Trophy Hall (level 10): a statue with the guild's titles, by the Keep
+  if (lvl >= 10) { put(hx - 1.5, hy + 5.5, 'statue', 1); O.push({ type: 'ghtrophy', x: hx - 1.5, y: hy + 6.6, name: 'Trophy Hall', col: '#e8c470', r: 1.8 }); }
+  // the camp (2): tents, a cart, crates
+  if (lvl >= 2) {
+    put(lo + 3.5, C + 4.5, 'tent', 0); put(lo + 3.5, C + 8.5, 'tent', 2);
+    put(lo + 6.5, C + 11.5, 'crate', 1); put(lo + 7.5, C + 11.5, 'barrel', 0);
+  }
+  // the guild's banners along the way in (5), statues by the hall (6)
+  if (lvl >= 5) for (const dy of [3, 7]) { put(gx - 2.5, C + dy + 0.5, 'banner_stand', cv); put(gx + 3.5, C + dy + 0.5, 'banner_stand', cv); }
+  if (lvl >= 6) { put(hx - 1.5, hy + 1.5, 'statue', 0); put(hx + 6.5, hy + 5.5, 'statue', 2); }
+  // a training yard (8): dummies and weapon racks; braziers round the yard (9); gold urns by the Keep (10)
+  if (lvl >= 8) { const tx = hi - 6, ty = C + 3; put(tx + 0.5, ty + 0.5, 'dummy', 0); put(tx + 3.5, ty + 0.5, 'dummy', 1); put(tx + 2, ty + 3.5, 'wrack', 0); }
+  if (lvl >= 9) for (const [x, y] of [[C - 5, C - 2], [C + 5, C - 2], [C - 5, C + 5], [C + 5, C + 5]]) if (free(x, y)) { lightProp(map, x + 0.5, y + 0.5, 'brazier', 0); map.block[y * N + x] = 1; }
+  if (lvl >= 10) { put(hx + 5.5, hy + 0.5, 'gold_urn', 0); put(hx - 0.5, hy + 0.5, 'gold_urn', 1); }
+  // lanterns round the yard
+  for (const [x, y] of [[lo + 2, lo + 2], [hi - 2, lo + 2], [lo + 2, hi - 3], [hi - 2, hi - 3]]) if (free(x, y)) { lightProp(map, x + 0.5, y + 0.5, 'lantern_post', 0); map.block[y * N + x] = 1; }
+  map.lights.push({ x: C, y: C, r: 10 + lvl, col: '#ffe8c0', soft: true });
+  return map;
+}
+// the guild chose new colours while you are in its hall: its banners change cloth (the hall itself stays as it is)
+function ghRecolour(map, cv) {
+  if (!map || map.kind !== 'ghall' || map.ghCv === cv || !GH_COLOURS.some(c => c.v === cv)) return;
+  for (const p of map.props) if (p.ghBanner) p.spr = buildDecor('banner_stand', cv);
+  map.ghCv = cv;
+}
 
 // ===== Rendering =====
 let cv, ctx, lc, lctx, vign;
@@ -8732,7 +8893,7 @@ function drawOverlay() {
   ctx.font = '600 12px Georgia, serif';
   for (const o of G.map.objects) {
     if (o.type === 'gate' || o.type === 'tsealed' || o.noLabel || objHidden(o) || o.type === 'villager' || o.type === 'waystone' || ((o.type === 'chest' || o.type === 'wchest') && o.opened) || (o.type === 'node' && o.depleted)) continue; // waystones: no floating name (still clickable)
-    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.x, o.y, o.type === 'tdoor' ? 118 : o.type === 'gboard' ? 140 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
+    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.x, o.y, o.type === 'tdoor' ? 118 : o.type === 'gboard' ? 140 : o.type === 'gtop' ? 122 : o.type === 'ghtrophy' ? 116 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
     if (s.x < -100 || s.x > W + 100 || s.y < -20 || s.y > H + 40) continue;
     let label = o.name, col = '#e8c470';
     if (o.type === 'portal') { const D = DUNGEONS[o.dungeon]; label = `${D.name} · Group · Lv ${D.lvl}`; col = p.level >= D.lvl ? '#e8c470' : '#a05040'; }
@@ -8746,7 +8907,9 @@ function drawOverlay() {
       const ok = skillVal(p, 'lockpicking') >= lockReq(o);
       ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`Lockpicking ${lockReq(o)}`, s.x, s.y + 13, ok ? '#8ad070' : '#ff7060'); ctx.font = '600 12px Georgia, serif';
     }
-    if (o.type === 'gboard') { col = '#e8c470'; if (GOAL_NOW.id) { ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${goalById(GOAL_NOW.id).name} · ${Math.floor(GOAL_NOW.frac * 100)}%`, s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; } }
+    if (o.type === 'gtop') { col = o.col; if (o.em) { const w = ctx.measureText(label).width; textOutlined(o.em, s.x - w / 2 - 9, s.y, o.ecol); } ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(o.sub || '', s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; }
+    if (o.type === 'gboard' && o.gh) { col = '#e8c470'; const L = G.map.kind === 'ghall' ? G.map.ghall | 0 : 0; ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(L >= GH_MAX ? 'Guild Hall level ' + L : 'Building level ' + (L + 1) + ': ' + GH_LEVELS[L + 1].name, s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; }
+    else if (o.type === 'gboard') { col = '#e8c470'; if (GOAL_NOW.id) { ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${goalById(GOAL_NOW.id).name} · ${Math.floor(GOAL_NOW.frac * 100)}%`, s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; } }
     if (o.type === 'tdoor') { col = '#d8b0ff'; ctx.font = '600 10.5px Inter, sans-serif'; textOutlined('Click the door to climb', s.x, s.y + 13, '#bfa8e0'); ctx.font = '600 12px Georgia, serif'; }
     if (o.type === 'npc') { col = '#62e062'; textOutlined(label, s.x, s.y - 14, col); if (o.title) textOutlined(`<${o.title}>`, s.x, s.y, col); }
     else textOutlined(label, s.x, s.y, col);
@@ -9016,7 +9179,7 @@ function updateCastBar(p) {
   let kind = '', name = '', k = 0, left = 0, icon = '';
   if (p.casting && p.casting.ab) { const c = p.casting; kind = 'cast'; name = c.ab.name; k = c.t / c.dur; left = c.dur - c.t; icon = abilityIcon(c.ab); }
   else if (p.picking && p.picking.kind) { const c = p.picking; kind = 'work'; name = c.label ? c.label + (c.label === 'Crafting' && c.o ? ' ' + c.o.name : '') : 'Lockpicking'; k = c.t / c.dur; left = c.dur - c.t; icon = c.o && c.o.icon ? c.o.icon : ''; }
-  else if (p.recall) { kind = 'recall'; name = 'Recall (Esc to cancel)'; k = p.recall.t / p.recall.dur; left = p.recall.dur - p.recall.t; }
+  else if (p.recall) { kind = 'recall'; name = p.recall.hall ? 'To the Guild Hall (Esc to cancel)' : 'Recall (Esc to cancel)'; k = p.recall.t / p.recall.dur; left = p.recall.dur - p.recall.t; }
   if (!kind) { if (CB_STATE) { CB_STATE = ''; if (!document.body.classList.contains('hudedit')) el.classList.add('hidden'); } return; }
   const st = kind + '|' + name;
   if (st !== CB_STATE) {
@@ -9791,6 +9954,7 @@ const UI = {
     if (o.role === 'tower') { UI.openTower(o); return; }
     if (o.role === 'quartermaster') { UI.openGoal(o); return; }
     if (o.role === 'arena') { UI.openArena(o); return; }
+    if (o.role === 'steward') { UI.openHall(o); return; }
     if (FAIRE_ROLES.includes(o.role)) { UI.openFaire(o); return; }
     G.towerNpc = null; G.questNpc = o.role === 'quest' || o.role === 'dquest' ? o : null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
     if (o.role === 'shop' || o.role === 'provisioner') { G.vendor = o; UI.close('dialog'); UI.open('vendor'); UI.open('bag'); return; }
@@ -10066,6 +10230,7 @@ const UI = {
     if (map.kind === 'faire') { name = 'The Weekend Faire'; sub = 'Cinderhallow'; }
     else if (map.kind === 'fgame') { name = FAIRE_GAMES[map.fgame] || 'The Weekend Faire'; sub = G.fgameSub || ''; }
     else if (map.kind === 'arena') { name = 'The Arena'; sub = G.arenaSub || ''; }
+    else if (map.kind === 'ghall') { name = G.ghName || 'Guild Hall'; sub = 'Guild Hall · ' + (GH_LEVELS[map.ghall] ? GH_LEVELS[map.ghall].name : ''); }
     else if (map.kind === 'tower') { name = 'The Trial Tower'; sub = `Floor ${map.tower} of ${TOWER_FLOORS} · Level ${map.lvl}`; }
     else if (map.kind === 'dungeon') { const D = DUNGEONS[map.dungeon]; name = D.name; sub = (D.solo ? 'Solo dungeon · ' : 'Group dungeon · ') + 'Level ' + (map.lvlTxt || map.lvl || D.lvl); }
     else if (G.curZone === -1) { name = 'Cinderhallow'; sub = 'Sanctuary'; }
@@ -11798,6 +11963,7 @@ const NET = {
         if (P_.guild) { NET.send('gbusy', r.name); break; }
         NET.popup(`<b>${esc(r.name)}</b> invites you to join the guild <b>&lt;${esc(String(d.gn || '').slice(0, 24))}&gt;</b>.`, 'Join guild', () => {
           if (P_.guild) return;
+          if (ghOn()) { GR.guildJoin(String(d.gid).slice(0, 40)); return; } // (in server play the server lets you in)
           P_.guild = { id: String(d.gid).slice(0, 40), name: String(d.gn).slice(0, 24), rank: 'Member', roster: {}, removed: [] };
           NET.rosterSelf(); NET.send('gacc', r.name, { gid: P_.guild.id }); NET.send('gc', '', { gid: P_.guild.id, t: 'has joined the guild.' });
           log(`You have joined <${P_.guild.name}>.`, GUILD_COL); saveGame(); UI.refreshGuild();
@@ -11806,7 +11972,7 @@ const NET = {
       case 'gbusy': log(`${r.name} is already in a guild.`, '#ff8060'); break;
       case 'gdec': log(`${r.name} declines your guild invitation.`, '#a0a0a0'); break;
       case 'gacc': if (P_.guild && d.gid === P_.guild.id) { const g = P_.guild; g.removed = (g.removed || []).filter(n => n !== NET.key(r.name)); g.roster[NET.key(r.name)] = { n: r.name, c: r.cls, l: r.lvl, r: 'Member', seen: Date.now() }; saveGame(); UI.refreshGuild(); } break;
-      case 'gkick': if (P_.guild && d.gid === P_.guild.id && r.gr === 'Leader' && r.gi === P_.guild.id) { log(`You have been removed from <${P_.guild.name}>.`, '#ff8060'); P_.guild = null; saveGame(); UI.refreshGuild(); } break;
+      case 'gkick': if (ghOn()) break; if (P_.guild && d.gid === P_.guild.id && r.gr === 'Leader' && r.gi === P_.guild.id) { log(`You have been removed from <${P_.guild.name}>.`, '#ff8060'); P_.guild = null; saveGame(); UI.refreshGuild(); } break;
       case 'gapp':
         if (P_.guild && d.gid === P_.guild.id && (P_.guild.rank === 'Leader' || P_.guild.rank === 'Officer')) {
           const g = P_.guild, k = NET.key(r.name); if (g.roster[k]) break;
@@ -11818,6 +11984,7 @@ const NET = {
         } break;
       case 'gappr': if (P_.guildApp && P_.guildApp.gid === d.gid && !P_.guildApp.got) { P_.guildApp.got = true; log(`Your application to <${P_.guildApp.gn}> was delivered to ${r.name}.`, GUILD_COL); } break;
       case 'gjoin':
+        if (ghOn()) { if (!P_.guild && P_.guildApp && P_.guildApp.gid === d.gid) GR.guildJoin(String(d.gid).slice(0, 40)); break; }
         if (!P_.guild && P_.guildApp && P_.guildApp.gid === d.gid && r.gi === d.gid && (r.gr === 'Leader' || r.gr === 'Officer')) {
           P_.guild = { id: P_.guildApp.gid, name: String(d.gn || P_.guildApp.gn).slice(0, 24), rank: 'Recruit', roster: {}, removed: [] }; P_.guildApp = null;
           NET.rosterSelf(); NET.send('gacc', r.name, { gid: P_.guild.id }); NET.send('gc', '', { gid: P_.guild.id, t: 'has joined the guild.' });
@@ -11825,8 +11992,9 @@ const NET = {
         } break;
       case 'gdeny': if (P_.guildApp && P_.guildApp.gid === d.gid) { log(`Your application to <${P_.guildApp.gn}> was declined.`, '#ff8060'); P_.guildApp = null; saveGame(); UI.refreshGuild(); } break;
       case 'gdis': if (r.gr === 'Leader' && r.gi === d.gid) { delete NET.dir[d.gid]; NET.dirDirty = true; if (P_.guildApp && P_.guildApp.gid === d.gid) P_.guildApp = null; }
+        if (ghOn()) break;
         if (P_.guild && d.gid === P_.guild.id && r.gr === 'Leader' && r.gi === P_.guild.id) { log(`<${P_.guild.name}> has been disbanded.`, '#ff8060'); P_.guild = null; saveGame(); UI.refreshGuild(); } break;
-      case 'grank': if (P_.guild && d.gid === P_.guild.id && r.gr === 'Leader' && r.gi === P_.guild.id && GRANKS.includes(d.r)) {
+      case 'grank': if (ghOn()) break; if (P_.guild && d.gid === P_.guild.id && r.gr === 'Leader' && r.gi === P_.guild.id && GRANKS.includes(d.r)) {
         const g = P_.guild; g.rank = d.r; NET.rosterSelf();
         if (d.r === 'Leader') { if (g.roster[NET.key(r.name)]) g.roster[NET.key(r.name)].r = 'Officer'; g.removed = Array.isArray(d.rx) ? d.rx.map(NET.key).slice(-60) : (g.removed || []); log(`${r.name} has made you the Leader of <${g.name}>.`, GUILD_COL); }
         else log(`${r.name} set your guild rank to ${d.r}.`, GUILD_COL);
@@ -11976,6 +12144,7 @@ const NET = {
     name = String(name || '').trim().replace(/\s+/g, ' ');
     if (P_.guild) { log('You are already in a guild.', '#ff8060'); return; }
     if (!/^[A-Za-z0-9 '\-]{3,24}$/.test(name)) { log('Guild names are 3–24 letters, numbers or spaces.', '#ff8060'); return; }
+    if (ghOn()) { GR.guildCreate(name); return; } // (in server play the server keeps the guilds)
     P_.guild = { id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8), name, rank: 'Leader', roster: {}, removed: [] };
     NET.rosterSelf(); log(`You founded the guild <${name}>.`, GUILD_COL); saveGame(); NET.push(true); UI.refreshGuild();
   },
@@ -11984,17 +12153,24 @@ const NET = {
     if (g.rank !== 'Leader' && g.rank !== 'Officer') { log('Only the guild leader and officers can invite.', '#ff8060'); return; }
     const r = NET.byName(name); if (!r) { log(`No player named "${name}" is online.`, '#ff8060'); return; }
     if (r.gi === g.id) { log(`${r.name} is already in your guild.`, '#a0a0a0'); return; }
+    if (ghOn()) { GR.guildInvite(r.name); return; } // (the server records it; the invitation goes out when it says so)
     if (NET.send('ginv', r.name, { gid: g.id, gn: g.name })) log(`You invite ${r.name} to <${g.name}>.`, GUILD_COL);
   },
   guildKick(k) {
     const g = P_.guild; if (!g || g.rank !== 'Leader') { log('Only the guild leader can remove members.', '#ff8060'); return; }
     if (k === NET.key(NET.myName())) return;
+    if (ghOn()) { GR.guildKick(k); return; }
     delete g.roster[k]; g.removed = [...new Set([...(g.removed || []), k])].slice(-60);
     NET.send('gkick', NET.nameOf(k), { gid: g.id }); log(`${NET.nameOf(k)} has been removed from the guild.`, GUILD_COL); NET.roT = 0; saveGame(); UI.refreshGuild();
   },
   guildRank(k, rank) {
     const g = P_.guild; if (!g || g.rank !== 'Leader' || !g.roster[k]) return;
     if (!GRANKS.includes(rank) || g.roster[k].r === rank) return;
+    if (ghOn()) {
+      if (rank === 'Leader') askConfirm(`Make <b>${esc(g.roster[k].n)}</b> the leader of <b>&lt;${esc(g.name)}&gt;</b>? You will become an Officer and can no longer change ranks.`, () => GR.guildRank(k, 'Leader'), 'Make leader');
+      else GR.guildRank(k, rank);
+      UI.refreshGuild(); return;
+    }
     if (rank === 'Leader') {
       // hand the guild over: they become Leader, you step down to Officer (they must be online to receive it)
       const r = NET.byName(k); if (!r || r.gi !== g.id) { log('A player must be online to be made guild leader.', '#ff8060'); UI.refreshGuild(); return; }
@@ -12009,6 +12185,11 @@ const NET = {
   },
   leaveGuild() {
     const g = P_.guild; if (!g) return;
+    if (ghOn()) {
+      if (g.rank === 'Leader') askConfirm(`Disband <b>&lt;${esc(g.name)}&gt;</b>? Every member will be removed${g.lvl ? ', and the Guild Hall (level ' + g.lvl + ') with its stash is lost' : ''}. This cannot be undone.`, () => { NET.send('gdis', '', { gid: g.id }); delete NET.dir[g.id]; NET.dirSave(); GR.guildDisband(); }, 'Disband guild');
+      else askConfirm(`Leave <b>&lt;${esc(g.name)}&gt;</b>?`, () => { NET.send('gc', '', { gid: g.id, t: 'has left the guild.' }); GR.guildLeave(); }, 'Leave guild');
+      return;
+    }
     if (g.rank === 'Leader') {
       askConfirm(`Disband <b>&lt;${esc(g.name)}&gt;</b>? Every member will be removed. This cannot be undone.`, () => { NET.send('gdis', '', { gid: g.id }); delete NET.dir[g.id]; NET.dirSave(); log(`You disbanded <${g.name}>.`, GUILD_COL); P_.guild = null; saveGame(); UI.refreshGuild(); }, 'Disband guild');
       return;
@@ -12024,7 +12205,7 @@ const NET = {
     if (g.handoff === k && r.gr === 'Leader' && g.rank === 'Leader') { g.handoff = null; g.rank = 'Officer'; NET.rosterSelf(); log(`${r.name} is now the Leader of <${g.name}>. You are an Officer.`, GUILD_COL); NET.roT = 0; saveGame(); NET.push(true); }
   },
   mergeRoster(r, ro, rx) {
-    const g = P_ && P_.guild; if (!g || r.gi !== g.id) return;
+    const g = P_ && P_.guild; if (!g || r.gi !== g.id || ghOn()) return; // (in server play the server's list is the list)
     const fromLeader = r.gr === 'Leader';
     if (fromLeader && Array.isArray(rx)) { g.removed = rx.map(NET.key).slice(-60); for (const k of g.removed) delete g.roster[k]; if (g.removed.includes(NET.key(P_.name))) { log(`You have been removed from <${g.name}>.`, '#ff8060'); P_.guild = null; saveGame(); return; } }
     for (const e of ro.slice(0, 40)) {
@@ -12065,6 +12246,7 @@ const NET = {
   decideApp(k, yes) {
     const g = P_.guild; if (!g || !g.apps || !g.apps[k]) return;
     const a = g.apps[k], r = NET.byName(k);
+    if (yes && ghOn()) GR.guildApprove(a.n); // (the server lets them in when they take it up)
     if (yes) { if (r) { NET.send('gjoin', r.name, { gid: g.id, gn: g.name }); delete g.apps[k]; log(`You accepted ${a.n} into <${g.name}>.`, GUILD_COL); } else { a.ok = true; log(`${a.n} is offline — they will join as soon as they come online.`, GUILD_COL); } }
     else { if (r) NET.send('gdeny', r.name, { gid: g.id }); delete g.apps[k]; log(`You declined ${a.n}'s application.`, '#a0a0a0'); }
     saveGame(); UI.refreshGuild();
@@ -12219,9 +12401,10 @@ UI.refreshGuild = function () {
   h += list.map(({ k, e, r }) => {
     const live = r === 'me' ? { lvl: P_.level, cls: P_.cls, m: NET.mapKey(), zone: G.map === G.world ? zoneAt(P_.x, P_.y) : -1 } : r;
     const lvl = live ? live.lvl : e.l, cls = live ? live.cls : e.c;
-    const act = g.rank === 'Leader' && k !== me ? `<select class="grsel" data-gr="${esc(k)}" title="Change rank">${GRANKS.map(v => `<option ${v === e.r ? 'selected' : ''}${v === 'Leader' && !r ? ' disabled' : ''}>${v}</option>`).join('')}</select><button class="btn small" data-gk="${esc(k)}">Kick</button>` : (r && r !== 'me' ? `<button class="btn small" data-w="${esc(e.n)}">Whisper</button>` : '');
+    const act = g.rank === 'Leader' && k !== me ? `<select class="grsel" data-gr="${esc(k)}" title="Change rank">${GRANKS.map(v => `<option ${v === e.r ? 'selected' : ''}${v === 'Leader' && !r && !ghOn() ? ' disabled' : ''}>${v}</option>`).join('')}</select><button class="btn small" data-gk="${esc(k)}">Kick</button>` : (r && r !== 'me' ? `<button class="btn small" data-w="${esc(e.n)}">Whisper</button>` : '');
     return `<div class="gtr"><i class="dot ${r ? 'on' : ''}"></i><span>${esc(e.n)}</span><span>${classTag(cls)}</span><span>${lvl}</span><span class="rk-${esc(e.r)}">${esc(e.r)}</span><span><small>${live ? esc(zoneName(live)) : 'Offline'}</small></span><span class="nbtns">${act}</span></div>`;
   }).join('') + '</div>';
+  if (ghOn()) h += `<div class="nrow" style="margin-top:6px"><div class="nname">Guild Hall<small>${g.lvl ? `Level ${g.lvl}: ${esc(GH_LEVELS[g.lvl].name)}` : 'Not built yet — the Guild Steward in Cinderhallow (west of the square) helps you build it.'}</small></div><span class="nbtns">${g.lvl ? '<button class="btn small" id="guildHallGo">Go to the Guild Hall</button>' : ''}<button class="btn small" id="guildHallWin">Hall & Contracts</button></span></div>`;
   h += `<div class="addrow">${g.rank !== 'Member' ? '<input id="guildInvName" maxlength="20" placeholder="Character name"><button class="btn small" id="guildInv">Invite</button>' : ''}<button class="btn small" id="guildLeave">${g.rank === 'Leader' ? 'Disband guild' : 'Leave guild'}</button></div>`;
   b.innerHTML = h;
   b.querySelectorAll('[data-w]').forEach(e => e.onclick = () => UI.chatPrefill(`/w ${e.dataset.w} `));
@@ -12229,6 +12412,8 @@ UI.refreshGuild = function () {
   b.querySelectorAll('[data-gr]').forEach(e => { e.onchange = () => NET.guildRank(e.dataset.gr, e.value); e.onmousedown = ev => ev.stopPropagation(); e.onkeydown = ev => ev.stopPropagation(); });
   const gi = $('guildInv'); if (gi) { const go = () => NET.guildInvite($('guildInvName').value.trim()); gi.onclick = go; $('guildInvName').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); }; }
   $('guildLeave').onclick = () => NET.leaveGuild();
+  if ($('guildHallGo')) $('guildHallGo').onclick = () => { UI.close('guild'); GR.ghGo(); };
+  if ($('guildHallWin')) $('guildHallWin').onclick = () => UI.openHall({ name: 'Guild Hall', title: g.name });
   b.querySelectorAll('[data-gt]').forEach(e => e.onclick = () => { UI.guildTab = e.dataset.gt; UI.refreshGuild(); });
 };
 UI.refreshParty = function (tick) {
@@ -12345,7 +12530,7 @@ function drawRemoteNames() {
     const foe = arenaFoe(r.name), inAr = G.map && G.map.kind === 'arena';
     textOutlined(r.name, ps.x + (rrk ? 9 : 0), ps.y, foe ? '#ff7a60' : party ? PARTY_COL : rrk ? RANKS[rrk].color : '#e8e0c8');
     if (rrk) drawRankBadge(rrk, ps.x - rnw / 2 - 5, ps.y - 6);
-    if (r.gn) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(`<${r.gn}>`, ps.x, ps.y + 12, P_.guild && r.gi === P_.guild.id ? GUILD_COL : '#c8b890'); }
+    if (r.gn) { ctx.font = 'italic 600 10px Georgia, serif'; const gt = `<${r.gn}>`; textOutlined(gt, ps.x, ps.y + 12, P_.guild && r.gi === P_.guild.id ? GUILD_COL : '#c8b890'); const bd = r.cos && r.cos.badge; if (bd && GH_EMBLEMS[bd.em]) { const gw = ctx.measureText(gt).width; ctx.font = '600 11px Georgia, serif'; textOutlined(GH_EMBLEMS[bd.em], ps.x - gw / 2 - 9, ps.y + 12, ghColour(bd.c).col); } }
     if (tSh) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(tSh.name, ps.x, ps.y + (r.gn ? 24 : 12), tSh.col); }
     if (r.bubble) drawBubble(ps.x, ps.y - 20, r.bubble.text);
     if (inAr && !r.dead) { const w = 44, x = ps.x - w / 2, y = ps.y + (r.gn ? 16 : 5) + (tSh ? 12 : 0); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 1, y - 1, w + 2, 6); ctx.fillStyle = foe ? '#7a1010' : '#204020'; ctx.fillRect(x, y, w, 4); ctx.fillStyle = foe ? '#e03020' : '#50c050'; ctx.fillRect(x, y, w * Math.max(0, r.hp) / 100, 4); } // the Arena: everyone's health under their name (red: the other team)
@@ -13369,6 +13554,21 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-12k', date: '12 December 2026', title: 'Guild Halls',
+    items: [
+      'Guild Halls: every guild can now build a home of its own. Talk to the Guild Steward, west of the Cinderhallow square, to start yours.',
+      'Members deposit ore, herbs, monster materials, gems and gold. Once a level is paid for, the Leader or an Officer builds it. There are 10 levels, from a Plot to a Keep, and the hall grows bigger and grander with each one.',
+      'Go to your Guild Hall from the guild window (G) or the Steward. It takes 3 seconds in the open world. All your guild\'s members can meet there, and a portal takes you back to where you were.',
+      'Guild Contracts (from level 2): every week your guild gets jobs to finish together, like hunting monsters, slaying bosses, gathering, winning Arena matches or climbing the Trial Tower. Everything every member does counts.',
+      'A finished Contract gives your guild Renown and materials for the next level, and every member who helped gets a reward chest. From level 6 the chests also hold an orb and a gem.',
+      'The weekly Renown ladder: the top 3 guilds hang their standards in Cinderhallow\'s square for the next week, and their members who helped get a prize.',
+      'Guild colours (from level 2) and an emblem (from level 4), chosen by the Leader. From level 5 the emblem shows beside your members\' names.',
+      'The Guild Stash (from level 3): a shared stash in the hall, with 20 slots at first and up to 80. Every member can put things in; the Leader and Officers can take them out.',
+      'At level 10, the Keep: a Trophy Hall with the titles your members have won.',
+      'Guilds are now kept by the game server: founding, inviting, ranks and leaving work as before, and they are now safe from cheating. Existing guilds carry over on their members\' next login.',
+    ],
+  },
+  {
     id: '2026-12-12j', date: '12 December 2026', title: 'The Arena',
     items: [
       'The Arena is open! Talk to the Arena Master, north-east of the Cinderhallow square by the north road, to fight other players in 1v1, 2v2 or 3v3. For 2v2 and 3v3, queue with a party of exactly 2 or 3 players. You can keep playing in the open world while you wait.',
@@ -13729,7 +13929,8 @@ const PLAY = {
     // the server moved me to another map: the world, or a dungeon run (built here from the same numbers: the same layout)
     if (s.map && s.map !== PLAY.mapId) {
       PLAY.mapId = s.map; PLAY.mons.clear(); PLAY.peers.clear(); G.monsters = []; G.projs = []; G.teles = []; G.zonesFx = []; G.drops = []; G.lootSrc = null;
-      if (s.ar) { try { G.map = genArenaMap(s.ar[0], s.ar[1]); } catch (e) { log('Could not build that arena here.', '#ff6040'); } } // an Arena match (a map of its own)
+      if (s.gh) { try { G.map = genGuildHall(s.gh[0], s.gh[1], s.gh[2]); G.ghName = String(s.gh[3] || ''); } catch (e) { log('Could not build the Guild Hall here.', '#ff6040'); } } // a guild's hall (a map of its own)
+      else if (s.ar) { try { G.map = genArenaMap(s.ar[0], s.ar[1]); } catch (e) { log('Could not build that arena here.', '#ff6040'); } } // an Arena match (a map of its own)
       else if (s.tw) { try { G.map = genTowerFloor(s.tw[0], s.tw[1]); } catch (e) { log('Could not build that floor here.', '#ff6040'); } } // a floor of the Trial Tower
       else if (s.fm) G.map = G.faireMap || (G.faireMap = genFaireMap()); // the Faire grounds
       else if (s.fg) { try { G.map = genFaireGame(s.fg[0], s.fg[1]); } catch (e) { log('Could not build that game here.', '#ff6040'); } } // a Faire game
@@ -13769,7 +13970,7 @@ const PLAY = {
       const wasDead = p.dead;
       p.hp = me.hp; p.mp = me.mp; p.dead = me.dead; p.level = me.lv; p.xp = me.xp; p.expBank = me.eb; p.gold = me.gold; p.gcd = me.gcd; p.cds = me.cd || {}; if (me.pc !== undefined) p.potCd = me.pc; // (the potion cooldown, shown on the action bar)
       if (!!me.god !== !!p.god || !!me.ohk !== !!p.ohk) { p.god = !!me.god; p.ohk = !!me.ohk; updateStaffTags(); } // (the Owner's god mode / one-hit kill, as the server has them)
-      p.absorb = me.abs; p.recall = me.rc ? { t: me.rc[0], dur: me.rc[1] } : null; p.combatT = me.ct; p.stealthT = me.st ? 1 : 0; p.craftQ = me.cq || null;
+      p.absorb = me.abs; p.recall = me.rc ? { t: me.rc[0], dur: me.rc[1], hall: me.rc[2] ? 1 : 0 } : null; p.combatT = me.ct; p.stealthT = me.st ? 1 : 0; p.craftQ = me.cq || null;
       // lockpicking / gathering / crafting in progress (the bar and the tool in hand)
       p.picking = me.pk ? { label: me.pk[0], t: me.pk[1], dur: me.pk[2], kind: me.pk[3] || undefined, tool: me.pk[4] || undefined, o: { x: me.pk[5], y: me.pk[6], name: me.pk[7], r: 99 }, x: p.x, y: p.y, pins: 0, shake: 0 } : null;
       p.casting = me.cast && ABIL_BY_ID[me.cast[0]] ? { ab: ABIL_BY_ID[me.cast[0]], t: me.cast[1], dur: me.cast[2] } : null;
@@ -13808,6 +14009,7 @@ const PLAY = {
     }
     for (const [id, m] of PLAY.mons) if (!seen.has(id)) { PLAY.mons.delete(id); if (P_.target === m) { P_.target = null; P_.attacking = false; } }
     G.monsters = list;
+    if (s.gh && G.map && G.map.kind === 'ghall') ghRecolour(G.map, s.gh[1]); // (new guild colours)
     // the Arena: my match (the clock, the other team's names on their stand-ins) and my place in the queue
     arenaFromSnap(s.ar, s.aq);
     // other players near me
@@ -13865,6 +14067,11 @@ const PLAY = {
     else if (e[0] === 'fb') { G.faireBoard = e[1]; if (UI.open_.dialog && G.faireNpc) UI.openFaire(G.faireNpc, true); }
     else if (e[0] === 'fw') UI.faireWheelSpin(e[1], e[2]);
     else if (e[0] === 'gb') { G.goalBoard = e[1]; if (UI.open_.dialog && G.goalNpc && $('dlgTitle').textContent === G.goalNpc.name) UI.openGoal(G.goalNpc, true); }
+    else if (e[0] === 'gu') guildFromServer(e[1], e[2], e[3]); // my guild, as the server keeps it
+    else if (e[0] === 'gq') guildServerSays(e[1], e[2]);
+    else if (e[0] === 'gtop') ghTopBanners(e[1]);
+    else if (e[0] === 'gh') { G.hall = e[1]; if (UI.open_.dialog && G.hallNpc && $('dlgTitle').textContent.startsWith(G.hallNpc.name)) UI.openHall(G.hallNpc, true); }
+    else if (e[0] === 'gst') { G.ghStash = e[1]; if (UI.open_.dialog && $('dlgTitle').textContent === 'Guild Stash') UI.openGuildStash(true); }
     else if (e[0] === 'ab') { G.arenaBoard = e[1]; if (UI.open_.dialog && G.arenaNpc && $('dlgTitle').textContent.startsWith(G.arenaNpc.name)) UI.openArena(G.arenaNpc, true); }
     else if (e[0] === 'aq') { G.arenaQ = Array.isArray(e[1]) ? { mode: e[1][0], b: e[1][1], wait: e[1][2], at: performance.now() } : null; if (UI.open_.dialog && G.arenaNpc && $('dlgTitle').textContent.startsWith(G.arenaNpc.name)) UI.openArena(G.arenaNpc, true); }
     else if (e[0] === 'tb') { G.towerBoard = e[1]; if (UI.open_.dialog && G.towerNpc) UI.openTower(G.towerNpc, true); }
@@ -14182,6 +14389,11 @@ staffGodToggle = makeRemote('staffGodToggle'); staffOhkToggle = makeRemote('staf
 { const ix = o => G.map.objects.indexOf(o);
   const interact0 = interact; interact = function (o) {
     if (!(typeof PLAY !== 'undefined' && PLAY.on)) return interact0(o);
+    if (o && o.gh) return UI.openHall(o); // a Guild Hall's Project Board
+    if (o && o.gstash) return UI.openGuildStash(); // the Guild Stash
+    if (o && o.type === 'ghtrophy') { G.hallTab = 'tro'; return UI.openHall(o); } // the Trophy Hall
+    if (o && o.hall === 'leave') return interactObj(ix(o)); // the way out of a Guild Hall
+    if (o && o.type === 'gtop') return; // a top guild's banner in the square
     if (o && (o.type === 'tdoor' || o.type === 'gboard')) return interact0(o); // (the Community Goal board: its window opens here too) // the Trial Tower's door: the Keeper's window opens here
     if (o && ['npc', 'stash', 'station', 'waystone'].includes(o.type)) { if (o.type === 'waystone' && !P_.ws.includes(o.id)) interactObj(ix(o)); return interact0(o); } // windows open here
     if (o && ['chest', 'wchest', 'node', 'portal'].includes(o.type)) return interactObj(ix(o));
@@ -14626,6 +14838,173 @@ UI.openArena = function (o, refresh) {
   if ($('aWard')) $('aWard').onclick = () => UI.openWardrobe();
   B.querySelectorAll('[data-abuy]').forEach(el => el.onclick = () => { const id = el.dataset.abuy, it = arenaShopItem(id); if (!it) return; askConfirm(`Buy <b>${esc(it.name)}</b> for <b style="color:#e8a060">${fmt(it.marks)} Arena Marks</b>?`, () => arenaBuy(id), 'Buy'); });
   B.querySelectorAll('[data-astrike]').forEach(el => el.onclick = () => { const n = el.dataset.astrike, on1 = +el.dataset.on; askConfirm(on1 ? `Take <b>${esc(n)}</b> off the ${arenaModeName(G.arenaLadM)} ${arenaBracketName(G.arenaLadB)} ladder for this week? They get no prize for it.` : `Put <b>${esc(n)}</b> back on this ladder?`, () => arenaStrike(G.arenaLadM, G.arenaLadB, n, on1), on1 ? 'Take off' : 'Put back'); });
+};
+
+// ===== Guild Halls in the page: the Guild Steward's and the Project Board's window, the Guild Stash, the guild state =====
+// The game server keeps the guilds and their halls (gserver/prelude.js); this page shows them and asks for changes.
+// In the normal game (no server) guilds stay as they were and there are no halls.
+function guildHallArrive() { } // (the game server takes you into your hall when the way there is done)
+for (const n of ['guildCreate', 'guildInvite', 'guildApprove', 'guildJoin', 'guildKick', 'guildRank', 'guildLeave', 'guildDisband', 'ghView', 'ghGive', 'ghGold', 'ghBuild', 'ghHer', 'ghGo', 'ghStash', 'ghPut', 'ghTake']) ACT[n] = function () { };
+Object.assign(ACT_ARGS, {
+  guildCreate: ['any'], guildInvite: ['id'], guildApprove: ['id'], guildJoin: ['id'], guildKick: ['id'], guildRank: ['id', 'id'], guildLeave: [], guildDisband: [],
+  ghView: [], ghGive: ['id'], ghGold: ['int9'], ghBuild: [], ghHer: ['int', 'int'], ghGo: [], ghStash: [], ghPut: ['int', 'uid'], ghTake: ['int', 'uid'],
+});
+const GR = {};
+for (const n of Object.keys(ACT_ARGS)) if (/^(guild|gh)[A-Z]/.test(n)) GR[n] = makeRemote(n);
+function ghOn() { return typeof PLAY !== 'undefined' && PLAY.on; }
+// my guild, as the server has it
+function guildFromServer(v, msg, col) {
+  const was = P_.guild;
+  if (!v) P_.guild = null;
+  else {
+    const apps = was && was.id === v.id ? was.apps : undefined, roster = {};
+    for (const e of v.ro || []) { const [k, n, c, l, r, , at] = e; roster[k] = { n: String(n).slice(0, 20), c: CLASSES[c] ? c : 'vanguard', l: clamp(l | 0, 1, MAX_LEVEL), r: okRank(r), seen: at | 0 }; }
+    P_.guild = { id: v.id, name: v.name, rank: okRank(v.rank), roster, removed: [], lvl: v.lvl | 0, her: v.her || null };
+    if (apps) P_.guild.apps = apps;
+    if (was && was.id !== v.id) P_.guildApp = null;
+  }
+  if (msg) log(msg, col || GUILD_COL);
+  if (typeof NET !== 'undefined' && NET.push) NET.push(true);
+  UI.refreshGuild();
+  if (UI.open_.dialog && G.hallNpc && $('dlgTitle').textContent.startsWith(G.hallNpc.name)) UI.openHall(G.hallNpc, true);
+}
+// what the server answers to a guild action that other players' pages must hear about
+function guildServerSays(what, name) {
+  const g = P_.guild;
+  if (what === 'inv' && g) { if (NET.send('ginv', name, { gid: g.id, gn: g.name })) log(`You invite ${name} to <${g.name}>.`, GUILD_COL); }
+  else if (what === 'joined' && g) { NET.send('gacc', name, { gid: g.id }); NET.send('gc', '', { gid: g.id, t: 'has joined the guild.' }); }
+}
+// ----- the top guilds' banners in Cinderhallow's square (last week's Renown ladder) -----
+G.gtop = [];
+function ghTopBanners(top) {
+  const W = G.world; if (!W) return;
+  G.gtop = Array.isArray(top) ? top.slice(0, 3) : [];
+  for (const p of W.ghTop || []) { W.props.splice(W.props.indexOf(p), 1); for (const arr of W.propGrid.values()) { const i = arr.indexOf(p); if (i >= 0) arr.splice(i, 1); } }
+  W.objects = W.objects.filter(o => o.type !== 'gtop'); W.ghTop = [];
+  // 1st in the middle, 2nd on the left, 3rd on the right
+  const order = [1, 0, 2];
+  G.gtop.forEach((e, i) => {
+    const sp = GH_TOP_SPOTS[order[i]], x = TOWN.x + sp[0], y = TOWN.y + sp[1], v = GH_COLOURS.some(c => c.v === e[1]) ? e[1] : 0;
+    const pr = { x, y, kind: 'decor', spr: buildDecor('banner_stand', v), tall: true }; W.addProp(pr); W.ghTop.push(pr);
+    W.objects.push({ type: 'gtop', x, y: y + 0.05, name: `${i + 1}. <${String(e[0]).slice(0, 24)}>`, sub: `${fmt(e[3] | 0)} Renown`, col: i === 0 ? '#ffd060' : '#e8d8b0', em: e[2] >= 0 ? GH_EMBLEMS[e[2]] : '', ecol: ghColour(e[4] | 0).col, noLabel: false, r: 1.2 });
+  });
+}
+// ----- the Project Board / Guild Steward window -----
+function ghBar(f, col) { const w = Math.round(Math.max(0, Math.min(1, f)) * 100); return `<div style="height:9px;background:#1a1410;border:1px solid #4a3a28;border-radius:3px;overflow:hidden;margin:3px 0 2px"><div style="width:${w}%;height:100%;background:${col}"></div></div>`; }
+const GH_KIND_NAME = { ore: 'Ore', herb: 'Herbs', mat: 'Monster materials', gem: 'Gems', gold: 'Gold' };
+UI.openHall = function (o, refresh) {
+  const on = ghOn(), g = P_.guild, V = G.hall;
+  if (!refresh) { G.hallTab = G.hallTab || 'hall'; if (on) GR.ghView(); }
+  G.hallNpc = o; G.goalNpc = null; G.towerNpc = null; G.faireNpc = null; G.questNpc = null; G.arenaNpc = null;
+  $('p_dialog').style.width = '520px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
+  const sc = refresh ? $('dlgBody').scrollTop : 0;
+  const row = (title, sub, btn) => `<div class="vrow" style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="flex:1"><b>${title}</b>${sub ? `<small style="margin:1px 0">${sub}</small>` : ''}</div>${btn || ''}</div>`;
+  let h = o.role === 'steward' ? `<p class="npctext">"A guild is more than a name over a door — but a door helps. Bring what is needed, and I will see it built."</p>` : '';
+  if (!on) h += `<div class="qrow"><small>Guild Halls are kept on the game server (grimpyre.com).</small></div>`;
+  else if (!g) h += `<div class="qrow"><b>No guild</b><small>Found or join a guild first (Guild window, G). Then your guild can build its hall here.</small></div>`;
+  else if (!V || V.none) h += `<div class="qrow"><small>Loading…</small></div>`;
+  else {
+    const lead = V.rank === 'Leader', off = lead || V.rank === 'Officer', L = V.lvl;
+    const tabs = [['hall', 'Hall'], ['build', L >= GH_MAX ? 'Built' : 'Build'], ['ct', 'Contracts'], ['ren', 'Renown']].concat(L >= 2 ? [['her', 'Colours']] : []).concat(V.troph ? [['tro', 'Trophy Hall']] : []);
+    if (!tabs.some(t => t[0] === G.hallTab)) G.hallTab = 'hall';
+    h += `<div style="display:flex;gap:4px;margin:4px 0;flex-wrap:wrap">${tabs.map(([k, n]) => `<button class="btn small" data-htab="${k}" style="${G.hallTab === k ? 'border-color:var(--gold);color:#fff' : ''}">${n}</button>`).join('')}</div>`;
+    if (G.hallTab === 'hall') {
+      h += `<div class="qrow"><b style="color:#6fe08a">&lt;${esc(V.name)}&gt;</b><small>${L ? `Guild Hall level <b>${L}</b>: ${GH_LEVELS[L].name}` : 'No hall yet: deposit for level 1 (Build tab) and your Leader or an Officer builds it.'}</small>`;
+      if (L) h += `<div style="margin-top:6px"><button class="btn small" id="ghGoBtn" ${V.inOwn ? 'disabled' : ''}>${V.inOwn ? 'You are in your Guild Hall' : 'Go to the Guild Hall'}</button><small style="margin-top:3px">From the open world: 3 seconds, not while fighting. In the hall, the portal by the way in takes you back.</small></div>`;
+      h += `</div><div class="qrow"><b>The levels</b>`;
+      for (let l = 1; l <= GH_MAX; l++) { const got = L >= l, nx = l === L + 1; h += `<div style="margin-top:5px;color:${got ? '#80d080' : nx ? '#e8d8b0' : '#9a8a70'}"><b>${l}. ${GH_LEVELS[l].name}</b>${got ? ' ✓' : nx ? ' (next)' : ''}<small style="margin:0;color:inherit">${GH_LEVELS[l].opens.join(' · ')}</small></div>`; }
+      h += `</div>`;
+    } else if (G.hallTab === 'build') {
+      if (!V.next) h += `<div class="qrow"><b>The Keep stands</b><small>Your hall is at its highest level (${GH_MAX}). More is to come.</small></div>`;
+      else {
+        const N = V.next, f = Object.keys(N).reduce((a, k) => a + Math.min(1, (V.fund[k] || 0) / N[k]), 0) / Object.keys(N).length, ready = Object.keys(N).every(k => (V.fund[k] || 0) >= N[k]);
+        h += `<div class="qrow"><b>Level ${L + 1}: ${GH_LEVELS[L + 1].name}</b><small>${GH_LEVELS[L + 1].opens.join(' · ')}</small><div style="display:flex;justify-content:space-between;margin-top:6px"><span>Paid</span><b>${Math.floor(f * 100)}%</b></div>${ghBar(f, '#c9a040')}`;
+        for (const k of Object.keys(N)) { const got = Math.min(N[k], V.fund[k] || 0), full = got >= N[k]; h += `<div style="margin-top:6px"><div style="display:flex;justify-content:space-between"><span>${GH_KIND_NAME[k]}</span><b style="color:${full ? '#80d080' : '#e8d8b0'}">${full ? 'Full' : fmt(got) + ' / ' + fmt(N[k])}</b></div>${ghBar(got / N[k], full ? '#60a060' : '#8a6a30')}${GOAL_KINDS[k] ? `<small style="margin:0">${GOAL_KINDS[k].how}</small>` : ''}</div>`; }
+        h += `<small style="margin-top:6px">Deposits are for the guild: they cannot be taken back.</small>`;
+        if (off) h += `<div style="margin-top:8px"><button class="btn" id="ghBuildBtn" ${ready && (V.inOwn || V.nearSteward) ? '' : 'disabled'}>Build level ${L + 1}</button>${ready && !(V.inOwn || V.nearSteward) ? '<small>Build at the Guild Steward or at the Project Board in your hall.</small>' : ''}</div>`;
+        else if (ready) h += `<small style="color:#ffd060;margin-top:6px">Paid for! Your Leader or an Officer can build it.</small>`;
+        h += `</div>`;
+        // depositing
+        const where = V.inOwn || V.nearSteward;
+        h += `<div class="qrow"><b>Deposit</b>`;
+        if (!where) h += `<small>Deposit at the Guild Steward in Cinderhallow (west of the square), or at the Project Board in your hall.</small>`;
+        else {
+          const rows = new Map();
+          for (const it of P_.bag) { const w = goalWorth(it); if (!w || !N[w.k]) continue; const key = goalItemKey(it), r = rows.get(key) || { key, it, k: w.k, each: w.each, qty: 0 }; r.qty += it.qty; rows.set(key, r); }
+          const offers = [...rows.values()].sort((a, b) => a.k.localeCompare(b.k) || b.each - a.each);
+          const gleft = N.gold - (V.fund.gold || 0);
+          if (gleft > 0) h += `<div style="display:flex;align-items:center;gap:8px;margin-top:6px"><span style="flex:1">Gold (you have ${fmt(P_.gold)})</span><input id="ghGoldN" type="number" min="1" max="${Math.min(P_.gold, gleft)}" value="${Math.min(P_.gold, gleft)}" style="width:90px"><button class="btn small" id="ghGoldBtn" ${P_.gold > 0 ? '' : 'disabled'}>Deposit gold</button></div>`;
+          if (!offers.length) h += `<small style="color:#a89878;margin-top:6px">Nothing in your bags counts (the hall takes ore, herbs, monster materials and gems).</small>`;
+          for (const k of GH_KINDS) {
+            const Lr = offers.filter(r => r.k === k); if (!Lr.length) continue;
+            const full = (V.fund[k] || 0) >= N[k], sum = Lr.reduce((a, r) => a + r.qty * r.each, 0);
+            h += `<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><b style="flex:1">${GH_KIND_NAME[k]}</b>${k !== 'gem' && !full ? `<button class="btn small" data-hgive="all:${k}">Deposit all (${fmt(sum)})</button>` : ''}</div>`;
+            for (const r of Lr) h += `<div class="vrow" style="display:flex;align-items:center;gap:8px;margin-top:4px"><img src="${itemIcon(r.it)}" style="width:26px;height:26px"><div style="flex:1">${esc(itemName(r.it))} ×${r.qty}<small style="margin:0">worth ${r.each} each · ${fmt(r.qty * r.each)} in all</small></div><button class="btn small" data-hgive="${esc(r.key)}" ${full ? 'disabled' : ''}>${full ? 'Full' : 'Deposit'}</button></div>`;
+          }
+        }
+        h += `</div>`;
+      }
+      h += `<div class="qrow"><b>Top contributors</b>${V.by.length ? V.by.map(([n, v], i) => `<div style="display:flex;justify-content:space-between"><span>${i + 1}. ${esc(n)}</span><b>${fmt(v)}</b></div>`).join('') : '<small>Nobody has deposited yet.</small>'}<small style="margin-top:4px">You: ${fmt(V.me)} (materials count as the Project Board counts them, gold 1 per 100).</small></div>`;
+    } else if (G.hallTab === 'ct') {
+      if (L < 2) h += `<div class="qrow"><b>Contracts</b><small>Contracts open at hall level 2 (Camp).</small></div>`;
+      else if (!V.ct) h += `<div class="qrow"><small>Loading…</small></div>`;
+      else {
+        h += `<div class="qrow"><b>This week's Contracts</b><small>Jobs for the whole guild: what every member does counts. A finished contract gives the guild ${GH_RENOWN} Renown and some materials for the next level, and everyone who helped gets a reward chest${L >= 6 ? ' (gold, an orb and a gem)' : ' (gold; from level 6 also an orb and a gem)'}. New contracts every Monday · ${goalLeftText(V.ct.left)} left.</small></div>`;
+        for (const [k, need, got, done, mine] of V.ct.list) {
+          const J = GH_JOBS[k]; if (!J) continue;
+          h += `<div class="qrow"><div style="display:flex;justify-content:space-between"><b style="color:${done ? '#80d080' : '#e8d8b0'}">${J.name}${done ? ' ✓' : ''}</b><b>${fmt(Math.min(got, need))} / ${fmt(need)}</b></div><small style="margin:0">${J.text(need)}</small>${ghBar(got / need, done ? '#60a060' : '#8a6a30')}<small style="margin:0">Your part: ${fmt(mine)}</small></div>`;
+        }
+        h += `<div class="qrow"><small>This week's Renown: <b style="color:#ffd060">${fmt(V.ct.ren)}</b></small></div>`;
+      }
+    } else if (G.hallTab === 'ren') {
+      h += `<div class="qrow"><b>Renown ladder (this week)</b><small>Guilds earn Renown by finishing their Contracts. On Monday the top 3 guilds hang their banners in Cinderhallow's square for the week, and their members who helped get a prize:</small>`
+        + GH_TOP.map((P, i) => `<small style="margin:0">${i + 1}${['st', 'nd', 'rd'][i]}: a ${ORB_TIERS[P.orbT].name} orb, a ${GEM_TIERS[P.gemT]} gem and gold</small>`).join('');
+      h += V.lad.length ? V.lad.map(([n, r, mine], i) => `<div style="display:flex;justify-content:space-between;margin-top:3px;${mine ? 'color:#7ab8ff' : i < 3 ? 'color:#e8c470' : ''}"><span>${i + 1}. &lt;${esc(n)}&gt;</span><b>${fmt(r)}</b></div>`).join('') : '<small style="margin-top:6px">No guild has finished a contract this week yet.</small>';
+      h += `</div>`;
+      if (V.top && V.top.length) h += `<div class="qrow"><b>Last week's top guilds</b>${V.top.map((e, i) => `<div style="display:flex;justify-content:space-between"><span>${i + 1}. ${e[2] >= 0 ? `<span style="color:${ghColour(e[4] | 0).col}">${GH_EMBLEMS[e[2]]}</span> ` : ''}&lt;${esc(e[0])}&gt;</span><b>${fmt(e[3] | 0)}</b></div>`).join('')}</div>`;
+    } else if (G.hallTab === 'her') {
+      const [c, em] = V.her, nc = ghColoursOpen(L), ne = ghEmblemsOpen(L);
+      h += `<div class="qrow"><b>Colours${ne ? ' and emblem' : ''}</b><small>Your banners in the hall${L >= 5 ? ', over its gate, and the emblem beside your members\' names' : ''} (and in the square if your guild makes the week's top 3). ${lead ? 'Only you, the Leader, choose them.' : 'The Leader chooses them.'}</small>`;
+      h += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${GH_COLOURS.map((C, i) => `<button class="btn small" data-hcol="${i}" ${lead && i < nc ? '' : 'disabled'} style="${i === c ? 'border-color:var(--gold);' : ''}color:${C.col}">■ ${C.name}${i < nc ? '' : ' (level 8)'}</button>`).join('')}</div>`;
+      if (ne) h += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn small" data-hem="-1" ${lead ? '' : 'disabled'} style="${em < 0 ? 'border-color:var(--gold)' : ''}">None</button>${GH_EMBLEMS.map((E, i) => `<button class="btn small" data-hem="${i}" ${lead && i < ne ? '' : 'disabled'} style="${i === em ? 'border-color:var(--gold);' : ''}color:${ghColour(c).col};font-size:15px">${E}</button>`).join('')}</div>`;
+      else h += `<small style="margin-top:6px">An emblem opens at hall level 4.</small>`;
+      h += `</div>`;
+    } else if (G.hallTab === 'tro' && V.troph) {
+      h += `<div class="qrow"><b>Trophy Hall</b><small>The titles your members have won.</small>${V.troph.length ? V.troph.map(([n, ts]) => `<div style="margin-top:4px"><b>${esc(n)}</b><small style="margin:0">${ts.filter(t => FAIRE_TITLES[t]).map(t => `<span style="color:${FAIRE_TITLES[t].col}">${esc(FAIRE_TITLES[t].name)}</span>`).join(' · ')}</small></div>`).join('') : '<small>No titles won yet.</small>'}</div>`;
+    }
+  }
+  $('dlgTitle').textContent = o.name + (o.title ? ' · ' + o.title : ''); $('dlgBody').innerHTML = h; $('dlgBody').scrollTop = sc;
+  if (!refresh || !UI.open_.dialog) UI.open('dialog');
+  const B = $('dlgBody');
+  B.querySelectorAll('[data-htab]').forEach(el => el.onclick = () => { G.hallTab = el.dataset.htab; if (on) GR.ghView(); UI.openHall(o, true); });
+  B.querySelectorAll('[data-hgive]').forEach(el => el.onclick = () => GR.ghGive(el.dataset.hgive));
+  if ($('ghGoldBtn')) { $('ghGoldBtn').onclick = () => { const n = Math.floor(+$('ghGoldN').value || 0); if (n > 0) askConfirm(`Deposit <b>${fmt(n)} gold</b> for your Guild Hall? It cannot be taken back.`, () => GR.ghGold(n), 'Deposit'); }; $('ghGoldN').onkeydown = e => e.stopPropagation(); }
+  if ($('ghBuildBtn')) $('ghBuildBtn').onclick = () => askConfirm(`Build <b>${GH_LEVELS[(V.lvl | 0) + 1].name}</b> (level ${(V.lvl | 0) + 1}) now? It uses what the guild deposited.`, () => GR.ghBuild(), 'Build');
+  if ($('ghGoBtn')) $('ghGoBtn').onclick = () => { UI.close('dialog'); GR.ghGo(); };
+  B.querySelectorAll('[data-hcol]').forEach(el => el.onclick = () => GR.ghHer(+el.dataset.hcol, (V.her[1] >= 0 ? V.her[1] : -1) + 1));
+  B.querySelectorAll('[data-hem]').forEach(el => el.onclick = () => GR.ghHer(V.her[0], +el.dataset.hem + 1));
+};
+// ----- the Guild Stash -----
+UI.openGuildStash = function (refresh) {
+  const S = G.ghStash, on = ghOn();
+  if (!refresh && on) GR.ghStash();
+  G.hallNpc = null; G.goalNpc = null; G.towerNpc = null; G.faireNpc = null; G.questNpc = null; G.arenaNpc = null; G.gstashOpen = true;
+  $('p_dialog').style.width = '520px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
+  const sc = refresh ? $('dlgBody').scrollTop : 0;
+  let h = '';
+  if (!S) h += `<div class="qrow"><small>Loading…</small></div>`;
+  else {
+    const used = S.it.filter(Boolean).length;
+    h += `<div class="qrow"><b>Guild Stash</b><small>${used} / ${S.n} slots. Anyone in the guild can put things in; ${S.can ? 'you (Leader or Officer) can take things out — click an item to take it.' : 'only the Leader and Officers can take things out.'}</small>`;
+    h += `<div style="display:grid;grid-template-columns:repeat(10,40px);gap:3px;margin-top:6px">${S.it.map((it, i) => `<div class="gsl" data-gs="${i}" style="width:40px;height:40px;border:1px solid #4a3a28;background:#14100c;display:flex;align-items:center;justify-content:center;position:relative;${it && S.can ? 'cursor:pointer' : ''}">${it ? `<img src="${itemIcon(it)}" style="width:34px;height:34px">${it.qty > 1 ? `<span style="position:absolute;right:2px;bottom:0;font:600 10px Inter;color:#fff;text-shadow:0 0 2px #000">${it.qty}</span>` : ''}` : ''}</div>`).join('')}</div></div>`;
+    h += `<div class="qrow"><b>Your bags</b><small>Click an item to put it in the Guild Stash.</small><div style="display:grid;grid-template-columns:repeat(10,40px);gap:3px;margin-top:6px">${P_.bag.map((it, i) => `<div data-gb="${i}" style="width:40px;height:40px;border:1px solid #3a3028;background:#100c08;display:flex;align-items:center;justify-content:center;position:relative;${it ? 'cursor:pointer' : ''}">${it ? `<img src="${itemIcon(it)}" style="width:34px;height:34px">${it.qty > 1 ? `<span style="position:absolute;right:2px;bottom:0;font:600 10px Inter;color:#fff;text-shadow:0 0 2px #000">${it.qty}</span>` : ''}` : ''}</div>`).join('')}</div></div>`;
+    if (S.log && S.log.length) h += `<div class="qrow"><b>Log</b>${S.log.slice().reverse().map(([t, n, w, what]) => `<small style="margin:0">${ago(t)} · ${esc(n)} ${w === 'put' ? 'put in' : 'took'} ${esc(what)}</small>`).join('')}</div>`;
+  }
+  $('dlgTitle').textContent = 'Guild Stash'; $('dlgBody').innerHTML = h; $('dlgBody').scrollTop = sc;
+  if (!refresh || !UI.open_.dialog) UI.open('dialog');
+  const B = $('dlgBody');
+  B.querySelectorAll('[data-gs]').forEach(el => { const it = S && S.it[+el.dataset.gs]; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'loot'), e); el.onmouseleave = () => UI.tip(null); if (S.can) el.onclick = () => { UI.tip(null); GR.ghTake(+el.dataset.gs, it.uid); }; });
+  B.querySelectorAll('[data-gb]').forEach(el => { const it = P_.bag[+el.dataset.gb]; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'bag'), e); el.onmouseleave = () => UI.tip(null); el.onclick = () => { UI.tip(null); askConfirm(`Put <b>${esc(itemName(it))}</b>${it.qty > 1 ? ' ×' + it.qty : ''} in the Guild Stash?${S && S.can ? '' : ' Only the Leader and Officers can take it out again.'}`, () => GR.ghPut(+el.dataset.gb, it.uid), 'Put in'); }; });
 };
 
 // ===== Input, title screen, main loop =====

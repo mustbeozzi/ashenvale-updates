@@ -645,6 +645,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
           // the Trial Tower: its weekly leaderboard file, and its prizes (gold waiting in the account for that character)
           towerFile: path.join(dataDir, 'tower.json'),
           arenaFile: path.join(dataDir, 'arena.json'), // the Arena's weekly ladders and prizes still to give
+          guildFile: path.join(dataDir, 'guilds.json'), // the guilds (leaders, members, ranks) and their halls
           faireFile: path.join(dataDir, 'faire.json'), // the Weekend Faire's scoreboard and prizes still to give
           prize(account, charName, gold, text) { acc.addInbox(account, { id: crypto.randomBytes(8).toString('hex'), gold, char: String(charName || '').toLowerCase(), by: 'the Trial Tower (' + text + ')', at: Date.now() }); log('Trial Tower prize: ' + gold + ' gold for ' + charName + ' (' + text + ')'); },
         };
