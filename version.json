@@ -1,5 +1,5 @@
 {
-"version": 1797042922,
+"version": 1797043605,
 "files": {
 "index.html": "b6c1e0a8654c798840e39c1345ae44f36b6e43d13dc917b2721d2aaf56a72dbd",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
@@ -186,6 +186,6 @@
 "gserver/core.js": "88d27c3e99e216aacfc3bc886b7ceab35cc9d050c37f2a5bd8f3b335a5d7b795",
 "gserver/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
 "gserver/gameserver.js": "54ddfffe24082bf702cae5c73eadd9bffccdb718764e13599a5fef57d905af9b",
-"gserver/prelude.js": "b00acb22abcdfabed7353b8c092b087ab4ae4a66ec2f3d0990288c75a3d80e82"
+"gserver/prelude.js": "52175aaefa6dbd622dfb5c4a0e95dd6227e1c8fd13cdd571697ab4c43dc97556"
 }
 }

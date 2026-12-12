@@ -304,7 +304,7 @@ SRV.leaveToWorld = function (s, pos) {
   SRV.joinInst(s, SRV.world, sp.x, sp.y); s.returnPos = null;
 };
 // runs nobody is in any more are closed after two minutes (time to come back after a disconnect)
-SRV.closeEmptyRuns = function () { const now = Date.now(); for (const [id, I] of SRV.insts) { if (I === SRV.world) continue; if (I.players.length) I.emptyAt = 0; else if (!I.emptyAt) I.emptyAt = now; else if (now - I.emptyAt > 120000) SRV.insts.delete(id); } };
+SRV.closeEmptyRuns = function () { const now = Date.now(); for (const [id, I] of SRV.insts) { if (I === SRV.world || (SRV.faire && I === SRV.faire.inst)) continue; /* the Faire grounds are shared: they stay while the Faire is open */ if (I.players.length) I.emptyAt = 0; else if (!I.emptyAt) I.emptyAt = now; else if (now - I.emptyAt > 120000) SRV.insts.delete(id); } };
 // the game's own "go there" functions move the player between the server's maps (and leave the shared map alone)
 enterWorld = function (pos) { if (SRV.ses) SRV.leaveToWorld(SRV.ses, pos); };
 enterDungeon = function (di) { if (SRV.ses) SRV.enterDungeonFor(SRV.ses, di); };
@@ -547,6 +547,7 @@ SRV.faireTick = function () {
   if (N.open && !SRV.faire.open) {
     SRV.faire.open = true;
     if (!SRV.faire.inst) SRV.faire.inst = SRV.newInst('faire', genFaireMap(), []);
+    else SRV.insts.set(SRV.faire.inst.id, SRV.faire.inst);
     if (SRV.fboard.wk !== N.wk) { if (SRV.fboard.wk && !SRV.fboard.closed) SRV.faireCloseWeekend(); SRV.fboard.last = SRV.fboard.last || null; SRV.fboard.wk = N.wk; SRV.fboard.top = { pit: [], range: [], hunt: [] }; SRV.fboard.closed = false; SRV.fboardDirty = true; }
     SRV.tell('The Weekend Faire is open! Step through its gate north of the Cinderhallow square.', '#ffc860', 'The Weekend Faire');
     console.log('[faire] open (weekend of ' + N.wk + ')');
@@ -601,7 +602,8 @@ SRV.enterFaire = function (s, o) {
   const p = s.p; if (!SRV.hasFaire || !SRV.faire.open || s.inst !== SRV.world || p.dead || Math.hypot(p.x - o.x, p.y - o.y) > 3.5) return;
   p.recall = null; p.attacking = false; p.target = null;
   s.returnPos = { x: o.x, y: o.y + 2 };
-  const I = SRV.faire.inst; SRV.joinInst(s, I, I.map.spawnPoint.x + (Math.random() - 0.5) * 2, I.map.spawnPoint.y + (Math.random() - 0.5) * 2);
+  const I = SRV.faire.inst; if (SRV.insts.get(I.id) !== I) SRV.insts.set(I.id, I); // (never a map the server no longer runs)
+  SRV.joinInst(s, I, I.map.spawnPoint.x + (Math.random() - 0.5) * 2, I.map.spawnPoint.y + (Math.random() - 0.5) * 2);
   s.out.push(['banner', 'The Weekend Faire', 'Games, prizes and the Faire Merchant', '#ffc860']);
 };
 ACT.faireBuy = function (id) {
