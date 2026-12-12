@@ -1,7 +1,7 @@
 {
-"version": 1797036925,
+"version": 1797037785,
 "files": {
-"index.html": "39a040def8633b965700bf78f4f69a5d7bd8acbad563db01e5356dd0d044aa95",
+"index.html": "3777480bf82f40bfa5ea9222c6faee08db24c86ad2783dbb9fb0ea1dfc012cf6",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
 "spr/m_leather_hood.webp": "beaf9db342f8c30fbbdb4828a611cdbc8b5d3f74b15e5bba5a8dd39c75d9499d",
@@ -75,7 +75,7 @@
 "spr/f_default_feet.webp": "a83c7d8578d8cb051e8b5a5eeda730271a867db608d5c31ac869926dbd6b9c22",
 "spr/f_staff.webp": "7d6d36058ca184232f9abc53f55bd7a504f8331265322d966fd975371ad7b09e",
 "spr/f_mage_vest_alt2.webp": "230d7c4cf14f5be7c31592d591635b4d6804616f2af8a64b838bcca9f3473146",
-"spr/props.webp": "e58eaeab1e02a75cb3cafdd15ffebe222828c8a865cff5377f1a21de94aa97eb",
+"spr/props.webp": "d98d153e6b0314ecc18e70e67af63ab78ef4e9cedfed5340e3199b34fea1afaf",
 "spr/m_shortsword.webp": "e231fd302a767970221b401a1b3b2b22fbf98eb7829d561c6d7cd92f8b393ff8",
 "spr/m_mage_vest_alt1.webp": "ae30e291a60c077c2d11de5db77ddd9f9075deffca5a907ab376db83d4e4951a",
 "spr/f_plate_helm.webp": "b1feb36ac3717c073cbafce30a55b2428fc53e0c577b50a2291965ecdb5e37f7",

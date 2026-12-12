@@ -605,6 +605,8 @@ canvas,body,html{outline:none}
 .lgban::before{top:12px}.lgban::after{bottom:6px}
 .lgban h1{margin:0;font:600 clamp(42px,6vw,72px) var(--serif);letter-spacing:.06em;color:#eee2d2;text-transform:uppercase;text-shadow:0 3px 0 #2a1a10,0 6px 14px rgba(0,0,0,.9)}
 .lgsub{font:600 clamp(15px,1.6vw,20px) var(--serif);letter-spacing:.18em;text-transform:uppercase;color:#d8c8b0;margin-top:2px}
+#wevbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;pointer-events:none;text-align:center;font:600 13px var(--serif);color:#f4e4c4;background:linear-gradient(180deg,rgba(24,16,10,.92),rgba(10,7,5,.92));border:1px solid #6e5430;border-radius:3px;padding:6px 16px;box-shadow:0 3px 12px rgba(0,0,0,.8);text-shadow:0 1px 2px #000;max-width:620px}
+#wevbar small{display:block;font:11.5px var(--sans);color:#d8c8a8;margin-top:2px}
 #castbar{position:fixed;left:50%;bottom:230px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;pointer-events:none;z-index:6}
 #castbar .cbicon{width:34px;height:34px;flex:none;background:#000;border:2px solid #8a6a3a;box-shadow:0 0 0 1px #000,0 3px 10px rgba(0,0,0,.85)}
 #castbar .cbicon img{display:block;width:100%;height:100%}
@@ -667,7 +669,8 @@ body:not(.playing) #announce.below{top:200px}
 .fwtext{font:600 20px Georgia,serif;color:#e0d2bc;text-align:center;line-height:1.6;margin:-4vh 0 28px;text-shadow:0 2px 4px #000}
 .escmenu{left:50%;top:50%;transform:translate(-50%,-50%);padding:26px 26px 22px;background:linear-gradient(180deg,rgba(8,6,5,.86),rgba(8,6,5,.8));border:0;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 12px 40px rgba(0,0,0,.7);display:flex;flex-direction:column;align-items:center;gap:14px;z-index:58}
 .escmenu.hidden{display:none}
-.escmenu .brushbtn{min-width:270px}
+.escmenu .brushbtn{min-width:270px;flex:none}
+.escmenu{max-height:none;overflow:visible} /* (it is drawn smaller to fit the window instead: fitEscMenu) */
 </style>
 </head>
 <body>
@@ -689,6 +692,7 @@ body:not(.playing) #announce.below{top:200px}
   <div id="mmwrap"><div id="mmring"><canvas id="minimap" width="368" height="368"></canvas></div><button class="mmz" id="mmIn" title="Zoom in">+</button><button class="mmz" id="mmOut" title="Zoom out">&minus;</button><button class="mmz" id="mmReset" title="Reset dungeon" style="display:none" onclick="resetDungeon()">&#x27F2;</button><div id="zonename"></div><div id="coords"></div></div>
   <div id="tracker"><h4>Objectives</h4><div id="trackq"></div></div>
   <div id="chat"><div class="chatside"><button data-cs="up" title="Scroll up">&#9650;</button><button data-cs="down" title="Scroll down">&#9660;</button><button data-cs="end" title="Latest">&#8615;</button></div><div class="chatmain"><div id="chatlog"></div><input id="chatInput" maxlength="200" placeholder="Press Enter to chat · /help for commands" autocomplete="off"></div></div>
+  <div id="wevbar" class="hidden"></div>
   <div id="castbar" class="hidden"><div class="cbicon"><img id="cbImg" alt=""></div><div class="cbframe"><div class="cbfill" id="cbFill"></div><span id="cbName">Cast bar</span><b id="cbTime"></b></div></div>
 <div id="actionbar">
     <div class="abside" id="abL">
@@ -1092,6 +1096,7 @@ const MONSTERS = {
   voidspawn: { name: 'Void Spawn', shape: 'slime', pal: { body: '#4a2a7a', dark: '#200a40', light: '#8a60d0', eye: '#ff60ff' }, size: 1.05, hp: 1.3, dmg: 1.05, spd: 2.8, mats: ['essence'] },
   // Dungeon monsters
   // The Sunken Barracks (solo dungeon): deserters and their war-priests, turned hollow in the cellars
+  rift_crystal: { name: 'Void Rift', shape: 'humanoid', pal: { body: '#8040c0', dark: '#40205a', light: '#c080ff', skin: '#8040c0', cloth: '#40205a', eye: '#fff' }, opts: {}, size: 1.6, hp: 45, dmg: 0, spd: 0, prop: 'crystal_void', passive: true, mats: ['voidshard'] },
   faire_dummy: { name: 'Target Dummy', shape: 'humanoid', pal: { body: '#a08050', dark: '#5a4428', light: '#c8a878', skin: '#a08050', cloth: '#a03030', eye: '#000' }, opts: {}, size: 1, hp: 1, dmg: 0, spd: 0, prop: 'dummy', passive: true, mats: ['insignia'] },
   barracks_footman: { name: 'Hollow Footman', shape: 'humanoid', pal: { body: '#6a6a70', dark: '#2a2a30', light: '#a0a0a8', skin: '#b09080', cloth: '#7a1e1e', eye: '#fff' }, opts: { weapon: 'sword', helm: 'helm', shield: true }, size: 1, hp: 1.05, dmg: 1.0, spd: 3.2, mats: ['insignia'] },
   barracks_bowman: { name: 'Barracks Crossbowman', shape: 'humanoid', pal: { body: '#5a4a3a', dark: '#2a2018', light: '#8a7058', skin: '#b09080', cloth: '#6a1a1a', eye: '#fff' }, opts: { weapon: 'bow', helm: 'helm' }, size: 1, hp: 0.85, dmg: 0.95, spd: 3.0, ranged: 7, proj: '#e0d0b0', mats: ['insignia'] },
@@ -7606,6 +7611,7 @@ const FAIRE_TITLES = {
   pitchamp: { name: 'Pit Champion', col: '#ff5a3a', won: 'pit' },       // the weekend's top 3 of each game
   sharpshooter: { name: 'Sharpshooter', col: '#80d8ff', won: 'range' },
   treasure: { name: 'Treasure Seeker', col: '#f0c860', won: 'hunt' },
+  hero: { name: '⚔ Hero of the Realm ⚔', col: '#ff5a30', won: 'wev' },  // ten first places in world events
 };
 const FAIRE_GAMES = { pit: 'Monster Pit', range: 'Target Range', hunt: 'Treasure Hunt' };
 // everything else the merchant sells (tokens)
@@ -7760,6 +7766,48 @@ const FAIRE_WHEEL = [
   { label: '10 tokens', col: '#c08030', w: 30 }, { label: 'Gold', col: '#d8b040', w: 15 }, { label: '25 tokens', col: '#a04060', w: 20 }, { label: 'Draughts', col: '#3a70b0', w: 15 },
   { label: 'Lesser Orb', col: '#3a9a50', w: 10 }, { label: '60 tokens', col: '#8040b0', w: 5 }, { label: 'Gem', col: '#c04040', w: 5 },
 ];
+
+// ===== World events: every 4 hours (01:00, 05:00, 09:00, 13:00, 17:00, 21:00 Amsterdam time) for 15 minutes =====
+// One of the 8 lands, one of four kinds: an Invasion (four waves from a harder land, a captain last), a Void Rift (a
+// crystal to break while void creatures pour out), a Champion Hunt (a champion and its guards) or a Golden Harvest (the
+// land's herbs and ores glow: double yield, quick regrowth). Contribution: damage to the event's monsters and kills
+// (gathering in a Golden Harvest). Players 10+ levels above the land's highest level count half. The top 3 win prizes,
+// everyone with at least 10% of the best share a smaller reward; ten first places earn the title Hero of the Realm.
+// The server runs it all (gserver/prelude.js); this file holds the kinds, the prizes' sizes and the drawing.
+const WEV_KINDS = {
+  invasion: { name: 'Invasion', col: '#ff6a40', text: 'Monsters from a harder land attack! Four waves, a captain last.' },
+  rift: { name: 'Void Rift', col: '#c070ff', text: 'A rift has torn open. Break its crystal while fighting what pours out.' },
+  champion: { name: 'Champion Hunt', col: '#ffb040', text: 'A champion roams with its guards. Most damage wins; the killing blow earns a bonus.' },
+  harvest: { name: 'Golden Harvest', col: '#ffe070', text: 'Herbs and ore veins glow gold: double yield and quick regrowth. Most gathered wins.' },
+};
+const WEV_ORDER = ['invasion', 'rift', 'champion', 'harvest'];
+const WEV_DUR = 15 * 60, WEV_HERO_WINS = 10;
+const WEV_CHAMPS = ['Old Greytusk', 'Rook the Outlaw King', 'Mother of the Mire', 'Sandmaw the Devourer', 'The Bone Warden', 'Frostfang the Ancient', 'Pyrelord Vexx', 'The Hollow Herald'];
+// gold for a prize in a land (scales with the land's highest level)
+function wevGold(z, place) { const L = ZONES[clamp(z | 0, 0, ZONES.length - 1)].max; return Math.round(chestGold(L) * [20, 12, 8, 4][clamp(place, 0, 3)]); }
+// a player far above the land counts half
+function wevWeight(lvl, z) { return lvl >= ZONES[z].max + 10 ? 0.5 : 1; }
+// ----- drawing: the event on the maps, the glow of golden nodes, the bar at the top of the screen -----
+function drawWevMarker(x, a, b, k) {
+  const W = G.wev; if (!W) return; const t = G.time, col = (WEV_KINDS[W.kind] || {}).col || '#ffb040';
+  x.save(); x.globalAlpha = 0.5 + 0.3 * Math.sin(t * 4); x.strokeStyle = col; x.lineWidth = 2 * k; x.beginPath(); x.arc(a, b, (9 + 3 * Math.sin(t * 4)) * k, 0, Math.PI * 2); x.stroke();
+  x.globalAlpha = 1; x.fillStyle = col; x.beginPath(); x.arc(a, b, 4 * k, 0, Math.PI * 2); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 1; x.stroke(); x.restore();
+}
+function wevNodeGlow(o, s) {
+  const W = G.wev; if (!W || W.kind !== 'harvest' || o.type !== 'node' || o.depleted || G.map !== G.world || G.world.zoneAt(o.x, o.y) !== W.z) return;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 + 0.2 * Math.sin(G.time * 3 + o.x); ctx.drawImage(lightSprite('#ffd860'), s.x - 30, s.y - 44, 60, 60); ctx.restore();
+}
+function wevUpdateBar() {
+  const el = document.getElementById('wevbar'); if (!el) return;
+  const W = G.wev;
+  if (!W) { if (!el.classList.contains('hidden')) el.classList.add('hidden'); return; }
+  const K = WEV_KINDS[W.kind] || { name: 'World event', col: '#ffb040' }, left = Math.max(0, Math.ceil(W.left)), mm = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+  const top = W.warn ? `<b style="color:${K.col}">${K.name}</b> in ${ZONES[W.z].name} starts in ${mm}` : `<b style="color:${K.col}">${K.name}</b> · ${ZONES[W.z].name} · ${mm} left${W.stage ? ' · ' + esc(W.stage) : ''}`;
+  const me = W.warn ? '' : W.myV > 0 ? `Your contribution: ${fmt(Math.round(W.myV))} (${W.myRank}${['st', 'nd', 'rd'][W.myRank - 1] || 'th'} of ${W.n})${W.half ? ' · counts half: you are far above this land' : ''}` : 'Join in to earn a share of the prizes.';
+  const h = `<div>⚔ ${top}</div>${me ? `<small>${me}</small>` : ''}`;
+  if (el._h !== h) { el._h = h; el.innerHTML = h; }
+  el.classList.remove('hidden');
+}
 
 // ===== Rendering =====
 let cv, ctx, lc, lctx, vign;
@@ -8322,6 +8370,7 @@ function drawPlayerExtras(p, s) {
 const NPC_SPRITES = {};
 function drawObject(o) {
   const s = toScreen(o.x, o.y), t = G.time;
+  if (G.wev) wevNodeGlow(o, s);
   switch (o.type) {
     case 'npc': {
       if (o.rig === undefined) o.rig = npcRig(o);
@@ -9778,6 +9827,7 @@ const UI = {
     $('pmp').style.width = (p.mp / st.maxMp * 100) + '%'; $('pmpt').textContent = `${Math.floor(p.mp)} / ${st.maxMp}`; $('pmpp').textContent = Math.floor(p.mp / st.maxMp * 100) + '%';
     $('plvl').textContent = p.level;
     { const rd = $('mmReset'), show = G.map && G.map.kind === 'dungeon'; if (rd && rd.style.display !== (show ? 'block' : 'none')) rd.style.display = show ? 'block' : 'none'; }
+    wevUpdateBar();
     UI._pfT = (UI._pfT || 0) + 1; if (UI._pfT % 15 === 0) UI.refreshParty(true); else UI.updatePartyBars();
     const t = p.target && !p.target.dead ? p.target : null;
     const ft = !t ? friendTarget() : null;
@@ -9857,6 +9907,7 @@ const UI = {
     }
     if (G.map === G.world) for (const o of G.map.outposts || []) { const [oa, ob] = mm(o.x, o.y); if (inR(oa, ob, 8 * k)) outpostIcon(x, o.fort ? 'fort' : 'camp', oa, ob, 0.75 * k); }
     if (G.map === G.world) for (const L of G.map.bossLairs || []) { const [la, lb] = mm(L.x, L.y); if (inR(la, lb, 9 * k)) outpostIcon(x, 'boss', la, lb, 0.8 * k); }
+    if (G.map === G.world && G.wev) { const [wa, wb] = mm(G.wev.x, G.wev.y); if (inR(wa, wb, 6 * k)) drawWevMarker(x, wa, wb, k); }
     if (G.map === G.world) for (const a0 of p.quests.active) { const q = questDef(a0.id); if (!q || a0.prog >= q.count) continue; for (const wp of questObjSpots(a0)) { const [qa, qb] = mm(wp.x, wp.y); if (inR(qa, qb, 6 * k)) objMark(x, qa, qb - 3 * k, 4.5 * k); } }
     if (G.map === G.world) { const [ta, tb] = mm(TOWN.x, TOWN.y); if (inR(ta, tb, 10 * k) && Math.hypot(ta - R, tb - R) > 30 * k) mapIcon(x, 'castle', ta, tb, 7 * k); }
     // player arrow pointing where you face
@@ -10015,6 +10066,7 @@ const UI = {
     for (const w of map.waystones) { const [a, b] = mm(w.x, w.y), on = p.ws.includes(w.id); x.save(); x.translate(a, b); x.rotate(Math.PI / 4); x.fillStyle = on ? '#6ac8ff' : '#2a3440'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.fillRect(-3.5, -3.5, 7, 7); x.strokeRect(-3.5, -3.5, 7, 7); x.restore(); }
     { const nk = clamp(0.75 + Z.z * 0.25, 0.9, 1.8); for (const o of map.objects) if (o.type === 'node') { const [na, nb] = mm(o.x, o.y); if (na > -5 && na < W + 5 && nb > -5 && nb < H + 5) profIcon(x, o, na, nb, nk); } }
     for (const o of map.outposts || []) { const [oa, ob] = mm(o.x, o.y); outpostIcon(x, o.fort ? 'fort' : 'camp', oa, ob, 0.85); }
+    if (G.wev) { const [wa, wb] = mm(G.wev.x, G.wev.y); drawWevMarker(x, wa, wb, 1.4); mapLabel(x, (WEV_KINDS[G.wev.kind] || {}).name || 'World event', wa, wb - 16, (WEV_KINDS[G.wev.kind] || {}).col || '#ffb040'); }
     for (const L of map.bossLairs || []) { const [la, lb] = mm(L.x, L.y); outpostIcon(x, 'boss', la, lb, 1.05); mapLabel(x, `World boss · Lv ${L.lvl}`, la, lb + 19, L.lvl > p.level + 3 ? '#ff7a5a' : '#ffd0a0', '700 9.5px Inter, sans-serif'); }
     // label boxes already on the map: dungeon labels slide up or down so they never cover a zone name or each other
     UI._mlab = [];
@@ -10380,6 +10432,16 @@ function buy(what) {
   UI.refreshBag(); saveGame();
 }
 
+// the Esc menu always fits the window, whatever the window and interface size: if its buttons are taller than the
+// window, the menu is drawn smaller until they fit
+function fitEscMenu() {
+  const el = $('p_escmenu'); if (!el || el.classList.contains('hidden')) return;
+  el.style.zoom = ''; if (typeof LAYOUT !== 'undefined') LAYOUT.applySizes();
+  const z0 = parseFloat(el.style.zoom) || 1, outer = typeof LAYOUT !== 'undefined' ? LAYOUT.zoomOf(el.parentElement) : 1;
+  const h = el.scrollHeight * z0 * outer, w = el.scrollWidth * z0 * outer, room = innerHeight - 16, roomW = innerWidth - 16;
+  const k = Math.min(1, room / h, roomW / w);
+  if (k < 1) el.style.zoom = String(z0 * k);
+}
 function askConfirm(html, onYes, yesLabel) {
   const m = $('confirm');
   $('confirmYes').textContent = yesLabel || 'Confirm';
@@ -13313,6 +13375,8 @@ const PLAY = {
     if (s.fo !== undefined) { const was = G.faireOpen; G.faireOpen = !!s.fo; if (was !== G.faireOpen) UI.refreshZone(); }
     if (s.ft !== undefined) { G.faireToday = s.ft; const cd = G.faireOpen ? s.ft : ''; if (cd !== (G.faireDay || '')) PLAY.faireChests(cd); }
     if (s.fg && G.map.kind === 'fgame') { const t = Math.max(0, Math.ceil(s.fg[2])), sub = `${s.fg[0] === 'pit' ? 'Wave ' + s.fg[4] + ' · ' : ''}Score ${s.fg[3]} · ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} left`; if (sub !== G.fgameSub) { G.fgameSub = sub; UI.refreshZone(); } }
+    // a world event going on (or about to start): what the bar at the top and the maps show
+    if (s.we !== undefined) G.wev = s.we ? { kind: s.we[0], z: s.we[1], x: s.we[2], y: s.we[3], left: s.we[4], stage: s.we[5], myV: s.we[6], myRank: s.we[7], n: s.we[8], half: !!s.we[9], warn: !!s.we[10], cn: s.we[11], cname: s.we[12] } : null;
     // a Trial Tower floor is clear: the way up opens
     if (s.tw && s.tw[2] && G.map.kind === 'tower') towerOpenUp(G.map);
     // the Illusion Gates I may use on this map (the server's list): map objects here, so they are drawn and clickable
@@ -13353,8 +13417,9 @@ const PLAY = {
       if (!m) {
         if (!MONSTERS[type]) continue;
         // (a dungeon's boss is not in the map's spawn list: it is built here as that dungeon's boss, with its name and size)
+        const WB = f & 4096 && G.map === G.world && G.wev && G.wev.cn === id ? { name: G.wev.cname, base: type, size: 2.0, mech: [], world: true } : null; // a world event's champion
         const DB = f & 4096 && G.map.kind === 'dungeon' && DUNGEONS[G.map.dungeon] && DUNGEONS[G.map.dungeon].boss.base === type ? DUNGEONS[G.map.dungeon].boss : null;
-        const sp = ix >= 0 && G.map.spawns && G.map.spawns[ix] ? G.map.spawns[ix] : Object.assign({ type, lvl, x, y, elite: !!(f & 1024), noRespawn: true }, DB ? { boss: DB, soft: !!DUNGEONS[G.map.dungeon].solo } : {});
+        const sp = ix >= 0 && G.map.spawns && G.map.spawns[ix] ? G.map.spawns[ix] : Object.assign({ type, lvl, x, y, elite: !!(f & 1024), noRespawn: true }, DB ? { boss: DB, soft: !!DUNGEONS[G.map.dungeon].solo } : WB ? { boss: WB } : {});
         try { m = spawnMonster(sp, G.map); } catch (x2) { continue; }
         m.nid = id; m.srv = true; m.x = x; m.y = y; PLAY.mons.set(id, m);
       }
@@ -13863,7 +13928,7 @@ UI.openFaire = function (o, refresh) {
       for (const [id, T] of Object.entries(FAIRE_TRAILS)) h += row(`<span style="color:${T.col}">✦ ${T.name}</span>`, '', buy(id, T.price, F.own.includes(id)));
     } else if (G.faireTab === 'titles') {
       h += `<b>Titles</b><small>Shown under your name. Choose which title you show in the Wardrobe (Esc menu).</small>`;
-      for (const [id, T] of Object.entries(FAIRE_TITLES)) h += row(`<span style="color:${T.col}">${T.name}</span>`, T.won ? `Won by the top 3 of the ${FAIRE_GAMES[T.won]} each weekend` : '', T.won ? (F.own.includes(id) ? buy(id, 0, true) : `<span style="font:600 12px var(--serif);color:#8a7a60">Win it</span>`) : buy(id, T.price, F.own.includes(id)));
+      for (const [id, T] of Object.entries(FAIRE_TITLES)) if (T.won !== 'wev') h += row(`<span style="color:${T.col}">${T.name}</span>`, T.won ? `Won by the top 3 of the ${FAIRE_GAMES[T.won]} each weekend` : '', T.won ? (F.own.includes(id) ? buy(id, 0, true) : `<span style="font:600 12px var(--serif);color:#8a7a60">Win it</span>`) : buy(id, T.price, F.own.includes(id)));
     } else {
       h += `<b>Goods</b>`;
       for (const g of FAIRE_GOODS) h += row(g.name, '', `<button class="btn small" data-fbuy="${g.id}" ${on && F.tok >= g.price ? '' : 'disabled'}>${g.price} tokens</button>`);
@@ -13996,7 +14061,7 @@ function initInput() {
       if (G.socketMode || G.extractMode) { G.socketMode = null; G.extractMode = false; document.body.classList.remove('socketing'); UI.refreshJeweler(); }
       else if (UI.anyOpen()) UI.closeAll();
       else if (P_.target || friendTarget()) { P_.target = null; P_.attacking = false; P_.queued = null; G.ftarget = null; } // first Esc drops the target (a monster, a player or a bot)
-      else UI.open('escmenu');
+      else { UI.open('escmenu'); fitEscMenu(); }
       return;
     }
     if (e.code === 'F8' && isStaff(P_)) { e.preventDefault(); UI.toggle('staff'); return; }
@@ -14404,6 +14469,7 @@ async function boot() {
   $('escLogout').onclick = () => { UI.close('escmenu'); logout(); };
   $('escExit').onclick = () => { UI.close('escmenu'); exitGame(); };
   $('escResume').onclick = () => UI.close('escmenu');
+  addEventListener('resize', () => { if (UI.open_ && UI.open_.escmenu) fitEscMenu(); });
   $('loading').classList.add('hidden');
   let upd = null; try { upd = sessionStorage.getItem('grimpyre_updated'); sessionStorage.removeItem('grimpyre_updated'); } catch (e) { }
   showLogin(upd === 'restart' ? 'The server has restarted. Log in again to continue playing.' : upd ? 'Grimpyre has been updated. Log in again to continue playing.' : undefined);
