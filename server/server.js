@@ -49,22 +49,38 @@ const HASH_RE = /^(?:[0-9a-f]{64}|f[0-9a-f]{1,8})$/;
 
 // ---------------- accounts: one file per account, written safely, with hourly backups ----------------
 // ---- server play (config.json "serverPlay": true): the game runs on this server, browsers only send what they do ----
+// an account never holds two characters with the same name (whatever the capitals): of copies, the furthest one stays
+// (highest level, then the most EXP), in the place of the first; at most 8 characters
+function uniqueChars(list) {
+  const out = [], at = new Map();
+  for (const c of Array.isArray(list) ? list : []) {
+    if (!c || typeof c !== 'object' || typeof c.name !== 'string') continue;
+    const n = c.name.toLowerCase();
+    if (!at.has(n)) { at.set(n, out.length); out.push(c); continue; }
+    const i = at.get(n), b = out[i];
+    if ((+c.level || 0) > (+b.level || 0) || ((+c.level || 0) === (+b.level || 0) && (+c.xp || 0) > (+b.xp || 0))) out[i] = c;
+  }
+  return out.slice(0, 8);
+}
 const SP = { on: false, game: null,
   // what an upload may change: new characters (made by the game server) and deleted ones; nothing else
   merge(key, oldText, newText) {
     const old = oldText ? JSON.parse(oldText) : { v: 1, chars: [], stash: null }, up = JSON.parse(newText), G = SP.game;
     if (!up || !Array.isArray(up.chars)) throw new Error('bad save');
-    const has = n => (old.chars || []).find(c => c && String(c.name || '').toLowerCase() === String(n || '').toLowerCase());
-    const out = Object.assign({}, old, { chars: [] });
+    old.chars = uniqueChars(old.chars);
+    const has = n => old.chars.find(c => c && String(c.name || '').toLowerCase() === String(n || '').toLowerCase());
+    const out = Object.assign({}, old, { chars: [] }), named = new Set();
     for (const c of up.chars.slice(0, 8)) {
       if (!c || typeof c.name !== 'string') continue;
+      const ln = c.name.toLowerCase(); if (named.has(ln)) continue; // (each name once)
       const mine = has(c.name);
-      if (mine) { out.chars.push(mine); continue; }
+      if (mine) { out.chars.push(mine); named.add(ln); continue; }
       if (!G) continue;
-      const made = G.SRV.newChar(out, c.name, c.cls, c.gender, c.spec); if (made) out.chars.push(made);
+      const made = G.SRV.newChar(out, c.name, c.cls, c.gender, c.spec); if (made) { out.chars.push(made); named.add(ln); }
     }
     // a character playing right now cannot be deleted from under the game server
-    for (const c of old.chars || []) if (c && !out.chars.includes(c) && G && G.conns.has(key) && G.conns.get(key).s.p.name.toLowerCase() === String(c.name).toLowerCase()) out.chars.push(c);
+    for (const c of old.chars) if (c && !named.has(String(c.name).toLowerCase()) && G && G.conns.has(key) && G.conns.get(key).s && G.conns.get(key).s.p.name.toLowerCase() === String(c.name).toLowerCase()) { out.chars.push(c); named.add(String(c.name).toLowerCase()); }
+    out.chars = uniqueChars(out.chars);
     out.stash = old.stash; out.madeCls = out.madeCls || old.madeCls;
     return JSON.stringify(out);
   },
@@ -127,6 +143,7 @@ function Accounts(dir, log) {
   function cleanSave(key, text) {
     const s = JSON.parse(text);
     if (!s || typeof s !== 'object' || !Array.isArray(s.chars)) throw new Error('not a save');
+    s.chars = uniqueChars(s.chars);
     const a = read(key) || {};
     for (const c of s.chars) if (c && typeof c === 'object') { const r = rankFor(key, c.name); if (r) c.rank = r; else delete c.rank; c.muted = flagOn(a, 'muted'); if (c.muted && untilOf(a, 'muted')) c.mutedUntil = untilOf(a, 'muted'); else delete c.mutedUntil; c.banned = false; }
     return JSON.stringify(s);
@@ -148,7 +165,7 @@ function Accounts(dir, log) {
         if (!crypto.timingSafeEqual(Buffer.from(ph, 'hex'), Buffer.from(a.ph, 'hex'))) { fails.get(ip).push(Date.now()); return { ok: false, wrong: true, err: 'Wrong password for this account.' }; }
       }
       if (flagOn(a, 'banned')) return { ok: false, err: untilOf(a, 'banned') ? `This account is banned for ${leftText(untilOf(a, 'banned') - Date.now())} more.` : 'This account has been banned.' };
-      if (a.save) { try { a.save = cleanSave(key, a.save); } catch (e) { } } // rank / mute changed while away
+      if (a.save) { try { const was = a.save; a.save = cleanSave(key, a.save); if (JSON.parse(was).chars.length !== JSON.parse(a.save).chars.length) { write(key, a); log(`Account ${a.name}: repeated characters removed (${JSON.parse(was).chars.length} -> ${JSON.parse(a.save).chars.length})`); } } catch (e) { } } // rank / mute changed while away (and copies of a character removed)
       const token = crypto.randomBytes(24).toString('hex'); sessions.set(token, key);
       return { ok: true, isNew, name: a.name, created: a.created, token, save: a.save, owner: isOwner(key), acctRank: acctRank(key), ownerChars: isOwner(key) ? ownerChars() : [], muted: flagOn(a, 'muted'), muteUntil: flagOn(a, 'muted') ? untilOf(a, 'muted') : 0, updMin: isOwner(key) ? Math.round((+cfg().updateCountdown || 300) / 60) || 1 : undefined };
     },

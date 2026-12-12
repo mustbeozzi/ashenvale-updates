@@ -2643,6 +2643,8 @@ const BOSS_ART = {
   void: { sheet: 'e_skeleton_mage_high_boss', tint: 'color:#7a30c0:0.6', k: 0.55, atk: 'cast' },
 };
 for (const id in MON_ART) if (MON_ART[id].name && MONSTERS[id]) MONSTERS[id].name = MON_ART[id].name;
+// the quests were written with the monsters' old names: write their texts again with the names shown in the game
+{ const fresh = buildQuests(); for (const q of QUESTS) { const f = fresh.find(x => x.id === q.id); if (f) q.text = f.text; } }
 function monsterRig(m) {
   let a = MON_ART[m.type];
   if (m.boss) { const d = DUNGEONS.find(d => d.boss.name === m.name); if (d && BOSS_ART[d.id]) a = BOSS_ART[d.id]; if (WB_ART[m.name]) a = WB_ART[m.name]; }
@@ -4719,14 +4721,14 @@ function dropQuality(src, level, mf = 0, blessedBoost = 0) {
 }
 // ----- Loot tables (used by the game AND the staff Drop Rates viewer) -----
 const LOOT = {
-  mob:    { label: 'Normal monster', gold: 0.5, goldMul: 1, gear: 0.2, gear2: 0, q: 'mob', gem: 0.022, orb: 0.05, orbBonus: 0, potion: 0.05, mat: 0.26 },
+  mob:    { label: 'Normal monster', gold: 0.5, goldMul: 1, gear: 0.3, gear2: 0, q: 'mob', gem: 0.022, orb: 0.05, orbBonus: 0, potion: 0.05, mat: 0.26 },
   elite:  { label: 'Elite monster', gold: 1, goldMul: 2, gear: 0.8, gear2: 0.15, q: 'elite', gem: 0.2, orb: 0.3, orbBonus: 0.5, potion: 0.12, mat: 0.26 },
   named:  { label: 'Named zone elite', gold: 1, goldMul: 3, gear: 1, gear2: 0.5, q: 'named', q2: 'elite', ilvl: 2, gem: 1, orb: 1, orbBonus: 1, potion: 0.25, mat: 0.26 },
-  dmob:   { label: 'Group dungeon monster', gold: 0.5, goldMul: 1, gear: 0.32, gear2: 0, q: 'dmob', gem: 0.022, orb: 0.05, orbBonus: 0, orbDungeon: true, potion: 0.05, mat: 0.26 },
+  dmob:   { label: 'Group dungeon monster', gold: 0.5, goldMul: 1, gear: 0.48, gear2: 0, q: 'dmob', gem: 0.022, orb: 0.05, orbBonus: 0, orbDungeon: true, potion: 0.05, mat: 0.26 },
   delite: { label: 'Group dungeon elite', gold: 1, goldMul: 2, gear: 1, gear2: 0.25, q: 'delite', gem: 0.2, orb: 0.3, orbBonus: 0.5, orbDungeon: true, potion: 0.12, mat: 0.26 },
   dchest: { label: 'Group dungeon chest', gearN: [2, 3], q: 'dchest', gem: 0.6, gemLvl: 10, orb: 1, orbN: 1, orbBonus: 1, orbDungeon: true, goldK: 1 },
   dboss:  { label: 'Group dungeon boss', gearN: [2, 3], q: 'dboss', gem: 1, gemLvl: 20, orb: 1, orbN: 2, orbBonus: 2, orbDungeon: true, goldK: 2.5 },
-  bmob:   { label: 'Solo dungeon monster', gold: 0.5, goldMul: 1, gear: 0.26, gear2: 0, q: 'bmob', gem: 0.015, orb: 0.035, orbBonus: 0, potion: 0.07, mat: 0.2 },
+  bmob:   { label: 'Solo dungeon monster', gold: 0.5, goldMul: 1, gear: 0.39, gear2: 0, q: 'bmob', gem: 0.015, orb: 0.035, orbBonus: 0, potion: 0.07, mat: 0.2 },
   belite: { label: 'Solo dungeon elite', gold: 1, goldMul: 2, gear: 0.9, gear2: 0.18, q: 'belite', gem: 0.12, orb: 0.2, orbBonus: 0.3, potion: 0.15, mat: 0.2 },
   bchest: { label: 'Solo dungeon chest', gearN: [1, 2], q: 'bchest', gem: 0.35, gemLvl: 0, orb: 0.6, orbN: 1, orbBonus: 0.5, potion: 0.5, goldK: 0.6 },
   bboss:  { label: 'Solo dungeon boss', gearN: [2, 2], q: 'bboss', gem: 0.8, gemLvl: 0, orb: 1, orbN: 1, orbBonus: 1, potion: 1, goldK: 1.6 },
@@ -6199,8 +6201,8 @@ function dropAt(x, y, obj) {
   if (G.map.blocked(tx, ty)) { tx = x; ty = y; }
   G.drops.push(Object.assign({ x: tx, y: ty, fx: x, fy: y, t: 0, id: uid() }, obj));
 }
-// Farming far-lower-level monsters pays less: from 6 levels under you, gold and drop chances fall 12% per level (to 15%)
-function lootLvlMul(L) { if (G.map && G.map.solo) return 1; /* you paid a key: no low-level penalty in the barracks */ const d = P_.level - L; return d > 6 ? Math.max(0.15, 1 - (d - 6) * 0.12) : 1; }
+// Farming far-lower-level monsters pays less: from 10 levels under you, gold and drop chances fall 12% per level (to 15%)
+function lootLvlMul(L) { if (G.map && G.map.solo) return 1; /* you paid a key: no low-level penalty in the barracks */ const d = P_.level - L; return d > 10 ? Math.max(0.15, 1 - (d - 10) * 0.12) : 1; }
 // server-wide bonus set by the Owner (extra % EXP, drop rate and gold for everyone), see setServerBonus
 const SRV_BONUS = { xp: 0, drop: 0, gold: 0, end: 0 };
 // how many times something drops: a chance above 100% (from the drop rate bonus) gives extra copies, e.g. 1.4 = one, plus a 40% chance of a second
@@ -9564,7 +9566,7 @@ const UI = {
     const p = P_;
     if (o.role === 'tower') { UI.openTower(o); return; }
     if (FAIRE_ROLES.includes(o.role)) { UI.openFaire(o); return; }
-    G.towerNpc = null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
+    G.towerNpc = null; G.questNpc = o.role === 'quest' || o.role === 'dquest' ? o : null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
     if (o.role === 'shop' || o.role === 'provisioner') { G.vendor = o; UI.close('dialog'); UI.open('vendor'); UI.open('bag'); return; }
     if (o.role === 'jeweler') { G.vendor = o; UI.open('jeweler'); UI.open('bag'); return; }
     const FLAVOR = {
@@ -13131,6 +13133,16 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-12g', date: '12 December 2026', title: 'More gear, and fixes',
+    items: [
+      'Normal monsters drop gear half again as often, in the open world and in dungeons alike (dungeons still drop the most).',
+      'Monsters up to 10 levels below you now drop as much as any (it was 6). Beyond that, drops still fall off level by level.',
+      'Quests: their texts name the monsters as they are called now (for example Goblin Scavengers instead of Grey Wolves), and the objectives under the minimap follow your quests again: what to do, your progress, and where to return.',
+      'Potions on your action bar show their cooldown again.',
+      'A character can no longer be given the same name as one you already have.',
+    ],
+  },
+  {
     id: '2026-12-12f', date: '12 December 2026', title: 'Game updates',
     items: [
       'When an update is on its way, a countdown appears for everyone (usually 5 minutes). Nothing changes while it runs. When it ends, everyone is logged out, the update is put live, and you can log in again a moment later.',
@@ -13328,9 +13340,9 @@ const PLAY = {
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/play';
     const ws = PLAY.ws = new WebSocket(url);
     ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name: P_.name, token: window.SRV && window.SRV.token ? window.SRV.token() : null, char: playerToSave(P_), stash: G.save.stash })); // (the real server loads the character from the account; it ignores char / stash)
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === 's') { PLAY.queue.push(m); if (PLAY.queue.length > 200) PLAY.queue.shift(); } else if (m.t === 'joined') { PLAY.retry = 0; const was = PLAY.reconn; PLAY.reconn = 0; if (!was) { if (!PLAY.quietJoin) log('Connected to the game server.', '#80d0ff'); PLAY.quietJoin = false; } else if (PLAY.lostShown) log('Reconnected to the game server.', '#80d0ff'); PLAY.lostShown = false; } else if (m.t === 'err') { PLAY.lastErr = m.err;
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === 's') { PLAY.queue.push(m); if (PLAY.queue.length > 200) PLAY.queue.shift(); } else if (m.t === 'joined') { PLAY.retry = 0; PLAY.relogTried = false; const was = PLAY.reconn; PLAY.reconn = 0; if (!was) { if (!PLAY.quietJoin) log('Connected to the game server.', '#80d0ff'); PLAY.quietJoin = false; } else if (PLAY.lostShown) log('Reconnected to the game server.', '#80d0ff'); PLAY.lostShown = false; } else if (m.t === 'err') { PLAY.lastErr = m.err;
       if (m.elsewhere) { PLAY.noReconnect = true; log(m.err, '#ff8060'); } // (logged in somewhere else: this page stays out)
-      else if (/log in again/i.test(m.err) && window.SRV && window.SRV.relogin && (PLAY.reconn | 0) > 0) { window.SRV.relogin().then(ok => { if (ok && G.mode === 'play') setTimeout(() => PLAY.start(true), 300); else log('Please reload the page (F5) and log in again.', '#ff8060'); }); } // (the server restarted and forgot this login: log in again by itself)
+      else if (/log in again/i.test(m.err) && window.SRV && window.SRV.relogin && ((PLAY.reconn | 0) > 0 || !PLAY.relogTried)) { PLAY.relogTried = true; window.SRV.relogin().then(ok => { if (ok && G.mode === 'play') setTimeout(() => PLAY.start(true), 300); else log('Please reload the page (F5) and log in again.', '#ff8060'); }); } // (the server restarted and forgot this login: log in again by itself)
       else if (/not found/.test(m.err) && (PLAY.retry | 0) < 4) { PLAY.retry = (PLAY.retry | 0) + 1; setTimeout(() => { if (G.mode === 'play') PLAY.start(true); }, 1500); } else log(m.err, '#ff8060'); } }; // (a brand-new character may still be on its way to the server)
     // the connection dropped (the server restarting after an update, a network hiccup): connect again by itself, every few
     // seconds for about two minutes, keeping you in the game meanwhile
@@ -13476,7 +13488,7 @@ const PLAY = {
         PLAY.hist = PLAY.hist.filter(o => o.q > me.q);
       }
       const wasDead = p.dead;
-      p.hp = me.hp; p.mp = me.mp; p.dead = me.dead; p.level = me.lv; p.xp = me.xp; p.expBank = me.eb; p.gold = me.gold; p.gcd = me.gcd; p.cds = me.cd || {};
+      p.hp = me.hp; p.mp = me.mp; p.dead = me.dead; p.level = me.lv; p.xp = me.xp; p.expBank = me.eb; p.gold = me.gold; p.gcd = me.gcd; p.cds = me.cd || {}; if (me.pc !== undefined) p.potCd = me.pc; // (the potion cooldown, shown on the action bar)
       if (!!me.god !== !!p.god || !!me.ohk !== !!p.ohk) { p.god = !!me.god; p.ohk = !!me.ohk; updateStaffTags(); } // (the Owner's god mode / one-hit kill, as the server has them)
       p.absorb = me.abs; p.recall = me.rc ? { t: me.rc[0], dur: me.rc[1] } : null; p.combatT = me.ct; p.stealthT = me.st ? 1 : 0; p.craftQ = me.cq || null;
       // lockpicking / gathering / crafting in progress (the bar and the tool in hand)
@@ -13590,7 +13602,7 @@ const PLAY = {
   applyChar(text) {
     let d; try { d = JSON.parse(text); } catch (e) { return; }
     const p = P_, uidOf = it => it && it.uid;
-    const gsU = G.gs && uidOf(G.gs.item), enU = G.ench && uidOf(G.ench.item);
+    const gsU = G.gs && uidOf(G.gs.item), enU = G.ench && uidOf(G.ench.item), q0 = JSON.stringify(p.quests) + '|' + p.level;
     for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos']) if (d[k] !== undefined) p[k] = d[k];
     PLAY.faireMarkChests();
     if (Array.isArray(d.stash)) G.save.stash = d.stash;
@@ -13601,6 +13613,8 @@ const PLAY = {
     if (UI.open_.dialog && G.towerNpc) UI.openTower(G.towerNpc, true);
     if (UI.open_.dialog && G.faireNpc) UI.openFaire(G.faireNpc, true);
     if (UI.open_.gemsock) UI.refreshGemSock(); if (UI.open_.enchant) UI.refreshEnchant(); if (UI.open_.vendor) UI.refreshVendor(); if (UI.open_.jeweler) UI.refreshJeweler();
+    // quests (accepted, progress, handed in): the objectives under the minimap and the quest-giver's window follow
+    if (JSON.stringify(p.quests) + '|' + p.level !== q0) { UI.refreshTracker(); if (UI.open_.dialog && G.questNpc && $('dlgTitle').textContent === G.questNpc.name) UI.openNpc(G.questNpc); }
     UI.updateHUD();
   },
 };
@@ -14419,6 +14433,7 @@ function showCreate() {
     $('doCreate').onclick = () => {
       const name = ($('cname').value || '').trim().replace(/[^\w \-']/g, '');
       if (name.length < 2) { $('cname').focus(); $('cname').classList.add('err'); return; }
+      if (G.save.chars.some(c => c && String(c.name || '').toLowerCase() === name.toLowerCase())) { $('cname').focus(); $('cname').classList.add('err'); log(`You already have a character named ${name}.`, '#ff8060'); try { $('cname').placeholder = 'Name already used'; $('cname').value = ''; } catch (e) { } return; } // (one character per name)
       { const nc = newCharacter(name, cls, gender, spec); giveStarterGem(G.save, nc); G.save.chars.push(nc); markMadeClasses(G.save); }
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.save)); } catch (e) { }
       G.titleSel = G.save.chars.length - 1;

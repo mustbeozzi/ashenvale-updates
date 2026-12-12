@@ -977,7 +977,7 @@ SRV.snap = function (s) {
   const p = s.p, I = s.inst, V2 = SRV.VIEW * SRV.VIEW, near = (x, y) => (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) < V2;
   const cds = {}; for (const k in p.cds) if (p.cds[k] > 0) cds[k] = R1(p.cds[k]);
   const me = { x: p.x, y: p.y, hp: R1(p.hp), mp: R1(p.mp), mhp: R0(p.st.maxHp), mmp: R0(p.st.maxMp), dead: !!p.dead, lv: p.level, xp: p.xp, eb: p.expBank, gold: p.gold,
-    gcd: R1(p.gcd), cd: cds, cast: p.casting ? [p.casting.ab.id, R1(p.casting.t), R1(p.casting.dur)] : null, bf: SRV.buffs(p), tg: SRV.ref(p.target), at: !!p.attacking,
+    gcd: R1(p.gcd), pc: R1(p.potCd || 0), cd: cds, cast: p.casting ? [p.casting.ab.id, R1(p.casting.t), R1(p.casting.dur)] : null, bf: SRV.buffs(p), tg: SRV.ref(p.target), at: !!p.attacking,
     abs: R0(p.absorb || 0), rc: p.recall ? [R1(p.recall.t), p.recall.dur] : null, god: p.god ? 1 : 0, ohk: p.ohk ? 1 : 0, pk: p.picking ? [p.picking.label || '', R1(p.picking.t), R1(p.picking.dur), p.picking.kind || '', p.picking.tool || '', R1(p.picking.o.x), R1(p.picking.o.y), p.picking.o.name || ''] : null, cq: p.craftQ || null, ct: R1(Math.min(99, p.combatT)), act: p.act ? [p.act.kind, R1(p.act.t), R1(p.act.dur)] : null, f: p.facing, d: p.dir | 0, mv: !!p.moving, st: p.stealthT > 0 ? 1 : 0, q: s.lastSeq | 0 };
   const pl = [];
   for (const q of I.players) {
