@@ -128,7 +128,7 @@ SRV.joinInst = function (s, I, x, y) {
 SRV.removePlayer = function (key) { const s = SRV.sessions.get(key); if (!s) return; s.sessionGone = true; const T = SRV.tradeOf(s); if (T) SRV.tradeEnd(T, s.p.name + ' left — trade cancelled.'); SRV.leaveInst(s); SRV.sessions.delete(key); if (SRV.ses === s) SRV.ses = null; };
 // one server tick: the clock moves once, then every instance with players in it
 SRV.tk = 0;
-SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) { SRV.closeEmptyRuns(); SRV.boardRoll(); } };
+SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) { SRV.closeEmptyRuns(); SRV.boardRoll(); if (SRV.hasFaire) SRV.faireTick(); } };
 // one instance: each player acts as themself, then the shared map moves on
 SRV.tickInst = function (I, dt) {
   if (!I.players.length) return;
@@ -156,6 +156,7 @@ SRV.tickInst = function (I, dt) {
   updateMapSim(dt);
   SRV.phase = null;
   if (I.tower && !I.tower.cleared) SRV.towerCheck(I);
+  if (I.fg && !I.fg.done) SRV.fgameTick(I);
 };
 
 { const ag0 = ageCosmetics; ageCosmetics = function (dt) { if (!SRV.inst) return ag0(dt); }; } // (on a server map the lists hold only this tick's new things; the browsers age them)
@@ -297,6 +298,7 @@ SRV.enterDungeonFor = function (s, di, back) {
   s.out.push(['log', D.solo ? 'You descend into ' + D.name + '. Defeat ' + D.boss.name + ' to unseal ' + D.vault + '. The stairs by the entrance lead back up.' : 'You enter ' + D.name + '. Defeat ' + D.boss.name + ' to unseal the hoard.', '#ff9060']);
 };
 SRV.leaveToWorld = function (s, pos) {
+  { const I0 = s.inst; if (I0 && I0.fg && !I0.fg.done) SRV.fgameFinish(I0, true); } // (a Faire game ends when you leave it, or fall)
   s.trun = null; // (a Trial Tower climb ends when you leave the tower)
   const sp = pos || s.returnPos || G.world.spawnPoint;
   SRV.joinInst(s, SRV.world, sp.x, sp.y); s.returnPos = null;
@@ -317,6 +319,8 @@ enterDungeon = function (di) { if (SRV.ses) SRV.enterDungeonFor(SRV.ses, di); };
     SRV.enterDungeonFor(s, o.dungeon, { x: o.x, y: o.y + 0.8 }); return;
   }
   if (o.tower) { SRV.towerUse(s, o); return; }
+  if (o.type === 'fgate') { SRV.enterFaire(s, o); return; }
+  if (o.faire === 'leave') { if (s.inst === SRV.faire.inst) { SRV.leaveToWorld(s); log('You leave the Faire.', '#ffc860'); } return; }
   if (o.type === 'exit') { if (G.map.kind !== 'dungeon') return; SRV.leaveToWorld(s); log(G.map.solo ? 'You return to the surface.' : 'You leave the dungeon.', '#80c0ff'); return; }
   return in0(o);
 }; }
@@ -379,7 +383,7 @@ SRV.resetRun = function (s) {
 // every party member near a kill gets their own EXP, loot and quest credit (as in the browser's co-op)
 { const k1 = killMonster; killMonster = function (m) {
   const killer = P_, I = SRV.inst; const r = k1(m);
-  if (!I || I.tower || !killer || !killer._ses || (m.lastHit && m.lastHit.bot)) return r;
+  if (!I || I.tower || I.fg || !killer || !killer._ses || (m.lastHit && m.lastHit.bot)) return r;
   for (const o of SRV.mates(killer._ses)) {
     const q = o.p; if (q.dead || Math.hypot(q.x - m.x, q.y - m.y) > 40) continue;
     withPlayer(q, () => {
@@ -521,6 +525,182 @@ SRV.boardView = function (s) {
 };
 SRV.boardLoad = function (d) { if (d && typeof d === 'object' && typeof d.week === 'string' && d.cls && typeof d.cls === 'object') SRV.board = { week: d.week, cls: d.cls, last: d.last || null }; };
 
+// ===== the Weekend Faire: Friday 18:00 to Sunday 23:59 (Amsterdam time); everything about it is decided here =====
+SRV.hasFaire = typeof genFaireMap === 'function'; // (the previous game version may not have it yet)
+SRV.faire = { open: false, inst: null, warned: '' };
+SRV.fboard = { wk: '', top: { pit: [], range: [], hunt: [] }, last: null, owed: {}, closed: true }; SRV.fboardDirty = false;
+SRV.today = '';
+// Amsterdam's date and time: [year, month, day, weekday 0 = Monday, hour, minute]
+SRV.ams = function (ms) {
+  const P = {};
+  try { for (const x of new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(new Date(ms))) P[x.type] = x.value; }
+  catch (e) { const d = new Date(ms + 3600e3); P.year = d.getUTCFullYear(); P.month = d.getUTCMonth() + 1; P.day = d.getUTCDate(); P.hour = d.getUTCHours(); P.minute = d.getUTCMinutes(); P.weekday = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()]; }
+  return [+P.year, +P.month, +P.day, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(P.weekday), (+P.hour) % 24, +P.minute];
+};
+SRV.dayKey = function (a, back) { return new Date(Date.UTC(a[0], a[1] - 1, a[2]) - (back || 0) * 864e5).toISOString().slice(0, 10); };
+SRV.faireNow = function (ms) { const a = SRV.ams(ms); const open = (a[3] === 4 && a[4] >= 18) || a[3] === 5 || a[3] === 6; return { open, wk: open ? SRV.dayKey(a, a[3] - 4) : '', day: SRV.dayKey(a), lastHour: a[3] === 6 && a[4] === 23 }; };
+SRV.cosTag = function (q) { const F = q.cos; if (!F || typeof F !== 'object') return 0; const t = (F.lantern || '') + '|' + (F.trail || '') + '|' + (F.title || ''); return t === '||' ? 0 : t; };
+SRV.tell = function (msg, col, title) { for (const s of SRV.sessions.values()) { if (title) s.out.push(['banner', title, msg, col]); s.out.push(['log', msg, col]); } };
+SRV.faireTick = function () {
+  const N = SRV.faireNow(Date.now());
+  if (N.day !== SRV.today) { SRV.today = N.day; SRV.faireSpots = null; }
+  if (N.open && !SRV.faire.open) {
+    SRV.faire.open = true;
+    if (!SRV.faire.inst) SRV.faire.inst = SRV.newInst('faire', genFaireMap(), []);
+    if (SRV.fboard.wk !== N.wk) { if (SRV.fboard.wk && !SRV.fboard.closed) SRV.faireCloseWeekend(); SRV.fboard.last = SRV.fboard.last || null; SRV.fboard.wk = N.wk; SRV.fboard.top = { pit: [], range: [], hunt: [] }; SRV.fboard.closed = false; SRV.fboardDirty = true; }
+    SRV.tell('The Weekend Faire is open! Step through its gate north of the Cinderhallow square.', '#ffc860', 'The Weekend Faire');
+    console.log('[faire] open (weekend of ' + N.wk + ')');
+  }
+  if (!N.open && SRV.faire.open) {
+    SRV.faire.open = false;
+    for (const s of [...SRV.sessions.values()]) if (s.inst && (s.inst === SRV.faire.inst || s.inst.fg)) { SRV.enterSes(s); try { SRV.leaveToWorld(s); } finally { SRV.enterSes(null); } }
+    SRV.tell('The Weekend Faire has closed. See you next Friday at 18:00!', '#ffc860', 'The Faire has closed');
+    console.log('[faire] closed');
+  }
+  if (!N.open && SRV.fboard.wk && !SRV.fboard.closed) SRV.faireCloseWeekend();
+  if (N.open && N.lastHour && SRV.faire.warned !== N.wk) { SRV.faire.warned = N.wk; SRV.tell('The Weekend Faire closes in one hour (at midnight).', '#ffc860'); }
+  // prizes waiting for someone who is online now
+  for (const s of SRV.sessions.values()) { const o = SRV.fboard.owed[s.p.name.toLowerCase()]; if (o) SRV.faireGiveOwed(s, o); }
+};
+// the weekend is over: the top 3 of each game win its title (for good) and bonus tokens
+SRV.faireCloseWeekend = function () {
+  const B = SRV.fboard, last = { wk: B.wk, top: {} }; B.closed = true;
+  for (const g of Object.keys(FAIRE_GAMES)) {
+    const L = (B.top[g] || []).slice(0, 3), title = Object.keys(FAIRE_TITLES).find(k => FAIRE_TITLES[k].won === g);
+    last.top[g] = L.map(e => [e.n, e.v]);
+    L.forEach((e, i) => { const o = B.owed[e.k] || (B.owed[e.k] = { tok: 0, titles: [], why: [] }); o.tok += FAIRE_WIN_TOK[i]; if (!o.titles.includes(title)) o.titles.push(title); o.why.push((i + 1) + ['st', 'nd', 'rd'][i] + ' in the ' + FAIRE_GAMES[g]); console.log('[faire] weekend ' + B.wk + ': ' + e.n + ' is ' + (i + 1) + ' in the ' + FAIRE_GAMES[g] + ' (' + e.v + ')'); });
+  }
+  B.last = last; SRV.fboardDirty = true;
+};
+SRV.faireGiveOwed = function (s, o) {
+  const F = faireOf(s.p); F.tok += o.tok | 0;
+  for (const t of o.titles || []) if (FAIRE_TITLES[t] && !F.own.includes(t)) F.own.push(t);
+  s.out.push(['banner', 'Faire prizes', (o.why || []).join(', '), '#ffd060']);
+  s.out.push(['log', 'Weekend Faire prizes: ' + (o.why || []).join(', ') + '. You win ' + (o.tok | 0) + ' tokens' + ((o.titles || []).length ? ' and the title ' + o.titles.map(t => FAIRE_TITLES[t].name).join(', ') + ' (choose it in the Wardrobe, Esc menu)' : '') + '.', '#ffd060']);
+  delete SRV.fboard.owed[s.p.name.toLowerCase()]; SRV.fboardDirty = true; s.dirty = true;
+};
+SRV.faireRecord = function (s, g, v) {
+  const B = SRV.fboard; if (!SRV.faire.open || B.closed || !(v > 0)) return;
+  const L = B.top[g] || (B.top[g] = []), k = s.p.name.toLowerCase(); let e = L.find(x => x.k === k);
+  if (e && v <= e.v) return;
+  if (!e) { e = { k }; L.push(e); }
+  e.n = s.p.name; e.a = s.key; e.v = v; e.at = Date.now();
+  L.sort((a, b) => b.v - a.v || a.at - b.at); if (L.length > 50) L.length = 50; SRV.fboardDirty = true;
+};
+SRV.fboardLoad = function (d) { if (d && typeof d === 'object' && typeof d.wk === 'string') SRV.fboard = { wk: d.wk, top: d.top || { pit: [], range: [], hunt: [] }, last: d.last || null, owed: d.owed || {}, closed: d.closed !== false }; };
+ACT.faireBoard = function () { const s = SRV.ses; if (!s) return; const now = Date.now(); if (now - (s.fbAt || 0) < 800) return; s.fbAt = now; const B = SRV.fboard, top = {}; for (const g of Object.keys(FAIRE_GAMES)) top[g] = B.closed ? [] : (B.top[g] || []).slice(0, 10).map(e => [e.n, e.v]); s.out.push(['fb', { top, last: B.last }]); };
+// tokens: at most FAIRE_CAP a day (Amsterdam days)
+SRV.faireEarn = function (s, n, why) {
+  const F = faireOf(s.p); if (F.day.d !== SRV.today) F.day = { d: SRV.today, n: 0 };
+  const give = Math.max(0, Math.min(n, FAIRE_CAP - F.day.n)); F.tok += give; F.day.n += give; s.dirty = true;
+  s.out.push(['log', give ? '+' + give + ' Faire Tokens (' + why + ').' + (give < n ? ' You have reached today\'s limit of ' + FAIRE_CAP + ' tokens.' : '') : 'You have reached today\'s limit of ' + FAIRE_CAP + ' Faire Tokens: come back tomorrow.', '#ffd060']);
+  return give;
+};
+SRV.nearFaire = function (role) { const p = P_; if (!SRV.faire.open || SRV.inst !== SRV.faire.inst) return null; for (const o of G.map.objects) if (o.type === 'npc' && o.role === role && dist2(o.x, o.y, p.x, p.y) < 49) return o; return null; };
+SRV.enterFaire = function (s, o) {
+  const p = s.p; if (!SRV.hasFaire || !SRV.faire.open || s.inst !== SRV.world || p.dead || Math.hypot(p.x - o.x, p.y - o.y) > 3.5) return;
+  p.recall = null; p.attacking = false; p.target = null;
+  s.returnPos = { x: o.x, y: o.y + 2 };
+  const I = SRV.faire.inst; SRV.joinInst(s, I, I.map.spawnPoint.x + (Math.random() - 0.5) * 2, I.map.spawnPoint.y + (Math.random() - 0.5) * 2);
+  s.out.push(['banner', 'The Weekend Faire', 'Games, prizes and the Faire Merchant', '#ffc860']);
+};
+ACT.faireBuy = function (id) {
+  const s = SRV.ses, p = P_; if (!s || !SRV.nearFaire('fmerchant')) return;
+  const F = faireOf(p), cos = FAIRE_LANTERNS[id] || FAIRE_TRAILS[id] || (FAIRE_TITLES[id] && !FAIRE_TITLES[id].won ? FAIRE_TITLES[id] : null), good = FAIRE_GOODS.find(g => g.id === id);
+  const it = cos || good; if (!it) return;
+  if (cos && F.own.includes(id)) return;
+  if (F.tok < it.price) { log('Not enough Faire Tokens.', '#ff8060'); return; }
+  if (good) {
+    const items = good.make(), bag = p.bag.map(x => x && Object.assign({}, x));
+    for (const x of items) if (!addToContainer(bag, x)) { log('Your bags are full.', '#ff8060'); return; }
+    for (let i = 0; i < bag.length; i++) p.bag[i] = bag[i];
+  } else F.own.push(id);
+  F.tok -= it.price; s.dirty = true;
+  log('You bought ' + it.name + ' for ' + it.price + ' Faire Tokens.' + (cos ? ' Wear it from the Wardrobe (Esc menu).' : ''), '#ffd060'); sfx('coin');
+};
+ACT.faireWear = function (slot, id) {
+  const F = faireOf(P_); if (!['lantern', 'trail', 'title'].includes(slot) || typeof id !== 'string') return;
+  const L = slot === 'lantern' ? FAIRE_LANTERNS : slot === 'trail' ? FAIRE_TRAILS : FAIRE_TITLES;
+  if (id === '' || (slot === 'title' && id === 'none') || (L[id] && F.own.includes(id))) { F[slot] = id; if (SRV.ses) SRV.ses.dirty = true; }
+};
+ACT.faireSpin = function () {
+  const s = SRV.ses, p = P_; if (!s || !SRV.nearFaire('fwheel')) return;
+  const F = faireOf(p); if (F.spin === SRV.today) { log('The wheel turns once a day for you. Come back tomorrow!', '#ff8060'); return; }
+  F.spin = SRV.today; s.dirty = true;
+  let r = Math.random() * FAIRE_WHEEL.reduce((a, w) => a + w.w, 0), idx = 0; for (let i = 0; i < FAIRE_WHEEL.length; i++) { r -= FAIRE_WHEEL[i].w; if (r <= 0) { idx = i; break; } }
+  const lab = FAIRE_WHEEL[idx].label; let text = '';
+  const give = items => { const bag = p.bag.map(x => x && Object.assign({}, x)); for (const x of items) if (!addToContainer(bag, x)) return false; for (let i = 0; i < bag.length; i++) p.bag[i] = bag[i]; return true; };
+  if (/tokens/.test(lab)) { const n = parseInt(lab, 10); const g = SRV.faireEarn(s, n, 'the Wheel of Fortune'); text = g ? 'You win ' + g + ' tokens!' : 'Tokens! (but you have reached today\'s limit)'; }
+  else if (lab === 'Gold') { const g = Math.round(chestGold(p.level) * 3); p.gold += g; text = 'You win ' + fmt(g) + ' gold!'; }
+  else {
+    const items = lab === 'Draughts' ? [{ uid: uid(), kind: 'potion', id: 'hp', qty: 3 }, { uid: uid(), kind: 'potion', id: 'mp', qty: 3 }] : lab === 'Lesser Orb' ? [{ uid: uid(), kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: 1, qty: 1 }] : [{ uid: uid(), kind: 'gem', gem: pick(GEM_KEYS), tier: 1, qty: 1 }];
+    if (give(items)) text = 'You win ' + items.map(x => itemName(x) + (x.qty > 1 ? ' x' + x.qty : '')).join(' and ') + '!';
+    else { const g = SRV.faireEarn(s, 10, 'the Wheel of Fortune: your bags were full'); text = 'Your bags were full: ' + g + ' tokens instead.'; }
+  }
+  log('Wheel of Fortune: ' + text, '#ffd060'); s.out.push(['fw', idx, text]);
+};
+// the Treasure Hunt: today's chests (the same spots the players' browsers work out)
+ACT.faireChest = function (k) {
+  const s = SRV.ses, p = P_; if (!s || !SRV.faire.open || s.inst !== SRV.world || p.dead) return;
+  if (!SRV.faireSpots) SRV.faireSpots = faireChestSpots(G.world, SRV.today);
+  const c = SRV.faireSpots[k]; if (!c || Math.hypot(p.x - c.x, p.y - c.y) > 2.8) return;
+  const F = faireOf(p); if (F.chest.d !== SRV.today) F.chest = { d: SRV.today, got: [] };
+  if (F.chest.got.includes(k)) return;
+  F.chest.got.push(k); s.dirty = true;
+  if (!F.hunt || F.hunt.wk !== SRV.fboard.wk) F.hunt = { wk: SRV.fboard.wk, n: 0 }; F.hunt.n++;
+  banner('Faire Treasure', F.chest.got.length + ' of ' + FAIRE_CHESTS + ' found today', '#ffd060'); sfx('chest');
+  SRV.faireEarn(s, FAIRE_CHEST_TOK, 'Faire Treasure');
+  SRV.faireRecord(s, 'hunt', F.hunt.n);
+};
+// the two games: one player, their own pen
+ACT.faireGame = function (g) {
+  const s = SRV.ses, p = P_; if (!s || p.dead || (g !== 'range' && g !== 'pit')) return;
+  const npc = SRV.nearFaire(g === 'range' ? 'frange' : 'fpit'); if (!npc) return;
+  const seed = Math.floor(Math.random() * 1e9), map = genFaireGame(g, seed), I = SRV.newInst('f:' + s.key + ':' + g + ':' + seed, map, []);
+  I.fg = { game: g, seed, owner: s, end: G.time + (g === 'range' ? FAIRE_RANGE_T : FAIRE_PIT_T), score: 0, wave: 0, lvl: p.level, rng: new RNG(seed), next: G.time + 1.5, back: { x: npc.x + 1.5, y: npc.y + 1.5 } };
+  p.recall = null; p.attacking = false; p.target = null;
+  SRV.joinInst(s, I, map.spawnPoint.x, map.spawnPoint.y);
+  s.out.push(['banner', FAIRE_GAMES[g], g === 'range' ? '60 seconds — hit every dummy!' : 'Survive the waves!', '#ffc860']);
+};
+SRV.fgameSpawn = function (I, sp) { const m = spawnMonster(Object.assign({ noRespawn: true }, sp), I.map); I.monsters.push(m); return m; };
+SRV.fgameTick = function (I) {
+  const F = I.fg, s = F.owner;
+  if (!s || s.sessionGone || s.inst !== I) { SRV.fgameFinish(I, true); return; }
+  for (const m of I.monsters) if (m.dead && !m.counted) { m.counted = true; if (F.game === 'range') F.score += m.elite ? 3 : 1; }
+  if (F.game === 'range') {
+    for (let i = I.monsters.length - 1; i >= 0; i--) { const m = I.monsters[i]; if (m.dead && m.deathT > 1.5) I.monsters.splice(i, 1); }
+    if (G.time >= F.next && I.monsters.filter(m => !m.dead).length < 4) {
+      const at = faireSpot(I.map, F.rng, s.p), m = SRV.fgameSpawn(I, { type: 'faire_dummy', lvl: Math.max(1, F.lvl), x: at.x, y: at.y, elite: F.rng.next() < 0.2 });
+      m.maxHp = m.hp = 1; F.next = G.time + 0.6;
+    }
+  } else {
+    const alive = I.monsters.some(m => !m.dead && !m.add);
+    if (F.wave > 0 && !alive && !F.cleared) { F.cleared = true; F.score = F.wave; F.next = G.time + 3; s.out.push(['banner', 'Wave ' + F.wave + ' cleared', 'The next wave comes in 3 seconds', '#ffc860']); for (const m of I.monsters) if (m.add && !m.dead) { m.hp = 0; m.dead = true; } }
+    if ((F.wave === 0 || F.cleared) && G.time >= F.next) {
+      F.wave++; F.cleared = false; const n = Math.min(9, 2 + F.wave), pool = fairePitPool(F.lvl), mul = 1 + 0.1 * (F.wave - 1);
+      for (let k = 0; k < n; k++) { const at = faireSpot(I.map, F.rng, s.p), m = SRV.fgameSpawn(I, { type: F.rng.pick(pool), lvl: F.lvl, x: at.x, y: at.y, soft: true, tmul: mul, elite: F.wave % 3 === 0 && k === 0 }); m.state = 'chase'; }
+      for (let i = I.monsters.length - 1; i >= 0; i--) if (I.monsters[i].dead && I.monsters[i].deathT > 3) I.monsters.splice(i, 1);
+      s.out.push(['banner', 'Wave ' + F.wave, n + ' monsters', '#ff8060']);
+    }
+  }
+  if (G.time >= F.end) SRV.fgameFinish(I, false);
+};
+// the game ends: tokens and the scoreboard, then back to the Faire grounds (unless the player is leaving anyway)
+SRV.fgameFinish = function (I, leaving) {
+  const F = I.fg; if (F.done) return; F.done = true;
+  const s = F.owner; if (!s || s.sessionGone) return;
+  const was = SRV.ses; SRV.enterSes(s);
+  try {
+    const tok = F.game === 'range' ? F.score : 10 * F.score;
+    log(FAIRE_GAMES[F.game] + ' over: ' + (F.game === 'range' ? F.score + ' points' : F.score + ' wave' + (F.score === 1 ? '' : 's') + ' cleared') + '.', '#ffc860');
+    if (!leaving) banner(FAIRE_GAMES[F.game] + ' over', F.game === 'range' ? 'Score ' + F.score : F.score + ' waves cleared', '#ffc860');
+    if (tok > 0) SRV.faireEarn(s, tok, FAIRE_GAMES[F.game]);
+    SRV.faireRecord(s, F.game, F.score);
+    for (const m of I.monsters) if (!m.dead) { m.hp = 0; m.dead = true; }
+    if (!leaving && s.inst === I && !s.p.dead) { if (SRV.faire.open && SRV.faire.inst) SRV.joinInst(s, SRV.faire.inst, F.back.x, F.back.y); else SRV.leaveToWorld(s); }
+  } finally { SRV.enterSes(was); }
+};
+
 // ----- loot: the killer's (and each party member's own share) for the first minute, then anyone's until it is gone -----
 // (works with the game code of the version before too: the server may run for a few minutes with the previous game
 // version, until a new version goes live and it restarts onto it)
@@ -569,7 +749,7 @@ SRV.snap = function (s) {
   const pl = [];
   for (const q of I.players) {
     if (q === p || !near(q.x, q.y)) continue;
-    const ok = SRV.outfit(q), e = [q.name, R1(q.x), R1(q.y), q.dir | 0, q.facing, q.moving ? 1 : 0, q.act ? q.act.kind : 0, Math.round(q.hp / q.st.maxHp * 100), q.dead ? 1 : 0, q.cls, q.gender, q.level, q.stealthT > 0 ? 1 : 0, SRV.towerTag(q)];
+    const ok = SRV.outfit(q), e = [q.name, R1(q.x), R1(q.y), q.dir | 0, q.facing, q.moving ? 1 : 0, q.act ? q.act.kind : 0, Math.round(q.hp / q.st.maxHp * 100), q.dead ? 1 : 0, q.cls, q.gender, q.level, q.stealthT > 0 ? 1 : 0, SRV.towerTag(q), SRV.cosTag(q)];
     if (s.outfits.get(q.name) !== ok) { s.outfits.set(q.name, ok); e.push(ok); }
     pl.push(e);
   }
@@ -607,11 +787,12 @@ SRV.snap = function (s) {
   out.tr = SRV.tradeView(s);
   out.dn = I.dungeon !== undefined ? [I.dungeon, I.seed, I.lvl] : null;
   out.tw = I.tower ? [I.tower.floor, I.tower.seed, I.tower.cleared ? 1 : 0] : null;
+  if (SRV.hasFaire) { out.fo = SRV.faire.open ? 1 : 0; out.ft = SRV.today; out.fm = I === SRV.faire.inst ? 1 : 0; out.fg = I.fg ? [I.fg.game, I.fg.seed, R1(Math.max(0, I.fg.end - G.time)), I.fg.score, I.fg.wave] : null; }
   if (I.dungeon !== undefined) { const ex = I.map.bossDead ? I.map.objects.filter(o => o.type === 'exit' && !o.stairs).pop() : null; out.dg = [I.map.bossDead ? 1 : 0, ex ? [ex.x, ex.y] : null]; }
   return out;
 };
 // everything of the character the browser shows in its windows (as JSON text; sent only when it changed)
-SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower'];
+SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower', 'cos'];
 SRV.charData = function (s) { const p = s.p, o = {}; for (const k of SRV.CHAR_KEYS) o[k] = p[k]; o.stash = s.save.stash; return JSON.stringify(o); };
 function NET_KEY(I) { return I.id; }
 // ----- what a player may send (everything is checked: the browser is never trusted) -----

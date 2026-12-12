@@ -1,7 +1,7 @@
 {
-"version": 1797034305,
+"version": 1797036036,
 "files": {
-"index.html": "9a177fa3bf11ba60e238ca544055abcd8a84be0f1ecb48b3498326047630ae3e",
+"index.html": "2d2aa1b49e0c2aa9787dd24a317906bda683fa6ffd906210662919e7875abce6",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
 "spr/m_leather_hood.webp": "beaf9db342f8c30fbbdb4828a611cdbc8b5d3f74b15e5bba5a8dd39c75d9499d",
@@ -75,7 +75,7 @@
 "spr/f_default_feet.webp": "a83c7d8578d8cb051e8b5a5eeda730271a867db608d5c31ac869926dbd6b9c22",
 "spr/f_staff.webp": "7d6d36058ca184232f9abc53f55bd7a504f8331265322d966fd975371ad7b09e",
 "spr/f_mage_vest_alt2.webp": "230d7c4cf14f5be7c31592d591635b4d6804616f2af8a64b838bcca9f3473146",
-"spr/props.webp": "d539ab739c7918adda011a607cdfff2b2540918bb04597136a193301d22bf81a",
+"spr/props.webp": "e58eaeab1e02a75cb3cafdd15ffebe222828c8a865cff5377f1a21de94aa97eb",
 "spr/m_shortsword.webp": "e231fd302a767970221b401a1b3b2b22fbf98eb7829d561c6d7cd92f8b393ff8",
 "spr/m_mage_vest_alt1.webp": "ae30e291a60c077c2d11de5db77ddd9f9075deffca5a907ab376db83d4e4951a",
 "spr/f_plate_helm.webp": "b1feb36ac3717c073cbafce30a55b2428fc53e0c577b50a2291965ecdb5e37f7",
@@ -131,7 +131,7 @@
 "spr/f_mage_hood_alt2.webp": "7db2a16f3507c7f0b06432e3c13f72fae5f35eaba2fd2cccc8748d45e1a6041b",
 "spr/m_mace.webp": "dbd8e39604b0638edcea4ef4c7e13db8c76a27caecd0d6638ac2269f91a383fd",
 "spr/favicon-32.png": "52efe0159570be1c4e6b3e5054ba2d951f76bb9c10bb1d5e3fe74905b7ab5696",
-"spr/world.json": "f01cd61aa6773b70c6d0e97ad718cc8e9527a70c1926ede580f62867597af683",
+"spr/world.json": "ad4646e42b564585d1307a594d45ea2eeb2e66dd7281602e61b9f2150ffac39f",
 "spr/m_default_feet.webp": "6dbe8ce1b5a11b8dbaf5832ebbeaace71c6b4c658deffa8a47d73b48dd1ab0c5",
 "spr/f_wand.webp": "3e72c64c54a92fb59a099fa22202612fd5ae6d863fa042f197e58d50cf4fbbf0",
 "spr/m_rod.webp": "140bd44236b3b5d59b2959b040f42752ffac8c5154ce4b3d3d1371a18a9f826b",
@@ -162,7 +162,7 @@
 },
 "server": {
 "acme.js": "0a3dc66e9447e9f4d82377af6d3b53e59ccdb1a1d65ae983779f82f41166471d",
-"server.js": "a36815cfef31c2fc2acaef4fbe610379d968ec64cc73c5a9a9fa592019bcf6b0",
+"server.js": "a646059dc0a896ba211ebfb5b7d6da4c018ffa02ff76f425745e22281678aa85",
 "node_modules/ws/browser.js": "010da44addea1d88b2b732540c3f1fd0cbcb28926b96623d4c64222e0ead2d0e",
 "node_modules/ws/README.md": "9fee727f0a8c7fbebca126ba23e7449ffaf6b7cfb871b7bf80a19018fe8218f4",
 "node_modules/ws/LICENSE": "2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef",
@@ -185,7 +185,7 @@
 "gserver/charcheck.js": "7fe0449a0b8942e0c40b1dbce0137f9eb224e84998e771f44de8e5cfcca8e8f5",
 "gserver/core.js": "88d27c3e99e216aacfc3bc886b7ceab35cc9d050c37f2a5bd8f3b335a5d7b795",
 "gserver/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
-"gserver/gameserver.js": "e665eb559b70f1f50f653d35d445a9b281f6e09f25d306cf744d6292cad90013",
-"gserver/prelude.js": "09ee7f8123dc9bbeb43437cdca9a737f4a83bbc5e7d8f7dccee8855bf97c0dcb"
+"gserver/gameserver.js": "173ceb04a6d7fef462fb0abaf2bb2e2886746ad6602a28923989b2f28c926ff7",
+"gserver/prelude.js": "f1379f2fc3fedfe7a575a2707e935940c730d136265208076a9bd04374d54d27"
 }
 }

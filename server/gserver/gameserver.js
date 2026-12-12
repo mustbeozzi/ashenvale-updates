@@ -25,8 +25,14 @@ function startGameServer(opts) {
     if (!opts.towerFile || !SRV.boardDirty) return; SRV.boardDirty = false;
     try { const tmp = opts.towerFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(SRV.board)); fs.renameSync(tmp, opts.towerFile); } catch (e) { SRV.boardDirty = true; log('Trial Tower leaderboard could not be saved: ' + e.message); }
   };
+  // the Weekend Faire's scoreboard and the prizes still to give (opts.faireFile)
+  if (opts.faireFile) { try { if (fs.existsSync(opts.faireFile)) SRV.fboardLoad(JSON.parse(fs.readFileSync(opts.faireFile, 'utf8'))); } catch (e) { log('Weekend Faire scoreboard could not be read: ' + e.message); } }
+  const saveFaire = () => {
+    if (!opts.faireFile || !SRV.fboardDirty) return; SRV.fboardDirty = false;
+    try { const tmp = opts.faireFile + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(SRV.fboard)); fs.renameSync(tmp, opts.faireFile); } catch (e) { SRV.fboardDirty = true; log('Weekend Faire scoreboard could not be saved: ' + e.message); }
+  };
   saveBoard();
-  const boardTimer = setInterval(saveBoard, 5000);
+  const boardTimer = setInterval(() => { saveBoard(); saveFaire(); }, 5000);
 
   const WebSocketServer = opts.WebSocketServer || require(WS_DIR).WebSocketServer; // (the main server passes its own)
   const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
@@ -95,7 +101,7 @@ function startGameServer(opts) {
     // hand a WebSocket upgrade for /play to the game
     upgrade(req, sock, head) { wss.handleUpgrade(req, sock, head, ws => wss.emit('connection', ws, req)); },
     saveAll,
-    stop() { clearTimeout(timer); clearInterval(saveTimer); clearInterval(boardTimer); saveAll(); saveBoard(); for (const c of conns.values()) try { c.ws.close(); } catch (e) { } wss.close(); },
+    stop() { clearTimeout(timer); clearInterval(saveTimer); clearInterval(boardTimer); saveAll(); saveBoard(); saveFaire(); for (const c of conns.values()) try { c.ws.close(); } catch (e) { } wss.close(); },
   };
 }
 module.exports = { startGameServer, TICK };

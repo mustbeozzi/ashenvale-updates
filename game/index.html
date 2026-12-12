@@ -733,7 +733,7 @@ body:not(.playing) #announce.below{top:200px}
 <b>U</b><span>Drop rates for monsters, chests and dungeons</span><b>Mouse wheel</b><span>Zoom</span><b>Esc</b><span>Close windows · clear your target · then open the menu (Resume / Settings / Quit)</span></div>
 <p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Cinderhallow open at levels 40, 60, 80 and 100. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt).</div></div></div>
 
-<div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escNotes">Update Log</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Exit Game</button><button class="brushbtn" id="escResume">Resume Game</button></div>
+<div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escNotes">Update Log</button><button class="brushbtn" id="escWardrobe">Wardrobe</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Exit Game</button><button class="brushbtn" id="escResume">Resume Game</button></div>
 <div id="p_settings" class="panel frame hidden" style="left:50%;top:60px;transform:translateX(-50%);width:640px;max-height:calc(100vh - 90px)"><div class="ph"><h3>Settings</h3><span class="x" onclick="UI.close('settings')">✕</span></div><div class="pb" id="settingsBody"></div></div>
 <div id="p_gemsock" class="panel frame hidden" style="width:420px"><div class="ph"><h3>Gem Socketing</h3><span class="x" onclick="UI.close('gemsock')">✕</span></div><div class="pb" id="gsBody"></div></div>
 <div id="p_enchant" class="panel frame hidden" style="width:400px"><div class="ph"><h3>Enchanting</h3><span class="x" onclick="UI.close('enchant')">✕</span></div><div class="pb" id="enchBody"></div></div>
@@ -1092,6 +1092,7 @@ const MONSTERS = {
   voidspawn: { name: 'Void Spawn', shape: 'slime', pal: { body: '#4a2a7a', dark: '#200a40', light: '#8a60d0', eye: '#ff60ff' }, size: 1.05, hp: 1.3, dmg: 1.05, spd: 2.8, mats: ['essence'] },
   // Dungeon monsters
   // The Sunken Barracks (solo dungeon): deserters and their war-priests, turned hollow in the cellars
+  faire_dummy: { name: 'Target Dummy', shape: 'humanoid', pal: { body: '#a08050', dark: '#5a4428', light: '#c8a878', skin: '#a08050', cloth: '#a03030', eye: '#000' }, opts: {}, size: 1, hp: 1, dmg: 0, spd: 0, prop: 'dummy', passive: true, mats: ['insignia'] },
   barracks_footman: { name: 'Hollow Footman', shape: 'humanoid', pal: { body: '#6a6a70', dark: '#2a2a30', light: '#a0a0a8', skin: '#b09080', cloth: '#7a1e1e', eye: '#fff' }, opts: { weapon: 'sword', helm: 'helm', shield: true }, size: 1, hp: 1.05, dmg: 1.0, spd: 3.2, mats: ['insignia'] },
   barracks_bowman: { name: 'Barracks Crossbowman', shape: 'humanoid', pal: { body: '#5a4a3a', dark: '#2a2018', light: '#8a7058', skin: '#b09080', cloth: '#6a1a1a', eye: '#fff' }, opts: { weapon: 'bow', helm: 'helm' }, size: 1, hp: 0.85, dmg: 0.95, spd: 3.0, ranged: 7, proj: '#e0d0b0', mats: ['insignia'] },
   barracks_chaplain: { name: 'Battle Chaplain', shape: 'humanoid', pal: { body: '#4a3a5a', dark: '#201828', light: '#7a6a8a', skin: '#b09080', cloth: '#5a2a1a', eye: '#fff' }, opts: { weapon: 'staff', robe: true }, size: 1, hp: 0.85, dmg: 1.05, spd: 2.9, ranged: 7, proj: '#ffc860', mats: ['insignia'] },
@@ -3777,6 +3778,7 @@ function genOverworld() {
   }
   clearLandmarkViews(map);
   buildTrialTower(map);
+  buildFaireGate(map);
   map.spawnPoint = { x: TOWN.x + 0.5, y: TOWN.y + 5.5 };
   map.reserved = reserved;
   return map;
@@ -4690,15 +4692,15 @@ function dropQuality(src, level, mf = 0, blessedBoost = 0) {
 }
 // ----- Loot tables (used by the game AND the staff Drop Rates viewer) -----
 const LOOT = {
-  mob:    { label: 'Normal monster', gold: 0.5, goldMul: 1, gear: 0.08, gear2: 0, q: 'mob', gem: 0.022, orb: 0.05, orbBonus: 0, potion: 0.05, mat: 0.26 },
-  elite:  { label: 'Elite monster', gold: 1, goldMul: 2, gear: 0.5, gear2: 0.15, q: 'elite', gem: 0.2, orb: 0.3, orbBonus: 0.5, potion: 0.12, mat: 0.26 },
+  mob:    { label: 'Normal monster', gold: 0.5, goldMul: 1, gear: 0.2, gear2: 0, q: 'mob', gem: 0.022, orb: 0.05, orbBonus: 0, potion: 0.05, mat: 0.26 },
+  elite:  { label: 'Elite monster', gold: 1, goldMul: 2, gear: 0.8, gear2: 0.15, q: 'elite', gem: 0.2, orb: 0.3, orbBonus: 0.5, potion: 0.12, mat: 0.26 },
   named:  { label: 'Named zone elite', gold: 1, goldMul: 3, gear: 1, gear2: 0.5, q: 'named', q2: 'elite', ilvl: 2, gem: 1, orb: 1, orbBonus: 1, potion: 0.25, mat: 0.26 },
-  dmob:   { label: 'Group dungeon monster', gold: 0.5, goldMul: 1, gear: 0.14, gear2: 0, q: 'dmob', gem: 0.022, orb: 0.05, orbBonus: 0, orbDungeon: true, potion: 0.05, mat: 0.26 },
-  delite: { label: 'Group dungeon elite', gold: 1, goldMul: 2, gear: 0.7, gear2: 0.25, q: 'delite', gem: 0.2, orb: 0.3, orbBonus: 0.5, orbDungeon: true, potion: 0.12, mat: 0.26 },
+  dmob:   { label: 'Group dungeon monster', gold: 0.5, goldMul: 1, gear: 0.32, gear2: 0, q: 'dmob', gem: 0.022, orb: 0.05, orbBonus: 0, orbDungeon: true, potion: 0.05, mat: 0.26 },
+  delite: { label: 'Group dungeon elite', gold: 1, goldMul: 2, gear: 1, gear2: 0.25, q: 'delite', gem: 0.2, orb: 0.3, orbBonus: 0.5, orbDungeon: true, potion: 0.12, mat: 0.26 },
   dchest: { label: 'Group dungeon chest', gearN: [2, 3], q: 'dchest', gem: 0.6, gemLvl: 10, orb: 1, orbN: 1, orbBonus: 1, orbDungeon: true, goldK: 1 },
   dboss:  { label: 'Group dungeon boss', gearN: [2, 3], q: 'dboss', gem: 1, gemLvl: 20, orb: 1, orbN: 2, orbBonus: 2, orbDungeon: true, goldK: 2.5 },
-  bmob:   { label: 'Solo dungeon monster', gold: 0.5, goldMul: 1, gear: 0.11, gear2: 0, q: 'bmob', gem: 0.015, orb: 0.035, orbBonus: 0, potion: 0.07, mat: 0.2 },
-  belite: { label: 'Solo dungeon elite', gold: 1, goldMul: 2, gear: 0.6, gear2: 0.18, q: 'belite', gem: 0.12, orb: 0.2, orbBonus: 0.3, potion: 0.15, mat: 0.2 },
+  bmob:   { label: 'Solo dungeon monster', gold: 0.5, goldMul: 1, gear: 0.26, gear2: 0, q: 'bmob', gem: 0.015, orb: 0.035, orbBonus: 0, potion: 0.07, mat: 0.2 },
+  belite: { label: 'Solo dungeon elite', gold: 1, goldMul: 2, gear: 0.9, gear2: 0.18, q: 'belite', gem: 0.12, orb: 0.2, orbBonus: 0.3, potion: 0.15, mat: 0.2 },
   bchest: { label: 'Solo dungeon chest', gearN: [1, 2], q: 'bchest', gem: 0.35, gemLvl: 0, orb: 0.6, orbN: 1, orbBonus: 0.5, potion: 0.5, goldK: 0.6 },
   bboss:  { label: 'Solo dungeon boss', gearN: [2, 2], q: 'bboss', gem: 0.8, gemLvl: 0, orb: 1, orbN: 1, orbBonus: 1, potion: 1, goldK: 1.6 },
   bfinal: { label: 'Solo dungeon vault (behind boss)', gearN: [3, 4], q: 'bfinal', gem: 1, gemN: 2, gemLvl: 0, orb: 1, orbN: 2, orbBonus: 1.5, vault: 'solo' },
@@ -4712,7 +4714,7 @@ function wchestGold(L, t) { return chestGold(L) * (1 + t * 0.6); }
 // solo vaults 2.3x at the bottom rising to ~6x near level 90, group hoards 4-5x at level 40 rising to 10x at level 100.
 function vaultMult(L, kind) { const f = Math.pow(clamp(L, 1, 100) / 100, 1.5); return kind === 'group' ? 3 + 7 * f : 2.3 + 4.7 * f; }
 function vaultGold(L, kind) { return wchestGold(L, 2) * vaultMult(L, kind); }
-function wchestLoot(t) { return { gearN: t >= 3 ? 2 : 1, gear: 0.64 + t * 0.12, q: 'wchest', boost: t * 0.8, minQ: t >= 4 ? 1 : 0, gem: 0.15 + t * 0.1, gemLvl: t * 4, orb: 0.25 + t * 0.12, orbBonus: t * 0.4, potion: 0.4, mat: 0.5 }; }
+function wchestLoot(t) { return { gearN: t >= 3 ? 2 : 1, gear: 0.85 + t * 0.12, q: 'wchest', boost: t * 0.8, minQ: t >= 4 ? 1 : 0, gem: 0.15 + t * 0.1, gemLvl: t * 4, orb: 0.25 + t * 0.12, orbBonus: t * 0.4, potion: 0.4, mat: 0.5 }; }
 // exact odds, for the viewer
 function qualityOdds(src, level, mf = 0, boost = 0, minQ = 0) {
   const T = DROP_TABLES[src], m = 1 + mf, g = T.g * m, h = (T.dungeon || level >= 50 ? T.h : 0) * m;
@@ -5353,7 +5355,8 @@ const Music = {
 const ZONE_THEME = ['wild', 'wild', 'wild', 'desert', 'grave', 'frost', 'hell', 'void'];
 function musicForPlace() {
   if (!G.map) return 'town';
-  if (G.map.kind === 'dungeon' || G.map.kind === 'tower') return 'dungeon';
+  if (G.map.kind === 'dungeon' || G.map.kind === 'tower' || (G.map.kind === 'fgame' && G.map.fgame === 'pit')) return 'dungeon';
+  if (G.map.kind === 'faire' || G.map.kind === 'fgame') return 'town';
   return G.curZone === -1 || G.curZone < -1 ? 'town' : ZONE_THEME[G.curZone] || 'wild';
 }
 
@@ -5490,7 +5493,7 @@ function makePlayer(c) {
   return p;
 }
 function playerToSave(p) {
-  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'trainV', 'barV', 'expFix', 'tower'];
+  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'trainV', 'barV', 'expFix', 'tower', 'cos'];
   const o = {}; keys.forEach(k => o[k] = p[k]);
   // log out where you stand; inside a dungeon you return to its entrance in the world
   o.pos = G.map && G.map.kind === 'world' ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER } : (G.returnPos ? { x: G.returnPos.x, y: G.returnPos.y, wv: WORLD_VER } : null);
@@ -5591,7 +5594,7 @@ function aggro(m) {
   if (['beast', 'golem', 'spider', 'scorpion'].includes(m.def.shape)) sfx('growl', 0.5, m.x, m.y);
   const pk = m.sp && m.sp.pack;
   if (pk) for (const o of G.monsters) if (!o.dead && o !== m && o.state === 'idle' && o.sp && o.sp.pack === pk) o.state = 'chase';
-  else if (G.map.kind === 'dungeon' || G.map.kind === 'tower') for (const o of G.monsters) if (!o.dead && o !== m && o.state === 'idle' && !o.boss && dist2(o.x, o.y, m.x, m.y) < 9) o.state = 'chase';
+  else if (G.map.kind === 'dungeon' || G.map.kind === 'tower' || G.map.kind === 'fgame') for (const o of G.monsters) if (!o.dead && o !== m && o.state === 'idle' && !o.boss && dist2(o.x, o.y, m.x, m.y) < 9) o.state = 'chase';
 }
 
 function moveEnt(e, dx, dy, map) {
@@ -5648,6 +5651,7 @@ function updateMonster(m, dt) {
   if (m.dead) { m.deathT += dt; return; }
   if (m.act) { m.act.t += dt; if (m.act.t >= m.act.dur) m.act = null; }
   m.hitT = Math.max(0, m.hitT - dt); m.lunge = Math.max(0, m.lunge - dt);
+  if (m.def.passive) return; // a Faire target dummy: stands there and takes it
   // dots
   for (let i = m.dots.length - 1; i >= 0; i--) {
     const d = m.dots[i]; d.t -= dt; d.acc += dt;
@@ -6109,6 +6113,7 @@ function respawn() {
   const p = P_; p.dead = false; p.buffs = []; p.absorb = 0;
   if (G.map.kind === 'dungeon') { enterWorld(); log('Your dungeon run has ended.', '#ffa040'); }
   else if (G.map.kind === 'tower') { enterWorld(); log('Your climb of the Trial Tower has ended. Speak to the Keeper of the Trial to climb again.', '#ffa040'); }
+  else if (G.map.kind === 'fgame' || G.map.kind === 'faire') { enterWorld(); log('You fell: your game at the Faire has ended.', '#ffa040'); }
   const sp = G.world.spawnPoint; p.x = sp.x; p.y = sp.y;
   p.hp = p.st.maxHp; p.mp = p.st.maxMp;
   UI.showDeath(false);
@@ -6123,7 +6128,7 @@ function killMonster(m) {
   if (p.target === m) { p.target = null; p.attacking = false; }
   burst(m.x, m.y, m.def.pal.body, 14, 2, 15, false, 0.8); sfx('mdeath', 0.5, m.x, m.y);
   if (m.lastHit && m.lastHit.bot && !botInParty(m.lastHit)) { botKilled(m.lastHit, m); m.loot = []; if (m.sp && !m.sp.noRespawn) m.sp.respawnT = m.boss ? 600 : m.named ? 150 : rr(25, 40); return; }
-  if (G.map && G.map.kind === 'tower') { m.loot = []; if (!m.mirror) COOP.onKill(m); return; } // the Trial Tower: no EXP, loot or quest credit (clearing the floor is the reward)
+  if (G.map && (G.map.kind === 'tower' || G.map.kind === 'fgame')) { m.loot = []; if (!m.mirror) COOP.onKill(m); return; } // the Trial Tower: no EXP, loot or quest credit (clearing the floor is the reward)
   // XP
   let xp = 1.5 * (10 + m.lvl * 5) * (1 + m.lvl / 60) * (m.boss ? 30 : m.named ? 12 : m.elite ? 3 : 1);
   if (greyLevel(m.lvl, p.level)) xp = 0;
@@ -6498,7 +6503,7 @@ function useAbility(i) {
   const C = CLASSES[p.cls], ab = barAb(p, i); if (!ab) return;
   if (p.casting) return;
   if (p.level < ab.lvl) { log(`${ab.name} unlocks at level ${ab.lvl}.`, '#a0a0a0'); return; }
-  if (ab.type === 'gate' && G.map && G.map.kind === 'tower') { log('The Trial Tower holds you: no Illusion Gate opens here. Use Leave the Tower by the entrance.', '#ff9070'); return; }
+  if (ab.type === 'gate' && G.map && (G.map.kind === 'tower' || G.map.kind === 'fgame')) { log('The Trial Tower holds you: no Illusion Gate opens here. Use Leave the Tower by the entrance.', '#ff9070'); return; }
   if ((p.cds[ab.id] || 0) > 0 || p.gcd > 0) return;
   const cost = Math.round(ab.cost * p.st.maxMp);
   if (p.god) p.mp = p.st.maxMp;
@@ -6730,6 +6735,7 @@ function startRecall() {
   const p = P_; if (p.dead) return;
   if (G.map.kind === 'dungeon') { log('You cannot recall inside a dungeon. Use the exit portal.', '#ff8060'); return; }
   if (G.map.kind === 'tower') { log('You cannot recall inside the Trial Tower. Use Leave the Tower by the entrance.', '#ff8060'); return; }
+  if (G.map.kind === 'fgame') { log('You cannot recall during a Faire game.', '#ff8060'); return; }
   if ((p.cds.recall || 0) > 0) { log(`Recall is on cooldown (${Math.ceil(p.cds.recall)}s).`, '#a0a0a0'); return; }
   p.recall = { t: 0, dur: 3 }; p.path = null; p.attacking = false;
   log('Recalling to town...', '#80c0ff');
@@ -6891,6 +6897,7 @@ function interact(o) {
       break;
     }
     case 'igate': useIllusionGate(o); break;
+    case 'fgate': log('The Weekend Faire is held on the game server, every Friday 18:00 to Sunday 23:59 (Amsterdam time).', '#ffc860'); break;
     case 'tdoor': { const k = G.map.objects.find(x => x.type === 'npc' && x.role === 'tower'); if (k) UI.openNpc(k); break; }
     case 'wchest': startLockpick(o, openWorldChest); break;
     case 'waystone': if (!p.ws.includes(o.id)) { p.ws.push(o.id); log(`Waystone discovered: ${o.name}`, '#80d0ff'); } UI.openWaystones(); break;
@@ -7022,7 +7029,7 @@ function updatePlayer(dt) {
 }
 // where am I: the zone name, its banner, the music and the zone's colour change as I walk into another area
 function zoneCheck(p, map) {
-  const z = map.kind === 'world' ? map.zoneAt(p.x, p.y) : map.kind === 'tower' ? 200 + map.tower : 100 + map.dungeon;
+  const z = map.kind === 'world' ? map.zoneAt(p.x, p.y) : map.kind === 'tower' ? 200 + map.tower : map.kind === 'faire' ? 300 : map.kind === 'fgame' ? 301 : 100 + map.dungeon;
   if (z !== G.curZone) {
     G.curZone = z;
     if (map.kind === 'world') {
@@ -7032,7 +7039,7 @@ function zoneCheck(p, map) {
     UI.refreshZone();
     Music.play(musicForPlace());
   }
-  G.safe = map.kind === 'world' && z === -1;
+  G.safe = (map.kind === 'world' && z === -1) || map.kind === 'faire';
 }
 // one projectile's flight and hit (runs as the player who shot it, if any)
 function stepProj(pr, i, dt, players) {
@@ -7569,6 +7576,191 @@ function drawTowerAura(e, s, rank) {
   ctx.restore();
 }
 
+// ===== The Weekend Faire: Friday 18:00 to Sunday 23:59 (Amsterdam time), on the game server =====
+// A gate in Cinderhallow leads to the Faire grounds (one place for everyone): the Faire Merchant (tokens for orbs, gems,
+// keys and Faire-only cosmetics and titles), the Faire Crier (the day's treasure clues and the weekend's scoreboard), the
+// Wheel of Fortune (one free spin a day), the Target Range (60 seconds, hit as many dummies as you can) and the Monster
+// Pit (3 minutes of waves at your level). Tokens: at most 300 a day per character. The top 3 of each game at the end of
+// the weekend win that game's title for good. The server decides everything; this file holds what both sides need.
+const FAIRE_CAP = 300;                // tokens a character can earn in one day (weekend prizes come on top)
+const FAIRE_RANGE_T = 60, FAIRE_PIT_T = 180, FAIRE_CHESTS = 10, FAIRE_CHEST_TOK = 15;
+const FAIRE_WIN_TOK = [100, 60, 30];  // bonus tokens for the top 3 of each game
+// cosmetics bought with tokens: a lantern that floats beside you, a trail you leave as you walk, and titles
+const FAIRE_LANTERNS = {
+  amber: { name: 'Amber Lantern', col: '#ffb040', price: 200 },
+  rose: { name: 'Rose Lantern', col: '#ff6fa8', price: 250 },
+  jade: { name: 'Jade Lantern', col: '#50e0a0', price: 250 },
+  moon: { name: 'Moonlight Lantern', col: '#b8d8ff', price: 400 },
+};
+const FAIRE_TRAILS = {
+  petals: { name: 'Petal Trail', col: '#ff9ac8', price: 300 },
+  confetti: { name: 'Confetti Trail', col: '#ffd040', price: 400 },
+  fireflies: { name: 'Firefly Trail', col: '#d8ff70', price: 400 },
+  stars: { name: 'Starfall Trail', col: '#fff0b0', price: 600 },
+};
+const FAIRE_TITLES = {
+  merry: { name: 'Merrymaker', col: '#ffb0d0', price: 150 },
+  jester: { name: 'the Jester', col: '#ffd040', price: 300 },
+  ringmaster: { name: 'Ringmaster', col: '#ff7a50', price: 600 },
+  fortune: { name: "Fortune's Favourite", col: '#60e8c8', price: 1000 },
+  pitchamp: { name: 'Pit Champion', col: '#ff5a3a', won: 'pit' },       // the weekend's top 3 of each game
+  sharpshooter: { name: 'Sharpshooter', col: '#80d8ff', won: 'range' },
+  treasure: { name: 'Treasure Seeker', col: '#f0c860', won: 'hunt' },
+};
+const FAIRE_GAMES = { pit: 'Monster Pit', range: 'Target Range', hunt: 'Treasure Hunt' };
+// everything else the merchant sells (tokens)
+const FAIRE_GOODS = [
+  { id: 'pots', name: '5 Healing + 5 Mana Draughts', price: 15, make: () => [{ uid: uid(), kind: 'potion', id: 'hp', qty: 5 }, { uid: uid(), kind: 'potion', id: 'mp', qty: 5 }] },
+  ...Object.keys(ORB_TYPES).flatMap(ot => [[1, 40], [2, 120], [3, 300]].map(([t, price]) => ({ id: 'o' + ot + t, name: `${ORB_TIERS[t].name} ${ORB_TYPES[ot]} Orb`, price, make: () => [{ uid: uid(), kind: 'orb', otype: ot, tier: t, qty: 1 }] }))),
+  ...[[1, 30], [2, 80], [3, 200]].map(([t, price]) => ({ id: 'g' + t, name: `${GEM_TIERS[t]} gem (random kind)`, price, make: () => [{ uid: uid(), kind: 'gem', gem: pick(GEM_KEYS), tier: t, qty: 1 }] })),
+  ...Object.keys(KEYS).map(k => ({ id: 'k' + k, name: KEYS[k].name, price: 30, make: () => [KEY_ITEM(k)] })),
+];
+// ----- a character's Faire record: tokens, today's earnings, what they own and wear, today's spin and chests -----
+function faireOf(p) {
+  let F = p.cos; if (!F || typeof F !== 'object' || Array.isArray(F)) F = p.cos = {};
+  F.tok = Math.max(0, Math.floor(+F.tok || 0));
+  if (!F.day || typeof F.day !== 'object') F.day = { d: '', n: 0 };
+  if (!Array.isArray(F.own)) F.own = []; F.own = F.own.filter(id => FAIRE_LANTERNS[id] || FAIRE_TRAILS[id] || FAIRE_TITLES[id]);
+  for (const k of ['lantern', 'trail', 'title']) if (typeof F[k] !== 'string') F[k] = '';
+  if (F.lantern && !(FAIRE_LANTERNS[F.lantern] && F.own.includes(F.lantern))) F.lantern = '';
+  if (F.trail && !(FAIRE_TRAILS[F.trail] && F.own.includes(F.trail))) F.trail = '';
+  if (F.title && F.title !== 'none' && !(FAIRE_TITLES[F.title] && F.own.includes(F.title))) F.title = '';
+  if (!F.chest || typeof F.chest !== 'object') F.chest = { d: '', got: [] };
+  if (typeof F.spin !== 'string') F.spin = '';
+  return F;
+}
+// the title someone shows: one they chose (a Faire title), none, or (by default) their Trial Tower title
+function shownTitle(sel, towerR) {
+  if (sel === 'none') return null;
+  if (sel && FAIRE_TITLES[sel]) return { name: FAIRE_TITLES[sel].name, col: FAIRE_TITLES[sel].col };
+  return towerR ? { name: towerTitle(towerR), col: TOWER_TITLE_COL[towerR - 1] } : null;
+}
+// ----- the Faire grounds: one meadow behind the town, tents, stalls, the wheel, the range and the pit -----
+const FAIRE_N = 48, FC = 24;
+function genFaireMap() {
+  const N = FAIRE_N, C = FC, map = new GameMap(N, N, 'faire'), rng = new RNG(424242);
+  map.spawns = []; map.waystones = []; map.lvl = 1;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, d = Math.max(Math.abs(x + 0.5 - C), Math.abs(y + 0.5 - C));
+    if (d < 20) { map.block[i] = 0; map.zone[i] = -1; map.ground[i] = Math.abs(x + 0.5 - C) < 1.6 || Math.abs(y + 0.5 - C) < 1.6 ? 9 : d < 4 ? 8 : 0; }
+    else { map.ground[i] = 0; map.zone[i] = -2; }
+  }
+  const put = (x, y, type, v, tall = true, blk = true) => { if (blk) map.block[Math.floor(y) * N + Math.floor(x)] = 1; map.addProp({ x, y, kind: 'decor', spr: buildDecor(type, v), tall }); };
+  // a hedge of trees all round
+  for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
+    const d = Math.max(Math.abs(x + 0.5 - C), Math.abs(y + 0.5 - C)); if (d < 20 || d > 22) continue;
+    if ((x + y) % 2 === 0 || d < 20.6) put(x + 0.5, y + 0.5, rng.next() < 0.7 ? 'oak' : 'oak2', rng.int(0, 4), true, true);
+  }
+  const O = map.objects;
+  const look = (body, cloth, opts, extra = {}) => ({ pal: Object.assign({ body, cloth, skin: '#d0a080', trim: shade(cloth, 1.5), hair: '#6a4a24', helmC: '#9aa0aa' }, extra), opts });
+  const npc = (x, y, name, title, role, lk) => { O.push({ type: 'npc', role, x, y, name, title, look: lk, r: 2 }); map.block[Math.floor(y) * N + Math.floor(x)] = 1; };
+  // the way back to town, where you arrive
+  O.push({ type: 'exit', faire: 'leave', x: C + 0.5, y: C + 17.5, name: 'Back to Cinderhallow', col: '#ffc860', r: 2 });
+  map.lights.push({ x: C + 0.5, y: C + 17.5, r: 4.5, col: '#ffc860' });
+  map.spawnPoint = { x: C + 0.5, y: C + 14.5 };
+  npc(C - 7.5, C + 0.5, 'Pell', 'Faire Merchant', 'fmerchant', look('#7a3a5a', '#a03a6a', { helm: 'hair_long', female: true }));
+  npc(C + 3.5, C + 6.5, 'Barnaby', 'Faire Crier', 'fcrier', look('#3a4a6a', '#c08020', { helm: 'hair_short', beard: true }));
+  npc(C + 8.5, C - 1.5, 'Madame Zora', 'Wheel of Fortune', 'fwheel', look('#4a2a5a', '#6a2a8a', { helm: 'wrap', robe: true, female: true }));
+  npc(C - 6.5, C - 9.5, 'Ser Wilm', 'Target Range', 'frange', look('#4a5a32', '#3a5a2a', { helm: 'hair_short', weapon: 'bow' }));
+  npc(C + 6.5, C - 9.5, 'Grista', 'Monster Pit', 'fpit', look('#7a7e88', '#7a1a1a', { helm: 'helm', weapon: 'axe', shield: true, female: true }));
+  // stalls, tents, the wheel, the range's dummies and the pit's fence
+  put(C - 7.5, C - 1.5, 'stall', 2); put(C - 10.5, C + 2.5, 'faire_tent', 0); put(C - 11.5, C - 3.5, 'faire_tent', 1);
+  put(C + 11.5, C - 1.5, 'faire_wheel', 0);
+  put(C + 11.5, C + 4.5, 'faire_tent', 2); put(C + 7.5, C + 10.5, 'faire_tent', 0); put(C - 7.5, C + 10.5, 'faire_tent', 1);
+  for (const [x, y] of [[C - 10.5, C - 11.5], [C - 8.5, C - 13.5], [C - 5.5, C - 13.5], [C - 11.5, C - 8.5]]) put(x, y, 'dummy', (x + y) % 2);
+  for (let k = 0; k < 7; k++) { put(C + 4.5 + k, C - 13.5, 'fence', 0, false); }
+  for (let k = 0; k < 3; k++) { put(C + 10.5, C - 12.5 + k, 'fence', 0, false); }
+  for (const [x, y, t, v] of [[C - 3.5, C + 12.5, 'haystack', 0], [C + 4.5, C + 13.5, 'cart', 1], [C - 13.5, C + 7.5, 'barrel', 0], [C - 12.5, C + 8.5, 'crate', 0], [C + 13.5, C + 9.5, 'barrel', 0], [C - 2.5, C - 15.5, 'cart', 0]]) put(x, y, t, v);
+  for (const [x, y, v] of [[C - 3.5, C - 3.5, 1], [C + 3.5, C - 3.5, 6], [C - 3.5, C + 3.5, 3], [C + 3.5, C + 3.5, 7]]) put(x, y, 'bunting', v);
+  for (const [x, y] of [[C - 2.5, C + 15.5], [C + 3.5, C + 15.5], [C - 15.5, C - 0.5], [C + 15.5, C - 0.5], [C - 0.5, C - 15.5], [C - 9.5, C + 6.5], [C + 9.5, C - 6.5], [C - 9.5, C - 6.5], [C + 9.5, C + 6.5]]) { map.block[Math.floor(y) * N + Math.floor(x)] = 1; lightProp(map, x, y, 'lantern_post', 0); }
+  map.lights.push({ x: C + 0.5, y: C + 0.5, r: 8, col: '#ffd890', soft: true });
+  return map;
+}
+// ----- the two games: the Target Range (a fenced meadow) and the Monster Pit (a sand pit with stone walls) -----
+function genFaireGame(game, seed) {
+  const N = 26, C = 13, map = new GameMap(N, N, 'fgame'), R = game === 'pit' ? 8 : 9;
+  map.fgame = game; map.seed = seed; map.spawns = []; map.waystones = []; map.lvl = 1;
+  const floor = game === 'pit' ? DUNGEONS[towerDi('tomb')].floor : 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x, dx = Math.abs(x + 0.5 - C), dy = Math.abs(y + 0.5 - C);
+    if (game === 'pit' ? Math.hypot(dx, dy) < R : dx < R && dy < R) { map.block[i] = 0; map.zone[i] = 9; map.ground[i] = floor; }
+  }
+  map.spawnPoint = { x: C + 4.5, y: C + 4.5 };
+  if (game === 'pit') {
+    soloWalls(map, { wall: 'swall', torch: '#ffb060' });
+    for (const [x, y] of [[C - 5.5, C + 0.5], [C + 0.5, C - 5.5], [C + 5.5, C + 0.5], [C + 0.5, C + 5.5]]) { map.block[Math.floor(y) * N + Math.floor(x)] = 1; lightProp(map, x, y, 'skull_brazier', 0); }
+  } else {
+    for (let k = -R; k < R; k++) for (const [x, y] of [[C + k + 0.5, C - R - 0.5], [C - R - 0.5, C + k + 0.5]]) map.addProp({ x, y, kind: 'decor', spr: buildDecor('fence', 0) });
+    for (const [x, y] of [[C - 8.5, C - 8.5], [C + 8.5, C - 8.5], [C - 8.5, C + 8.5]]) { map.block[Math.floor(y) * N + Math.floor(x)] = 1; lightProp(map, x, y, 'lantern_post', 0); }
+    map.lights.push({ x: C, y: C, r: 9, col: '#fff0c0', soft: true });
+  }
+  return map;
+}
+// where the next dummy or pit monster appears (the same open floor on both sides; picked by the server)
+function faireSpot(map, rng, avoid) {
+  for (let t = 0; t < 80; t++) {
+    const x = Math.floor(rng.range(4, map.w - 4)) + 0.5, y = Math.floor(rng.range(4, map.h - 4)) + 0.5;
+    if (map.blocked(x, y) || !map.freeAt(x, y, 0.35) || (avoid && Math.hypot(x - avoid.x, y - avoid.y) < 4)) continue;
+    return { x, y };
+  }
+  return { x: map.w / 2, y: map.h / 2 };
+}
+// monsters for the pit at a level: the land whose levels hold it
+function fairePitPool(L) { let z = ZONES.findIndex(Z => L >= Z.min && L <= Z.max); if (z < 0) z = L < ZONES[0].min ? 0 : ZONES.length - 1; return ZONES[z].mons; }
+// ----- the Treasure Hunt: ten chests a day hidden across the lands (from the day's number, so both sides agree) -----
+function faireChestSpots(W, day) {
+  let seed = 7; for (const c of String(day)) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619) >>> 0;
+  const rng = new RNG(seed), N = W.w, out = [];
+  for (let k = 0; k < FAIRE_CHESTS; k++) {
+    const z = k % ZONES.length;
+    for (let t = 0; t < 4000; t++) {
+      const x = Math.floor(rng.range(10, N - 10)), y = Math.floor(rng.range(10, N - 10)), i = y * N + x;
+      if (W.zone[i] !== z || W.block[i] || (W.reserved && W.reserved[i])) continue;
+      let open = 0; for (let j = -2; j <= 2; j++) for (let q = -2; q <= 2; q++) if (W.inb(x + q, y + j) && !W.block[(y + j) * N + x + q]) open++;
+      if (open < 22 || W.objects.some(o => dist2(o.x, o.y, x + 0.5, y + 0.5) < 16) || out.some(o => dist2(o.x, o.y, x + 0.5, y + 0.5) < 400)) continue;
+      let ws = null, wd = 1e9; for (const w of W.waystones) { const d = Math.hypot(w.x - x, w.y - y); if (d < wd) { wd = d; ws = w; } }
+      out.push({ k, x: x + 0.5, y: y + 0.5, z, clue: `In ${ZONES[z].name}, about ${Math.round(wd / 5) * 5} paces from ${ws ? ws.name : 'Cinderhallow'}.` });
+      break;
+    }
+  }
+  return out;
+}
+// the Faire's gate in Cinderhallow (north of the square); it is only there while the Faire is open
+function buildFaireGate(map) {
+  const g = { type: 'fgate', x: TOWN.x + 0.5, y: TOWN.y - 19.5, name: 'The Weekend Faire', col: '#ffc860', r: 2 };
+  map.objects.push(g); map.faireGate = g;
+}
+// ----- drawing the cosmetics: a lantern that floats beside you, a trail of petals, confetti, fireflies or stars -----
+function drawFaireLantern(e, s, id) {
+  const L = FAIRE_LANTERNS[id]; if (!L || e.dead) return;
+  const t = G.time + (e.x || 0), x = s.x + 24 + Math.cos(t * 0.9) * 3, y = s.y - 74 + Math.sin(t * 1.7) * 4;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 + 0.1 * Math.sin(t * 5); ctx.drawImage(lightSprite(L.col), x - 22, y - 22, 44, 44); ctx.restore();
+  ctx.save(); ctx.strokeStyle = '#3a2a1a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x, y - 12); ctx.lineTo(x, y - 8); ctx.stroke();
+  ctx.fillStyle = '#4a3420'; ctx.fillRect(x - 5, y - 8, 10, 2.5); ctx.fillRect(x - 5, y + 6, 10, 2.5);
+  ctx.fillStyle = L.col; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.ellipse(x, y - 0.8, 4.6, 6.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.65; ctx.beginPath(); ctx.ellipse(x - 1.2, y - 2, 1.4, 2.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+}
+function faireTrail(e, id, dt) {
+  const T = FAIRE_TRAILS[id]; if (!T || e.dead || !(e.moving || e.mvFlag)) return;
+  e._ftr = (e._ftr || 0) + dt * 18; if (G.parts.length > GFX.parts) return;
+  while (e._ftr >= 1) {
+    e._ftr -= 1;
+    const x = e.x + rr(-0.3, 0.3), y = e.y + rr(-0.3, 0.3);
+    if (id === 'petals') G.parts.push({ x, y, z: rr(18, 40), vx: rr(-0.4, 0.4), vy: rr(-0.4, 0.4), vz: rr(-14, -6), life: rr(1, 1.6), t: 0, col: pick(['#ff9ac8', '#ffc0dc', '#ff7ab0']), size: rr(2.2, 3.2), float: true });
+    else if (id === 'confetti') G.parts.push({ x, y, z: rr(10, 34), vx: rr(-0.8, 0.8), vy: rr(-0.8, 0.8), vz: rr(10, 40), life: rr(0.8, 1.3), t: 0, col: pick(['#ffd040', '#40c0ff', '#ff5070', '#70e060', '#c070ff']), size: rr(2, 3) });
+    else if (id === 'fireflies') G.parts.push({ x, y, z: rr(6, 30), vx: rr(-0.3, 0.3), vy: rr(-0.3, 0.3), vz: rr(6, 18), life: rr(1.2, 2), t: 0, col: pick(['#d8ff70', '#f0ff90', '#b0ff60']), size: rr(1.6, 2.6), add: true, float: true });
+    else G.parts.push({ x, y, z: rr(20, 50), vx: 0, vy: 0, vz: rr(-30, -10), life: rr(0.6, 1), t: 0, col: pick(['#fff0b0', '#ffffff', '#ffe080']), size: rr(1.8, 3), add: true, streak: true });
+  }
+}
+// the Faire cosmetics and title of someone around you, from the server: "lantern|trail|title"
+function faireCosParse(v) { const a = typeof v === 'string' ? v.split('|') : []; return { lantern: FAIRE_LANTERNS[a[0]] ? a[0] : '', trail: FAIRE_TRAILS[a[1]] ? a[1] : '', title: a[2] === 'none' || FAIRE_TITLES[a[2]] ? a[2] : '' }; }
+const FAIRE_ROLES = ['fmerchant', 'fcrier', 'fwheel', 'frange', 'fpit'];
+// the Wheel of Fortune's slices (the server rolls one by its weight; the wheel shows them in this order)
+const FAIRE_WHEEL = [
+  { label: '10 tokens', col: '#c08030', w: 30 }, { label: 'Gold', col: '#d8b040', w: 15 }, { label: '25 tokens', col: '#a04060', w: 20 }, { label: 'Draughts', col: '#3a70b0', w: 15 },
+  { label: 'Lesser Orb', col: '#3a9a50', w: 10 }, { label: '60 tokens', col: '#8040b0', w: 5 }, { label: 'Gem', col: '#c04040', w: 5 },
+];
+
 // ===== Rendering =====
 let cv, ctx, lc, lctx, vign;
 const SQ2 = Math.SQRT2;
@@ -7740,7 +7932,7 @@ function render() {
       DRAW.push({ d: pr.x + pr.y, k: 0, o: pr });
     }
   }
-  for (const o of map.objects) { const s = toScreen(o.x, o.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 40 || s.y > b + 200) continue; DRAW.push({ d: o.x + o.y, k: 1, o }); }
+  for (const o of map.objects) { if (objHidden(o)) continue; const s = toScreen(o.x, o.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 40 || s.y > b + 200) continue; DRAW.push({ d: o.x + o.y, k: 1, o }); }
   for (const m of G.monsters) { const s = toScreen(m.x, m.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 40 || s.y > b + 200) continue; DRAW.push({ d: m.x + m.y, k: 2, o: m }); }
   DRAW.push({ d: p.x + p.y, k: 3, o: p });
   if (p.picking && p.picking.station && !p.picking.station.fixed) DRAW.push({ d: p.picking.station.x + p.picking.station.y, k: 5, o: p.picking.station });
@@ -7899,6 +8091,11 @@ function drawMonster(m) {
   if (m.lunge > 0) { const ps = toScreen(P_.x, P_.y), dx = ps.x - x, dy = ps.y - y, d = Math.hypot(dx, dy) || 1, k = Math.sin(m.lunge / 0.18 * Math.PI) * 8; x += dx / d * k; y += dy / d * k; }
   const iced = m.frozenT > 0 && m.banishT > 0; // Deep Freeze: solid ice, not a ghost
   const alpha = m.dead ? corpseAlpha(m) : m.banishT > 0 && !iced ? 0.35 + Math.sin(G.time * 4) * 0.08 : 1;
+  if (m.def.prop) { // a Faire target dummy: drawn as the training-dummy prop (a gold ring for the ones worth more)
+    const d = buildDecor(m.def.prop, (m.nid | 0) % 2); ctx.save(); ctx.globalAlpha = alpha;
+    if (m.elite && !m.dead) { ctx.globalCompositeOperation = 'lighter'; isoEllipse(ctx, m.x, m.y, 0.75, 'rgba(255,210,80,0.22)', 'rgba(255,214,90,0.95)', 2.5); ctx.globalCompositeOperation = 'source-over'; }
+    if (d && d.c) ctx.drawImage(d.c, x - d.ax, y - d.ay); ctx.restore(); return;
+  }
   if (m.banishT > 0 && !iced) { ctx.globalCompositeOperation = 'lighter'; isoEllipse(ctx, m.x, m.y, 0.8, 'rgba(180,110,255,0.18)', 'rgba(200,140,255,0.6)', 1.5); ctx.globalCompositeOperation = 'source-over'; }
   if (m.dead && hasLoot(m)) { ctx.globalCompositeOperation = 'lighter'; const k = 0.18 + Math.sin(G.time * 3 + m.x) * 0.06; isoEllipse(ctx, m.x, m.y, 0.75 * Math.min(2, m.def.size), `rgba(255,200,80,${k})`, `rgba(255,220,120,${k * 2})`, 1.5); ctx.globalCompositeOperation = 'source-over'; }
   if (m.boss && !m.dead) { ctx.globalCompositeOperation = 'lighter'; isoEllipse(ctx, m.x, m.y, 1.6 + Math.sin(G.time * 3) * 0.1, 'rgba(255,40,20,0.12)', null); ctx.globalCompositeOperation = 'source-over'; }
@@ -8046,6 +8243,8 @@ function drawHollowStar(m, x, y, t) {
   ctx.restore();
 }
 // screen spot for a character's name: the guild tag (if any) sits just above the top of the head, the name above that
+// things only there at times: the Faire's gate (while the Faire is open), its treasure chests (not yet opened by you)
+function objHidden(o) { return (o.type === 'fgate' && !G.faireOpen) || (o.type === 'fchest' && (!G.faireOpen || o.got)); }
 function nameAnchor(e, hasTag) {
   let H = 64;
   if (e.rig && FL.meta) { const h = rigHeight(e.rig); if (h > 10) H = h * (e.rig.k || 1); }
@@ -8060,8 +8259,9 @@ function drawPlayer(p) {
     if (G.mode === 'title') drawSummonCircle(s, G.time);
     drawShadow(s.x, s.y, 13);
     if (p.tower && p.tower.aura) drawTowerAura(p, s, towerRank(p.tower));
+    if (p.cos && p.cos.trail) faireTrail(p, p.cos.trail, 1 / 60);
     drawBuffAuras(p, s, true); drawRig(p, p.rig, s.x, s.y, 1); drawBuffAuras(p, s, false);
-    drawPlayerExtras(p, s); return;
+    drawPlayerExtras(p, s); if (p.cos && p.cos.lantern) drawFaireLantern(p, s, p.cos.lantern); return;
   }
   // the character art is still loading: draw nothing rather than the old placeholder figure (it pops in a moment later)
   void spr;
@@ -8158,7 +8358,8 @@ function drawObject(o) {
       const d = buildWaystone(); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay);
       break;
     }
-    case 'portal': case 'exit': case 'igate': {
+    case 'fchest': { const d = buildChest('small', false); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 + 0.15 * Math.sin(t * 3 + o.x); ctx.drawImage(lightSprite('#ffd060'), s.x - 34, s.y - 46, 68, 68); ctx.restore(); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); break; }
+    case 'portal': case 'exit': case 'igate': case 'fgate': {
       if (o.stairs) break; // the barracks stairs are a 3D prop
       const d = buildPortalFrame(o.col); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay);
       const big = !!propSprite('portalframe', 0), cy = s.y - (big ? 56 : 44), rw = big ? 20 : 16, rh = big ? 38 : 30;
@@ -8214,8 +8415,8 @@ function drawOverlay() {
   // object labels
   ctx.font = '600 12px Georgia, serif';
   for (const o of G.map.objects) {
-    if (o.type === 'gate' || o.type === 'tsealed' || o.noLabel || o.type === 'villager' || o.type === 'waystone' || ((o.type === 'chest' || o.type === 'wchest') && o.opened) || (o.type === 'node' && o.depleted)) continue; // waystones: no floating name (still clickable)
-    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.x, o.y, o.type === 'tdoor' ? 118 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
+    if (o.type === 'gate' || o.type === 'tsealed' || o.noLabel || objHidden(o) || o.type === 'villager' || o.type === 'waystone' || ((o.type === 'chest' || o.type === 'wchest') && o.opened) || (o.type === 'node' && o.depleted)) continue; // waystones: no floating name (still clickable)
+    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.x, o.y, o.type === 'tdoor' ? 118 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
     if (s.x < -100 || s.x > W + 100 || s.y < -20 || s.y > H + 40) continue;
     let label = o.name, col = '#e8c470';
     if (o.type === 'portal') { const D = DUNGEONS[o.dungeon]; label = `${D.name} · Group · Lv ${D.lvl}`; col = p.level >= D.lvl ? '#e8c470' : '#a05040'; }
@@ -8255,13 +8456,13 @@ function drawOverlay() {
     void hov; void tgt;
   }
   // player name + guild tag: always just above the head, at any zoom (the text keeps its size, only its height follows the head)
-  const tRank = towerRank(P_.tower), ps = nameAnchor(p, (P_.guild ? 1 : 0) + (tRank ? 1 : 0));
+  const tSh = shownTitle(P_.cos && P_.cos.title, towerRank(P_.tower)), ps = nameAnchor(p, (P_.guild ? 1 : 0) + (tSh ? 1 : 0));
   ctx.font = '600 12px Georgia, serif';
   const rk = rankOf(p), nw = ctx.measureText(p.name).width;
   textOutlined(p.name, ps.x + (rk ? 9 : 0), ps.y, rk ? RANKS[rk].color : '#7ad0ff');
   if (rk) drawRankBadge(rk, ps.x - nw / 2 - 5, ps.y - 6);
   if (P_.guild) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(`<${P_.guild.name}>`, ps.x, ps.y + 12, GUILD_COL); ctx.font = '600 12px Georgia, serif'; }
-  if (tRank) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(towerTitle(tRank), ps.x, ps.y + (P_.guild ? 24 : 12), TOWER_TITLE_COL[tRank - 1]); ctx.font = '600 12px Georgia, serif'; }
+  if (tSh) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(tSh.name, ps.x, ps.y + (P_.guild ? 24 : 12), tSh.col); ctx.font = '600 12px Georgia, serif'; }
   drawRemoteNames(); ctx.font = '600 12px Georgia, serif';
   if (p.bubble) { p.bubble.t += 1 / 60; if (p.bubble.t > 5) p.bubble = null; else drawBubble(ps.x, ps.y - 20, p.bubble.text); }
   G.lootRects = G.lootRects || []; G.lootRects.length = 0; // (loot is shown with glitter in the world now)
@@ -8329,7 +8530,7 @@ function updateHover() {
     if (mx > s.x - w / 2 && mx < s.x + w / 2 && my > s.y - h && my < s.y + 10) { G.hover = { kind: 'corpse', o: m }; return; }
   }
   for (const o of G.map.objects) {
-    if (o.type === 'gate' || o.type === 'tsealed' || o.type === 'villager' || ((o.type === 'chest' || o.type === 'wchest') && o.opened && !hasLoot(o)) || (o.type === 'node' && o.depleted)) continue;
+    if (o.type === 'gate' || o.type === 'tsealed' || objHidden(o) || o.type === 'villager' || ((o.type === 'chest' || o.type === 'wchest') && o.opened && !hasLoot(o)) || (o.type === 'node' && o.depleted)) continue;
     const isC = o.type === 'chest' || o.type === 'wchest';
     if (o.type === 'waystone') { // the whole round platform is clickable
       const c = w2s(o.x, o.y, 6), ex = (mx - c.x) / (78 * z), ey = (my - c.y) / (42 * z);
@@ -8342,7 +8543,7 @@ function updateHover() {
       continue;
     }
     if (o.type === 'tdoor') { const c = w2s(o.x, o.y, 0), w = 80 * z, hh = 130 * z; if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh && my < c.y + 8 * z) { G.hover = { kind: 'obj', o }; return; } continue; }
-    const s = w2s(o.x, o.y), h = (o.type === 'solo' ? 115 : o.type === 'portal' || o.type === 'exit' || o.type === 'igate' ? 95 : o.type === 'waystone' ? 80 : o.type === 'npc' ? 55 : isC ? (o.kind === 'large' ? 75 : 58) : 40) * z, w = (o.type === 'solo' ? 110 : isC ? (o.kind === 'large' ? 90 : 64) : 46) * z;
+    const s = w2s(o.x, o.y), h = (o.type === 'solo' ? 115 : o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate' ? 95 : o.type === 'waystone' ? 80 : o.type === 'npc' ? 55 : isC ? (o.kind === 'large' ? 75 : 58) : 40) * z, w = (o.type === 'solo' ? 110 : isC ? (o.kind === 'large' ? 90 : 64) : 46) * z;
     if (mx > s.x - w / 2 && mx < s.x + w / 2 && my > s.y - h && my < s.y + 10) { G.hover = { kind: 'obj', o }; return; }
   }
 }
@@ -9270,6 +9471,7 @@ const UI = {
   openNpc(o) {
     const p = P_;
     if (o.role === 'tower') { UI.openTower(o); return; }
+    if (FAIRE_ROLES.includes(o.role)) { UI.openFaire(o); return; }
     G.towerNpc = null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
     if (o.role === 'shop' || o.role === 'provisioner') { G.vendor = o; UI.close('dialog'); UI.open('vendor'); UI.open('bag'); return; }
     if (o.role === 'jeweler') { G.vendor = o; UI.open('jeweler'); UI.open('bag'); return; }
@@ -9541,7 +9743,9 @@ const UI = {
   refreshZone() {
     const map = G.map;
     let name, sub = '';
-    if (map.kind === 'tower') { name = 'The Trial Tower'; sub = `Floor ${map.tower} of ${TOWER_FLOORS} · Level ${map.lvl}`; }
+    if (map.kind === 'faire') { name = 'The Weekend Faire'; sub = 'Cinderhallow'; }
+    else if (map.kind === 'fgame') { name = FAIRE_GAMES[map.fgame] || 'The Weekend Faire'; sub = G.fgameSub || ''; }
+    else if (map.kind === 'tower') { name = 'The Trial Tower'; sub = `Floor ${map.tower} of ${TOWER_FLOORS} · Level ${map.lvl}`; }
     else if (map.kind === 'dungeon') { const D = DUNGEONS[map.dungeon]; name = D.name; sub = (D.solo ? 'Solo dungeon · ' : 'Group dungeon · ') + 'Level ' + (map.lvlTxt || map.lvl || D.lvl); }
     else if (G.curZone === -1) { name = 'Cinderhallow'; sub = 'Sanctuary'; }
     else if (G.curZone >= 0) { name = ZONES[G.curZone].name; sub = `Level ${ZONES[G.curZone].min}-${ZONES[G.curZone].max}`; }
@@ -9715,8 +9919,8 @@ const UI = {
     c.addEventListener('dblclick', () => { const Zc = UI.curMapZ(); Zc.z = 1; Zc.cx = W / 2; Zc.cy = H / 2; redraw(); });
   },
   drawDungeonMap() {
-    const c = $('bigmap'), x = c.getContext('2d'), map = G.map, W = c.width, H = c.height, p = P_, D = DUNGEONS[map.dungeon];
-    $('mapTitle').textContent = map.kind === 'tower' ? `The Trial Tower · Floor ${map.tower}` : D.name;
+    const c = $('bigmap'), x = c.getContext('2d'), map = G.map, W = c.width, H = c.height, p = P_, D = DUNGEONS[map.dungeon] || { name: map.kind === 'faire' ? 'The Weekend Faire' : FAIRE_GAMES[map.fgame] || '', solo: true, lvl: map.lvl || 1 };
+    $('mapTitle').textContent = map.kind === 'tower' ? `The Trial Tower · Floor ${map.tower}` : map.kind === 'faire' ? 'The Weekend Faire' : map.kind === 'fgame' ? FAIRE_GAMES[map.fgame] : D.name;
     UI.bindMapZoom(c);
     const Z = UI.curMapZ(), base = UI.dungeonMapImage(W * 2, H * 2);
     x.fillStyle = '#030304'; x.fillRect(0, 0, W, H);
@@ -9726,7 +9930,7 @@ const UI = {
     x.textAlign = 'center';
     // way out, sealed gate
     for (const o of map.objects) {
-      if (o.type === 'exit') { const [a, b] = mm(o.x, o.y); x.save(); x.fillStyle = o.stairs ? '#ffd8a0' : '#80c0ff'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 6 * k, 0, Math.PI * 2); x.fill(); x.stroke(); x.restore(); mapLabel(x, map.kind === 'tower' ? o.name : 'Leave Dungeon', a, b - 10 * k, '#cfe6ff', `600 ${10 * k}px Inter, sans-serif`); }
+      if (o.type === 'exit') { const [a, b] = mm(o.x, o.y); x.save(); x.fillStyle = o.stairs ? '#ffd8a0' : '#80c0ff'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 6 * k, 0, Math.PI * 2); x.fill(); x.stroke(); x.restore(); mapLabel(x, map.kind !== 'dungeon' ? o.name : 'Leave Dungeon', a, b - 10 * k, '#cfe6ff', `600 ${10 * k}px Inter, sans-serif`); }
       else if (o.type === 'gate') { const [a, b] = mm(o.x, o.y); x.fillStyle = map.bossDead ? '#6a8a6a' : '#a04040'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.fillRect(a - 5 * k, b - 3 * k, 10 * k, 6 * k); x.strokeRect(a - 5 * k, b - 3 * k, 10 * k, 6 * k); }
     }
     // chests
@@ -11783,23 +11987,24 @@ function drawRemote(r) {
   const s = toScreen(r.x, r.y);
   drawShadow(s.x, s.y, 13);
   if (r.tRank && r.tAura) drawTowerAura(r, s, r.tRank);
+  if (r.cos && r.cos.trail) faireTrail(r, r.cos.trail, 1 / 60);
   if (r.rig && rigReady(r.rig)) {
     if (r.dead) drawRig(r, r.rig, s.x, s.y, 1, { anim: 'die', st: { t: 9 }, alpha: 0.7 });
-    else { if (r.mvFlag) { r._mvT = G.time; } drawRig(r, r.rig, s.x, s.y, 1, r.moving || r.mvFlag ? { anim: 'run', st: { run: G.time * 14 }, dir: r.dir } : { dir: r.dir }); }
+    else { if (r.mvFlag) { r._mvT = G.time; } drawRig(r, r.rig, s.x, s.y, 1, r.moving || r.mvFlag ? { anim: 'run', st: { run: G.time * 14 }, dir: r.dir } : { dir: r.dir }); if (r.cos && r.cos.lantern) drawFaireLantern(r, s, r.cos.lantern); }
   } // else: their art is still loading, draw nothing until it arrives
   if (G.ftarget === r) { ctx.globalCompositeOperation = 'lighter'; isoEllipse(ctx, r.x, r.y, 0.8, null, 'rgba(120,255,140,0.85)', 2); ctx.globalCompositeOperation = 'source-over'; }
   if (NET.party && NET.party.mem.includes(NET.key(r.name))) { ctx.globalCompositeOperation = 'lighter'; isoEllipse(ctx, r.x, r.y, 0.65, null, 'rgba(122,184,255,0.75)', 1.6); ctx.globalCompositeOperation = 'source-over'; }
 }
 function drawRemoteNames() {
   for (const r of remotePlayersHere()) {
-    const ps = nameAnchor(r, (r.gn ? 1 : 0) + (r.tRank ? 1 : 0));
+    const tSh = shownTitle(r.cos && r.cos.title, r.tRank | 0), ps = nameAnchor(r, (r.gn ? 1 : 0) + (tSh ? 1 : 0));
     if (ps.x < -80 || ps.x > VW + 80 || ps.y < -40 || ps.y > VH + 40) continue;
     const party = NET.party && NET.party.mem.includes(NET.key(r.name));
     ctx.font = '600 12px Georgia, serif'; const rrk = r.bot ? null : rankOf(r), rnw = ctx.measureText(r.name).width;
     textOutlined(r.name, ps.x + (rrk ? 9 : 0), ps.y, party ? PARTY_COL : rrk ? RANKS[rrk].color : '#e8e0c8');
     if (rrk) drawRankBadge(rrk, ps.x - rnw / 2 - 5, ps.y - 6);
     if (r.gn) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(`<${r.gn}>`, ps.x, ps.y + 12, P_.guild && r.gi === P_.guild.id ? GUILD_COL : '#c8b890'); }
-    if (r.tRank) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(towerTitle(r.tRank), ps.x, ps.y + (r.gn ? 24 : 12), TOWER_TITLE_COL[r.tRank - 1]); }
+    if (tSh) { ctx.font = 'italic 600 10px Georgia, serif'; textOutlined(tSh.name, ps.x, ps.y + (r.gn ? 24 : 12), tSh.col); }
     if (r.bubble) drawBubble(ps.x, ps.y - 20, r.bubble.text);
     if (r.bot && (party || (r.hp < 100 && !r.dead))) { const w = 34, x = ps.x - w / 2, y = ps.y + (r.gn ? 16 : 5); ctx.fillStyle = 'rgba(0,0,0,0.7)'; ctx.fillRect(x - 1, y - 1, w + 2, 5); ctx.fillStyle = r.hp > 50 ? '#50c050' : r.hp > 25 ? '#d0b040' : '#d04030'; ctx.fillRect(x, y, w * Math.max(0, r.hp) / 100, 3); }
   }
@@ -12821,10 +13026,24 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-12b', date: '12 December 2026', title: 'The Weekend Faire',
+    items: [
+      'Every weekend, from Friday 18:00 to Sunday 23:59 (Amsterdam time), the Weekend Faire opens. Step through its golden gate north of the Cinderhallow square.',
+      'Faire Tokens: earn them in the Faire\'s games and spend them at the Faire Merchant. You can earn up to 300 tokens a day, and you keep them between weekends.',
+      'Monster Pit: three minutes of waves of monsters at your level, each wave stronger. 10 tokens for every wave you clear.',
+      'Target Range: sixty seconds to hit as many dummies as you can, with any attack or spell. Gold-ringed dummies count three.',
+      'Treasure Hunt: ten Faire chests are hidden across the lands every day. The Faire Crier gives you a clue for each one, and each chest is worth 15 tokens.',
+      'Wheel of Fortune: one free spin a day for tokens, gold, draughts, an orb or a gem.',
+      'The Faire Merchant sells cosmetics found nowhere else: lanterns that float beside you, trails of petals, confetti, fireflies or falling stars as you walk, and the titles Merrymaker, the Jester, Ringmaster and Fortune\'s Favourite. Also orbs, gems, dungeon keys and draughts.',
+      'At the end of every weekend the top 3 of the Monster Pit, the Target Range and the Treasure Hunt win that game\'s title for good (Pit Champion, Sharpshooter, Treasure Seeker) and bonus tokens.',
+      'New in the Esc menu: the Wardrobe. Choose your lantern, your trail and which title shows under your name (your Trial Tower title or a Faire title).',
+    ],
+  },
+  {
     id: '2026-12-12a', date: '12 December 2026', title: 'Loot and drops',
     items: [
       'Loot no longer disappears a few seconds after a kill. For the first minute only the one who made the kill (and each party member, their own share) can loot it; anyone else is told "This loot isn\'t yours." After a minute anyone can take what is left, and after two minutes it is gone.',
-      'Gear drops far more often: normal monsters drop gear almost twice as often, elites and dungeon monsters more often too, with better odds for Blessed and Holy items. Normal items are still the most common, and dungeons always drop more than the open world.',
+      'Gear drops much more often: a normal monster now drops gear about one kill in five (one in four in solo dungeons, one in three in group dungeons), and elites almost always do, with better odds for Blessed and Holy items. Normal items are still the most common, and dungeons always drop more than the open world.',
       'World chests hold gear more often, with better odds for Blessed and Holy items.',
       'The Trial Tower\'s door can be clicked to climb.',
     ],
@@ -13005,7 +13224,7 @@ const PLAY = {
     if (!p.path && S.path) { S.path = null; if (!keys) PLAY.send(['st']); }
     if (G.mouse.down && G.mouse.holdMove) { S.hold -= dt; if (S.hold <= 0) { S.hold = 0.15; PLAY.send(['go', +G.mouse.wx.toFixed(2), +G.mouse.wy.toFixed(2)]); } }
     const tg = p.target && p.target.nid ? p.target.nid : null;
-    if (tg !== S.tg) { S.tg = tg; PLAY.send(['tg', tg]); }
+    if (tg !== S.tg) { S.tg = tg; S.tgQ = PLAY.q + 1; PLAY.send(['tg', tg]); } // (S.tgQ: the message that carries it)
     if (!!p.attacking !== S.at) { S.at = !!p.attacking; PLAY.send(['at', S.at]); }
     const bk = JSON.stringify(p.bar); if (bk !== S.bar) { S.bar = bk; PLAY.send(['bar', p.bar]); }
     const pk = NET.party ? JSON.stringify([NET.party.id, NET.party.mem]) : ''; if (pk !== S.party) { S.party = pk; PLAY.send(['pt', NET.party ? NET.party.id : null, NET.party ? NET.party.mem : []]); } // my party (for joining runs and sharing kills)
@@ -13079,6 +13298,8 @@ const PLAY = {
     if (s.map && s.map !== PLAY.mapId) {
       PLAY.mapId = s.map; PLAY.mons.clear(); PLAY.peers.clear(); G.monsters = []; G.projs = []; G.teles = []; G.zonesFx = []; G.drops = []; G.lootSrc = null;
       if (s.tw) { try { G.map = genTowerFloor(s.tw[0], s.tw[1]); } catch (e) { log('Could not build that floor here.', '#ff6040'); } } // a floor of the Trial Tower
+      else if (s.fm) G.map = G.faireMap || (G.faireMap = genFaireMap()); // the Faire grounds
+      else if (s.fg) { try { G.map = genFaireGame(s.fg[0], s.fg[1]); } catch (e) { log('Could not build that game here.', '#ff6040'); } } // a Faire game
       else if (s.dn) { try { G.map = genDungeon(s.dn[0], s.dn[1], s.dn[2]); } catch (e) { log('Could not build that dungeon here.', '#ff6040'); } } else G.map = G.world;
       G.monsters = []; G.curZone = -99; PLAY.hist.length = 0; UI.closeAll(); UI.buildMinimapImage();
     }
@@ -13088,6 +13309,10 @@ const PLAY = {
       const gate = map.objects.find(o => o.type === 'gate'); if (gate) { gate.tiles.forEach(([x, y]) => map.block[y * map.w + x] = 0); gate.open = true; gate.openAt = G.time; }
       if (s.dg[1]) { map.objects.push({ type: 'exit', x: s.dg[1][0], y: s.dg[1][1], name: 'Leave Dungeon', col: '#80c0ff', r: 2 }); map.lights.push({ x: s.dg[1][0], y: s.dg[1][1], r: 4, col: '#80c0ff' }); }
     }
+    // the Weekend Faire: open or not, today's treasure chests, my game's score and clock
+    if (s.fo !== undefined) { const was = G.faireOpen; G.faireOpen = !!s.fo; if (was !== G.faireOpen) UI.refreshZone(); }
+    if (s.ft !== undefined) { G.faireToday = s.ft; const cd = G.faireOpen ? s.ft : ''; if (cd !== (G.faireDay || '')) PLAY.faireChests(cd); }
+    if (s.fg && G.map.kind === 'fgame') { const t = Math.max(0, Math.ceil(s.fg[2])), sub = `${s.fg[0] === 'pit' ? 'Wave ' + s.fg[4] + ' · ' : ''}Score ${s.fg[3]} · ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} left`; if (sub !== G.fgameSub) { G.fgameSub = sub; UI.refreshZone(); } }
     // a Trial Tower floor is clear: the way up opens
     if (s.tw && s.tw[2] && G.map.kind === 'tower') towerOpenUp(G.map);
     // the Illusion Gates I may use on this map (the server's list): map objects here, so they are drawn and clickable
@@ -13117,7 +13342,8 @@ const PLAY = {
       if (bk !== PLAY.buffKey || p.st.maxHp !== me.mhp) { PLAY.buffKey = bk; calcStats(p); }
       if (me.dead && !wasDead) UI.showDeath(true); else if (!me.dead && wasDead) UI.showDeath(false);
       // the server's target (it may have dropped a dead one)
-      if (me.tg === null && p.target && p.target.nid) { p.target = null; p.attacking = false; PLAY.sent.tg = null; PLAY.sent.at = false; }
+      // (only once the server has seen my latest choice: a tick sent before it still says "no target")
+      if (me.tg === null && p.target && p.target.nid && (me.q | 0) >= (PLAY.sent.tgQ | 0)) { p.target = null; p.attacking = false; PLAY.sent.tg = null; PLAY.sent.at = false; }
     }
     // monsters near me
     const seen = new Set(), list = [];
@@ -13147,11 +13373,11 @@ const PLAY = {
     // other players near me
     const seenP = new Set();
     for (const e of s.pl || []) {
-      const [name, x, y, dir, facing, mv, act, hp, dead, cls, gender, lvl, stealth, tt, outfit] = e;
+      const [name, x, y, dir, facing, mv, act, hp, dead, cls, gender, lvl, stealth, tt, fc, outfit] = e;
       let r = PLAY.peers.get(name);
       if (!r) { r = { peer: 'srv:' + name, srv: true, name, isPlayer: false, x, y }; PLAY.peers.set(name, r); }
       seenP.add(name);
-      r.tx = x; r.ty = y; r.dir = dir; r.facing = facing; r.mvFlag = !!mv; r.hp = hp; r.dead = !!dead; r.cls = CLASSES[cls] ? cls : 'vanguard'; r.gender = gender === 'f' ? 'f' : 'm'; r.lvl = lvl; r.m = NET.mapKey(); r.at = Date.now(); r.stealth = !!stealth; r.tRank = clamp((tt | 0) & 7, 0, 4); r.tAura = !!((tt | 0) & 8); // Trial Tower title and aura
+      r.tx = x; r.ty = y; r.dir = dir; r.facing = facing; r.mvFlag = !!mv; r.hp = hp; r.dead = !!dead; r.cls = CLASSES[cls] ? cls : 'vanguard'; r.gender = gender === 'f' ? 'f' : 'm'; r.lvl = lvl; r.m = NET.mapKey(); r.at = Date.now(); r.stealth = !!stealth; r.tRank = clamp((tt | 0) & 7, 0, 4); r.tAura = !!((tt | 0) & 8); r.cos = faireCosParse(fc); // Trial Tower title and aura, Faire lantern, trail and title
       if (act && (!r.act || r.act.kind !== act)) r.act = { kind: act, t: 0, dur: 0.4 };
       if (outfit) { try { const o = JSON.parse(outfit); r.rig = { outfit: o, key: outfit, k: 1 }; rigReady(r.rig); } catch (x2) { } }
       // party, guild, rank and chat bubbles still come with the player's presence
@@ -13183,11 +13409,21 @@ const PLAY = {
     const L = G.lootSrc;
     if (L && L.nid) { if (s.lt && String(s.lt[0]) === String(L.nid)) { const k = JSON.stringify(s.lt[1]); if (k !== PLAY.lootKey) { PLAY.lootKey = k; L.loot = s.lt[1]; if (UI.open_.loot) UI.refreshLoot(); else if (L.loot.length) { UI.open('loot'); sfx('loot', 0.5); } } } else if (G.time - (PLAY.lootAt || 0) > 0.5) { PLAY.lootKey = ''; L.loot = []; G.lootSrc = null; UI.close('loot'); } }
   },
+  // today's treasure chests of the Faire, out in the world (none while it is closed)
+  faireChests(day) {
+    G.faireDay = day; const W = G.world;
+    W.objects = W.objects.filter(o => o.type !== 'fchest');
+    if (day) for (const c of faireChestSpots(W, day)) W.objects.push({ type: 'fchest', k: c.k, x: c.x, y: c.y, name: 'Faire Treasure', r: 1.6 });
+    PLAY.faireMarkChests();
+  },
+  faireMarkChests() { const F = P_ && P_.cos, got = F && F.chest && F.chest.d === G.faireDay ? F.chest.got || [] : []; for (const o of G.world.objects) if (o.type === 'fchest') o.got = got.includes(o.k); },
   // things the server tells only me: a trade request, a trade opening / ending, the result of an upgrade or a socketing
   event(e) {
     if (e[0] === 'trq') { const [, from, id] = e; NET.popup(`<b>${esc(from)}</b> wants to trade with you.`, 'Trade', () => PLAY.send(['tr', 'acc', from, id]), () => PLAY.send(['tr', 'dec', from, id])); }
     else if (e[0] === 'tro') { NET.trade = { id: e[2], with: NET.key(e[1]), items: [], gold: 0, ready: false, ok: false, theirHash: '', srv: true }; UI.open('trade'); }
     else if (e[0] === 'trx') { if (NET.trade) { NET.trade = null; UI.close('trade'); } if (e[1]) log(e[1], '#e0c080'); UI.refreshBag(); }
+    else if (e[0] === 'fb') { G.faireBoard = e[1]; if (UI.open_.dialog && G.faireNpc) UI.openFaire(G.faireNpc, true); }
+    else if (e[0] === 'fw') UI.faireWheelSpin(e[1], e[2]);
     else if (e[0] === 'tb') { G.towerBoard = e[1]; if (UI.open_.dialog && G.towerNpc) UI.openTower(G.towerNpc, true); }
     else if (e[0] === 'res') {
       const R = PLAY.pendRes, ok = e[2]; PLAY.pendRes = null; if (!R || ok === null) { UI.refreshEnchant && UI.refreshEnchant(); UI.refreshGemSock && UI.refreshGemSock(); return; }
@@ -13208,13 +13444,15 @@ const PLAY = {
     let d; try { d = JSON.parse(text); } catch (e) { return; }
     const p = P_, uidOf = it => it && it.uid;
     const gsU = G.gs && uidOf(G.gs.item), enU = G.ench && uidOf(G.ench.item);
-    for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower']) if (d[k] !== undefined) p[k] = d[k];
+    for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos']) if (d[k] !== undefined) p[k] = d[k];
+    PLAY.faireMarkChests();
     if (Array.isArray(d.stash)) G.save.stash = d.stash;
     calcStats(p);
     // windows that were showing an item keep showing it (the same item, by its id)
     if (gsU) G.gs.item = itemByUid(gsU); if (enU) G.ench.item = itemByUid(enU);
     UI.refreshBag(); if (UI.open_.char) UI.refreshChar(); if (UI.open_.stash) UI.refreshStash(); if (UI.open_.quests) UI.refreshQuestLog && UI.refreshQuestLog();
     if (UI.open_.dialog && G.towerNpc) UI.openTower(G.towerNpc, true);
+    if (UI.open_.dialog && G.faireNpc) UI.openFaire(G.faireNpc, true);
     if (UI.open_.gemsock) UI.refreshGemSock(); if (UI.open_.enchant) UI.refreshEnchant(); if (UI.open_.vendor) UI.refreshVendor(); if (UI.open_.jeweler) UI.refreshJeweler();
     UI.updateHUD();
   },
@@ -13374,7 +13612,7 @@ function socketByUid(u, gemUid) { const it = itemByUid(u); if (it) return trySoc
 // use a thing in the world (chest, crate, ore vein, herb, waystone...) by its place in the map's object list
 function interactObj(i) {
   const p = P_, o = G.map.objects[i]; if (!o || p.dead) return;
-  if (!['chest', 'wchest', 'node', 'waystone', 'portal', 'solo', 'exit'].includes(o.type)) return; // (NPCs, stash and stations only open windows)
+  if (!['chest', 'wchest', 'node', 'waystone', 'portal', 'solo', 'exit', 'fgate'].includes(o.type)) return; // (NPCs, stash and stations only open windows)
   if (dist(p, o) > (o.r || 1.8) + 1.2) return; // must be next to it
   interact(o);
 }
@@ -13490,6 +13728,8 @@ staffGodToggle = makeRemote('staffGodToggle'); staffOhkToggle = makeRemote('staf
       if (!countIn(P_.bag, 'k' + D.key)) { const [lo, hi] = keyWindow(D.key); log(`The way down is sealed. You need ${KY.name} — they drop from monsters of level ${lo} to ${hi}.`, '#ff8060'); return; }
       askConfirm(`<div style="font-size:15px;margin-bottom:6px">Enter <b>${D.name}</b>?</div><small>Solo dungeon · levels ${D.range[0]}–${D.range[1]} · uses one ${KY.name}.</small>`, () => interactObj(ix(o)), 'Use key & enter'); return;
     }
+    if (o && o.type === 'fchest') return faireChest(o.k); // a Faire treasure chest
+    if (o && (o.type === 'fgate' || o.faire)) { if (o.type === 'fgate' && !G.faireOpen) return; return interactObj(ix(o)); } // the Weekend Faire: its gate in town, the way back
     if (o && o.tower) { // the Trial Tower: the way up, or the way out
       if (o.type === 'tsealed') { log('The way up opens once every monster on this floor is defeated.', '#c0a0ff'); return; }
       if (o.tower === 'up' && G.map.tower < TOWER_FLOORS) return interactObj(ix(o));
@@ -13595,6 +13835,123 @@ UI.openTower = function (o, refresh) {
   $('dlgBody').querySelectorAll('[data-twc]').forEach(el => el.onclick = () => { G.towerTab = el.dataset.twc; UI.openTower(o, true); });
   $('dlgBody').querySelectorAll('[data-tw]').forEach(el => { const it = towerItem(p.cls, +el.dataset.tw); el.onmouseenter = e => UI.tip(UI.itemTip(it, 'loot'), e); el.onmouseleave = () => UI.tip(null); });
   if (!refresh || !UI.open_.dialog) UI.open('dialog');
+};
+
+// ===== The Weekend Faire: its windows (merchant, crier, wheel, range, pit), the wardrobe, and the actions they ask for =====
+// Everything is decided by the game server (gserver/prelude.js); in the normal game (no server) the Faire is not held.
+for (const n of ['faireBuy', 'faireWear', 'faireSpin', 'faireGame', 'faireBoard', 'faireChest']) ACT[n] = function () { };
+Object.assign(ACT_ARGS, { faireBuy: ['id'], faireWear: ['id', 'id'], faireSpin: [], faireGame: ['id'], faireBoard: [], faireChest: ['int'] });
+const faireBuy = makeRemote('faireBuy'), faireWear = makeRemote('faireWear'), faireSpin = makeRemote('faireSpin'), faireGame = makeRemote('faireGame'), faireBoard = makeRemote('faireBoard'), faireChest = makeRemote('faireChest');
+function faireTokLine(F) { const today = F.day && F.day.d === G.faireToday ? F.day.n : 0; return `<div class="qrow"><b style="color:#ffd060">${fmt(F.tok)} Faire Tokens</b><small>Earned today: ${today | 0} / ${FAIRE_CAP} (the most you can earn in one day). Tokens are kept between weekends.</small></div>`; }
+function faireOn() { return typeof PLAY !== 'undefined' && PLAY.on; }
+UI.openFaire = function (o, refresh) {
+  const p = P_, F = faireOf(p), on = faireOn() && G.faireOpen;
+  if (!refresh) { G.faireWheelText = ''; G.faireTab = G.faireTab || 'cos'; if (faireOn() && (o.role === 'fcrier' || o.role === 'frange' || o.role === 'fpit')) faireBoard(); }
+  G.faireNpc = o; G.towerNpc = null; $('p_dialog').style.width = '470px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
+  let h = '';
+  const closed = on ? '' : `<div class="qrow"><small>The Faire is closed. It is held every Friday 18:00 to Sunday 23:59 (Amsterdam time).</small></div>`;
+  const row = (title, sub, btn) => `<div class="vrow" style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="flex:1"><b>${title}</b>${sub ? `<small style="margin:1px 0">${sub}</small>` : ''}</div>${btn}</div>`;
+  if (o.role === 'fmerchant') {
+    h += `<p class="npctext">"Step right up! Lanterns, trails, titles — things you'll find nowhere else on the isle. Tokens only, friend."</p>` + closed + faireTokLine(F);
+    h += `<div style="display:flex;gap:4px;margin:4px 0">${[['cos', 'Cosmetics'], ['titles', 'Titles'], ['goods', 'Goods']].map(([k, n]) => `<button class="btn small" data-ftab="${k}" style="${G.faireTab === k ? 'border-color:var(--gold);color:#fff' : ''}">${n}</button>`).join('')}<button class="btn small" id="fWard" style="margin-left:auto">Wardrobe</button></div>`;
+    const buy = (id, price, owned) => owned ? `<span style="font:600 12px var(--serif);color:#80d080">Owned</span>` : `<button class="btn small" data-fbuy="${id}" ${on && F.tok >= price ? '' : 'disabled'}>${price} tokens</button>`;
+    h += `<div class="qrow">`;
+    if (G.faireTab === 'cos') {
+      h += `<b>Lanterns</b><small>A small lantern that floats beside you.</small>`;
+      for (const [id, L] of Object.entries(FAIRE_LANTERNS)) h += row(`<span style="color:${L.col}">● ${L.name}</span>`, '', buy(id, L.price, F.own.includes(id)));
+      h += `<b style="display:block;margin-top:10px">Trails</b><small>Left behind you as you walk.</small>`;
+      for (const [id, T] of Object.entries(FAIRE_TRAILS)) h += row(`<span style="color:${T.col}">✦ ${T.name}</span>`, '', buy(id, T.price, F.own.includes(id)));
+    } else if (G.faireTab === 'titles') {
+      h += `<b>Titles</b><small>Shown under your name. Choose which title you show in the Wardrobe (Esc menu).</small>`;
+      for (const [id, T] of Object.entries(FAIRE_TITLES)) h += row(`<span style="color:${T.col}">${T.name}</span>`, T.won ? `Won by the top 3 of the ${FAIRE_GAMES[T.won]} each weekend` : '', T.won ? (F.own.includes(id) ? buy(id, 0, true) : `<span style="font:600 12px var(--serif);color:#8a7a60">Win it</span>`) : buy(id, T.price, F.own.includes(id)));
+    } else {
+      h += `<b>Goods</b>`;
+      for (const g of FAIRE_GOODS) h += row(g.name, '', `<button class="btn small" data-fbuy="${g.id}" ${on && F.tok >= g.price ? '' : 'disabled'}>${g.price} tokens</button>`);
+    }
+    h += `</div>`;
+  } else if (o.role === 'fcrier') {
+    h += `<p class="npctext">"Hear ye! Ten treasures lie hidden across the lands today — find them before the sun sets on the Faire!"</p>` + closed;
+    if (on && G.faireDay) {
+      const got = F.chest && F.chest.d === G.faireDay ? F.chest.got || [] : [];
+      h += `<div class="qrow"><b>Today's treasure (${got.length} / ${FAIRE_CHESTS} found)</b><small>Each chest gives ${FAIRE_CHEST_TOK} tokens, once a day per player. New chests every day at midnight.</small>`;
+      for (const c of faireChestSpots(G.world, G.faireDay)) h += `<div style="font:12px var(--sans);color:${got.includes(c.k) ? '#80d080' : '#d8c8a8'};margin:3px 0">${got.includes(c.k) ? '✓' : '•'} ${esc(c.clue)}</div>`;
+      h += `</div>`;
+    }
+    h += UI.faireBoardHTML();
+  } else if (o.role === 'fwheel') {
+    const spun = F.spin === G.faireToday;
+    h += `<p class="npctext">"The wheel knows your fortune, dear. One turn a day, free of charge."</p>` + closed + faireTokLine(F);
+    h += `<div class="qrow" style="text-align:center"><canvas id="fWheelC" width="240" height="240" style="display:block;margin:4px auto"></canvas><div id="fWheelRes" style="font:600 14px var(--serif);color:#ffd060;min-height:20px">${esc(G.faireWheelText || '')}</div>`
+      + `<button class="btn" id="fSpin" ${on && !spun ? '' : 'disabled'}>${spun ? 'Come back tomorrow' : 'Spin the wheel'}</button><div class="hint">Prizes: tokens, gold, draughts, a Lesser orb or a gem.</div></div>`;
+  } else if (o.role === 'frange' || o.role === 'fpit') {
+    const g = o.role === 'frange' ? 'range' : 'pit';
+    h += g === 'range' ? `<p class="npctext">"Sixty heartbeats. Hit every dummy that pops up — the gold-ringed ones count three. Any hit will do, blade, arrow or spell!"</p>`
+      : `<p class="npctext">"Three minutes in the pit. They come in waves, each one harder. Survive as many as you can — and try not to die, it upsets the crowd."</p>`;
+    h += closed + faireTokLine(F);
+    h += `<div class="qrow"><b>${FAIRE_GAMES[g]}</b><small>${g === 'range' ? `60 seconds. 1 token for each dummy you hit, 3 for a gold-ringed one.` : `3 minutes of waves of monsters at your level. 10 tokens for each wave you clear. If you fall, the game ends (you wake in town).`} Nothing drops and kills give no EXP. The weekend's top 3 win the title <span style="color:${FAIRE_TITLES[g === 'range' ? 'sharpshooter' : 'pitchamp'].col}">${FAIRE_TITLES[g === 'range' ? 'sharpshooter' : 'pitchamp'].name}</span> and ${FAIRE_WIN_TOK.join(' / ')} tokens.</small>`
+      + `<button class="btn" id="fPlay" ${on ? '' : 'disabled'}>Play</button></div>` + UI.faireBoardHTML(g);
+  }
+  const sc = refresh ? $('dlgBody').scrollTop : 0;
+  $('dlgTitle').textContent = o.name + (o.title ? ' · ' + o.title : ''); $('dlgBody').innerHTML = h; $('dlgBody').scrollTop = sc;
+  const q = id => $(id);
+  $('dlgBody').querySelectorAll('[data-ftab]').forEach(el => el.onclick = () => { G.faireTab = el.dataset.ftab; UI.openFaire(o, true); });
+  $('dlgBody').querySelectorAll('[data-fbuy]').forEach(el => el.onclick = () => { const id = el.dataset.fbuy, it = FAIRE_LANTERNS[id] || FAIRE_TRAILS[id] || FAIRE_TITLES[id] || FAIRE_GOODS.find(x => x.id === id); askConfirm(`Buy <b>${esc(it.name)}</b> for <b style="color:#ffd060">${it.price} tokens</b>?`, () => faireBuy(id), 'Buy'); });
+  if (q('fWard')) q('fWard').onclick = () => UI.openWardrobe();
+  if (q('fSpin')) q('fSpin').onclick = () => { q('fSpin').disabled = true; faireSpin(); };
+  if (q('fPlay')) q('fPlay').onclick = () => { faireGame(o.role === 'frange' ? 'range' : 'pit'); UI.close('dialog'); };
+  if (q('fWheelC')) UI.drawFaireWheel(G.faireWheelA || 0);
+  if (!refresh || !UI.open_.dialog) UI.open('dialog');
+};
+// the weekend's scoreboard (one game, or all three), from the server
+UI.faireBoardHTML = function (only) {
+  const Bd = G.faireBoard; if (!faireOn()) return '';
+  if (!Bd) return `<div class="qrow"><small>Loading the scoreboard…</small></div>`;
+  let h = '';
+  for (const g of only ? [only] : Object.keys(FAIRE_GAMES)) {
+    const L = (Bd.top && Bd.top[g]) || [], unit = g === 'pit' ? ' waves' : g === 'hunt' ? ' chests' : '';
+    h += `<div class="qrow"><b>${FAIRE_GAMES[g]} · this weekend</b>` + (L.length ? `<table style="width:100%;font:12px var(--sans);color:#d8c8a8;border-collapse:collapse">${L.map((e, i) => `<tr style="${e[0].toLowerCase() === P_.name.toLowerCase() ? 'color:#ffe080' : ''}"><td style="width:24px;color:${i < 3 ? '#ffd060' : '#a09070'}">${i + 1}.</td><td>${esc(e[0])}</td><td style="text-align:right">${e[1]}${unit}</td></tr>`).join('')}</table>` : `<small>Nobody yet. Be the first!</small>`);
+    const LW = Bd.last && Bd.last.top && Bd.last.top[g]; if (LW && LW.length) h += `<small style="margin-top:4px">Last weekend's winners: ${LW.map((e, i) => `${i + 1}. ${esc(e[0])} (${e[1]}${unit})`).join(' · ')}</small>`;
+    h += `</div>`;
+  }
+  return h;
+};
+// the wheel: slices in the order of FAIRE_WHEEL; it spins to the server's result
+UI.drawFaireWheel = function (a) {
+  const c = $('fWheelC'); if (!c) return; const x = c.getContext('2d'), R = 110, cx = 120, cy = 120, n = FAIRE_WHEEL.length;
+  x.clearRect(0, 0, 240, 240);
+  for (let i = 0; i < n; i++) {
+    const a0 = a + i / n * Math.PI * 2, a1 = a + (i + 1) / n * Math.PI * 2;
+    x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, R, a0, a1); x.closePath(); x.fillStyle = FAIRE_WHEEL[i].col; x.fill(); x.strokeStyle = '#2a1a0a'; x.lineWidth = 2; x.stroke();
+    x.save(); x.translate(cx, cy); x.rotate((a0 + a1) / 2); x.fillStyle = '#fff'; x.font = '600 11px Inter, sans-serif'; x.textAlign = 'right'; x.fillText(FAIRE_WHEEL[i].label, R - 8, 4); x.restore();
+  }
+  x.beginPath(); x.arc(cx, cy, 14, 0, Math.PI * 2); x.fillStyle = '#e8c060'; x.fill(); x.strokeStyle = '#2a1a0a'; x.stroke();
+  x.beginPath(); x.moveTo(cx - 9, 2); x.lineTo(cx + 9, 2); x.lineTo(cx, 22); x.closePath(); x.fillStyle = '#fff6d0'; x.fill(); x.strokeStyle = '#2a1a0a'; x.stroke(); // the pointer, at the top
+};
+UI.faireWheelSpin = function (idx, text) {
+  const n = FAIRE_WHEEL.length, target = -Math.PI / 2 - (idx + 0.5) / n * Math.PI * 2, start = G.faireWheelA || 0;
+  const TAU = Math.PI * 2, d = ((start - target) % TAU + TAU) % TAU, end = start - TAU * 5 - d; // five turns, then stop on the prize
+  const t0 = performance.now(), dur = 3200;
+  const step = () => {
+    const k = Math.min(1, (performance.now() - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+    G.faireWheelA = start + (end - start) * e; UI.drawFaireWheel(G.faireWheelA);
+    if (k < 1) requestAnimationFrame(step); else { G.faireWheelText = text; const r = $('fWheelRes'); if (r) r.textContent = text; sfx('rareloot', 0.6); }
+  };
+  if ($('fWheelC')) step(); else log(text, '#ffd060');
+};
+// the wardrobe (Esc menu): which lantern, trail and title you show
+UI.openWardrobe = function () {
+  const p = P_, F = faireOf(p), on = faireOn(), tr = towerRank(p.tower);
+  G.faireNpc = null; G.towerNpc = null; $('p_dialog').style.width = '400px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
+  const opt = (slot, id, name, col, cur) => `<button class="btn small" data-fw="${slot}|${id}" style="margin:2px;${cur ? 'border-color:var(--gold);color:#fff' : ''}${col ? `;color:${col}` : ''}" ${on ? '' : 'disabled'}>${esc(name)}</button>`;
+  let h = on ? '' : `<div class="qrow"><small>Your wardrobe is kept on the game server.</small></div>`;
+  h += `<div class="qrow"><b>Title</b><small>Shown under your name.</small>` + opt('title', '', tr ? `Trial Tower: ${towerTitle(tr)}` : 'Trial Tower title (none yet)', tr ? TOWER_TITLE_COL[tr - 1] : '', F.title === '') + opt('title', 'none', 'No title', '', F.title === 'none')
+    + F.own.filter(id => FAIRE_TITLES[id]).map(id => opt('title', id, FAIRE_TITLES[id].name, FAIRE_TITLES[id].col, F.title === id)).join('') + `</div>`;
+  h += `<div class="qrow"><b>Lantern</b>` + opt('lantern', '', 'None', '', !F.lantern) + F.own.filter(id => FAIRE_LANTERNS[id]).map(id => opt('lantern', id, FAIRE_LANTERNS[id].name, FAIRE_LANTERNS[id].col, F.lantern === id)).join('') + `</div>`;
+  h += `<div class="qrow"><b>Trail</b>` + opt('trail', '', 'None', '', !F.trail) + F.own.filter(id => FAIRE_TRAILS[id]).map(id => opt('trail', id, FAIRE_TRAILS[id].name, FAIRE_TRAILS[id].col, F.trail === id)).join('') + `</div>`;
+  if (!F.own.length) h += `<div class="hint">Lanterns, trails and titles are sold for tokens at the Weekend Faire.</div>`;
+  $('dlgTitle').textContent = 'Wardrobe'; $('dlgBody').innerHTML = h;
+  $('dlgBody').querySelectorAll('[data-fw]').forEach(el => el.onclick = () => { const [slot, id] = el.dataset.fw.split('|'); faireWear(slot, id); F[slot] = id; UI.openWardrobe(); });
+  UI.open('dialog');
 };
 
 // ===== Input, title screen, main loop =====
@@ -14043,6 +14400,7 @@ async function boot() {
   // escape menu buttons
   $('escOptions').onclick = () => { UI.close('escmenu'); UI.open('settings'); };
   $('escNotes').onclick = () => { UI.close('escmenu'); UI.open('notes'); };
+  $('escWardrobe').onclick = () => { UI.close('escmenu'); UI.openWardrobe(); };
   $('escLogout').onclick = () => { UI.close('escmenu'); logout(); };
   $('escExit').onclick = () => { UI.close('escmenu'); exitGame(); };
   $('escResume').onclick = () => UI.close('escmenu');

@@ -603,6 +603,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
           gifts(account, charName) { return acc.takeInbox(account, charName); },
           // the Trial Tower: its weekly leaderboard file, and its prizes (gold waiting in the account for that character)
           towerFile: path.join(dataDir, 'tower.json'),
+          faireFile: path.join(dataDir, 'faire.json'), // the Weekend Faire's scoreboard and prizes still to give
           prize(account, charName, gold, text) { acc.addInbox(account, { id: crypto.randomBytes(8).toString('hex'), gold, char: String(charName || '').toLowerCase(), by: 'the Trial Tower (' + text + ')', at: Date.now() }); log('Trial Tower prize: ' + gold + ' gold for ' + charName + ' (' + text + ')'); },
         });
         SP.on = true; SP.ver = verOf(root); log('Server play is ON: the game runs on this server (game version ' + SP.ver + ').');
