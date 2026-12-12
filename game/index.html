@@ -6525,6 +6525,7 @@ function useAbility(i) {
     const d = dist(p, p.target);
     if (d > abilityRange(ab)) { p.attacking = true; p.queued = i; return; }
   } else if (ab.req) { const why = abilityReqMet(ab, null); if (why) { log(why, '#ff9070'); return; } }
+  if (ab.type === 'heal') { const why = healRangeWhy(p, ab); if (why) { ftext(p.x, p.y, why, '#ff8080', 13, 70); return; } } // (your selected player is too far away)
   if (ab.cast) {
     // spells with a cast time need you to stand still: walking (keys / held mouse) blocks them; a click-to-move path is
     // simply stopped so you plant your feet and cast. Instant abilities still work on the move.
@@ -6533,6 +6534,23 @@ function useAbility(i) {
   }
   if (!p.god) p.mp -= cost; p.cds[ab.id] = ab.cd; p.gcd = ab.basic ? 1.0 * (1 - Math.min(0.8, basicCdr(p))) : 1.0; p.queued = null; p.recall = null;
   castAbility(ab);
+}
+// ----- healing another player (server play): your heal goes to the player you have selected, if they are near -----
+// (the game server fills these in; on your own the heals are always yours)
+function healTargetOf(p) { return null; }
+function healRangeWhy(p, ab) { return ''; }
+function healCredit(healer, target, amount) { }
+function healOther(p, q, ab) {
+  const k = courageMul(p);
+  withPlayer(q, () => {
+    const h0 = q.hp;
+    if (ab.amount) healPlayer(q.st.maxHp * (ab.amountRange ? rr(ab.amountRange[0], ab.amountRange[1]) : ab.amount) * k);
+    if (ab.hot) addBuff({ id: ab.id, name: ab.name, dur: ab.dur, mods: { hot: ab.hot * k / ab.dur }, icon: ab, by: p });
+    if (ab.cleanse) { q.slowT = 0; q.stunT = 0; addBuff({ id: ab.id, name: ab.name, dur: ab.dur, mods: { ccImmune: 1 }, icon: ab }); ftext(q.x, q.y, 'Cleansed', '#c8ffe0', 14, 80); }
+    if (q.hp > h0) healCredit(p, q, q.hp - h0);
+  });
+  G.effects.push({ kind: 'ring', x: q.x, y: q.y, r: 1.2, t: 0, dur: 0.6, col: (ab.icon && ab.icon[1]) || '#a0ffb0' }); parts(q.x, q.y, '#c8ffd0', 18, { spd: 1, z0: 0, z1: 40, vz0: 40, vz1: 120, life: 0.8 });
+  face(p, q.x - p.x, q.y - p.y);
 }
 function castAbility(ab) {
   ab = rollAb(ab);
@@ -6639,6 +6657,7 @@ function castAbility(ab) {
       break;
     }
     case 'heal': {
+      { const q = (ab.amount || ab.hot || ab.cleanse) && !ab.mana ? healTargetOf(p) : null; if (q === false) { ftext(p.x, p.y, 'Out of range', '#ff8080', 13, 70); break; } if (q) { healOther(p, q, ab); break; } } // a heal on another player (server play); false: they moved away
       if (ab.amount) healPlayer(p.st.maxHp * (ab.amountRange ? rr(ab.amountRange[0], ab.amountRange[1]) : ab.amount) * (ab.manaRange ? 1 : courageMul(p)));
       if (ab.hot) addBuff({ id: ab.id, name: ab.name, dur: ab.dur, mods: { hot: ab.hot * courageMul(p) / ab.dur }, icon: ab });
       if (ab.dispel) {
@@ -6717,8 +6736,8 @@ const STAT_BUFF_KEYS = ['intPct', 'armorPct', 'allPct', 'maxHpPct', 'mainStat', 
 function statBuff(m) { return !!m && STAT_BUFF_KEYS.some(k => m[k]); }
 function addBuff(b) {
   const p = P_, ex = p.buffs.find(x => x.id === b.id);
-  if (ex) { const old = ex.mods; ex.t = ex.dur = b.dur; ex.mods = b.mods; if (statBuff(old) || statBuff(b.mods)) calcStats(p); UI.refreshBuffs(); return; }
-  p.buffs.push({ id: b.id, name: b.name, t: b.dur, dur: b.dur, mods: b.mods, icon: b.icon, prof: b.prof });
+  if (ex) { const old = ex.mods; ex.t = ex.dur = b.dur; ex.mods = b.mods; ex.by = b.by; if (statBuff(old) || statBuff(b.mods)) calcStats(p); UI.refreshBuffs(); return; }
+  p.buffs.push({ id: b.id, name: b.name, t: b.dur, dur: b.dur, mods: b.mods, icon: b.icon, prof: b.prof, by: b.by }); // (by: another player who put a heal over time on you)
   if (statBuff(b.mods)) calcStats(p);
   UI.refreshBuffs();
 }
@@ -6940,7 +6959,7 @@ function updatePlayer(dt) {
   tickIllusionGates(dt);
   for (let i = p.buffs.length - 1; i >= 0; i--) {
     const b = p.buffs[i]; b.t -= dt;
-    if (b.mods.hot) healPlayer(st.maxHp * b.mods.hot * dt, false);
+    if (b.mods.hot) { const h0 = p.hp; healPlayer(st.maxHp * b.mods.hot * dt, false); if (b.by && b.by !== p) healCredit(b.by, p, p.hp - h0); }
     if (b.mods.manaHot) p.mp = Math.min(st.maxMp, p.mp + st.maxMp * b.mods.manaHot * dt);
     if (b.t <= 0) { if (b.mods.manaOnEnd) { const g = Math.round(p.st.maxMp * b.mods.manaOnEnd); p.mp = Math.min(p.st.maxMp, p.mp + g); ftext(p.x, p.y, '+' + g + ' mana', '#7fb0ff', 14, 80); } if (b.mods.absorbPct) p.absorb = 0; p.buffs.splice(i, 1); if (statBuff(b.mods)) calcStats(p); if (b.mods.stealth) p.stealthT = 0; UI.refreshBuffs(); }
   }
@@ -11996,7 +12015,7 @@ UI.updatePartyBars = function () {
 function selectPlayer(r) { const p = P_; G.ftarget = r; p.target = null; p.attacking = false; p.queued = null; }
 function friendTarget() {
   const r = G.ftarget; if (!r) return null;
-  const live = [...NET.peers.values(), ...NET.bots].includes(r);
+  const live = [...NET.peers.values(), ...NET.bots].includes(r) || (typeof PLAY !== 'undefined' && PLAY.on && [...PLAY.peers.values()].includes(r)); // (server play: the players the server shows you)
   if (!live) { G.ftarget = null; return null; }
   return r;
 }
@@ -13088,6 +13107,16 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-12c', date: '12 December 2026', title: 'World events and healing others',
+    items: [
+      'World events: every 4 hours (01:00, 05:00, 09:00, 13:00, 17:00 and 21:00, Amsterdam time) one of the lands is struck for 15 minutes. Everyone online hears of it 5 minutes before, and it is marked on your map.',
+      'Four kinds: an Invasion (four waves from a harder land, a captain last), a Void Rift (break its crystal while void creatures pour out; close it in time and everyone gets 50% more), a Champion Hunt (a champion and its guards; the killing blow earns a bonus) and a Golden Harvest (the land\'s herbs and ore veins give double and grow back quickly).',
+      'A bar at the top of the screen shows the event, the time left and your share. Damage, kills, healing other players near the event and, in a Golden Harvest, gathering all count. Players 10 or more levels above the land count half.',
+      'The top 3 win gold, orbs and gems; everyone who did a real share gets gold and a chance at an orb or a gem. Win ten world events to earn the title Hero of the Realm.',
+      'Heal other players: select a player (click them, or their name in your party list) and your heals, Rejuvenation and Cleanse go to them, if they are within 12 paces. With no one selected, your heals are your own as before.',
+    ],
+  },
+  {
     id: '2026-12-12b', date: '12 December 2026', title: 'The Weekend Faire',
     items: [
       'Every weekend, from Friday 18:00 to Sunday 23:59 (Amsterdam time), the Weekend Faire opens. Step through its golden gate north of the Cinderhallow square.',
@@ -13288,6 +13317,7 @@ const PLAY = {
     const tg = p.target && p.target.nid ? p.target.nid : null;
     if (tg !== S.tg) { S.tg = tg; S.tgQ = PLAY.q + 1; PLAY.send(['tg', tg]); } // (S.tgQ: the message that carries it)
     if (!!p.attacking !== S.at) { S.at = !!p.attacking; PLAY.send(['at', S.at]); }
+    { const f = !p.target && typeof friendTarget === 'function' ? friendTarget() : null, fn = f && f.name ? String(f.name) : null; if (fn !== S.ft) { S.ft = fn; PLAY.send(['ft', fn]); } } // the player I have selected (my heals go to them)
     const bk = JSON.stringify(p.bar); if (bk !== S.bar) { S.bar = bk; PLAY.send(['bar', p.bar]); }
     const pk = NET.party ? JSON.stringify([NET.party.id, NET.party.mem]) : ''; if (pk !== S.party) { S.party = pk; PLAY.send(['pt', NET.party ? NET.party.id : null, NET.party ? NET.party.mem : []]); } // my party (for joining runs and sharing kills)
   },

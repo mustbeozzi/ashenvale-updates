@@ -128,7 +128,7 @@ SRV.joinInst = function (s, I, x, y) {
 SRV.removePlayer = function (key) { const s = SRV.sessions.get(key); if (!s) return; s.sessionGone = true; const T = SRV.tradeOf(s); if (T) SRV.tradeEnd(T, s.p.name + ' left — trade cancelled.'); SRV.leaveInst(s); SRV.sessions.delete(key); if (SRV.ses === s) SRV.ses = null; };
 // one server tick: the clock moves once, then every instance with players in it
 SRV.tk = 0;
-SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) { SRV.closeEmptyRuns(); SRV.boardRoll(); if (SRV.hasFaire) SRV.faireTick(); } };
+SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) { SRV.closeEmptyRuns(); SRV.boardRoll(); if (SRV.hasFaire) SRV.faireTick(); if (SRV.hasWev) SRV.wevTick(); } };
 // one instance: each player acts as themself, then the shared map moves on
 SRV.tickInst = function (I, dt) {
   if (!I.players.length) return;
@@ -701,6 +701,138 @@ SRV.fgameFinish = function (I, leaving) {
   } finally { SRV.enterSes(was); }
 };
 
+// ===== world events: every 4 hours (01:00, 05:00 ... 21:00 Amsterdam time), 15 minutes, in one of the 8 lands =====
+SRV.hasWev = typeof WEV_KINDS !== 'undefined';
+SRV.wev = null; SRV.wevWarn = null; SRV.wevLastKey = ''; SRV.wevLastZ = -1; SRV.wevNext = 0;
+SRV.wevSpot = function (z, rng) {
+  const W = G.world, N = W.w, c = W.zoneCent && W.zoneCent[z];
+  for (let t = 0; t < 6000; t++) {
+    // (near the middle of the land first, so the event is easy to reach)
+    const near = c && t < 4000, x = Math.floor(near ? c[0] + rng.range(-60, 60) : rng.range(10, N - 10)), y = Math.floor(near ? c[1] + rng.range(-60, 60) : rng.range(10, N - 10)), i = y * N + x;
+    if (x < 10 || y < 10 || x > N - 10 || y > N - 10) continue;
+    if (W.zone[i] !== z || W.block[i] || (W.reserved && W.reserved[i])) continue;
+    let open = 0; for (let j = -3; j <= 3; j++) for (let q = -3; q <= 3; q++) if (W.inb(x + q, y + j) && !W.block[(y + j) * N + x + q]) open++;
+    if (open < 44) continue;
+    return { x: x + 0.5, y: y + 0.5 };
+  }
+  return { x: W.zoneCent[z][0], y: W.zoneCent[z][1] };
+};
+SRV.wevTick = function () {
+  const a = SRV.ams(Date.now()), key = SRV.dayKey(a) + ' ' + a[4];
+  // the warning five minutes before, then the start
+  if (!SRV.wev && a[4] % 4 === 0 && a[5] >= 55 && SRV.wevWarnKey !== key) {
+    SRV.wevWarnKey = key; const z = SRV.wevPickZone(), kind = WEV_ORDER[(Math.floor(Date.now() / 36e5 / 4)) % WEV_ORDER.length];
+    const sp = SRV.wevPlace(kind, z); SRV.wevWarn = { kind, z, x: sp.x, y: sp.y, at: Date.now() + (60 - a[5]) * 60000 };
+    SRV.tell('World event in 5 minutes: ' + WEV_KINDS[kind].name + ' in ' + ZONES[z].name + '! It is marked on your map.', WEV_KINDS[kind].col, 'World event soon');
+  }
+  if (!SRV.wev && a[4] % 4 === 1 && a[5] < 10 && SRV.wevLastKey !== key) { SRV.wevLastKey = key; SRV.wevStart(SRV.wevWarn && Date.now() - SRV.wevWarn.at < 600000 ? SRV.wevWarn : null); }
+  if (SRV.wev) SRV.wevStep();
+};
+SRV.wevPickZone = function () { let z; do { z = Math.floor(Math.random() * ZONES.length); } while (z === SRV.wevLastZ && ZONES.length > 1); SRV.wevLastZ = z; return z; };
+SRV.wevPlace = function (kind, z) {
+  const rng = new RNG(Math.floor(Math.random() * 1e9));
+  if (kind === 'invasion') { const os = (G.world.outposts || []).filter(o => o.z === z); if (os.length) { const o = os[Math.floor(Math.random() * os.length)], at = SRV.wevSpotNear(o.x, o.y); if (at) return at; } } // (a camp of the land is attacked)
+  return SRV.wevSpot(z, rng);
+};
+SRV.wevSpotNear = function (cx, cy) { const W = G.world; for (let r = 0; r < 30; r++) for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, x = Math.floor(cx + Math.cos(a) * r) + 0.5, y = Math.floor(cy + Math.sin(a) * r) + 0.5; if (!W.blocked(x, y) && W.freeAt(x, y, 0.5)) return { x, y }; } return null; };
+SRV.wevStart = function (pre) {
+  const kind = pre ? pre.kind : WEV_ORDER[(Math.floor(Date.now() / 36e5 / 4)) % WEV_ORDER.length], z = pre ? pre.z : SRV.wevPickZone(), at = pre ? { x: pre.x, y: pre.y } : SRV.wevPlace(kind, z);
+  const L = Math.min(MAX_LEVEL, ZONES[z].max + 2);
+  SRV.wev = { kind, z, x: at.x, y: at.y, lvl: L, end: Date.now() + WEV_DUR * 1000, contrib: new Map(), mons: [], wave: 0, nextWave: 0, stage: '', done: false, closed: false, rng: new RNG(Math.floor(Math.random() * 1e9)) };
+  SRV.wevWarn = null;
+  const E = SRV.wev, wasI = SRV.inst; SRV.enterInst(SRV.world);
+  try {
+    if (kind === 'invasion') { E.stage = 'Wave 1 of 4'; SRV.wevWave(); }
+    else if (kind === 'rift') { const m = SRV.wevSpawn({ type: 'rift_crystal', lvl: L, x: E.x, y: E.y }); m.maxHp = m.hp = Math.round(monsterHp(L) * 45); E.crystal = m; E.nextWave = Date.now() + 2000; E.stage = 'Break the rift crystal'; }
+    else if (kind === 'champion') {
+      const pool = ZONES[z].mons, base = pool[0], name = WEV_CHAMPS[z] || 'The Champion';
+      const c = SRV.wevSpawn({ type: base, lvl: Math.min(MAX_LEVEL, L + 1), x: E.x, y: E.y, boss: { name, base, size: 2.0, mech: ['slam', 'nova', 'summon'], world: true, wev: true, adds: pool }, tmul: 1.3 });
+      E.champ = c; E.stage = name + ' roams the land';
+      for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2, sp = SRV.wevSpotNear(E.x + Math.cos(a) * 3, E.y + Math.sin(a) * 3) || E; SRV.wevSpawn({ type: pool[(k + 1) % pool.length], lvl: L, x: sp.x, y: sp.y, elite: true, pack: 'wev' }); }
+    } else { E.stage = 'Gather the glowing herbs and ore'; }
+  } finally { if (wasI) SRV.enterInst(wasI); }
+  SRV.tell(WEV_KINDS[kind].name + ' in ' + ZONES[z].name + '! ' + WEV_KINDS[kind].text + ' (15 minutes)', WEV_KINDS[kind].col, 'World event: ' + WEV_KINDS[kind].name);
+  console.log('[event] ' + kind + ' in ' + ZONES[z].name + ' at ' + Math.round(E.x) + ',' + Math.round(E.y));
+};
+SRV.wevSpawn = function (sp) { const m = spawnMonster(Object.assign({ noRespawn: true }, sp), G.world); m.wev = true; SRV.world.monsters.push(m); SRV.wev.mons.push(m); return m; };
+SRV.wevWave = function () {
+  const E = SRV.wev; E.wave++; E.nextWave = Date.now() + 180000; E.stage = 'Wave ' + E.wave + ' of 4';
+  const pool = ZONES[Math.min(ZONES.length - 1, E.z + 1)].mons, n = 3 + 2 * E.wave, mul = 1 + 0.15 * (E.wave - 1);
+  for (let k = 0; k < n; k++) { const a = E.rng.range(0, Math.PI * 2), r = E.rng.range(2, 6), sp = SRV.wevSpotNear(E.x + Math.cos(a) * r, E.y + Math.sin(a) * r) || E; SRV.wevSpawn({ type: E.rng.pick(pool), lvl: E.lvl, x: sp.x, y: sp.y, tmul: mul, pack: 'wev' + E.wave }); }
+  if (E.wave === 4) { const sp = SRV.wevSpotNear(E.x, E.y) || E; const c = SRV.wevSpawn({ type: pool[0], lvl: Math.min(MAX_LEVEL, E.lvl + 1), x: sp.x, y: sp.y, elite: true, tmul: 2.5, pack: 'wev4' }); c.wevCaptain = true; E.stage = 'Wave 4 of 4: the invasion captain'; }
+  for (const s of SRV.sessions.values()) if (s.inst === SRV.world && Math.hypot(s.p.x - E.x, s.p.y - E.y) < 60) s.out.push(['banner', 'Wave ' + E.wave + ' of 4', ZONES[E.z].name, WEV_KINDS.invasion.col]);
+};
+SRV.wevStep = function () {
+  const E = SRV.wev, now = Date.now(); if (!E) return;
+  const alive = E.mons.filter(m => !m.dead);
+  if (E.kind === 'invasion' && E.wave < 4) { const wv = E.mons.filter(m => !m.dead && m.sp && m.sp.pack === 'wev' + E.wave); const tot = E.mons.filter(m => m.sp && m.sp.pack === 'wev' + E.wave).length; if (wv.length <= tot * 0.3 || now >= E.nextWave) { const was = SRV.inst; SRV.enterInst(SRV.world); try { SRV.wevWave(); } finally { if (was) SRV.enterInst(was); } } }
+  if (E.kind === 'invasion' && E.wave === 4 && !alive.length) { E.stage = 'The invasion is beaten!'; SRV.wevEnd(); return; }
+  if (E.kind === 'rift') {
+    if (E.crystal.dead && !E.closed) { E.closed = true; E.stage = 'The rift is closed! (+50% prizes)'; SRV.tell('The Void Rift in ' + ZONES[E.z].name + ' is closed! Everyone who helped gets 50% more.', WEV_KINDS.rift.col); }
+    if (!E.closed && now >= E.nextWave && alive.filter(m => m !== E.crystal).length < 12) { E.nextWave = now + 25000; const was = SRV.inst; SRV.enterInst(SRV.world); try { for (let k = 0; k < 3; k++) { const a = E.rng.range(0, Math.PI * 2), sp = SRV.wevSpotNear(E.x + Math.cos(a) * 3, E.y + Math.sin(a) * 3) || E, m = SRV.wevSpawn({ type: E.rng.pick(DUNGEONS[towerDi('void')].mons), lvl: E.lvl, x: sp.x, y: sp.y, pack: 'wevr' }); m.state = 'chase'; } } finally { if (was) SRV.enterInst(was); } }
+    if (E.closed && !alive.length) { SRV.wevEnd(); return; }
+  }
+  if (E.kind === 'champion' && E.champ.dead && !E.champDone) { E.champDone = true; E.stage = E.champ.name + ' is slain!'; E.end = Math.min(E.end, now + 30000); }
+  if (now >= E.end) SRV.wevEnd();
+};
+// contribution: damage to the event's monsters, kills, healing players near the event, gathering in a Golden Harvest
+SRV.wevAdd = function (p, v) {
+  const E = SRV.wev; if (!E || E.done || !p || !p._ses || !(v > 0)) return;
+  const k = p.name.toLowerCase(); let c = E.contrib.get(k); if (!c) E.contrib.set(k, c = { n: p.name, key: p._ses.key, v: 0, lvl: p.level });
+  c.v += v * wevWeight(p.level, E.z); c.n = p.name; c.lvl = p.level;
+};
+SRV.wevHeal = function (healer, target, amt) { const E = SRV.wev; if (!E || E.kind === 'harvest' || !healer || !healer._ses || healer._ses.inst !== SRV.world) return; if (Math.hypot(target.x - E.x, target.y - E.y) > 40) return; SRV.wevAdd(healer, amt); };
+{ const hm0 = hurtMonster; hurtMonster = function (m, amt, o) { const before = m.hp; const r = hm0(m, amt, o); if (m.wev && SRV.wev && P_ && P_.isPlayer && P_._ses && m.hp < before) SRV.wevAdd(P_, before - Math.max(0, m.hp)); return r; }; }
+{ const km0 = killMonster; killMonster = function (m) { const r = km0(m); if (m.wev && SRV.wev && P_ && P_._ses) { SRV.wevAdd(P_, m.maxHp * 0.15); if (SRV.wev.champ === m) SRV.wevAdd(P_, m.maxHp * 0.1); } return r; }; }
+{ const ow0 = onWorldBossKilled; onWorldBossKilled = function (m) { if (m.sp && m.sp.boss && m.sp.boss.wev) { banner('Champion slain', m.name, '#ffd060'); for (const o of G.monsters) if (o.add && !o.dead) { o.hp = 0; o.dead = true; o.deathT = 0; o.loot = []; } LOOT_SINK = m.loot || (m.loot = []); try { rollLoot(LOOT.wboss, m.lvl, m.x, m.y); } finally { LOOT_SINK = null; } return; } return ow0(m); }; }
+{ const gn0 = gatherNode; gatherNode = function (o) { const E = SRV.wev, golden = E && E.kind === 'harvest' && !o.depleted && G.world.zoneAt(o.x, o.y) === E.z; const r = gn0(o); if (golden && o.depleted) { const n = o.prof === 'mining' ? ri(1, 3) : ri(2, 3), it = profItem(o.item, n); if (addToContainer(P_.bag, it)) log('Golden Harvest: ' + PROF_ITEMS[o.item].name + ' ×' + n + ' more!', '#ffe070'); o.respawnT = 20; SRV.wevAdd(P_, 100); } return r; }; }
+SRV.wevEnd = function () {
+  const E = SRV.wev; if (!E || E.done) return; E.done = true;
+  const L = [...E.contrib.values()].sort((a, b) => b.v - a.v), best = L.length ? L[0].v : 0;
+  for (const m of E.mons) if (!m.dead) { m.hp = 0; m.dead = true; m.deathT = 99; m.loot = []; }
+  { const A = SRV.world.monsters; for (let i = A.length - 1; i >= 0; i--) if (A[i].wev && A[i].deathT > 6) A.splice(i, 1); } // (the ones left standing vanish; corpses with loot stay as usual)
+  const bonus = E.kind === 'rift' && E.closed ? 1.5 : 1, top = [];
+  L.forEach((c, i) => {
+    if (c.v < best * 0.1) return;
+    const place = Math.min(i, 3), gold = Math.round(wevGold(E.z, place) * bonus), items = [];
+    if (i === 0) { items.push({ uid: uid(), kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: 2, qty: 1 }, { uid: uid(), kind: 'gem', gem: pick(GEM_KEYS), tier: 2, qty: 1 }); }
+    else if (i === 1) items.push({ uid: uid(), kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: 2, qty: 1 });
+    else if (i === 2) items.push({ uid: uid(), kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: 1, qty: 1 });
+    else if (Math.random() < 0.25) items.push(Math.random() < 0.6 ? { uid: uid(), kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: 1, qty: 1 } : { uid: uid(), kind: 'gem', gem: pick(GEM_KEYS), tier: 1, qty: 1 });
+    if (i < 3) top.push(c.n);
+    const s = [...SRV.sessions.values()].find(o => !o.sessionGone && o.p.name.toLowerCase() === c.n.toLowerCase());
+    if (s) {
+      const was = SRV.ses; SRV.enterSes(s);
+      try {
+        s.p.gold += gold; const got = [];
+        for (const it of items) { if (addToContainer(s.p.bag, it) || addToContainer(s.save.stash, it)) got.push(itemName(it)); }
+        log((i < 3 ? (i + 1) + ['st', 'nd', 'rd'][i] + ' place in the ' : 'Your share of the ') + WEV_KINDS[E.kind].name + ': ' + fmt(gold) + ' gold' + (got.length ? ', ' + got.join(', ') : '') + '.', '#ffd060');
+        if (i === 0) { const F = faireOf(s.p); F.wevWins = (F.wevWins | 0) + 1; if (F.wevWins >= WEV_HERO_WINS && !F.own.includes('hero')) { F.own.push('hero'); banner('Hero of the Realm', 'A new title is yours', '#ff5a30'); log('Ten world events won: you earned the title Hero of the Realm (choose it in the Wardrobe, Esc menu).', '#ff5a30'); } else log('World events won: ' + F.wevWins + ' of ' + WEV_HERO_WINS + ' for the title Hero of the Realm.', '#ffb070'); }
+        s.dirty = true;
+      } finally { SRV.enterSes(was); }
+    } else if (SRV.prizeHook) { try { SRV.prizeHook(c.key, c.n.toLowerCase(), gold, (i < 3 ? (i + 1) + ['st', 'nd', 'rd'][i] + ' place' : 'a share') + ' in the ' + WEV_KINDS[E.kind].name); } catch (e) { } }
+  });
+  SRV.tell(WEV_KINDS[E.kind].name + ' in ' + ZONES[E.z].name + ' is over.' + (top.length ? ' Top 3: ' + top.join(', ') + '.' : ' Nobody took part.'), WEV_KINDS[E.kind].col, WEV_KINDS[E.kind].name + ' is over');
+  console.log('[event] ' + E.kind + ' over: ' + L.slice(0, 5).map(c => c.n + ' ' + Math.round(c.v)).join(', '));
+  SRV.wevLast = E; SRV.wev = null;
+};
+// what a player is shown: [kind, land, x, y, seconds left, stage, my share, my place, how many, counts half, warning, champion id, champion name]
+SRV.wevView = function (s) {
+  const E = SRV.wev, W = SRV.wevWarn;
+  if (!E && W && W.at > Date.now()) return [W.kind, W.z, R1(W.x), R1(W.y), Math.round((W.at - Date.now()) / 1000), '', 0, 0, 0, 0, 1, 0, ''];
+  if (!E) return 0;
+  if (!s._wevT || Date.now() - s._wevT > 900) { s._wevT = Date.now(); const L = [...E.contrib.values()].sort((a, b) => b.v - a.v), k = s.p.name.toLowerCase(), i = L.findIndex(c => c.n.toLowerCase() === k); s._wevV = [i >= 0 ? Math.round(L[i].v) : 0, i + 1, L.length]; }
+  return [E.kind, E.z, R1(E.x), R1(E.y), Math.max(0, Math.round((E.end - Date.now()) / 1000)), E.stage, s._wevV[0], s._wevV[1], s._wevV[2], wevWeight(s.p.level, E.z) < 1 ? 1 : 0, 0, E.champ && !E.champ.dead ? E.champ.nid : 0, E.champ ? E.champ.name : ''];
+};
+
+// ----- healing another player: the one you have selected, on your map, alive and within 12 tiles -----
+if (typeof healOther === 'function') {
+  SRV.healTarget = function (p) { const s = p && p._ses; if (!s || !s.ftName || s.ftName === p.name.toLowerCase()) return undefined; for (const o of SRV.sessions.values()) if (o.inst === s.inst && !o.sessionGone && o.p.name.toLowerCase() === s.ftName) return o.p; return null; };
+  healTargetOf = function (p) { const q = SRV.healTarget(p); if (q === undefined) return null; if (!q || q.dead || Math.hypot(q.x - p.x, q.y - p.y) > 12) return false; return q; };
+  healRangeWhy = function (p, ab) { if (!(ab.amount || ab.hot || ab.cleanse) || ab.mana) return ''; const q = SRV.healTarget(p); if (q === undefined) return ''; if (!q) return 'Out of range'; if (q.dead) return 'Target is dead'; return Math.hypot(q.x - p.x, q.y - p.y) > 12 ? 'Out of range' : ''; };
+  healCredit = function (healer, target, amount) { if (SRV.wevHeal) SRV.wevHeal(healer, target, amount); };
+}
+
 // ----- loot: the killer's (and each party member's own share) for the first minute, then anyone's until it is gone -----
 // (works with the game code of the version before too: the server may run for a few minutes with the previous game
 // version, until a new version goes live and it restarts onto it)
@@ -787,6 +919,7 @@ SRV.snap = function (s) {
   out.tr = SRV.tradeView(s);
   out.dn = I.dungeon !== undefined ? [I.dungeon, I.seed, I.lvl] : null;
   out.tw = I.tower ? [I.tower.floor, I.tower.seed, I.tower.cleared ? 1 : 0] : null;
+  if (SRV.hasWev) out.we = SRV.wevView(s);
   if (SRV.hasFaire) { out.fo = SRV.faire.open ? 1 : 0; out.ft = SRV.today; out.fm = I === SRV.faire.inst ? 1 : 0; out.fg = I.fg ? [I.fg.game, I.fg.seed, R1(Math.max(0, I.fg.end - G.time)), I.fg.score, I.fg.wave] : null; }
   if (I.dungeon !== undefined) { const ex = I.map.bossDead ? I.map.objects.filter(o => o.type === 'exit' && !o.stairs).pop() : null; out.dg = [I.map.bossDead ? 1 : 0, ex ? [ex.x, ex.y] : null]; }
   return out;
@@ -838,6 +971,7 @@ SRV.input = function (s, a) {
     case 'pt': { // my party, as my browser has it (counts only when the other members say the same)
       const id = typeof a[1] === 'string' ? a[1].slice(0, 40) : null, mem = Array.isArray(a[2]) ? a[2].slice(0, 4).map(x => String(x).toLowerCase().slice(0, 20)) : [];
       s.party = id && mem.length > 1 && mem.includes(p.name.toLowerCase()) ? { id, mem } : null; break; }
+    case 'ft': s.ftName = typeof a[1] === 'string' && a[1] ? a[1].toLowerCase().slice(0, 20) : null; break; // the player I have selected (my heals go to them)
     case 'rr': SRV.resetRun(s); break;
     case 'bar': { // the action bar layout: only this class's abilities
       if (!Array.isArray(a[1])) break; const own = new Set(classAbilities(p.cls).map(x => x.id));
