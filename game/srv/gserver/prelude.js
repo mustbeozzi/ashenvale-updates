@@ -128,7 +128,7 @@ SRV.joinInst = function (s, I, x, y) {
 SRV.removePlayer = function (key) { const s = SRV.sessions.get(key); if (!s) return; s.sessionGone = true; const T = SRV.tradeOf(s); if (T) SRV.tradeEnd(T, s.p.name + ' left — trade cancelled.'); SRV.leaveInst(s); SRV.sessions.delete(key); if (SRV.ses === s) SRV.ses = null; };
 // one server tick: the clock moves once, then every instance with players in it
 SRV.tk = 0;
-SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) { SRV.closeEmptyRuns(); SRV.boardRoll(); if (SRV.hasFaire) SRV.faireTick(); if (SRV.hasWev) SRV.wevTick(); } };
+SRV.tick = function (dt) { SRV.tk++; G.time += dt; for (const I of [...SRV.insts.values()]) SRV.tickInst(I, dt); SRV.enterSes(null); SRV.trades.forEach(SRV.tradeCheck); if (SRV.tk % 20 === 0) { SRV.closeEmptyRuns(); SRV.boardRoll(); if (SRV.hasFaire) SRV.faireTick(); if (SRV.hasWev) SRV.wevTick(); if (SRV.hasGoal) SRV.goalTick(); } };
 // one instance: each player acts as themself, then the shared map moves on
 SRV.tickInst = function (I, dt) {
   if (!I.players.length) return;
@@ -860,6 +860,107 @@ SRV.lootSrcFor = function (m, p) {
 // 65536: I can loot it; 131072: there is loot on it that is not mine (yet)
 SRV.lootFlags = function (m, p) { if (!SRV.anyLoot(m)) return 0; return SRV.lootSrcFor(m, p) ? 65536 : 131072; };
 
+// ===== community goals: one goal a week for everyone (Monday 00:00 to Sunday 23:59, Amsterdam time) =====
+SRV.hasGoal = typeof GOALS !== 'undefined' && typeof goalWorth === 'function' && typeof GOAL_NOW !== 'undefined'; // (the previous game version may not have it yet)
+SRV.goal = { wk: '', id: '', got: {}, donors: {}, stage: 0, carry: null, last: null, owed: {} }; SRV.goalDirty = false; SRV.goalEnd = { wk: '', at: 0 };
+// when a week ends (the next Monday 00:00 in Amsterdam), in ms
+SRV.goalWeekEnd = function (wk) {
+  if (SRV.goalEnd.wk === wk) return SRV.goalEnd.at;
+  let t = Date.parse(wk + 'T00:00:00Z') + 6 * 864e5; if (!Number.isFinite(t)) return Date.now() + 864e5;
+  for (let i = 0; i < 80 && SRV.weekKey(t) === wk; i++) t += 36e5;
+  t -= 36e5; for (let i = 0; i < 70 && SRV.weekKey(t) === wk; i++) t += 6e4;
+  SRV.goalEnd = { wk, at: t }; return t;
+};
+// a new week: the old goal is closed (prizes, and the next week's bonus if it was finished), the new one begins
+SRV.goalRoll = function () {
+  if (!SRV.hasGoal) return;
+  const wk = SRV.weekKey(Date.now()), Q = SRV.goal; if (Q.wk === wk) return;
+  let last = Q.last || null; const owed = Q.owed && typeof Q.owed === 'object' ? Q.owed : {};
+  let carry = Q.carry && Q.carry.wk === wk ? Q.carry : null;
+  if (Q.wk) {
+    const g = goalById(Q.id), f = goalFrac(g, Q.got), total = goalTotal(g), next = SRV.weekKey(SRV.goalWeekEnd(Q.wk) + 6e4);
+    if (f >= 1 && next === wk) carry = { wk, pct: GOAL_NEXT_PCT, gather: GOAL_NEXT_GATHER };
+    const L = Object.values(Q.donors || {}).filter(e => e && e.v > 0).sort((a, b) => b.v - a.v || a.at - b.at);
+    L.forEach((e, i) => {
+      const title = i < 3, gift = e.v >= total * GOAL_GIFT_SHARE; if (!title && !gift) return;
+      const o = owed[e.k] || (owed[e.k] = { gifts: 0, title: false, why: [] });
+      if (gift) o.gifts = (o.gifts | 0) + 1; if (title) o.title = true;
+      if (o.why.length < 6) o.why.push(title ? (i + 1) + ['st', 'nd', 'rd'][i] + ' donor to ' + g.name : 'you gave to ' + g.name);
+      console.log('[goal] week ' + Q.wk + ': ' + e.n + ' gave ' + e.v + (title ? ' (' + (i + 1) + ')' : ''));
+    });
+    last = { wk: Q.wk, id: g.id, frac: Math.round(f * 1000) / 1000, top: L.slice(0, 3).map(e => [e.n, e.v]) };
+    console.log('[goal] week ' + Q.wk + ' closed: ' + g.name + ' ' + Math.round(f * 100) + '%');
+  }
+  const ng = goalForWeek(wk);
+  SRV.goal = { wk, id: ng.id, got: {}, donors: {}, stage: 0, carry, last, owed }; SRV.goalDirty = true;
+  if (Q.wk) SRV.tell('A new community goal: ' + ng.name + '. Hand in items at Quartermaster Brann on the Cinderhallow square.' + (carry ? ' Last week\'s goal was finished: +' + carry.pct + '% EXP, drops and gold and +' + carry.gather + '% gathering all week!' : ''), '#e8c470', 'Community Goal');
+};
+// the bonus right now, set into the game every second (and sent to the browsers)
+SRV.goalApply = function () {
+  const Q = SRV.goal, st = Q.stage | 0, c = Q.carry && Q.carry.wk === Q.wk ? Q.carry : null;
+  GOAL_NOW.pct = Math.max(st ? GOAL_STAGES[st - 1].pct : 0, c ? c.pct : 0); GOAL_NOW.gather = c ? c.gather : 0;
+  GOAL_NOW.frac = goalFrac(goalById(Q.id), Q.got); GOAL_NOW.id = Q.id; GOAL_NOW.at = SRV.goalWeekEnd(Q.wk);
+};
+SRV.goalTick = function () {
+  SRV.goalRoll(); SRV.goalApply();
+  for (const s of SRV.sessions.values()) { const o = SRV.goal.owed[s.p.name.toLowerCase()]; if (o) SRV.goalGiveOwed(s, o); }
+};
+// prizes for a donor who is online: the title, and the thank-you gift (gold, and a chance at a Greater orb)
+SRV.goalGiveOwed = function (s, o) {
+  const p = s.p, F = faireOf(p), got = [];
+  if (o.title) { if (FAIRE_TITLES.patron && !F.own.includes('patron')) F.own.push('patron'); o.title = false; got.push('the title Patron of Cinderhallow (choose it in the Wardrobe, Esc menu)'); }
+  while ((o.gifts | 0) > 0) {
+    const items = Math.random() < 0.5 ? [{ uid: uid(), kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: 2, qty: 1 }] : [];
+    if (items.length) {
+      const bag = p.bag.map(x => x && Object.assign({}, x)), st = s.save && s.save.stash ? s.save.stash.map(x => x && Object.assign({}, x)) : null;
+      let ok = true; for (const x of items) if (!addToContainer(bag, x) && !(st && addToContainer(st, x))) ok = false;
+      if (!ok) { s.out.push(['log', 'Your bags and stash are full: free a slot for your community goal gift.', '#ff8060']); break; }
+      for (let i = 0; i < bag.length; i++) p.bag[i] = bag[i]; if (st) for (let i = 0; i < st.length; i++) s.save.stash[i] = st[i];
+    }
+    const gold = Math.round(chestGold(p.level) * 8); p.gold += gold; o.gifts--;
+    got.push(fmt(gold) + ' gold' + (items.length ? ' and a ' + itemName(items[0]) : ''));
+  }
+  if (got.length) { s.out.push(['banner', 'Community Goal', 'Thank you for your help!', '#e8c470']); s.out.push(['log', 'Community goal (' + (o.why || []).join(', ') + '): you receive ' + got.join(', ') + '.', '#e8c470']); }
+  if (!(o.gifts > 0) && !o.title) delete SRV.goal.owed[p.name.toLowerCase()];
+  SRV.goalDirty = true; s.dirty = true;
+};
+// near the Quartermaster or the board in the open world
+SRV.nearGoal = function () { const p = P_, B = G.world && G.world.goalBoard; return !!(B && SRV.inst === SRV.world && !p.dead && Math.hypot(p.x - B.x, p.y - B.y) < 7); };
+SRV.goalView = function (s) {
+  const Q = SRV.goal, g = goalById(Q.id), L = Object.values(Q.donors).sort((a, b) => b.v - a.v || a.at - b.at), k = s.p.name.toLowerCase(), i = L.findIndex(e => e.k === k);
+  return { wk: Q.wk, id: g.id, got: Q.got, top: L.slice(0, 10).map(e => [e.n, e.v]), me: i >= 0 ? [L[i].v, i + 1] : null, n: L.length, stage: Q.stage | 0, pct: GOAL_NOW.pct, gather: GOAL_NOW.gather, left: Math.max(0, SRV.goalWeekEnd(Q.wk) - Date.now()), last: Q.last };
+};
+if (SRV.hasGoal) {
+  ACT.goalBoard = function () { const s = SRV.ses; if (!s) return; const now = Date.now(); if (now - (s.gbAt || 0) < 500) return; s.gbAt = now; SRV.goalRoll(); s.out.push(['gb', SRV.goalView(s)]); };
+  // give: 'all:ore' / 'all:herb' / 'all:mat' (everything of that kind in your bags), or one kind of item (goalItemKey)
+  ACT.goalGive = function (key) {
+    const s = SRV.ses, p = P_; if (!s || !SRV.nearGoal()) return;
+    SRV.goalRoll();
+    const Q = SRV.goal, g = goalById(Q.id), all = /^all:(ore|herb|mat)$/.exec(key);
+    let given = 0, n = 0; const what = {};
+    for (let i = 0; i < p.bag.length; i++) {
+      const it = p.bag[i], w = goalWorth(it); if (!w || !g.need[w.k]) continue;
+      if (all ? w.k !== all[1] : goalItemKey(it) !== key) continue;
+      const room = g.need[w.k] - (Q.got[w.k] || 0); if (room <= 0) continue;
+      const take = Math.min(it.qty, Math.ceil(room / w.each)), pts = take * w.each;
+      Q.got[w.k] = (Q.got[w.k] || 0) + pts; given += pts; n += take; what[itemName(it)] = (what[itemName(it)] || 0) + take;
+      if (take >= it.qty) p.bag[i] = null; else it.qty -= take;
+    }
+    if (!given) { log(Object.keys(g.need).every(k => (Q.got[k] || 0) >= g.need[k]) ? 'The goal is already finished. Thank you!' : 'You have nothing the Quartermaster still needs for that.', '#ff8060'); s.out.push(['gb', SRV.goalView(s)]); return; }
+    const k = p.name.toLowerCase(), e = Q.donors[k] || (Q.donors[k] = { k, n: p.name, v: 0 });
+    e.v += given; e.n = p.name; e.at = Date.now(); SRV.goalDirty = true; s.dirty = true;
+    log('You give ' + Object.entries(what).map(([nm, q]) => nm + ' x' + q).join(', ') + ' to the community goal (+' + fmt(given) + ').', '#e8c470'); sfx('coin');
+    const st = goalStage(goalFrac(g, Q.got));
+    if (st > (Q.stage | 0)) {
+      Q.stage = st; const S = GOAL_STAGES[st - 1];
+      SRV.tell(st === GOAL_STAGES.length ? 'The community goal "' + g.name + '" is finished! +' + S.pct + '% EXP, drops and gold for everyone, and all of next week +' + GOAL_NEXT_PCT + '% and +' + GOAL_NEXT_GATHER + '% gathering.' : 'The community goal "' + g.name + '" reached ' + Math.round(S.at * 100) + '%! +' + S.pct + '% EXP, drops and gold for everyone until the end of the week.', '#e8c470', 'Community Goal');
+      console.log('[goal] ' + g.name + ': stage ' + st);
+    }
+    SRV.goalApply(); s.out.push(['gb', SRV.goalView(s)]);
+  };
+}
+SRV.goalLoad = function (d) { if (d && typeof d === 'object' && typeof d.wk === 'string') SRV.goal = { wk: d.wk, id: typeof d.id === 'string' ? d.id : '', got: d.got && typeof d.got === 'object' ? d.got : {}, donors: d.donors && typeof d.donors === 'object' ? d.donors : {}, stage: d.stage | 0, carry: d.carry || null, last: d.last || null, owed: d.owed && typeof d.owed === 'object' ? d.owed : {} }; };
+
 // ===== moving to a new game version without a restart (gs/worker.js): how a player stands, and the open world =====
 // liveOf / liveApply: health, mana, buffs, cooldowns, where (the open world or the Faire grounds), the party. Kept
 // small and plain (version 1); a newer game version must still read it.
@@ -1021,6 +1122,7 @@ SRV.snap = function (s) {
   out.dn = I.dungeon !== undefined ? [I.dungeon, I.seed, I.lvl] : null;
   out.tw = I.tower ? [I.tower.floor, I.tower.seed, I.tower.cleared ? 1 : 0] : null;
   if (SRV.hasWev) out.we = SRV.wevView(s);
+  if (SRV.hasGoal) out.cg = [GOAL_NOW.pct, GOAL_NOW.gather, Math.max(0, GOAL_NOW.at - Date.now()), Math.round(GOAL_NOW.frac * 1000), GOAL_NOW.id];
   if (SRV.hasFaire) { out.fo = SRV.faire.open ? 1 : 0; out.ft = SRV.today; out.fm = I === SRV.faire.inst ? 1 : 0; out.fg = I.fg ? [I.fg.game, I.fg.seed, R1(Math.max(0, I.fg.end - G.time)), I.fg.score, I.fg.wave] : null; }
   if (I.dungeon !== undefined) { const ex = I.map.bossDead ? I.map.objects.filter(o => o.type === 'exit' && !o.stairs).pop() : null; out.dg = [I.map.bossDead ? 1 : 0, ex ? [ex.x, ex.y] : null]; }
   return out;

@@ -3809,6 +3809,7 @@ function genOverworld() {
   clearLandmarkViews(map);
   buildTrialTower(map);
   buildFaireGate(map);
+  buildGoalBoard(map);
   map.spawnPoint = { x: TOWN.x + 0.5, y: TOWN.y + 5.5 };
   map.reserved = reserved;
   return map;
@@ -6207,7 +6208,8 @@ function lootLvlMul(L) { if (G.map && G.map.solo) return 1; /* you paid a key: n
 const SRV_BONUS = { xp: 0, drop: 0, gold: 0, end: 0 };
 // how many times something drops: a chance above 100% (from the drop rate bonus) gives extra copies, e.g. 1.4 = one, plus a 40% chance of a second
 function dropN(ch) { const n = Math.floor(ch); return n + (Math.random() < ch - n ? 1 : 0); }
-function bonusMul(k) { return SRV_BONUS[k] && (!SRV_BONUS.end || Date.now() < SRV_BONUS.end) ? 1 + SRV_BONUS[k] / 100 : 1; }
+// the higher of the Owner's bonus and the community goal bonus counts (they never add up)
+function bonusMul(k) { const o = SRV_BONUS[k] && (!SRV_BONUS.end || Date.now() < SRV_BONUS.end) ? SRV_BONUS[k] : 0, g = typeof goalPct === 'function' ? goalPct() : 0; return 1 + Math.max(o, g) / 100; }
 function dropLoot(m) {
   const p = P_, L = m.lvl, mf = p.st.mf / 100, lm = lootLvlMul(L) * bonusMul('drop'), gm = (1 + p.st.gold / 100) * lootLvlMul(L) * bonusMul('gold'), dm = bonusMul('drop');
   const dg = G.map.kind === 'dungeon', solo = dg && DUNGEONS[G.map.dungeon].solo;
@@ -6948,6 +6950,7 @@ function interact(o) {
     }
     case 'igate': useIllusionGate(o); break;
     case 'fgate': log('The Weekend Faire is held on the game server, every Friday 18:00 to Sunday 23:59 (Amsterdam time).', '#ffc860'); break;
+    case 'gboard': UI.openGoal(o); break; // the Community Goal board: the Quartermaster's window
     case 'tdoor': UI.openTower(o); break; // the Trial Tower's door: its window (climb, rewards, the leaderboard)
     case 'wchest': startLockpick(o, openWorldChest); break;
     case 'waystone': if (!p.ws.includes(o.id)) { p.ws.push(o.id); log(`Waystone discovered: ${o.name}`, '#80d0ff'); } UI.openWaystones(); break;
@@ -7854,6 +7857,70 @@ function wevUpdateBar() {
   el.classList.remove('hidden');
 }
 
+// ===== Community goals: one goal a week for the whole server (Monday 00:00 to Sunday 23:59, Amsterdam time) =====
+// Players hand in items from their bags at the Quartermaster by the Goal Board in Cinderhallow. Everything is counted
+// on the game server (gserver/prelude.js); this file holds what both the server and the browser need to know.
+//  - every goal asks for two kinds of items; higher tiers count for more (Copper Ore 1, Iron 2, Mithril 3, Adamantite 4;
+//    the same for herbs and monster materials; gems from Rough 1 to Exalted Draconic 6)
+//  - progress = the average of the two kinds (each counted up to what it needs)
+//  - 33% / 66% / 100%: +5% / +10% / +15% EXP, drop rate and gold for everyone until the end of the week; a finished
+//    goal also gives +15% and +25% gathering for all of the next week
+//  - the week's top 3 donors earn the title Patron of Cinderhallow; everyone who gave at least 1% gets a thank-you gift
+const GOAL_STAGES = [{ at: 0.33, pct: 5 }, { at: 0.66, pct: 10 }, { at: 1, pct: 15 }];
+const GOAL_NEXT_PCT = 15, GOAL_NEXT_GATHER = 25; // all of the next week, after a finished goal
+const GOAL_GIFT_SHARE = 0.01;                     // the least you give (share of the goal) for the thank-you gift
+const GOAL_KINDS = {
+  ore: { name: 'Ore', many: 'ore', how: 'Copper 1 · Iron 2 · Mithril 3 · Adamantite 4 each' },
+  herb: { name: 'Herbs', many: 'herbs', how: 'Sunleaf 1 · Bogroot 2 · Frostbloom 3 · Voidpetal 4 each' },
+  mat: { name: 'Monster materials', many: 'monster materials', how: 'From the first lands 1, up to the last lands 4 each' },
+  gem: { name: 'Gems', many: 'gems', how: 'Rough 1 · Regular 2 · Refined 3 · Flawless 4 · Draconic 5 · Exalted 6 each' },
+};
+const GOALS = [
+  { id: 'walls', name: 'Rebuild the Town Walls', text: 'The old walls of Cinderhallow are crumbling. Bring ore for the masons and monster materials for the mortar.', need: { ore: 15000, mat: 10000 } },
+  { id: 'healers', name: 'Stock the Healers\' Stores', text: 'The healers\' shelves are bare. Bring herbs for their draughts and monster materials for their salves.', need: { herb: 15000, mat: 10000 } },
+  { id: 'watch', name: 'Arm the Town Watch', text: 'The watch needs new blades and blessed hilts. Bring ore for the smiths and gems for the hilts.', need: { ore: 15000, gem: 2500 } },
+  { id: 'feast', name: 'The Winter Feast', text: 'Winter is long on the isle. Bring monster materials for the cooks and herbs for the brewers.', need: { mat: 15000, herb: 10000 } },
+];
+function goalById(id) { return GOALS.find(g => g.id === id) || GOALS[0]; }
+// the goal of a week (its Monday as 'YYYY-MM-DD'): the four goals take turns
+function goalForWeek(wk) { const d = Date.parse(wk + 'T00:00:00Z'); const n = Number.isFinite(d) ? Math.round(d / 6048e5) : 0; return GOALS[((n % GOALS.length) + GOALS.length) % GOALS.length]; }
+function goalTotal(g) { let n = 0; for (const k in g.need) n += g.need[k]; return n; }
+// what an item is worth to the goal: { k: kind, each: points for one } or null
+function goalWorth(it) {
+  if (!it || !(it.qty > 0)) return null;
+  if (it.kind === 'prof' && PROF_ITEMS[it.id] && (PROF_ITEMS[it.id].type === 'ore' || PROF_ITEMS[it.id].type === 'herb')) return { k: PROF_ITEMS[it.id].type, each: PROF_ITEMS[it.id].tier };
+  if (it.kind === 'mat' && MATS[it.id]) return { k: 'mat', each: matTier(it.id) };
+  if (it.kind === 'gem' && GEMS[it.gem] && Number.isInteger(it.tier) && it.tier >= 0 && it.tier < GEM_TIERS.length) return { k: 'gem', each: it.tier + 1 };
+  return null;
+}
+// a key for one kind of item (to give all of it at once): 'prof:ore2', 'mat:pelt', 'gem:ruby:3'
+function goalItemKey(it) { return it.kind === 'gem' ? 'gem:' + it.gem + ':' + it.tier : it.kind + ':' + it.id; }
+// progress of a goal: 0..1 (each kind counted up to what it needs)
+function goalFrac(g, got) { const ks = Object.keys(g.need); let f = 0; for (const k of ks) f += Math.min(1, ((got && got[k]) || 0) / g.need[k]); return ks.length ? f / ks.length : 0; }
+function goalStage(f) { let s = 0; for (let i = 0; i < GOAL_STAGES.length; i++) if (f >= GOAL_STAGES[i].at - 1e-9) s = i + 1; return s; }
+// the title for the week's top 3 donors (worn like the Faire's titles, chosen in the Wardrobe)
+FAIRE_TITLES.patron = { name: 'Patron of Cinderhallow', col: '#c9a86a', won: 'goal' };
+// the community goal bonus right now: set by the game server (and, in the browser, from the server's snapshots)
+const GOAL_NOW = { pct: 0, gather: 0, left: 0, at: 0, frac: 0, id: '' };
+function goalPct() { return GOAL_NOW.pct > 0 ? GOAL_NOW.pct : 0; }
+function goalGather() { return GOAL_NOW.gather > 0 ? GOAL_NOW.gather : 0; }
+// the Goal Board and the Quartermaster on the west side of the Cinderhallow square, with a few supply crates
+// (added after the rest of the world is made, on tiles the town keeps free, so nothing else in the world moves)
+const GOAL_SITE = { dx: -12, dy: -3 };
+function buildGoalBoard(map) {
+  const bx = TOWN.x + GOAL_SITE.dx, by = TOWN.y + GOAL_SITE.dy;
+  map.block[map.idx(bx, by)] = 1;
+  map.addProp({ x: bx + 0.5, y: by + 0.5, kind: 'decor', spr: (WA.ready && propSprite('goal_board', 0)) || buildDecor('crate', 0), tall: true });
+  for (const [x, y, t, v] of [[bx - 1, by, 'crate', 1], [bx - 1, by - 1, 'barrel', 0], [bx, by - 1, 'crate', 2]]) { map.block[map.idx(x, y)] = 1; map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(t, v) }); }
+  const look = { pal: { body: '#5a5048', cloth: '#4a3a24', skin: '#c08a68', trim: '#8a7040', hair: '#6a4a24', helmC: '#9aa0aa' }, opts: { helm: 'hair_short', beard: true } };
+  const q = { type: 'npc', role: 'quartermaster', x: bx + 2.5, y: by + 0.5, name: 'Quartermaster Brann', title: 'Community Goal', look, r: 2 };
+  map.objects.push(q); map.block[map.idx(bx + 2, by)] = 1;
+  // the board itself: click it to see the goal (its name and the progress show above it). Its spot stands just in front
+  // of the board: the world's tidy-up takes away any decoration on an object's own spot
+  map.objects.push({ type: 'gboard', x: bx + 0.5, y: by + 1.3, name: 'Community Goal', col: '#e8c470', r: 1.6 });
+  map.goalBoard = { x: bx + 0.5, y: by + 0.5 };
+}
+
 // ===== Rendering =====
 let cv, ctx, lc, lctx, vign;
 const SQ2 = Math.SQRT2;
@@ -8510,7 +8577,7 @@ function drawOverlay() {
   ctx.font = '600 12px Georgia, serif';
   for (const o of G.map.objects) {
     if (o.type === 'gate' || o.type === 'tsealed' || o.noLabel || objHidden(o) || o.type === 'villager' || o.type === 'waystone' || ((o.type === 'chest' || o.type === 'wchest') && o.opened) || (o.type === 'node' && o.depleted)) continue; // waystones: no floating name (still clickable)
-    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.x, o.y, o.type === 'tdoor' ? 118 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
+    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.x, o.y, o.type === 'tdoor' ? 118 : o.type === 'gboard' ? 140 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
     if (s.x < -100 || s.x > W + 100 || s.y < -20 || s.y > H + 40) continue;
     let label = o.name, col = '#e8c470';
     if (o.type === 'portal') { const D = DUNGEONS[o.dungeon]; label = `${D.name} · Group · Lv ${D.lvl}`; col = p.level >= D.lvl ? '#e8c470' : '#a05040'; }
@@ -8524,6 +8591,7 @@ function drawOverlay() {
       const ok = skillVal(p, 'lockpicking') >= lockReq(o);
       ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`Lockpicking ${lockReq(o)}`, s.x, s.y + 13, ok ? '#8ad070' : '#ff7060'); ctx.font = '600 12px Georgia, serif';
     }
+    if (o.type === 'gboard') { col = '#e8c470'; if (GOAL_NOW.id) { ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${goalById(GOAL_NOW.id).name} · ${Math.floor(GOAL_NOW.frac * 100)}%`, s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; } }
     if (o.type === 'tdoor') { col = '#d8b0ff'; ctx.font = '600 10.5px Inter, sans-serif'; textOutlined('Click the door to climb', s.x, s.y + 13, '#bfa8e0'); ctx.font = '600 12px Georgia, serif'; }
     if (o.type === 'npc') { col = '#62e062'; textOutlined(label, s.x, s.y - 14, col); if (o.title) textOutlined(`<${o.title}>`, s.x, s.y, col); }
     else textOutlined(label, s.x, s.y, col);
@@ -8636,6 +8704,7 @@ function updateHover() {
       if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh * 0.85 && my < c.y + hh * 0.35) { G.hover = { kind: 'obj', o }; return; }
       continue;
     }
+    if (o.type === 'gboard') { const c = w2s(o.x, o.y, 0), w = 70 * z, hh = 130 * z; if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh && my < c.y + 8 * z) { G.hover = { kind: 'obj', o }; return; } continue; }
     if (o.type === 'tdoor') { const c = w2s(o.x, o.y, 0), w = 80 * z, hh = 130 * z; if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh && my < c.y + 8 * z) { G.hover = { kind: 'obj', o }; return; } continue; }
     const s = w2s(o.x, o.y), h = (o.type === 'solo' ? 115 : o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate' ? 95 : o.type === 'waystone' ? 80 : o.type === 'npc' ? 55 : isC ? (o.kind === 'large' ? 75 : 58) : 40) * z, w = (o.type === 'solo' ? 110 : isC ? (o.kind === 'large' ? 90 : 64) : 46) * z;
     if (mx > s.x - w / 2 && mx < s.x + w / 2 && my > s.y - h && my < s.y + 10) { G.hover = { kind: 'obj', o }; return; }
@@ -9565,6 +9634,7 @@ const UI = {
   openNpc(o) {
     const p = P_;
     if (o.role === 'tower') { UI.openTower(o); return; }
+    if (o.role === 'quartermaster') { UI.openGoal(o); return; }
     if (FAIRE_ROLES.includes(o.role)) { UI.openFaire(o); return; }
     G.towerNpc = null; G.questNpc = o.role === 'quest' || o.role === 'dquest' ? o : null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
     if (o.role === 'shop' || o.role === 'provisioner') { G.vendor = o; UI.close('dialog'); UI.open('vendor'); UI.open('bag'); return; }
@@ -11271,10 +11341,12 @@ function bonusText() { return [SRV_BONUS.xp && `+${SRV_BONUS.xp}% EXP`, SRV_BONU
 function bonusLeftText() { if (!SRV_BONUS.end) return ''; const s = Math.max(0, Math.ceil((SRV_BONUS.end - Date.now()) / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h left` : h ? `${h}h ${m}m left` : `${m}:${String(s % 60).padStart(2, '0')} left`; }
 let BONUS_WAS = false;
 function updateBonusHud() {
-  const el = $('srvbonus'); if (!el) return; const on = bonusOn();
+  const el = $('srvbonus'); if (!el) return; const on = bonusOn(), gon = typeof GOAL_NOW !== 'undefined' && GOAL_NOW.pct > 0 && GOAL_NOW.at > Date.now();
   if (BONUS_WAS && !on) { BONUS_WAS = false; try { log('The server bonus has ended.', '#c8b890'); } catch (e) { } }
-  el.classList.toggle('hidden', !on); if (!on) return;
-  const t = `Server bonus: ${bonusText()}`, lt = bonusLeftText(), html = `${esc(t)}${lt ? `<small>${lt}</small>` : ''}`;
+  el.classList.toggle('hidden', !on && !gon); if (!on && !gon) return;
+  let html = '';
+  if (on) { const t = `Server bonus: ${bonusText()}`, lt = bonusLeftText(); html += `${esc(t)}${lt ? `<small>${lt}</small>` : ''}`; }
+  if (gon) { const s = Math.max(0, Math.floor((GOAL_NOW.at - Date.now()) / 1000)), d = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), mm = Math.floor(s % 3600 / 60); html += `${on ? '<br>' : ''}Community goal: +${GOAL_NOW.pct}% EXP, drops and gold<small>${GOAL_NOW.gather ? `+${GOAL_NOW.gather}% gathering · ` : ''}${d ? d + 'd ' + hh + 'h' : hh ? hh + 'h ' + mm + 'm' : mm + 'm'} left</small>`; } // (the higher of the two counts)
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
   // stay clear of the target frame: only as wide as the gap between the player frame and the target frame
   const pf = $('pframe'), tf = $('tframe');
@@ -12555,7 +12627,7 @@ function startGather(o) {
 }
 function gatherNode(o) {
   const p = P_; if (o.depleted) return;
-  const n = o.prof === 'mining' ? ri(1, 3) : ri(2, 3), it = profItem(o.item, n);
+  const n0 = o.prof === 'mining' ? ri(1, 3) : ri(2, 3), gb = typeof goalGather === 'function' ? goalGather() : 0, n = gb ? dropN(n0 * (1 + gb / 100)) : n0, it = profItem(o.item, n); // (+25% gathering after a finished community goal)
   if (!addToContainer(p.bag, it)) { dropAt(p.x, p.y, { item: it }); log('Your bags are full — it fell on the ground.', '#ff8060'); }
   log(`You gather ${PROF_ITEMS[o.item].name} ×${n}.`, PROF_ITEMS[o.item].col);
   sfx(o.prof === 'mining' ? 'clang' in SOUNDS ? 'clang' : 'hit' : 'click', 0.5);
@@ -13133,6 +13205,15 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-12h', date: '12 December 2026', title: 'Community goals',
+    items: [
+      'Each week (Monday to Sunday, Amsterdam time) Cinderhallow sets one goal for the whole isle, such as rebuilding the town walls. See it on the Goal Board on the west side of the square, and hand in items at Quartermaster Brann beside it.',
+      'The goal asks for two kinds of items: ore, herbs, monster materials or gems from your bags. Better items count for more, from Copper Ore (1) to Adamantite (4) and from a Rough gem (1) to an Exalted Draconic one (6).',
+      'Everyone shares the reward: at 33%, 66% and 100% everyone gets +5%, +10% and +15% EXP, drop rate and gold until the end of the week. A finished goal also gives +15% and +25% gathering for all of the next week.',
+      'The week\'s top 3 donors earn the title Patron of Cinderhallow, and everyone who gives at least 1% of the goal gets a thank-you gift when the week ends: gold, and a chance at a Greater orb.',
+    ],
+  },
+  {
     id: '2026-12-12g', date: '12 December 2026', title: 'More gear, and fixes',
     items: [
       'Normal monsters drop gear half again as often, in the open world and in dungeons alike (dungeons still drop the most).',
@@ -13466,6 +13547,8 @@ const PLAY = {
       if (s.dg[1]) { map.objects.push({ type: 'exit', x: s.dg[1][0], y: s.dg[1][1], name: 'Leave Dungeon', col: '#80c0ff', r: 2 }); map.lights.push({ x: s.dg[1][0], y: s.dg[1][1], r: 4, col: '#80c0ff' }); }
     }
     // the Weekend Faire: open or not, today's treasure chests, my game's score and clock
+    // the community goal: its bonus and how far it is (the board's label, the bonus line under your health)
+    if (Array.isArray(s.cg)) { GOAL_NOW.pct = +s.cg[0] || 0; GOAL_NOW.gather = +s.cg[1] || 0; GOAL_NOW.at = Date.now() + (+s.cg[2] || 0); GOAL_NOW.frac = (+s.cg[3] || 0) / 1000; GOAL_NOW.id = typeof s.cg[4] === 'string' ? s.cg[4] : ''; }
     if (s.fo !== undefined) { const was = G.faireOpen; G.faireOpen = !!s.fo; if (was !== G.faireOpen) UI.refreshZone(); }
     if (s.ft !== undefined) { G.faireToday = s.ft; const cd = G.faireOpen ? s.ft : ''; if (cd !== (G.faireDay || '')) PLAY.faireChests(cd); }
     if (s.fg && G.map.kind === 'fgame') { const t = Math.max(0, Math.ceil(s.fg[2])), sub = `${s.fg[0] === 'pit' ? 'Wave ' + s.fg[4] + ' · ' : ''}Score ${s.fg[3]} · ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} left`; if (sub !== G.fgameSub) { G.fgameSub = sub; UI.refreshZone(); } }
@@ -13583,6 +13666,7 @@ const PLAY = {
     else if (e[0] === 'trx') { if (NET.trade) { NET.trade = null; UI.close('trade'); } if (e[1]) log(e[1], '#e0c080'); UI.refreshBag(); }
     else if (e[0] === 'fb') { G.faireBoard = e[1]; if (UI.open_.dialog && G.faireNpc) UI.openFaire(G.faireNpc, true); }
     else if (e[0] === 'fw') UI.faireWheelSpin(e[1], e[2]);
+    else if (e[0] === 'gb') { G.goalBoard = e[1]; if (UI.open_.dialog && G.goalNpc && $('dlgTitle').textContent === G.goalNpc.name) UI.openGoal(G.goalNpc, true); }
     else if (e[0] === 'tb') { G.towerBoard = e[1]; if (UI.open_.dialog && G.towerNpc) UI.openTower(G.towerNpc, true); }
     else if (e[0] === 'res') {
       const R = PLAY.pendRes, ok = e[2]; PLAY.pendRes = null; if (!R || ok === null) { UI.refreshEnchant && UI.refreshEnchant(); UI.refreshGemSock && UI.refreshGemSock(); return; }
@@ -13881,7 +13965,7 @@ staffGodToggle = makeRemote('staffGodToggle'); staffOhkToggle = makeRemote('staf
 { const ix = o => G.map.objects.indexOf(o);
   const interact0 = interact; interact = function (o) {
     if (!(typeof PLAY !== 'undefined' && PLAY.on)) return interact0(o);
-    if (o && o.type === 'tdoor') return interact0(o); // the Trial Tower's door: the Keeper's window opens here
+    if (o && (o.type === 'tdoor' || o.type === 'gboard')) return interact0(o); // (the Community Goal board: its window opens here too) // the Trial Tower's door: the Keeper's window opens here
     if (o && ['npc', 'stash', 'station', 'waystone'].includes(o.type)) { if (o.type === 'waystone' && !P_.ws.includes(o.id)) interactObj(ix(o)); return interact0(o); } // windows open here
     if (o && ['chest', 'wchest', 'node', 'portal'].includes(o.type)) return interactObj(ix(o));
     if (o && o.type === 'solo') { // a solo dungeon: confirm here, the server checks and uses the key
@@ -14024,7 +14108,7 @@ UI.openFaire = function (o, refresh) {
       for (const [id, T] of Object.entries(FAIRE_TRAILS)) h += row(`<span style="color:${T.col}">✦ ${T.name}</span>`, '', buy(id, T.price, F.own.includes(id)));
     } else if (G.faireTab === 'titles') {
       h += `<b>Titles</b><small>Shown under your name. Choose which title you show in the Wardrobe (Esc menu).</small>`;
-      for (const [id, T] of Object.entries(FAIRE_TITLES)) if (T.won !== 'wev') h += row(`<span style="color:${T.col}">${T.name}</span>`, T.won ? `Won by the top 3 of the ${FAIRE_GAMES[T.won]} each weekend` : '', T.won ? (F.own.includes(id) ? buy(id, 0, true) : `<span style="font:600 12px var(--serif);color:#8a7a60">Win it</span>`) : buy(id, T.price, F.own.includes(id)));
+      for (const [id, T] of Object.entries(FAIRE_TITLES)) if (T.won !== 'wev' && T.won !== 'goal') h += row(`<span style="color:${T.col}">${T.name}</span>`, T.won ? `Won by the top 3 of the ${FAIRE_GAMES[T.won]} each weekend` : '', T.won ? (F.own.includes(id) ? buy(id, 0, true) : `<span style="font:600 12px var(--serif);color:#8a7a60">Win it</span>`) : buy(id, T.price, F.own.includes(id)));
     } else {
       h += `<b>Goods</b>`;
       for (const g of FAIRE_GOODS) h += row(g.name, '', `<button class="btn small" data-fbuy="${g.id}" ${on && F.tok >= g.price ? '' : 'disabled'}>${g.price} tokens</button>`);
@@ -14113,6 +14197,85 @@ UI.openWardrobe = function () {
   $('dlgTitle').textContent = 'Wardrobe'; $('dlgBody').innerHTML = h;
   $('dlgBody').querySelectorAll('[data-fw]').forEach(el => el.onclick = () => { const [slot, id] = el.dataset.fw.split('|'); faireWear(slot, id); F[slot] = id; UI.openWardrobe(); });
   UI.open('dialog');
+};
+
+// ===== Community goals: the Quartermaster's window (and the Goal Board's), and the actions it asks the server for =====
+// The goal, its progress, the donors and the rewards all live on the game server (gserver/prelude.js); this window shows
+// what the server last sent (G.goalBoard) and hands items in. In the normal game (no server) it only explains that.
+ACT.goalBoard = function () { };
+ACT.goalGive = function () { log('Community goals run on the game server (grimpyre.com).', '#ff8060'); };
+Object.assign(ACT_ARGS, { goalBoard: [], goalGive: ['id'] });
+const goalBoard = makeRemote('goalBoard'), goalGive = makeRemote('goalGive');
+function goalLeftText(ms) { const s = Math.max(0, Math.floor(ms / 1000)), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`; }
+function goalBar(f, col) { const w = Math.round(Math.max(0, Math.min(1, f)) * 100); return `<div style="height:9px;background:#1a1410;border:1px solid #4a3a28;border-radius:3px;overflow:hidden;margin:3px 0 2px"><div style="width:${w}%;height:100%;background:${col}"></div></div>`; }
+// the things in your bags the goal can use, one row per kind of item
+function goalOffers(g) {
+  const rows = new Map();
+  for (const it of P_.bag) {
+    const w = goalWorth(it); if (!w || !g.need[w.k]) continue;
+    const key = goalItemKey(it), r = rows.get(key) || { key, it, k: w.k, each: w.each, qty: 0 };
+    r.qty += it.qty; rows.set(key, r);
+  }
+  return [...rows.values()].sort((a, b) => a.k.localeCompare(b.k) || b.each - a.each);
+}
+UI.openGoal = function (o, refresh) {
+  const on = typeof PLAY !== 'undefined' && PLAY.on, B = G.goalBoard;
+  if (!refresh && on) goalBoard();
+  G.goalNpc = o; G.towerNpc = null; G.faireNpc = null; G.questNpc = null;
+  $('p_dialog').style.width = '480px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
+  const sc = refresh ? $('dlgBody').scrollTop : 0;
+  let h = `<p class="npctext">"Cinderhallow needs every hand. Bring what the town asks for this week, and the whole isle shares the reward."</p>`;
+  if (!on) h += `<div class="qrow"><small>Community goals run on the game server (grimpyre.com).</small></div>`;
+  else if (!B) h += `<div class="qrow"><small>Loading…</small></div>`;
+  else {
+    const g = goalById(B.id), f = goalFrac(g, B.got), total = goalTotal(g);
+    // the goal and how far it is
+    h += `<div class="qrow"><b style="color:#e8c470">${esc(g.name)}</b><small>${esc(g.text)}</small>`
+      + `<div style="display:flex;justify-content:space-between;margin-top:6px"><span>Progress</span><b>${Math.floor(f * 100)}%</b></div>${goalBar(f, '#c9a040')}`
+      + `<small>Ends Monday 00:00 (Amsterdam time) · ${goalLeftText(B.left)} left</small>`;
+    for (const k of Object.keys(g.need)) {
+      const got = Math.min(g.need[k], (B.got && B.got[k]) || 0), full = got >= g.need[k];
+      h += `<div style="margin-top:7px"><div style="display:flex;justify-content:space-between"><span>${GOAL_KINDS[k].name}</span><b style="color:${full ? '#80d080' : '#e8d8b0'}">${full ? 'Full' : fmt(got) + ' / ' + fmt(g.need[k])}</b></div>${goalBar(got / g.need[k], full ? '#60a060' : '#8a6a30')}<small style="color:#a89878">${GOAL_KINDS[k].how}</small></div>`;
+    }
+    h += `</div>`;
+    // the rewards for everyone
+    h += `<div class="qrow"><b>Rewards for everyone</b>`;
+    GOAL_STAGES.forEach((S, i) => {
+      const got = (B.stage | 0) > i;
+      h += `<div style="display:flex;gap:8px;margin-top:4px;color:${got ? '#80d080' : '#d8c8a8'}"><b style="width:44px">${Math.round(S.at * 100)}%</b><span>+${S.pct}% EXP, drop rate and gold until the end of the week${i === GOAL_STAGES.length - 1 ? `, and all of next week +${GOAL_NEXT_PCT}% and +${GOAL_NEXT_GATHER}% gathering` : ''}${got ? ' ✔' : ''}</span></div>`;
+    });
+    if (B.pct > 0) h += `<div style="margin-top:6px;color:#ffd060">Now: +${B.pct}% EXP, drop rate and gold for everyone${B.gather ? ` · +${B.gather}% gathering` : ''}.</div>`;
+    h += `<small style="margin-top:4px">The higher of this bonus and any other server bonus counts; they do not add up.</small></div>`;
+    // you
+    const share = Math.ceil(total * GOAL_GIFT_SHARE);
+    h += `<div class="qrow"><b>Your part</b><small>${B.me ? `You have given <b style="color:#e8c470">${fmt(B.me[0])}</b> this week (${B.me[1]}${['st', 'nd', 'rd'][B.me[1] - 1] || 'th'} of ${B.n}).` : 'You have not given anything this week yet.'} Give at least ${fmt(share)} for a thank-you gift (gold and a chance at a Greater orb) when the week ends. The week's top 3 earn the title <span style="color:${FAIRE_TITLES.patron.col}">${FAIRE_TITLES.patron.name}</span>.</small>`;
+    const offers = goalOffers(g);
+    if (!offers.length) h += `<small style="color:#a89878;margin-top:6px">Nothing in your bags counts for this goal (it asks for ${Object.keys(g.need).map(k => GOAL_KINDS[k].many).join(' and ')}).</small>`;
+    else {
+      for (const k of Object.keys(g.need)) {
+        const L = offers.filter(r => r.k === k); if (!L.length) continue;
+        const full = ((B.got && B.got[k]) || 0) >= g.need[k], sum = L.reduce((a, r) => a + r.qty * r.each, 0);
+        h += `<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><b style="flex:1">${GOAL_KINDS[k].name}</b>${k !== 'gem' && !full ? `<button class="btn small" data-ggive="all:${k}">Give all (${fmt(sum)})</button>` : ''}</div>`;
+        for (const r of L) h += `<div class="vrow" style="display:flex;align-items:center;gap:8px;margin-top:4px"><img src="${itemIcon(r.it)}" style="width:26px;height:26px"><div style="flex:1">${esc(itemName(r.it))} ×${r.qty}<small style="margin:0">worth ${r.each} each · ${fmt(r.qty * r.each)} in all</small></div><button class="btn small" data-ggive="${esc(r.key)}" ${full ? 'disabled' : ''}>${full ? 'Full' : 'Give'}</button></div>`;
+      }
+    }
+    h += `</div>`;
+    // the donors
+    h += `<div class="qrow"><b>This week's donors</b>`;
+    if (!B.top || !B.top.length) h += `<small>Nobody has given anything yet. Be the first!</small>`;
+    else h += B.top.map(([n, v], i) => `<div style="display:flex;justify-content:space-between;margin-top:2px;${i < 3 ? 'color:#e8c470' : ''}"><span>${i + 1}. ${esc(n)}</span><b>${fmt(v)}</b></div>`).join('');
+    h += `</div>`;
+    if (B.last) { const lg = goalById(B.last.id); h += `<div class="qrow"><b>Last week</b><small>${esc(lg.name)}: ${Math.floor(B.last.frac * 100)}%${B.last.frac >= 1 ? ' — finished!' : ''}${B.last.top && B.last.top.length ? ' · top donors: ' + B.last.top.map(([n]) => esc(n)).join(', ') : ''}</small></div>`; }
+  }
+  $('dlgTitle').textContent = o.name; $('dlgBody').innerHTML = h; $('dlgBody').scrollTop = sc;
+  if (!refresh || !UI.open_.dialog) UI.open('dialog');
+  $('dlgBody').querySelectorAll('[data-ggive]').forEach(el => el.onclick = () => {
+    const key = el.dataset.ggive, g = B && goalById(B.id); if (!g) return;
+    const offers = goalOffers(g), L = key.startsWith('all:') ? offers.filter(r => r.k === key.slice(4)) : offers.filter(r => r.key === key);
+    if (!L.length) return;
+    const what = L.map(r => `${esc(itemName(r.it))} ×${r.qty}`).join(', '), worth = L.reduce((a, r) => a + r.qty * r.each, 0);
+    askConfirm(`<div style="font-size:15px;margin-bottom:6px">Give to the community goal?</div><small>${what} (worth ${fmt(worth)}). Only what the goal still needs is taken; the rest stays in your bags.</small>`, () => goalGive(key), 'Give');
+  });
 };
 
 // ===== Input, title screen, main loop =====
