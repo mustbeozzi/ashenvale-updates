@@ -417,10 +417,16 @@ SRV.towerFloor = function (s, f) {
   s.dirty = true;
   return I;
 };
-// the Keeper sends you up: from floor 1 (a timed climb for the leaderboard) or from your checkpoint
+// at the Trial Tower's door (or by the Keeper, in game versions that still have him)
+SRV.nearTowerDoor = function () {
+  const p = P_, W = G.world; if (!p || SRV.inst !== SRV.world) return false;
+  if (nearMerchant(['tower'])) return true;
+  const d = W.objects.find(o => o.type === 'tdoor'); return !!(d && dist2(d.x, d.y, p.x, p.y) < 49);
+};
+// the tower sends you up: from floor 1 (a timed climb for the leaderboard) or from your checkpoint
 ACT.towerEnter = function (mode) {
   const s = SRV.ses, p = P_; if (!s || !p || p.dead || s.inst !== SRV.world) return;
-  const K = nearMerchant(['tower']); if (!K) { log('Speak to the Keeper of the Trial at the tower in Cinderhallow.', '#ff8060'); return; }
+  if (!SRV.nearTowerDoor()) { log('Click the door of the Trial Tower in Cinderhallow to climb.', '#ff8060'); return; }
   if (p.level < TOWER_MIN_LVL) { log('The Trial Tower opens at level ' + TOWER_MIN_LVL + '.', '#ff8060'); return; }
   const T = towerOf(p); let f = 1;
   if (mode === 'cp') { if (!(T.cp > 0 && T.cp < TOWER_FLOORS)) return; f = T.cp + 1; } else if (mode !== 'new') return;
@@ -459,7 +465,7 @@ SRV.towerCleared = function (s, f) {
     T.got.push(f);
     const it = towerItem(p.cls, f);
     if (it && (addToContainer(p.bag, it) || addToContainer(s.save.stash, it))) log('Trial reward: [' + itemName(it) + '] ' + (p.bag.includes(it) ? 'is in your bag.' : 'is in your stash (your bag was full).'), itemColor(it));
-    else { T.owed.push(f); log('Your bag and stash are full: collect your reward from the Keeper of the Trial.', '#ff9060'); }
+    else { T.owed.push(f); log('Your bag and stash are full: collect your reward at the Trial Tower\'s door.', '#ff9060'); }
     banner(TOWER_TITLES[mi], 'A new title' + (mi === 0 ? ' and an aura' : '') + ' is yours', TOWER_TITLE_COL[mi]);
     log('You earned the title ' + TOWER_TITLES[mi] + (mi === 0 ? ' and a class aura (turn it off at the Keeper)' : '') + '.', TOWER_TITLE_COL[mi]);
     console.log('[tower] ' + p.name + ' won the floor ' + f + ' reward');
@@ -469,7 +475,7 @@ SRV.towerCleared = function (s, f) {
 };
 ACT.towerCollect = function () {
   const s = SRV.ses, p = P_; if (!s || !p) return;
-  if (!nearMerchant(['tower'])) return;
+  if (!SRV.nearTowerDoor()) return;
   const T = towerOf(p);
   for (const m of T.owed.slice()) {
     const it = towerItem(p.cls, m); if (!it) { T.owed.splice(T.owed.indexOf(m), 1); continue; }
@@ -922,7 +928,11 @@ SRV.worldStateOf = function () {
   return { v: 1, sig: SRV.worldSig(), mons, corpses, objs, drops, nid: SRV.nid };
 };
 SRV.worldStateApply = function (S) {
-  if (!S || S.v !== 1 || S.sig !== SRV.worldSig()) return false; // a changed world starts fresh
+  if (!S || S.v !== 1) return false;
+  // the monsters carry over when the spawns are the very same; chests and ore/herbs only when the list of things is too
+  const mine = SRV.worldSig().split(':'), theirs = String(S.sig || '').split(':');
+  if (mine[0] !== theirs[0] || mine[2] !== theirs[2]) return false; // a changed world starts fresh
+  const sameObjs = mine[1] === theirs[1];
   const I = SRV.world, W = I.map, byName = new Map(); SRV.nid = Math.max(SRV.nid, +S.nid || 0); for (const s of SRV.sessions.values()) byName.set(s.p.name.toLowerCase(), s.p);
   const was = SRV.inst; SRV.enterInst(I);
   try {
@@ -937,7 +947,7 @@ SRV.worldStateApply = function (S) {
       for (const [n, loot] of c[6] || []) { const q = byName.get(n); if (q && Array.isArray(loot) && loot.length) (m.lootFor || (m.lootFor = new Map())).set(q, { nid: m.nid, x: m.x, y: m.y, def: m.def, name: m.name, loot, lootOwner: q, corpseOf: m }); }
       if (SRV.anyLoot(m)) I.monsters.push(m);
     }
-    for (const [i, type, st, t] of S.objs) { const o = W.objects[i]; if (!o || o.type !== type) continue; if (st === 'o') { o.opened = true; if (t !== null) o.respawnT = t; } else if (st === 'd') { o.depleted = true; o.respawnT = t; } }
+    if (sameObjs) for (const [i, type, st, t] of S.objs) { const o = W.objects[i]; if (!o || o.type !== type) continue; if (st === 'o') { o.opened = true; if (t !== null) o.respawnT = t; } else if (st === 'd') { o.depleted = true; o.respawnT = t; } }
     for (const d of S.drops || []) if (d && Number.isFinite(d.x) && Number.isFinite(d.y)) I.drops.push(Object.assign({ x: d.x, y: d.y, fx: d.x, fy: d.y, t: 1, id: uid() }, d.item ? { item: d.item } : { gold: +d.gold || 0 }));
   } finally { if (was) SRV.enterInst(was); }
   return true;
@@ -967,7 +977,7 @@ SRV.snap = function (s) {
   const p = s.p, I = s.inst, V2 = SRV.VIEW * SRV.VIEW, near = (x, y) => (x - p.x) * (x - p.x) + (y - p.y) * (y - p.y) < V2;
   const cds = {}; for (const k in p.cds) if (p.cds[k] > 0) cds[k] = R1(p.cds[k]);
   const me = { x: p.x, y: p.y, hp: R1(p.hp), mp: R1(p.mp), mhp: R0(p.st.maxHp), mmp: R0(p.st.maxMp), dead: !!p.dead, lv: p.level, xp: p.xp, eb: p.expBank, gold: p.gold,
-    gcd: R1(p.gcd), cd: cds, cast: p.casting ? [p.casting.ab.id, R1(p.casting.t), R1(p.casting.dur)] : null, bf: SRV.buffs(p), tg: SRV.ref(p.target), at: !!p.attacking,
+    gcd: R1(p.gcd), pc: R1(p.potCd || 0), cd: cds, cast: p.casting ? [p.casting.ab.id, R1(p.casting.t), R1(p.casting.dur)] : null, bf: SRV.buffs(p), tg: SRV.ref(p.target), at: !!p.attacking,
     abs: R0(p.absorb || 0), rc: p.recall ? [R1(p.recall.t), p.recall.dur] : null, god: p.god ? 1 : 0, ohk: p.ohk ? 1 : 0, pk: p.picking ? [p.picking.label || '', R1(p.picking.t), R1(p.picking.dur), p.picking.kind || '', p.picking.tool || '', R1(p.picking.o.x), R1(p.picking.o.y), p.picking.o.name || ''] : null, cq: p.craftQ || null, ct: R1(Math.min(99, p.combatT)), act: p.act ? [p.act.kind, R1(p.act.t), R1(p.act.dur)] : null, f: p.facing, d: p.dir | 0, mv: !!p.moving, st: p.stealthT > 0 ? 1 : 0, q: s.lastSeq | 0 };
   const pl = [];
   for (const q of I.players) {
