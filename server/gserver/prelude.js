@@ -521,6 +521,21 @@ SRV.boardView = function (s) {
 };
 SRV.boardLoad = function (d) { if (d && typeof d === 'object' && typeof d.week === 'string' && d.cls && typeof d.cls === 'object') SRV.board = { week: d.week, cls: d.cls, last: d.last || null }; };
 
+// ----- loot: the killer's (and each party member's own share) for the first minute, then anyone's until it is gone -----
+SRV.lootFree = function (src) { const c = src && (src.corpseOf || src); return !!(c && c.dead && c.deathT >= LOOT_OWN_T); };
+SRV.canLoot = function (src, p) { return !!src && (src.lootOwner === p || SRV.lootFree(src)); };
+// the loot list a player opens on a corpse: their own, or (once it is free) whatever is left on it
+SRV.lootSrcFor = function (m, p) {
+  const own = m.lootOwner === p ? m : m.lootFor && m.lootFor.get(p);
+  if (own && hasLoot(own)) return own;
+  if (m.deathT < LOOT_OWN_T) return null;
+  if (hasLoot(m)) return m;
+  if (m.lootFor) for (const v of m.lootFor.values()) if (hasLoot(v)) return v;
+  return null;
+};
+// 65536: I can loot it; 131072: there is loot on it that is not mine (yet)
+SRV.lootFlags = function (m, p) { if (!anyLoot(m)) return 0; return SRV.lootSrcFor(m, p) ? 65536 : 131072; };
+
 // ===== network: monster ids, what each player is sent, what each player may do =====
 SRV.nid = 0;
 { const sm0 = spawnMonster; spawnMonster = function (sp, map) { const m = sm0(sp, map); m.nid = ++SRV.nid; return m; }; }
@@ -556,8 +571,9 @@ SRV.snap = function (s) {
   }
   const mo = [];
   for (const m of I.monsters) {
-    if (!near(m.x, m.y) || (m.dead && m.deathT > 6)) continue;
-    mo.push([m.nid, SRV.spIdx(m, I.map), m.type, m.lvl, R1(m.x), R1(m.y), R0(m.hp), R0(m.maxHp), SRV.mFlags(m) | (m.dead && ((m.lootOwner === p && hasLoot(m)) || (m.lootFor && hasLoot(m.lootFor.get(p)))) ? 65536 : 0), m.facing < 0 ? 1 : 0, m.act ? m.act.kind : 0, m.dead ? R1(m.deathT) : 0]);
+    if (!near(m.x, m.y) || (m.dead && m.deathT > 6 && !anyLoot(m))) continue; // (a corpse with loot on it stays in view until it is looted or gone)
+    const lf = m.dead ? SRV.lootFlags(m, p) : 0;
+    mo.push([m.nid, SRV.spIdx(m, I.map), m.type, m.lvl, R1(m.x), R1(m.y), R0(m.hp), R0(m.maxHp), SRV.mFlags(m) | lf, m.facing < 0 ? 1 : 0, m.act ? m.act.kind : 0, m.dead ? R1(m.deathT) : 0]);
   }
   const pr = []; for (const x of I.projs) if (near(x.x, x.y)) pr.push([R1(x.x), R1(x.y), R1(x.z || 0), x.col || '#fff', x.size || 4, x.style || '', x.arrow ? 1 : 0, R1(x.ang || 0), x.enemy ? 1 : 0, ...SRV.projVel(x), x.ab && x.ab.id === 'parrow' ? 1 : 0]);
   const te = []; for (const x of I.teles) if (near(x.x, x.y)) te.push([R1(x.x), R1(x.y), R1(x.r), R1(x.t), R1(x.dur), x.col || '#f00', x.player ? 1 : 0]);
@@ -572,7 +588,7 @@ SRV.snap = function (s) {
   const ev = s.out.splice(0);
   const out = { t: 's', tk: SRV.tk, map: NET_KEY(I), me, pl, mo, pr, te, zn, fx, pa, tx, so, ev };
   if (s.dirty || SRV.tk % 4 === 0) { s.dirty = false; const c = SRV.charData(s); if (c !== s.lastChar) { s.lastChar = c; out.ch = c; } }
-  const L = s.lootSrc; if (L && (!hasLoot(L) || L.lootOwner !== p || Math.hypot(L.x - p.x, L.y - p.y) > 5)) s.lootSrc = null;
+  const L = s.lootSrc; if (L && (!hasLoot(L) || !SRV.canLoot(L, p) || Math.hypot(L.x - p.x, L.y - p.y) > 5)) s.lootSrc = null;
   out.lt = s.lootSrc ? [s.lootSrc.nid || ('o' + I.map.objects.indexOf(s.lootSrc)), s.lootSrc.loot] : null;
   // chests, crates and gathering spots near me: open, empty, used up (and a crate's new look after it refills)
   const ob = []; I.map.objects.forEach((o, i) => { if ((o.type === 'chest' || o.type === 'wchest' || o.type === 'node') && near(o.x, o.y)) ob.push([i, o.opened ? 1 : 0, o.loot && o.loot.length ? 1 : 0, o.depleted ? 1 : 0, o.tier === undefined ? -1 : o.tier, o.name || '', o.loot && o.loot.length && o.lootOwner === p ? 1 : 0]); });
@@ -628,8 +644,9 @@ SRV.input = function (s, a) {
       s.dirty = true; break; }
     case 'lo': { // open the loot of a corpse (mine, next to me)
       const m = SRV.findMon(I, a[1]); G.lootSrc = s.lootSrc = null;
-      const src = m && m.dead ? (m.lootOwner === p ? m : m.lootFor && m.lootFor.get(p)) : null;
-      if (src && hasLoot(src) && Math.hypot(m.x - p.x, m.y - p.y) < 4) G.lootSrc = s.lootSrc = src;
+      const src = m && m.dead ? SRV.lootSrcFor(m, p) : null;
+      if (src && Math.hypot(m.x - p.x, m.y - p.y) < 4) G.lootSrc = s.lootSrc = src;
+      else if (m && m.dead && anyLoot(m) && !src) s.out.push(['log', "This loot isn't yours.", '#ff8060']);
       break; }
     case 'lc': G.lootSrc = s.lootSrc = null; break; // loot window closed
     case 'tr': SRV.tradeInput(s, a); break;

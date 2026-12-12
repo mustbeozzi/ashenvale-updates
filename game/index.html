@@ -3876,7 +3876,7 @@ function buildTrialTower(map) {
   map.lights.push({ x: tx + 1.5, y: ty + 3.3, r: 5, col: '#c080ff' });
   const look = { pal: { body: '#2a2238', cloth: '#3a2a5a', skin: '#c08a68', trim: '#b080ff', hair: '#b0b0b8', helmC: '#9aa0aa' }, opts: { helm: 'hood', robe: true, weapon: 'staff' } };
   const kx = tx - 1.5, ky = ty + 4.5;
-  map.objects.push({ type: 'npc', role: 'tower', x: kx, y: ky, name: 'Keeper of the Trial', title: 'Trial Tower', look, r: 2 });
+  map.objects.push({ type: 'npc', role: 'tower', x: kx, y: ky, name: 'Keeper of the Trial', title: 'Trial Tower', look, r: 2, noLabel: true });
   map.block[map.idx(Math.floor(kx), Math.floor(ky))] = 1;
   for (const [lx, ly] of [[tx - 0.5, ty + 1.5], [tx + 3.5, ty + 3.5]]) { map.block[map.idx(Math.floor(lx), Math.floor(ly))] = 1; lightProp(map, lx, ly, 'void_orb', 0); }
   map.towerDoor = { x: tx + 1.5, y: ty + 4.5 };
@@ -4658,21 +4658,21 @@ function rollRarity(bonus = 0, minR = 0) {
 // are the stingiest. World bosses drop more pieces than a group boss, each a little less likely to be Holy/Godly.
 const DROP_TABLES = {
   //          godly    holy (world: lvl 50+ only)   [normal, radiant, blessed] weights
-  mob:    { g: 0,      h: 0.002, w: [72, 25, 3] },
-  elite:  { g: 0,      h: 0.012, w: [32, 52, 16] },
+  mob:    { g: 0,      h: 0.004, w: [70, 24, 6] },
+  elite:  { g: 0,      h: 0.018, w: [50, 35, 15] },
   named:  { g: 0.001,  h: 0.05,  w: [0, 50, 50] },
-  wchest: { g: 0,      h: 0.008, w: [52, 36, 12] },
+  wchest: { g: 0,      h: 0.0125, w: [55.6, 31.7, 12.7] },
   vendor: { g: 0,      h: 0,     w: [0, 65, 35] },
   wboss:  { g: 0.006,  h: 0.08,  w: [0, 22, 78], dungeon: true },
   // solo dungeons (keys): better than the world, always worse than group dungeons
-  bmob:   { g: 0,      h: 0.005, w: [55, 36, 9], dungeon: true },
-  belite: { g: 0.0006, h: 0.022, w: [14, 54, 32], dungeon: true },
+  bmob:   { g: 0,      h: 0.008, w: [62, 28, 10], dungeon: true },
+  belite: { g: 0.0006, h: 0.03,  w: [45, 35, 20], dungeon: true },
   bchest: { g: 0.0008, h: 0.02,  w: [0, 56, 44], dungeon: true },
   bboss:  { g: 0.003,  h: 0.05,  w: [0, 34, 66], dungeon: true },
   bfinal: { g: 0.004,  h: 0.06,  w: [0, 14, 86], dungeon: true },
   // group dungeons: the best gear in the game
-  dmob:   { g: 0.0012, h: 0.014, w: [38, 42, 20], dungeon: true },
-  delite: { g: 0.004,  h: 0.055, w: [6, 46, 48], dungeon: true },
+  dmob:   { g: 0.0012, h: 0.02,  w: [55, 30, 15], dungeon: true },
+  delite: { g: 0.004,  h: 0.07,  w: [42, 33, 25], dungeon: true },
   dchest: { g: 0.004,  h: 0.045, w: [0, 44, 56], dungeon: true },
   dboss:  { g: 0.012,  h: 0.11,  w: [0, 22, 78], dungeon: true },
   dfinal: { g: 0.014,  h: 0.12,  w: [0, 0, 100], dungeon: true },
@@ -4690,15 +4690,15 @@ function dropQuality(src, level, mf = 0, blessedBoost = 0) {
 }
 // ----- Loot tables (used by the game AND the staff Drop Rates viewer) -----
 const LOOT = {
-  mob:    { label: 'Normal monster', gold: 0.5, goldMul: 1, gear: 0.045, gear2: 0, q: 'mob', gem: 0.022, orb: 0.05, orbBonus: 0, potion: 0.05, mat: 0.26 },
-  elite:  { label: 'Elite monster', gold: 1, goldMul: 2, gear: 0.4, gear2: 0.15, q: 'elite', gem: 0.2, orb: 0.3, orbBonus: 0.5, potion: 0.12, mat: 0.26 },
+  mob:    { label: 'Normal monster', gold: 0.5, goldMul: 1, gear: 0.08, gear2: 0, q: 'mob', gem: 0.022, orb: 0.05, orbBonus: 0, potion: 0.05, mat: 0.26 },
+  elite:  { label: 'Elite monster', gold: 1, goldMul: 2, gear: 0.5, gear2: 0.15, q: 'elite', gem: 0.2, orb: 0.3, orbBonus: 0.5, potion: 0.12, mat: 0.26 },
   named:  { label: 'Named zone elite', gold: 1, goldMul: 3, gear: 1, gear2: 0.5, q: 'named', q2: 'elite', ilvl: 2, gem: 1, orb: 1, orbBonus: 1, potion: 0.25, mat: 0.26 },
-  dmob:   { label: 'Group dungeon monster', gold: 0.5, goldMul: 1, gear: 0.09, gear2: 0, q: 'dmob', gem: 0.022, orb: 0.05, orbBonus: 0, orbDungeon: true, potion: 0.05, mat: 0.26 },
-  delite: { label: 'Group dungeon elite', gold: 1, goldMul: 2, gear: 0.5, gear2: 0.25, q: 'delite', gem: 0.2, orb: 0.3, orbBonus: 0.5, orbDungeon: true, potion: 0.12, mat: 0.26 },
+  dmob:   { label: 'Group dungeon monster', gold: 0.5, goldMul: 1, gear: 0.14, gear2: 0, q: 'dmob', gem: 0.022, orb: 0.05, orbBonus: 0, orbDungeon: true, potion: 0.05, mat: 0.26 },
+  delite: { label: 'Group dungeon elite', gold: 1, goldMul: 2, gear: 0.7, gear2: 0.25, q: 'delite', gem: 0.2, orb: 0.3, orbBonus: 0.5, orbDungeon: true, potion: 0.12, mat: 0.26 },
   dchest: { label: 'Group dungeon chest', gearN: [2, 3], q: 'dchest', gem: 0.6, gemLvl: 10, orb: 1, orbN: 1, orbBonus: 1, orbDungeon: true, goldK: 1 },
   dboss:  { label: 'Group dungeon boss', gearN: [2, 3], q: 'dboss', gem: 1, gemLvl: 20, orb: 1, orbN: 2, orbBonus: 2, orbDungeon: true, goldK: 2.5 },
-  bmob:   { label: 'Solo dungeon monster', gold: 0.5, goldMul: 1, gear: 0.065, gear2: 0, q: 'bmob', gem: 0.015, orb: 0.035, orbBonus: 0, potion: 0.07, mat: 0.2 },
-  belite: { label: 'Solo dungeon elite', gold: 1, goldMul: 2, gear: 0.45, gear2: 0.18, q: 'belite', gem: 0.12, orb: 0.2, orbBonus: 0.3, potion: 0.15, mat: 0.2 },
+  bmob:   { label: 'Solo dungeon monster', gold: 0.5, goldMul: 1, gear: 0.11, gear2: 0, q: 'bmob', gem: 0.015, orb: 0.035, orbBonus: 0, potion: 0.07, mat: 0.2 },
+  belite: { label: 'Solo dungeon elite', gold: 1, goldMul: 2, gear: 0.6, gear2: 0.18, q: 'belite', gem: 0.12, orb: 0.2, orbBonus: 0.3, potion: 0.15, mat: 0.2 },
   bchest: { label: 'Solo dungeon chest', gearN: [1, 2], q: 'bchest', gem: 0.35, gemLvl: 0, orb: 0.6, orbN: 1, orbBonus: 0.5, potion: 0.5, goldK: 0.6 },
   bboss:  { label: 'Solo dungeon boss', gearN: [2, 2], q: 'bboss', gem: 0.8, gemLvl: 0, orb: 1, orbN: 1, orbBonus: 1, potion: 1, goldK: 1.6 },
   bfinal: { label: 'Solo dungeon vault (behind boss)', gearN: [3, 4], q: 'bfinal', gem: 1, gemN: 2, gemLvl: 0, orb: 1, orbN: 2, orbBonus: 1.5, vault: 'solo' },
@@ -4712,7 +4712,7 @@ function wchestGold(L, t) { return chestGold(L) * (1 + t * 0.6); }
 // solo vaults 2.3x at the bottom rising to ~6x near level 90, group hoards 4-5x at level 40 rising to 10x at level 100.
 function vaultMult(L, kind) { const f = Math.pow(clamp(L, 1, 100) / 100, 1.5); return kind === 'group' ? 3 + 7 * f : 2.3 + 4.7 * f; }
 function vaultGold(L, kind) { return wchestGold(L, 2) * vaultMult(L, kind); }
-function wchestLoot(t) { return { gearN: t >= 3 ? 2 : 1, gear: 0.55 + t * 0.12, q: 'wchest', boost: t * 0.8, minQ: t >= 4 ? 1 : 0, gem: 0.15 + t * 0.1, gemLvl: t * 4, orb: 0.25 + t * 0.12, orbBonus: t * 0.4, potion: 0.4, mat: 0.5 }; }
+function wchestLoot(t) { return { gearN: t >= 3 ? 2 : 1, gear: 0.64 + t * 0.12, q: 'wchest', boost: t * 0.8, minQ: t >= 4 ? 1 : 0, gem: 0.15 + t * 0.1, gemLvl: t * 4, orb: 0.25 + t * 0.12, orbBonus: t * 0.4, potion: 0.4, mat: 0.5 }; }
 // exact odds, for the viewer
 function qualityOdds(src, level, mf = 0, boost = 0, minQ = 0) {
   const T = DROP_TABLES[src], m = 1 + mf, g = T.g * m, h = (T.dungeon || level >= 50 ? T.h : 0) * m;
@@ -6260,8 +6260,12 @@ function canPick(o) { const r = lockReq(o); if (!r || skillVal(P_, 'lockpicking'
   log(`This lock requires Lockpicking ${r} (you have ${skillVal(P_, 'lockpicking')}). Press C → Skills → Spend EXP to train it.`, '#ff8060');
   ftext(o.x, o.y, `Lockpicking ${r} required`, '#ff8060', 13, 50); sfx('upfail', 0.4); return false; }
 function hasLoot(o) { return !!(o && o.loot && o.loot.length); }
+// a kill's loot: only its owner (and party members, their own share) for the first minute, then anyone; after two
+// minutes whatever is left is gone with the corpse
+const LOOT_OWN_T = 60, LOOT_LIFE = 120;
+function anyLoot(m) { if (hasLoot(m)) return true; if (m.lootFor) for (const v of m.lootFor.values()) if (hasLoot(v)) return true; return false; }
 function corpseGone(m) {
-  if (hasLoot(m)) return m.deathT > 150;
+  if (anyLoot(m)) return m.deathT > LOOT_LIFE;
   if (m.lootDone) return G.time - m.lootDone > 0.8;
   return m.deathT > 1.2;
 }
@@ -6315,7 +6319,7 @@ function lootAll() {
 // nearest lootable corpse or chest within reach
 function nearestLootable(r = 2.4) {
   let best = null, bd = r * r;
-  for (const m of G.monsters) if (m.dead && hasLoot(m)) { const d = dist2(m.x, m.y, P_.x, P_.y); if (d < bd) { bd = d; best = m; } }
+  for (const m of G.monsters) if (m.dead && hasLoot(m) && !m.lootLocked) { const d = dist2(m.x, m.y, P_.x, P_.y); if (d < bd) { bd = d; best = m; } }
   for (const o of G.map.objects) if ((o.type === 'chest' || o.type === 'wchest') && hasLoot(o)) { const d = dist2(o.x, o.y, P_.x, P_.y); if (d < bd) { bd = d; best = o; } }
   return best;
 }
@@ -8210,7 +8214,7 @@ function drawOverlay() {
   // object labels
   ctx.font = '600 12px Georgia, serif';
   for (const o of G.map.objects) {
-    if (o.type === 'gate' || o.type === 'tsealed' || o.type === 'villager' || o.type === 'waystone' || ((o.type === 'chest' || o.type === 'wchest') && o.opened) || (o.type === 'node' && o.depleted)) continue; // waystones: no floating name (still clickable)
+    if (o.type === 'gate' || o.type === 'tsealed' || o.noLabel || o.type === 'villager' || o.type === 'waystone' || ((o.type === 'chest' || o.type === 'wchest') && o.opened) || (o.type === 'node' && o.depleted)) continue; // waystones: no floating name (still clickable)
     const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.x, o.y, o.type === 'tdoor' ? 118 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
     if (s.x < -100 || s.x > W + 100 || s.y < -20 || s.y > H + 40) continue;
     let label = o.name, col = '#e8c470';
@@ -12817,6 +12821,15 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-12a', date: '12 December 2026', title: 'Loot and drops',
+    items: [
+      'Loot no longer disappears a few seconds after a kill. For the first minute only the one who made the kill (and each party member, their own share) can loot it; anyone else is told "This loot isn\'t yours." After a minute anyone can take what is left, and after two minutes it is gone.',
+      'Gear drops far more often: normal monsters drop gear almost twice as often, elites and dungeon monsters more often too, with better odds for Blessed and Holy items. Normal items are still the most common, and dungeons always drop more than the open world.',
+      'World chests hold gear more often, with better odds for Blessed and Holy items.',
+      'The Trial Tower\'s door can be clicked to climb.',
+    ],
+  },
+  {
     id: '2026-12-11f', date: '11 December 2026', title: 'The Trial Tower',
     items: [
       'The Trial Tower has risen in the south-east corner of Cinderhallow. Speak to the Keeper of the Trial by its door to climb it, alone, from level 20.',
@@ -12981,7 +12994,7 @@ const PLAY = {
   usePotion(id) { PLAY.send(['pot', id]); },
   respawn() { PLAY.send(['rsp']); },
   act(name, a) { PLAY.send(['do', name, a]); }, // an action (08j_actions.js): the server checks and runs it
-  openLoot(src) { if (!src || !src.nid) return; G.lootSrc = src; src.loot = []; PLAY.lootKey = ''; PLAY.send(['lo', src.nid]); P_.path = null; }, // the window opens when the server's list arrives
+  openLoot(src) { if (!src || !src.nid) return; if (src.lootLocked) { log("This loot isn't yours.", '#ff8060'); ftext(src.x, src.y, "This loot isn't yours", '#ff8060', 13, 50); P_.path = null; return; } G.lootSrc = src; src.loot = []; PLAY.lootKey = ''; PLAY.send(['lo', src.nid]); P_.path = null; }, // the window opens when the server's list arrives
   // what changed in what you are doing since the last message
   collect(dt) {
     const p = P_, S = PLAY.sent;
@@ -13126,7 +13139,7 @@ const PLAY = {
       m.stun = f & 8 ? 0.2 : 0; m.sleepT = f & 16 ? 0.2 : 0; m.fearT = f & 32 ? 0.2 : 0; m.banishT = f & 64 ? 0.2 : 0; m.enraged = !!(f & 128);
       m.slowT = f & 16384 ? 0.2 : 0; m.frozenT = f & 32768 ? 0.2 : 0;
       m.facing = fl ? -1 : 1;
-      if (f & 65536) { if (!m.loot || !m.loot.length) m.loot = [{ gold: 0, wait: true }]; } else if (G.lootSrc !== m) m.loot = []; // mine to loot (the list comes when opened)
+      if (f & (65536 | 131072)) { if (!m.loot || !m.loot.length) m.loot = [{ gold: 0, wait: true }]; m.lootLocked = !(f & 65536); } else { m.lootLocked = false; if (G.lootSrc !== m) m.loot = []; } // loot on it: mine to take (the list comes when opened), or someone else's for now
       if (act && (!m.act || m.act.kind !== act)) setAct(m, act, act === 'swing' ? 0.4 : 0.45);
     }
     for (const [id, m] of PLAY.mons) if (!seen.has(id)) { PLAY.mons.delete(id); if (P_.target === m) { P_.target = null; P_.attacking = false; } }
