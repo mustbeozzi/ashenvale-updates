@@ -77,6 +77,9 @@
     staff: function (act, target, rank, extra) { return post('/api/staff', Object.assign({ token: token, char: myChar, act: act, target: target, rank: rank }, extra || {})).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
     announce: function (text, seconds) { return post('/api/admin/announce', { token: token, char: myChar, text: text, seconds: seconds }).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
     setChar: function (n) { myChar = String(n || ''); },
+    // for the frame page: the new version (same site, loaded in the background) signs in as this page did
+    creds: function () { return token && user && hash ? { user: user, hash: hash } : null; },
+    ver: function () { return myVer; },
     bonusNow: function () { return lastBonus; },
     bonus: function (o) { return post('/api/admin/bonus', Object.assign({ token: token, char: myChar }, o)).catch(function () { return { ok: false, err: 'could not reach the server' }; }); },
     // gifts from staff waiting for this character (taken off the server once fetched)
@@ -100,10 +103,20 @@
   // ---- the "room": same calls the game already uses (presence + onPeers), over a WebSocket ----
   var cb = null, ws = null, me = null, last = null, opened = false, myVer = 0;
   var pendingVer = null;
-  fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { myVer = j.version || 0; if (pendingVer) newVersion(pendingVer[0], pendingVer[1], pendingVer[2], pendingVer[3]); }).catch(function () { });
+  // (relative: a page loaded in the background from /next/<version>/ reads its own version)
+  fetch('version.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { myVer = j.version || 0; if (pendingVer) newVersion.apply(null, pendingVer); }).catch(function () { });
   function authWs() { if (ws && ws.readyState === 1 && token) ws.send(JSON.stringify({ t: 'auth', token: token })); }
-  function newVersion(v, left, force, kind) {
-    if (!myVer) { pendingVer = [v, Math.max(0, (+left || 0) - 0), force, kind]; return; }
+  // the frame page (shell.html) around this page, when there is one: it switches to a new version by itself
+  function shell() { try { return window.parent !== window && window.parent.__grShell ? window.parent.__grShell : null; } catch (e) { return null; } }
+  function newVersion(v, left, force, kind, sv, seam, st) {
+    if (!myVer) { pendingVer = [v, Math.max(0, (+left || 0) - 0), force, kind, sv, seam, st]; return; }
+    // seamless updates: no countdown and no logout; the new version loads in the background and takes over at a calm moment
+    if (seam && kind !== 'restart') {
+      var sh = shell();
+      if (sh) { if (st && st !== myVer) sh.prepare(st, window); if (sv && sv !== myVer) sh.live(sv, window); return; }
+      if (sv && sv !== myVer) note('Grimpyre has been updated — click here (or press F5) to load the new version. Your progress is saved.', function () { location.reload(); });
+      return;
+    }
     // a countdown the owner started (or changed) runs for everyone, with or without a new version
     if (force && +left > 0 && typeof window.systemUpdate === 'function') return window.systemUpdate(+left, kind);
     if (!v || v === myVer) return;
@@ -115,9 +128,9 @@
     try { ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'); } catch (e) { setTimeout(connect, 3000); return; }
     ws.onmessage = function (e) {
       var m; try { m = JSON.parse(e.data); } catch (x) { return; }
-      if (m.t === 'hello') { if (modeCheck(m.sp)) return; me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v, m.left, m.force, m.kind); }
+      if (m.t === 'hello') { if (modeCheck(m.sp)) return; me = m.id; authWs(); if (last) ws.send(JSON.stringify({ t: 'p', s: last })); newVersion(m.v, m.left, m.force, m.kind, m.sv, m.seam, m.st); }
       else if (m.t === 'peers' && cb) cb({ peers: (m.peers || []).map(function (p) { return { peer: p.id, kind: 'viewer', presence: p.s, sameTab: p.id === me }; }) });
-      else if (m.t === 'ver') newVersion(m.v, m.left, m.force, m.kind);
+      else if (m.t === 'ver') newVersion(m.v, m.left, m.force, m.kind, m.sv, m.seam, m.st);
       else if (m.t === 'bonus') { lastBonus = m; if (typeof window.setServerBonus === 'function') window.setServerBonus(m); }
       else if (m.t === 'announce') { if (typeof window.showAnnouncement === 'function') window.showAnnouncement(m); }
       else if (m.t === 'inbox') { if (typeof window.onInbox === 'function') window.onInbox(); }
@@ -5147,7 +5160,9 @@ function audioInit() {
   if (SFX.ctx) { if (SFX.ctx.state === 'suspended') SFX.ctx.resume(); return; }
   try {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    const c = SFX.ctx = new AC();
+    // in the frame page (seamless updates) the sound goes through its one audio output, so it carries on across a switch
+    let shared = null; try { const sh = window.parent !== window && window.parent.__grShell; if (sh && sh.audio) shared = sh.audio(); } catch (e) { }
+    const c = SFX.ctx = shared || new AC(); if (c.state === 'suspended') c.resume();
     SFX.master = c.createGain();
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4;
     SFX.master.connect(comp); comp.connect(c.destination);
@@ -13117,6 +13132,15 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-12d', date: '12 December 2026', title: 'Smoother updates',
+    items: [
+      'Updates now arrive while you play. There is no more countdown and nobody is logged out: the new version loads in the background, and your game switches to it at a quiet moment, right where you stand, with your health, buffs, cooldowns, target and chat as they were.',
+      'If you are in a dungeon, the Trial Tower or a Faire game when an update arrives, you finish it first; you switch over when you come out.',
+      'A short drop of your connection is no longer shown: the game reconnects by itself, and you only hear of it if it takes more than 10 seconds.',
+      'The Weekend Faire: you can walk around its grounds again (you could get stuck at the entrance), and its merchant, crier, wheel keeper, range master and pit master are back at their posts. The Keeper of the Trial stands by the tower door again.',
+    ],
+  },
+  {
     id: '2026-12-12c', date: '12 December 2026', title: 'World events and healing others',
     items: [
       'World events: every 6 hours (03:00, 09:00, 15:00 and 21:00, Amsterdam time) one of the lands is struck for 15 minutes. Everyone online hears of it 5 minutes before, and it is marked on your map.',
@@ -13300,7 +13324,7 @@ const PLAY = {
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/play';
     const ws = PLAY.ws = new WebSocket(url);
     ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name: P_.name, token: window.SRV && window.SRV.token ? window.SRV.token() : null, char: playerToSave(P_), stash: G.save.stash })); // (the real server loads the character from the account; it ignores char / stash)
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === 's') { PLAY.queue.push(m); if (PLAY.queue.length > 200) PLAY.queue.shift(); } else if (m.t === 'joined') { PLAY.retry = 0; const was = PLAY.reconn; PLAY.reconn = 0; log(was ? 'Reconnected to the game server.' : 'Connected to the game server.', '#80d0ff'); } else if (m.t === 'err') { PLAY.lastErr = m.err;
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === 's') { PLAY.queue.push(m); if (PLAY.queue.length > 200) PLAY.queue.shift(); } else if (m.t === 'joined') { PLAY.retry = 0; const was = PLAY.reconn; PLAY.reconn = 0; if (!was) { if (!PLAY.quietJoin) log('Connected to the game server.', '#80d0ff'); PLAY.quietJoin = false; } else if (PLAY.lostShown) log('Reconnected to the game server.', '#80d0ff'); PLAY.lostShown = false; } else if (m.t === 'err') { PLAY.lastErr = m.err;
       if (m.elsewhere) { PLAY.noReconnect = true; log(m.err, '#ff8060'); } // (logged in somewhere else: this page stays out)
       else if (/log in again/i.test(m.err) && window.SRV && window.SRV.relogin && (PLAY.reconn | 0) > 0) { window.SRV.relogin().then(ok => { if (ok && G.mode === 'play') setTimeout(() => PLAY.start(true), 300); else log('Please reload the page (F5) and log in again.', '#ff8060'); }); } // (the server restarted and forgot this login: log in again by itself)
       else if (/not found/.test(m.err) && (PLAY.retry | 0) < 4) { PLAY.retry = (PLAY.retry | 0) + 1; setTimeout(() => { if (G.mode === 'play') PLAY.start(true); }, 1500); } else log(m.err, '#ff8060'); } }; // (a brand-new character may still be on its way to the server)
@@ -13311,7 +13335,7 @@ const PLAY = {
       PLAY.ws = null;
       if (PLAY.noReconnect || G.mode !== 'play') { log('Lost the connection to the game server.', '#ff8060'); PLAY.on = false; return; }
       PLAY.reconn = (PLAY.reconn | 0) + 1;
-      if (PLAY.reconn === 1) log('Lost the connection to the game server — reconnecting…', '#ffb060');
+      if (PLAY.reconn === 1) { PLAY.lostShown = false; PLAY.lostAt = Date.now(); setTimeout(() => { if (PLAY.reconn > 0 && PLAY.on && G.mode === 'play' && !PLAY.lostShown) { PLAY.lostShown = true; log('Lost the connection to the game server — reconnecting…', '#ffb060'); } }, 10000); } // (a short drop is not worth a message)
       if (PLAY.reconn > 40) { log('Could not reconnect to the game server. Please reload the page (F5).', '#ff8060'); PLAY.on = false; PLAY.reconn = 0; return; }
       setTimeout(() => { if (G.mode === 'play' && PLAY.on && !PLAY.ws) PLAY.start(true); }, PLAY.reconn === 1 ? 1500 : 3000);
     };
@@ -13409,7 +13433,7 @@ const PLAY = {
   },
   // ---------- a server tick arrived ----------
   apply(s) {
-    const p = P_, me = s.me;
+    const p = P_, me = s.me; PLAY.gotFirst = true; // (the frame page waits for this before showing a page that has just taken over)
     // the server moved me to another map: the world, or a dungeon run (built here from the same numbers: the same layout)
     if (s.map && s.map !== PLAY.mapId) {
       PLAY.mapId = s.map; PLAY.mons.clear(); PLAY.peers.clear(); G.monsters = []; G.projs = []; G.teles = []; G.zonesFx = []; G.drops = []; G.lootSrc = null;
@@ -14231,6 +14255,54 @@ async function doLogin() {
   $('login').classList.add('hidden');
   showTitle(created ? `Welcome, ${accs[key].name}! Your account has been created.` : undefined);
 }
+// ---------- Seamless updates: the frame page (shell.html) loads a new version in the background and switches to it ----------
+// In the background (?bg=1) this page builds its world and signs in, but shows and plays nothing. At a calm moment the
+// page that is playing hands over (grSwapOut) and this one joins the game server (grGoLive): the server puts the player
+// back exactly as they stood. Nobody logs out.
+const GR_BG = /[?&]bg=1(&|$)/.test(location.search) && window.parent !== window;
+// what the frame page may know about this page (the game's own variables are not on window)
+window.grState = function () { let login = false; try { login = !$('login').classList.contains('hidden'); } catch (e) { } return { mode: G.mode, login, account: !!G.account, first: !!PLAY.gotFirst }; };
+window.grBgPrep = async function (cr) {
+  if (!cr || !cr.user || !cr.hash || !window.SRV) return { ok: false };
+  const r = await window.SRV.login(cr.user, cr.hash); if (!r || !r.ok) return { ok: false };
+  const key = String(cr.user).toLowerCase(); SAVE_KEY = 'ashenveil_save_v1@' + key;
+  G.srvAcctRank = r.acctRank || null; G.srvOwnerChars = r.ownerChars || []; G.srvMuted = !!r.muted; G.srvMuteUntil = +r.muteUntil || 0;
+  if (r.save) window.SRV.setLocal(SAVE_KEY, r.save);
+  G.save = loadSave(); G.save.stash.forEach(migrateItem3); markMadeClasses(G.save);
+  for (const c of G.save.chars) { const rk = srvRankFor(c.name); if (rk) c.rank = rk; else delete c.rank; c.muted = G.srvMuted; }
+  G.account = r.name; G.titleSel = undefined; G.charIdx = 0;
+  return { ok: true };
+};
+// a calm moment to switch: playing in the open world or on the Faire grounds, standing still, not fighting or casting,
+// no trade or shop or loot open, not typing (after 10 minutes waiting: fighting is fine too)
+window.grCalm = function (relaxed) {
+  try {
+    const p = P_; if (G.mode !== 'play' || !p || p.dead || !PLAY.on || !PLAY.ws || PLAY.ws.readyState !== 1) return false;
+    if (!G.map || (G.map.kind !== 'world' && G.map.kind !== 'faire')) return false;
+    if (p.casting || p.recall || p.picking || p.craftQ || p.moving || (p.path && p.path.length) || Object.keys(G.move || {}).length || (G.mouse && G.mouse.down)) return false;
+    if (!relaxed && (p.combatT || 0) < 5) return false;
+    if (NET.trade || UI.open_.loot || UI.open_.vendor || UI.open_.trade || UI.open_.jeweler || document.activeElement === $('chatInput')) return false;
+    return true;
+  } catch (e) { return false; }
+};
+// the page that is playing hands over: what the new page shows as it was, then it stops (its connection closes: the
+// server keeps how the player stood for the new page)
+window.grSwapOut = function () {
+  const st = { char: P_.name, chat: $('chatlog').innerHTML, zoom: G.zoom, party: NET.party ? JSON.parse(JSON.stringify(NET.party)) : null, x: P_.x, y: P_.y };
+  PLAY.noReconnect = true; PLAY.stop(); G.mode = 'swapped';
+  try { const now = SFX.ctx && SFX.ctx.currentTime; if (SFX.master && now !== undefined) { SFX.master.gain.cancelScheduledValues(now); SFX.master.gain.setValueAtTime(SFX.master.gain.value, now); SFX.master.gain.linearRampToValueAtTime(0, now + 1.5); } } catch (e) { } // (its music fades out as the new page's fades in)
+  return st;
+};
+window.grGoLive = function (st) {
+  const i = G.save && st ? G.save.chars.findIndex(c => c && c.name === st.char) : -1;
+  try { history.replaceState(null, '', location.pathname.replace(/^\/next\/\d+\//, '/') + location.search.replace(/([?&])bg=1(&|$)/, (m, a, b) => b ? a : '').replace(/\?$/, '') + location.hash); } catch (e) { }
+  if (i < 0) { showLogin(); scheduleFrame(); return false; }
+  PLAY.gotFirst = false; PLAY.quietJoin = true; startGame(i, false, st); if (Number.isFinite(st.x) && Number.isFinite(st.y) && G.map === G.world) { P_.x = st.x; P_.y = st.y; } scheduleFrame();
+  try { const sh = window.parent.__grShell; if (sh && sh.audioOn && sh.audioOn()) audioInit(); } catch (e) { } // the sound was on: it stays on
+  return true;
+};
+window.grShowTitle = function () { try { history.replaceState(null, '', location.pathname.replace(/^\/next\/\d+\//, '/') + location.search.replace(/([?&])bg=1(&|$)/, (m, a, b) => b ? a : '').replace(/\?$/, '') + location.hash); } catch (e) { } $('login').classList.add('hidden'); showTitle(); scheduleFrame(); try { if (window.parent.__grShell.audioOn()) audioInit(); } catch (e) { } };
+window.grShowLogin = function () { try { history.replaceState(null, '', location.pathname.replace(/^\/next\/\d+\//, '/') + location.search.replace(/([?&])bg=1(&|$)/, (m, a, b) => b ? a : '').replace(/\?$/, '') + location.hash); } catch (e) { } showLogin(); scheduleFrame(); try { if (window.parent.__grShell.audioOn()) audioInit(); } catch (e) { } };
 // ---------- System update (game server): a countdown for everyone, then all players log in again on the new version ----------
 let SYSUPD = null;
 function systemUpdate(ms, kind) {
@@ -14378,7 +14450,7 @@ function updateTitleScene(dt) {
   if (Math.random() < dt * 7 && G.parts.length < 70) G.parts.push({ x: P_.x + rr(-4, 4), y: P_.y + rr(-4, 4), z: rr(0, 10), vx: rr(-0.25, 0.25), vy: rr(-0.25, 0.25), vz: rr(14, 34), life: rr(2.5, 4.5), t: 0, col: pick(['#ff9a40', '#ffc060', '#ff6a20']), size: rr(1.4, 2.6), add: true, float: true });
   for (let i = G.parts.length - 1; i >= 0; i--) { const q = G.parts[i]; q.t += dt; if (q.t >= q.life) { G.parts.splice(i, 1); continue; } q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; }
 }
-function startGame(i, fresh) {
+function startGame(i, fresh, swap) {
   if (G.save.chars[i].banned) { showTitle(`${G.save.chars[i].name} is banned from Grimpyre.`); return; }
   G.charIdx = i; G.titleScene = false;
   if (G.zoomPlay !== undefined) { G.zoom = G.zoomPlay; G.zoomPlay = undefined; }
@@ -14391,8 +14463,10 @@ function startGame(i, fresh) {
   $('pport').src = portraitURL(P_.cls, P_.gender, P_, false, true) || BLANK_POR; $('pport').dataset.por = 'me'; $('pname').innerHTML = charLabel(P_);
   $('staffBtn').classList.toggle('hidden', !isStaff(P_)); updateStaffTags();
   if (isStaff(P_)) log(`Welcome, ${RANKS[rankOf(P_)].name}. Press F8 or the Staff button for the Staff menu. Type /help for commands.`, '#f0c040');
-  $('chatlog').innerHTML = '';
+  $('chatlog').innerHTML = swap && typeof swap.chat === 'string' ? swap.chat : '';
+  if (swap) { if (+swap.zoom > 0) G.zoom = +swap.zoom; if (swap.party && typeof swap.party === 'object') NET.party = swap.party; } // (switched to a new version: as it was)
   UI.refreshAll();
+  if (swap) { if (PLAY.wanted()) PLAY.start(); return; } // (switched to a new version: no welcome again)
   if (fresh) {
     log(`Welcome to Cinderhallow, ${P_.name}. Speak with Warden Halvic (!) to begin.`, '#ffd060');
     log(`${SETTINGS.moveMode === 'wasd' ? 'WASD / arrows: move' : 'Left-click: move'} (change in Options → General) · Click an enemy or Tab: target · Left- or right-click NPCs and chests · Esc: clear target, then menu`, '#a8c8e8');
@@ -14525,6 +14599,7 @@ async function boot() {
   $('escResume').onclick = () => UI.close('escmenu');
   addEventListener('resize', () => { if (UI.open_ && UI.open_.escmenu) fitEscMenu(); });
   $('loading').classList.add('hidden');
+  if (GR_BG) { try { window.parent.__grShell.booted(window); } catch (e) { } return; } // loaded in the background (a new version): wait to take over
   let upd = null; try { upd = sessionStorage.getItem('grimpyre_updated'); sessionStorage.removeItem('grimpyre_updated'); } catch (e) { }
   showLogin(upd === 'restart' ? 'The server has restarted. Log in again to continue playing.' : upd ? 'Grimpyre has been updated. Log in again to continue playing.' : undefined);
   scheduleFrame();

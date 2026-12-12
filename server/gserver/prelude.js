@@ -854,6 +854,95 @@ SRV.lootSrcFor = function (m, p) {
 // 65536: I can loot it; 131072: there is loot on it that is not mine (yet)
 SRV.lootFlags = function (m, p) { if (!SRV.anyLoot(m)) return 0; return SRV.lootSrcFor(m, p) ? 65536 : 131072; };
 
+// ===== moving to a new game version without a restart (gs/worker.js): how a player stands, and the open world =====
+// liveOf / liveApply: health, mana, buffs, cooldowns, where (the open world or the Faire grounds), the party. Kept
+// small and plain (version 1); a newer game version must still read it.
+SRV.liveOf = function (s) {
+  const p = s.p, I = s.inst, faire = !!(SRV.faire && I && I === SRV.faire.inst), buffs = [];
+  for (const b of p.buffs || []) {
+    if (!b || !b.id) continue; const o = {};
+    for (const k in b) { const v = b[k]; if (k === 'by' || k === 'icon' || typeof v === 'function') continue; if (v && typeof v === 'object' && k !== 'mods') continue; o[k] = v; }
+    if (b.icon && b.icon.id && ABIL_BY_ID[b.icon.id] === b.icon) o.iconId = b.icon.id;
+    else if (b.icon && typeof b.icon === 'object') { try { o.iconObj = JSON.parse(JSON.stringify(b.icon)); } catch (e) { } }
+    try { buffs.push(JSON.parse(JSON.stringify(o))); } catch (e) { }
+  }
+  const cds = {}; for (const k in p.cds) if (p.cds[k] > 0) cds[k] = p.cds[k];
+  return { v: 1, where: I === SRV.world ? 'w' : faire ? 'faire' : 'run', x: p.x, y: p.y, hp: p.hp, mp: p.mp, absorb: p.absorb || 0, dead: !!p.dead, buffs, cds,
+    gcd: p.gcd || 0, potCd: p.potCd || 0, combatT: p.combatT || 0, back: s.returnPos ? { x: s.returnPos.x, y: s.returnPos.y } : null, party: s.party || null, ft: s.ftName || null,
+    move: Object.keys(s.move || {}).filter(k => s.move[k]), q: s.lastSeq | 0, tgt: p.target && p.target.nid && !p.target.dead ? p.target.nid : 0, atk: !!p.attacking, at: Date.now() };
+};
+SRV.liveApply = function (s, L) {
+  if (!L || L.v !== 1) return;
+  const p = s.p, age = Math.max(0, (Date.now() - (+L.at || Date.now())) / 1000); if (age > 120) return; // too long ago: as from the save
+  const ok = (x, y) => Number.isFinite(x) && Number.isFinite(y);
+  if (L.where === 'faire' && SRV.hasFaire && SRV.faire.open && SRV.faire.inst && ok(L.x, L.y) && !SRV.faire.inst.map.blocked(L.x, L.y)) {
+    const I = SRV.faire.inst; if (SRV.insts.get(I.id) !== I) SRV.insts.set(I.id, I);
+    SRV.joinInst(s, I, L.x, L.y); s.returnPos = L.back && ok(L.back.x, L.back.y) ? { x: L.back.x, y: L.back.y } : null;
+  } else if (L.where === 'w' && ok(L.x, L.y) && !SRV.world.map.blocked(L.x, L.y)) { p.x = L.x; p.y = L.y; }
+  withPlayer(p, function () {
+    const keep = [];
+    for (const b of L.buffs || []) {
+      if (!b || typeof b !== 'object' || typeof b.id !== 'string' || !b.mods || typeof b.mods !== 'object') continue;
+      const o = Object.assign({}, b); o.t = (+o.t || 0) - age; if (!(o.t > 0)) continue;
+      if (o.iconId && ABIL_BY_ID[o.iconId]) o.icon = ABIL_BY_ID[o.iconId]; else if (o.iconObj) o.icon = o.iconObj;
+      delete o.iconId; delete o.iconObj; keep.push(o);
+    }
+    p.buffs = keep; calcStats(p);
+    for (const k in L.cds || {}) { const v = +L.cds[k] - age; if (v > 0 && typeof k === 'string' && k.length < 40) p.cds[k] = v; }
+    p.gcd = Math.max(0, (+L.gcd || 0) - age); p.potCd = Math.max(0, (+L.potCd || 0) - age); p.combatT = (+L.combatT || 0) + age;
+    if (L.dead) { p.dead = true; p.hp = 0; }
+    else { p.hp = Math.max(1, Math.min(p.st.maxHp, Math.round(+L.hp || p.st.maxHp))); p.mp = Math.max(0, Math.min(p.st.maxMp, +L.mp || 0)); p.absorb = Math.max(0, +L.absorb || 0); }
+  });
+  if (L.party && typeof L.party === 'object' && typeof L.party.id === 'string' && Array.isArray(L.party.mem)) s.party = { id: L.party.id.slice(0, 40), mem: L.party.mem.slice(0, 4).map(x => String(x).toLowerCase().slice(0, 20)) };
+  if (typeof L.ft === 'string') s.ftName = L.ft.toLowerCase().slice(0, 20);
+  if (Array.isArray(L.move)) { s.move = {}; for (const k of L.move) if (Object.values(SRV.MOVE).includes(k)) s.move[k] = true; }
+  s.lastSeq = L.q | 0; s._tgt = +L.tgt || 0; s._atk = !!L.atk;
+  s.dirty = true;
+};
+// after taking over the world: everyone's target again (monsters keep their ids)
+SRV.liveTargets = function () { for (const s of SRV.sessions.values()) { if (!s._tgt) continue; const m = s.inst && SRV.findMon(s.inst, s._tgt); if (m && !m.dead) { s.p.target = m; s.p.attacking = !!s._atk; } s._tgt = 0; } };
+// the open world: every spawn's monster (alive: where and how hurt; dead: when it comes back), corpses that still hold
+// loot, opened chests and picked ore/herbs. Taken over only when the new version's world is the very same.
+SRV.worldSig = function () { const W = SRV.world.map; let h = W.spawns.length; for (const sp of W.spawns) h = (h * 31 + (sp.lvl | 0) * 7 + String(sp.type).length + Math.floor(sp.x) * 3 + Math.floor(sp.y)) % 2147483647; return W.spawns.length + ':' + W.objects.length + ':' + h; };
+SRV.worldStateOf = function () {
+  const W = SRV.world.map, ix = new Map(); W.spawns.forEach((sp, i) => ix.set(sp, i));
+  const mons = [], corpses = [], objs = [], name = q => q && q.name ? String(q.name).toLowerCase() : null;
+  W.spawns.forEach((sp, i) => {
+    const m = sp.mon;
+    if (m && !m.dead) mons.push([i, 'a', m.x, m.y, m.maxHp > 0 ? m.hp / m.maxHp : 1, m.nid | 0]);
+    else if (sp.respawnT !== undefined) mons.push([i, 'r', sp.respawnT]);
+  });
+  for (const m of SRV.world.monsters) {
+    if (!m.dead || !m.sp || !ix.has(m.sp) || !SRV.anyLoot(m)) continue;
+    const lf = []; if (m.lootFor) for (const [q, v] of m.lootFor) if (hasLoot(v)) lf.push([name(q), v.loot]);
+    try { corpses.push(JSON.parse(JSON.stringify([ix.get(m.sp), m.x, m.y, m.deathT, name(m.lootOwner), m.loot || [], lf, m.nid | 0]))); } catch (e) { }
+  }
+  W.objects.forEach((o, i) => { if ((o.type === 'wchest' || o.type === 'chest') && o.opened) objs.push([i, o.type, 'o', o.respawnT === undefined ? null : o.respawnT]); else if (o.type === 'node' && o.depleted) objs.push([i, 'node', 'd', o.respawnT || 0]); });
+  let drops = []; try { drops = JSON.parse(JSON.stringify(SRV.world.drops.filter(d => d && (d.item || d.gold)).map(d => ({ x: d.x, y: d.y, item: d.item || null, gold: d.gold || 0 })))); } catch (e) { }
+  return { v: 1, sig: SRV.worldSig(), mons, corpses, objs, drops, nid: SRV.nid };
+};
+SRV.worldStateApply = function (S) {
+  if (!S || S.v !== 1 || S.sig !== SRV.worldSig()) return false; // a changed world starts fresh
+  const I = SRV.world, W = I.map, byName = new Map(); SRV.nid = Math.max(SRV.nid, +S.nid || 0); for (const s of SRV.sessions.values()) byName.set(s.p.name.toLowerCase(), s.p);
+  const was = SRV.inst; SRV.enterInst(I);
+  try {
+    for (const e of S.mons) {
+      const sp = W.spawns[e[0]]; if (!sp) continue;
+      if (e[1] === 'r') { const m = sp.mon; if (m) { const k = I.monsters.indexOf(m); if (k >= 0) I.monsters.splice(k, 1); sp.mon = null; } sp.respawnT = +e[2] || 0; }
+      else if (e[1] === 'a') { let m = sp.mon; if (!m || m.dead) { m = spawnMonster(sp, W); I.monsters.push(m); sp.respawnT = undefined; } if (!W.blocked(e[2], e[3])) { m.x = e[2]; m.y = e[3]; } m.hp = Math.max(1, Math.round(m.maxHp * Math.min(1, Math.max(0, +e[4] || 0)))); if (e[5] > 0) m.nid = e[5]; }
+    }
+    for (const c of S.corpses) {
+      const sp = W.spawns[c[0]]; if (!sp) continue; const keep = sp.mon, m = spawnMonster(sp, W); sp.mon = keep;
+      m.dead = true; m.hp = 0; m.deathT = +c[3] || 0; if (c[7] > 0) m.nid = c[7]; m.x = c[1]; m.y = c[2]; m.loot = Array.isArray(c[5]) ? c[5] : []; m.lootOwner = byName.get(c[4]) || null;
+      for (const [n, loot] of c[6] || []) { const q = byName.get(n); if (q && Array.isArray(loot) && loot.length) (m.lootFor || (m.lootFor = new Map())).set(q, { nid: m.nid, x: m.x, y: m.y, def: m.def, name: m.name, loot, lootOwner: q, corpseOf: m }); }
+      if (SRV.anyLoot(m)) I.monsters.push(m);
+    }
+    for (const [i, type, st, t] of S.objs) { const o = W.objects[i]; if (!o || o.type !== type) continue; if (st === 'o') { o.opened = true; if (t !== null) o.respawnT = t; } else if (st === 'd') { o.depleted = true; o.respawnT = t; } }
+    for (const d of S.drops || []) if (d && Number.isFinite(d.x) && Number.isFinite(d.y)) I.drops.push(Object.assign({ x: d.x, y: d.y, fx: d.x, fy: d.y, t: 1, id: uid() }, d.item ? { item: d.item } : { gold: +d.gold || 0 }));
+  } finally { if (was) SRV.enterInst(was); }
+  return true;
+};
+
 // ===== network: monster ids, what each player is sent, what each player may do =====
 SRV.nid = 0;
 { const sm0 = spawnMonster; spawnMonster = function (sp, map) { const m = sm0(sp, map); m.nid = ++SRV.nid; return m; }; }

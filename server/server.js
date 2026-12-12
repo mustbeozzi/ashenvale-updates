@@ -364,6 +364,19 @@ function start(port, log = console.log, gameDir, opts = {}) {
   };
   if (!servedVersion() || !fs.existsSync(path.join(SERVE_DIR, 'index.html'))) { try { log(`Game version ${publishGame()} is live`); } catch (e) { log('Could not set up the live game folder: ' + e.message); } }
   const gameRoot = () => fs.existsSync(path.join(SERVE_DIR, 'index.html')) ? SERVE_DIR : GAME_DIR;
+  // Seamless updates (server play on the game host, gserver/host.js): a new version is copied here and built next to the
+  // running one during the countdown; at zero the players move over to it without a restart, then it becomes the live
+  // folder. Pages load it in the background (served at /next/<version>/) and switch to it at a calm moment.
+  const STAGE_DIR = path.join(dataDir, 'game-stage');
+  const publishStage = v => {
+    if (verOf(STAGE_DIR) !== v || !fs.existsSync(path.join(STAGE_DIR, 'index.html'))) throw new Error('the waiting version is not ready');
+    const old = SERVE_DIR + '-old';
+    fs.rmSync(old, { recursive: true, force: true });
+    if (fs.existsSync(SERVE_DIR)) fs.renameSync(SERVE_DIR, old);
+    fs.renameSync(STAGE_DIR, SERVE_DIR);
+    fs.rmSync(old, { recursive: true, force: true });
+    return v;
+  };
   // HTTPS only for the public server: port 80 with domain names (config.json "domains"; grimpyre.com by default there)
   let domains = null, H = null;
   if (port === 80 && acc.cfg().https !== false) {
@@ -507,8 +520,12 @@ function start(port, log = console.log, gameDir, opts = {}) {
         }
       }
       if (p.startsWith('/api/')) return api(req, res, p);
-      if (p === '/' || p === '') p = '/index.html';
-      const root = gameRoot(), file = path.normalize(path.join(root, p));
+      if (p === '/' || p === '') p = SP.seamless && fs.existsSync(path.join(gameRoot(), 'shell.html')) ? '/shell.html' : '/index.html';
+      let root = gameRoot();
+      const nx = /^\/next\/(\d+)(\/.*)$/.exec(p); // a version a page loads in the background (or keeps using after switching to it)
+      if (nx) { const v = +nx[1]; if (v === servedVersion()) root = SERVE_DIR; else if (SP.staged === v && fs.existsSync(STAGE_DIR)) root = STAGE_DIR; else { res.writeHead(404); return res.end('Not found'); } p = nx[2]; }
+      if (/^\/gs(\/|$)/i.test(p)) { res.writeHead(404); return res.end('Not found'); } // the game server's own code stays on the server
+      const file = path.normalize(path.join(root, p));
       if (!file.startsWith(path.normalize(root + path.sep))) { res.writeHead(403); return res.end(); }
       serveStatic(req, res, file);
     };
@@ -584,7 +601,11 @@ function start(port, log = console.log, gameDir, opts = {}) {
     if (acc.cfg().serverPlay) {
       try {
         const root = gameRoot();
-        SP.game = require(path.join(__dirname, 'gserver', 'gameserver.js')).startGameServer({
+        // the game runs on worker threads (gserver/host.js): new versions without a restart. Without it: in this thread.
+        const hostFile = path.join(__dirname, 'gserver', 'host.js'); let canHost = fs.existsSync(hostFile); try { require('worker_threads'); } catch (e) { canHost = false; }
+        SP.seamless = canHost;
+        const gopts = {
+          gameDir: root, ver: verOf(root), bonus: () => bonusMsg(), goalFile: path.join(dataDir, 'goal.json'), onPrepared: () => { try { sendVer(); } catch (e) { } },
           srcHtml: path.join(root, 'index.html'), worldJson: path.join(root, 'spr', 'world.json'), WebSocketServer, log: m => log('[game] ' + m),
           // who joins with which character: the account of the login token, the character from the account's save
           join(m) {
@@ -605,7 +626,10 @@ function start(port, log = console.log, gameDir, opts = {}) {
           towerFile: path.join(dataDir, 'tower.json'),
           faireFile: path.join(dataDir, 'faire.json'), // the Weekend Faire's scoreboard and prizes still to give
           prize(account, charName, gold, text) { acc.addInbox(account, { id: crypto.randomBytes(8).toString('hex'), gold, char: String(charName || '').toLowerCase(), by: 'the Trial Tower (' + text + ')', at: Date.now() }); log('Trial Tower prize: ' + gold + ' gold for ' + charName + ' (' + text + ')'); },
-        });
+        };
+        // (if the game cannot start on its own thread, it runs here the usual way: updates then need a restart again)
+        gopts.onFallback = () => { SP.seamless = false; try { SP.game = require(path.join(__dirname, 'gserver', 'gameserver.js')).startGameServer(gopts); } catch (e) { log('Server play could not start: ' + (e && e.stack || e)); SP.game = null; SP.on = false; } };
+        SP.game = require(path.join(__dirname, 'gserver', canHost ? 'host.js' : 'gameserver.js'))[canHost ? 'startHost' : 'startGameServer'](gopts);
         SP.on = true; SP.ver = verOf(root); log('Server play is ON: the game runs on this server (game version ' + SP.ver + ').');
         try { const n = CC.applyPending(); if (n) log(`Character check: ${n} waiting change(s) made.`); } catch (e) { log('Character check: ' + e.message); }
       } catch (e) { log('Server play could not start: ' + (e && e.stack || e)); SP.game = null; SP.on = false; }
@@ -627,7 +651,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
     const running = () => ann.at > Date.now();
     // the version players will be on after this countdown (pages that are older count down and reload)
     const targetVer = () => { const sv = servedVersion(), iv = gameVersion(); return ann.at && iv && iv !== sv ? iv : sv; };
-    const verMsg = () => ({ v: targetVer(), left: Math.max(0, ann.at - Date.now()), force: running(), kind: running() && ann.restart && !(gameVersion() && gameVersion() !== servedVersion()) ? 'restart' : 'update' });
+    const verMsg = () => ({ v: targetVer(), left: Math.max(0, ann.at - Date.now()), force: running(), kind: running() && ann.restart && !(gameVersion() && gameVersion() !== servedVersion()) ? 'restart' : 'update', sv: servedVersion(), seam: SP.seamless && !ann.restart ? 1 : 0, st: SP.seamless && SP.staged && SP.game && SP.game.preparedVersion() === SP.staged ? SP.staged : 0 });
     const sendVer = () => { const m = JSON.stringify(Object.assign({ t: 'ver' }, verMsg())); for (const [, p] of peers) if (p.ws.readyState === 1) p.ws.send(m); };
     const startCountdown = (secs, why) => { ann = { at: Date.now() + secs * 1000 }; saveAnn(); log(`System update countdown of ${Math.round(secs)}s started (${why})`); sendVer(); };
     { const c = acc.cfg(); if (!c.updDefault5) { if (!(+c.updateCountdown > 60)) c.updateCountdown = 300; c.updDefault5 = true; try { writeAtomic(path.join(dataDir, 'config.json'), JSON.stringify(c, null, 2)); acc.cfgReload(); } catch (e) { } } }
@@ -666,6 +690,34 @@ function start(port, log = console.log, gameDir, opts = {}) {
     const verTimer = setInterval(() => {
       checkRestart();
       const now = Date.now(), iv = gameVersion(), sv = servedVersion();
+      // seamless: a new version on disk is copied aside and built next to the running game (players notice nothing)
+      if (SP.seamless && SP.game && iv && iv !== sv && SP.staged !== iv && !SP.staging) {
+        SP.staging = true; const tmp = STAGE_DIR + '-tmp';
+        (async () => {
+          if (SP.staged && fs.existsSync(STAGE_DIR)) await fs.promises.rm(STAGE_DIR, { recursive: true, force: true });
+          SP.staged = 0; await fs.promises.rm(tmp, { recursive: true, force: true }); await fs.promises.cp(GAME_DIR, tmp, { recursive: true });
+          if (verOf(tmp) !== iv || !fs.existsSync(path.join(tmp, 'index.html'))) throw new Error('the game files changed while copying');
+          await fs.promises.rm(STAGE_DIR, { recursive: true, force: true }); await fs.promises.rename(tmp, STAGE_DIR);
+          SP.staged = iv; SP.game.prepare(STAGE_DIR, iv); sendVer();
+        })().catch(e => log('Could not get game version ' + iv + ' ready: ' + e.message + ' (tries again)')).finally(() => { SP.staging = false; });
+      }
+      // seamless: at zero everyone moves to the new version (no logout, no restart), then it becomes the live version
+      if (SP.seamless && SP.game && ann.at && !ann.restart && now >= ann.at - 3000 && !SP.seamFail) {
+        if (iv && iv !== sv) {
+          if (!SP.swapping && SP.staged === iv && SP.game.preparedVersion() === iv) {
+            SP.swapping = true;
+            SP.game.swap(ok => {
+              SP.swapping = false;
+              if (!ok) { SP.seamFail = true; log('The switch to version ' + iv + ' did not work: it goes live the usual way (log in again)'); return; }
+              try { publishStage(iv); SP.game.moveDir(iv, SERVE_DIR); SP.ver = iv; SP.staged = 0; log(`Game version ${iv} is live (players moved over without a restart)`); }
+              catch (e) { log('Could not put game version ' + iv + ' live: ' + e.message); }
+              ann = { at: 0, lastRestart: ann.lastRestart }; saveAnn(); sendVer();
+            });
+          }
+          return; // waiting: until the new version is ready (or a world event has ended)
+        }
+        ann = { at: 0, lastRestart: ann.lastRestart }; saveAnn(); sendVer(); return; // nothing new to put live
+      }
       if (ann.at && now >= ann.at - 3000 && !ann.swapped) { // just before zero: the waiting version goes live
         if (iv && iv !== sv) { try { log(`Game version ${publishGame()} is live`); } catch (e) { log('Could not put the new game version live: ' + e.message + ' (tries again)'); } }
         ann.swapped = true; saveAnn();
@@ -676,9 +728,9 @@ function start(port, log = console.log, gameDir, opts = {}) {
         // the game server runs the game code it started with: when a new game version has gone live, it restarts too, so
         // the server and the players run the very same game again
         const stale = SP.on && SP.ver !== servedVersion();
-        if ((restart || stale) && SUPERVISED) { log(stale ? `Game version ${servedVersion()} is live: restarting so the game server runs it too (the dedicated server starts it again in a few seconds)` : 'Scheduled restart: stopping now, the dedicated server starts it again in a few seconds'); setTimeout(() => process.exit(0), 5000); }
+        if ((restart || stale) && SUPERVISED) { log(stale ? `Game version ${servedVersion()} is live: restarting so the game server runs it too (the dedicated server starts it again in a few seconds)` : 'Scheduled restart: stopping now, the dedicated server starts it again in a few seconds'); try { if (SP.game) SP.game.saveAll(); } catch (e) { } setTimeout(() => process.exit(0), 5000); }
       }
-      else if (!ann.at && iv && iv !== servedVersion()) startCountdown(countdownSecs(), `new game version ${iv}`);
+      else if (!ann.at && iv && iv !== servedVersion()) { SP.seamFail = false; startCountdown(countdownSecs(), `new game version ${iv}`); }
     }, 1000);
     wss.on('connection', (ws, req) => {
       if (peers.size >= maxPlayers) { ws.close(1013, 'Server full'); return; }

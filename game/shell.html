@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grimpyre</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="spr/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="spr/favicon-32.png">
+<link rel="apple-touch-icon" href="spr/apple-touch-icon.png">
+<style>
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+iframe { position: fixed; left: 0; top: 0; width: 100%; height: 100%; border: 0; display: block; background: #000; }
+iframe.bg { opacity: 0; pointer-events: none; z-index: 0; }
+iframe.fg { opacity: 1; z-index: 1; }
+</style>
+</head>
+<body>
+<script>
+// ===== Grimpyre's frame page: the game runs inside it, so a new version can take over without anyone noticing =====
+// When a new version is on its way, it is loaded here in the background (invisible): it builds its world and signs in.
+// Once the server runs that version and the player is at a calm moment, the playing page hands over and the new page
+// joins the game server, which puts the player back exactly as they stood. The old page stays on screen until the new
+// one has its first update from the server, then it is removed. The sound goes through this page, so it carries on.
+(function () {
+  var q = location.search, h = location.hash, prep = null, liveV = 0, liveAt = 0, actx = null, busy = false;
+  function make(src, bg) {
+    var f = document.createElement('iframe'); f.src = src; f.className = bg ? 'bg' : 'fg';
+    f.setAttribute('allow', 'fullscreen; autoplay; clipboard-read; clipboard-write'); f.allowFullscreen = true;
+    if (bg) { f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); }
+    document.body.appendChild(f); return f;
+  }
+  var cur = make('index.html' + q + h, false);
+  cur.addEventListener('load', function () { try { cur.contentWindow.focus(); } catch (e) { } });
+  function bgUrl(v) { return '/next/' + v + '/index.html' + (q ? q + '&bg=1' : '?bg=1'); }
+  function startPrep(v) { if (prep) prep.f.remove(); prep = { v: v, f: make(bgUrl(v), true), ready: '', at: Date.now() }; }
+  function prepLogin(P) {
+    var g = cur.contentWindow, w = P.f.contentWindow, cr = null;
+    try { cr = g.SRV && g.SRV.creds && g.SRV.creds(); } catch (e) { }
+    if (!cr) { P.ready = 'login'; return; }
+    P.ready = ''; w.grBgPrep(cr).then(function (r) { if (prep === P) P.ready = r && r.ok ? 'play' : 'retry'; }, function () { if (prep === P) P.ready = 'retry'; });
+  }
+  window.__grShell = {
+    audio: function () { if (!actx) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) actx = new AC(); } return actx; },
+    audioOn: function () { return !!actx && actx.state === 'running'; },
+    prepare: function (v, from) { if (from && from !== cur.contentWindow) return; if (!prep || prep.v !== v) startPrep(v); },
+    live: function (v, from) { if (from && from !== cur.contentWindow) return; if (v !== liveV) { liveV = v; liveAt = Date.now(); } if (!prep || prep.v !== v) startPrep(v); },
+    booted: function (win) { if (prep && prep.f.contentWindow === win) { prep.booted = true; prepLogin(prep); } }
+  };
+  function show(P) {
+    var old = cur; cur = P.f; prep = null; busy = false;
+    cur.className = 'fg'; cur.removeAttribute('tabindex'); cur.removeAttribute('aria-hidden');
+    try { cur.contentWindow.focus(); } catch (e) { }
+    setTimeout(function () { old.remove(); }, 1600); // (its music fades out meanwhile)
+  }
+  // a page that has no connection open (the login screen) hears of nothing: look at the live version now and then
+  setInterval(function () {
+    var mine = 0; try { mine = cur.contentWindow.SRV && cur.contentWindow.SRV.ver ? cur.contentWindow.SRV.ver() : 0; } catch (e) { }
+    if (!mine) return;
+    fetch('/version.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) { var v = j && j.version; if (v && v !== mine) window.__grShell.live(v); }).catch(function () { });
+  }, 30000);
+  setInterval(function () {
+    if (busy || !prep || !prep.booted || !liveV || prep.v !== liveV) return;
+    var P = prep, g = cur.contentWindow, w = P.f.contentWindow, mode = '';
+    var gs = null; try { gs = g.grState ? g.grState() : null; mode = gs ? gs.mode : ''; } catch (e) { }
+    if (P.ready === 'retry' && Date.now() - P.at > 30000) { P.at = Date.now(); prepLogin(P); return; }
+    if (mode === 'play') {
+      // a calm moment (after ten minutes waiting, a fight does not stop it)
+      if (P.ready !== 'play' || !g.grCalm || !g.grCalm(Date.now() - liveAt > 600000)) return;
+      busy = true; var st = g.grSwapOut();
+      if (!w.grGoLive(st)) { show(P); return; }
+      var t0 = Date.now(), wait = setInterval(function () { // shown once its first update from the server is in
+        var ok = false; try { ok = w.grState().first; } catch (e) { }
+        if (ok || Date.now() - t0 > 4000) { clearInterval(wait); setTimeout(function () { show(P); }, ok ? 120 : 0); }
+      }, 30);
+      return;
+    }
+    // not playing (the login or character screen): switch when nobody is typing there
+    var typing = false; try { var a = g.document.activeElement; typing = !!(a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA') && a.value); } catch (e) { }
+    if (typing || mode === 'swapped') return;
+    busy = true;
+    var onTitle = !!(gs && mode === 'title' && !gs.login && gs.account);
+    if (P.ready === 'play' && onTitle) w.grShowTitle(); else w.grShowLogin();
+    show(P);
+  }, 500);
+})();
+</script>
+</body>
+</html>
