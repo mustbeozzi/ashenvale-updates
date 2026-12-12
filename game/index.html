@@ -3904,10 +3904,9 @@ function buildTrialTower(map) {
   for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) map.block[map.idx(tx + i, ty + j)] = 1;
   map.addProp({ x: tx + 1.5, y: ty + 1.5, kind: 'house', spr: (WA.ready && propSprite('trial_tower', 0)) || buildDecor('ruin', 0), house: { x: tx, y: ty, w: 3, h: 3 }, tall: true });
   map.lights.push({ x: tx + 1.5, y: ty + 3.3, r: 5, col: '#c080ff' });
-  const look = { pal: { body: '#2a2238', cloth: '#3a2a5a', skin: '#c08a68', trim: '#b080ff', hair: '#b0b0b8', helmC: '#9aa0aa' }, opts: { helm: 'hood', robe: true, weapon: 'staff' } };
-  const kx = tx - 1.5, ky = ty + 4.5;
-  map.objects.push({ type: 'npc', role: 'tower', x: kx, y: ky, name: 'Keeper of the Trial', title: 'Trial Tower', look, r: 2, noLabel: true });
-  map.block[map.idx(Math.floor(kx), Math.floor(ky))] = 1;
+  // (where the Keeper of the Trial stood: the door does his work now; an empty spot keeps the world's list of things in
+  // the same order, so the open world carries over when a new version takes over)
+  map.objects.push({ type: 'inert', inert: true, x: tx - 1.5, y: ty + 4.5, r: 0, noLabel: true });
   for (const [lx, ly] of [[tx - 0.5, ty + 1.5], [tx + 3.5, ty + 3.5]]) { map.block[map.idx(Math.floor(lx), Math.floor(ly))] = 1; lightProp(map, lx, ly, 'void_orb', 0); }
   map.towerDoor = { x: tx + 1.5, y: ty + 4.5 };
   // the tower's door itself: click it to speak with the Keeper (its name shows above the door)
@@ -6142,7 +6141,7 @@ function respawn() {
   if (typeof PLAY !== 'undefined' && PLAY.on) return PLAY.respawn(); // server play: the server decides
   const p = P_; p.dead = false; p.buffs = []; p.absorb = 0;
   if (G.map.kind === 'dungeon') { enterWorld(); log('Your dungeon run has ended.', '#ffa040'); }
-  else if (G.map.kind === 'tower') { enterWorld(); log('Your climb of the Trial Tower has ended. Speak to the Keeper of the Trial to climb again.', '#ffa040'); }
+  else if (G.map.kind === 'tower') { enterWorld(); log('Your climb of the Trial Tower has ended. Click the tower\'s door to climb again.', '#ffa040'); }
   else if (G.map.kind === 'fgame' || G.map.kind === 'faire') { enterWorld(); log('You fell: your game at the Faire has ended.', '#ffa040'); }
   const sp = G.world.spawnPoint; p.x = sp.x; p.y = sp.y;
   p.hp = p.st.maxHp; p.mp = p.st.maxMp;
@@ -6947,7 +6946,7 @@ function interact(o) {
     }
     case 'igate': useIllusionGate(o); break;
     case 'fgate': log('The Weekend Faire is held on the game server, every Friday 18:00 to Sunday 23:59 (Amsterdam time).', '#ffc860'); break;
-    case 'tdoor': { const k = G.map.objects.find(x => x.type === 'npc' && x.role === 'tower'); if (k) UI.openNpc(k); break; }
+    case 'tdoor': UI.openTower(o); break; // the Trial Tower's door: its window (climb, rewards, the leaderboard)
     case 'wchest': startLockpick(o, openWorldChest); break;
     case 'waystone': if (!p.ws.includes(o.id)) { p.ws.push(o.id); log(`Waystone discovered: ${o.name}`, '#80d0ff'); } UI.openWaystones(); break;
     case 'chest': startLockpick(o, openChest); break;
@@ -8336,7 +8335,7 @@ function drawHollowStar(m, x, y, t) {
 }
 // screen spot for a character's name: the guild tag (if any) sits just above the top of the head, the name above that
 // things only there at times: the Faire's gate (while the Faire is open), its treasure chests (not yet opened by you)
-function objHidden(o) { return (o.type === 'fgate' && !G.faireOpen) || (o.type === 'fchest' && (!G.faireOpen || o.got)); }
+function objHidden(o) { return o.inert || (o.type === 'fgate' && !G.faireOpen) || (o.type === 'fchest' && (!G.faireOpen || o.got)); }
 function nameAnchor(e, hasTag) {
   let H = 64;
   if (e.rig && FL.meta) { const h = rigHeight(e.rig); if (h > 10) H = h * (e.rig.k || 1); }
@@ -9937,7 +9936,7 @@ const UI = {
     }
     for (const r of remotePlayersHere()) { const [a, b] = mm(r.x, r.y); if (!inR(a, b, 3 * k)) continue; const party = NET.party && NET.party.mem.includes(NET.key(r.name)); x.fillStyle = party ? '#7ab8ff' : '#f0f0f0'; x.beginPath(); x.arc(a, b, 2.6 * k, 0, Math.PI * 2); x.fill(); x.lineWidth = k; x.strokeStyle = '#000'; x.stroke(); }
     for (const o of G.map.objects) {
-      if (o.type === 'villager' || (o.type === 'wchest' && o.opened && !hasLoot(o))) continue;
+      if (o.type === 'villager' || o.inert || (o.type === 'wchest' && o.opened && !hasLoot(o))) continue;
       const [a, b] = mm(o.x, o.y); if (!inR(a, b, 4 * k)) continue;
       if (o.type === 'wchest' || o.type === 'chest') { x.fillStyle = o.opened ? '#666' : '#e0a040'; x.fillRect(a - 2 * k, b - 1.5 * k, 4 * k, 3 * k); x.strokeStyle = '#000'; x.lineWidth = k * 0.8; x.strokeRect(a - 2 * k, b - 1.5 * k, 4 * k, 3 * k); continue; }
       if (o.type === 'waystone') { x.save(); x.translate(a, b); x.rotate(Math.PI / 4); x.fillStyle = P_.ws.includes(o.id) ? '#6ac8ff' : '#3a4a58'; x.fillRect(-3 * k, -3 * k, 6 * k, 6 * k); x.strokeStyle = '#000'; x.lineWidth = k; x.strokeRect(-3 * k, -3 * k, 6 * k, 6 * k); x.restore(); continue; }
@@ -13131,6 +13130,12 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-12e', date: '12 December 2026', title: 'The Trial Tower door',
+    items: [
+      'The Keeper of the Trial has stepped away from the Trial Tower: click the tower\'s door to climb, collect your rewards and see the weekly leaderboard, just as before.',
+    ],
+  },
   {
     id: '2026-12-12d', date: '12 December 2026', title: 'Smoother updates',
     items: [
