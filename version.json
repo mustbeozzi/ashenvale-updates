@@ -1,7 +1,7 @@
 {
-"version": 1797040615,
+"version": 1797041991,
 "files": {
-"index.html": "b386cb170818e5127a8ef6a3f365dbc3fa122f35bb8bdcb488e4e31b6b2f6016",
+"index.html": "66400a7cdbd50d087ee405671e71d1ba077cdeb817d950f125c9ea5894d2d18c",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
 "spr/m_leather_hood.webp": "beaf9db342f8c30fbbdb4828a611cdbc8b5d3f74b15e5bba5a8dd39c75d9499d",
@@ -186,6 +186,6 @@
 "gserver/core.js": "88d27c3e99e216aacfc3bc886b7ceab35cc9d050c37f2a5bd8f3b335a5d7b795",
 "gserver/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
 "gserver/gameserver.js": "54ddfffe24082bf702cae5c73eadd9bffccdb718764e13599a5fef57d905af9b",
-"gserver/prelude.js": "2b65542322fbc7ad645922817cc17610278bc7b669efc038f75e70f7b02e118e"
+"gserver/prelude.js": "b00acb22abcdfabed7353b8c092b087ab4ae4a66ec2f3d0990288c75a3d80e82"
 }
 }

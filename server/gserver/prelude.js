@@ -701,7 +701,7 @@ SRV.fgameFinish = function (I, leaving) {
   } finally { SRV.enterSes(was); }
 };
 
-// ===== world events: every 4 hours (01:00, 05:00 ... 21:00 Amsterdam time), 15 minutes, in one of the 8 lands =====
+// ===== world events: every 6 hours (03:00, 09:00, 15:00, 21:00 Amsterdam time), 15 minutes, in one of the 8 lands =====
 SRV.hasWev = typeof WEV_KINDS !== 'undefined';
 SRV.wev = null; SRV.wevWarn = null; SRV.wevLastKey = ''; SRV.wevLastZ = -1; SRV.wevNext = 0;
 SRV.wevSpot = function (z, rng) {
@@ -720,12 +720,12 @@ SRV.wevSpot = function (z, rng) {
 SRV.wevTick = function () {
   const a = SRV.ams(Date.now()), key = SRV.dayKey(a) + ' ' + a[4];
   // the warning five minutes before, then the start
-  if (!SRV.wev && a[4] % 4 === 0 && a[5] >= 55 && SRV.wevWarnKey !== key) {
-    SRV.wevWarnKey = key; const z = SRV.wevPickZone(), kind = WEV_ORDER[(Math.floor(Date.now() / 36e5 / 4)) % WEV_ORDER.length];
+  if (!SRV.wev && a[4] % 6 === 2 && a[5] >= 55 && SRV.wevWarnKey !== key) {
+    SRV.wevWarnKey = key; const z = SRV.wevPickZone(), kind = WEV_ORDER[(Math.floor(Date.now() / 36e5 / 6)) % WEV_ORDER.length];
     const sp = SRV.wevPlace(kind, z); SRV.wevWarn = { kind, z, x: sp.x, y: sp.y, at: Date.now() + (60 - a[5]) * 60000 };
     SRV.tell('World event in 5 minutes: ' + WEV_KINDS[kind].name + ' in ' + ZONES[z].name + '! It is marked on your map.', WEV_KINDS[kind].col, 'World event soon');
   }
-  if (!SRV.wev && a[4] % 4 === 1 && a[5] < 10 && SRV.wevLastKey !== key) { SRV.wevLastKey = key; SRV.wevStart(SRV.wevWarn && Date.now() - SRV.wevWarn.at < 600000 ? SRV.wevWarn : null); }
+  if (!SRV.wev && a[4] % 6 === 3 && a[5] < 10 && SRV.wevLastKey !== key) { SRV.wevLastKey = key; SRV.wevStart(SRV.wevWarn && Date.now() - SRV.wevWarn.at < 600000 ? SRV.wevWarn : null); }
   if (SRV.wev) SRV.wevStep();
 };
 SRV.wevPickZone = function () { let z; do { z = Math.floor(Math.random() * ZONES.length); } while (z === SRV.wevLastZ && ZONES.length > 1); SRV.wevLastZ = z; return z; };
@@ -736,7 +736,7 @@ SRV.wevPlace = function (kind, z) {
 };
 SRV.wevSpotNear = function (cx, cy) { const W = G.world; for (let r = 0; r < 30; r++) for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2, x = Math.floor(cx + Math.cos(a) * r) + 0.5, y = Math.floor(cy + Math.sin(a) * r) + 0.5; if (!W.blocked(x, y) && W.freeAt(x, y, 0.5)) return { x, y }; } return null; };
 SRV.wevStart = function (pre) {
-  const kind = pre ? pre.kind : WEV_ORDER[(Math.floor(Date.now() / 36e5 / 4)) % WEV_ORDER.length], z = pre ? pre.z : SRV.wevPickZone(), at = pre ? { x: pre.x, y: pre.y } : SRV.wevPlace(kind, z);
+  const kind = pre ? pre.kind : WEV_ORDER[(Math.floor(Date.now() / 36e5 / 6)) % WEV_ORDER.length], z = pre ? pre.z : SRV.wevPickZone(), at = pre ? { x: pre.x, y: pre.y } : SRV.wevPlace(kind, z);
   const L = Math.min(MAX_LEVEL, ZONES[z].max + 2);
   SRV.wev = { kind, z, x: at.x, y: at.y, lvl: L, end: Date.now() + WEV_DUR * 1000, contrib: new Map(), mons: [], wave: 0, nextWave: 0, stage: '', done: false, closed: false, rng: new RNG(Math.floor(Math.random() * 1e9)) };
   SRV.wevWarn = null;
