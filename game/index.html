@@ -911,7 +911,7 @@ const KITS = {
     { id: 'sinister', name: 'Sinister Strike', lvl: 1, school: 'Physical', type: 'strike', melee: true, multRange: [1.8, 2.05], cd: 24, cost: 0.04, iconId: 'storm', icon: ['blade', '#d0e0e8'], desc: 'Instant · 24 sec cooldown. A strong melee strike with your dagger dealing 180–205% melee damage.' },
     { id: 'entangle', name: 'Entangling Shot', lvl: 1, school: 'Nature', type: 'bolt', bow: true, cast: 0.3, multRange: [1.2, 1.35], slow: 0.4, slowDurRange: [3, 8], cd: 10, cost: 0.04, color: '#7fe060', arrow: true, iconId: 'parrow', icon: ['arrow', '#7fe060'], desc: '0.3 sec cast · 10 sec cooldown. Deals 120–135% ranged damage and slows the enemy\'s movement speed by 40% for 3–8 sec.' },
     { id: 'mark', name: 'Mark Target', lvl: 1, school: 'Physical', type: 'curse', vuln: { pct: 0.1, dur: [7, 12] }, cd: 20, cost: 0.03, color: '#ff5050', iconId: 'mark', icon: ['eye', '#ff5050'], desc: 'Instant · 20 sec cooldown. Marks an enemy so it takes 10% increased damage for 7–12 sec.' },
-    { id: 'multi', name: 'Multi-Shot', lvl: 5, school: 'Physical', type: 'multi', bow: true, volley: 3, cast: 0.5, mult: 0.9, cd: 8, cost: 0.07, color: '#f0e0b0', icon: ['arrow', '#ffd070'], desc: '0.5 sec cast · 8 sec cooldown. Fires 3 arrows at an enemy target in rapid succession (90% ranged damage each).' },
+    { id: 'multi', name: 'Multi-Shot', lvl: 5, school: 'Physical', type: 'multi', bow: true, volley: 3, spread: 5, cast: 0.5, mult: 0.9, cd: 8, cost: 0.07, color: '#f0e0b0', icon: ['arrow', '#ffd070'], desc: '0.5 sec cast · 8 sec cooldown. Fires an arrow at up to 5 enemies near your target (90% ranged damage each). A lone enemy takes 3 arrows.' },
     { id: 'stunshot', name: 'Stunning Shot', lvl: 8, school: 'Physical', type: 'bolt', bow: true, cast: 0.4, multRange: [1.35, 1.6], stun: 1, knock: 2, cd: 12, cost: 0.06, color: '#ffffff', arrow: true, iconId: 'pierce', icon: ['arrow', '#ffffff'], desc: '0.4 sec cast · 12 sec cooldown. Deals 135–160% ranged damage, knocks the target back and stuns it for 1 sec.' },
     { id: 'fevasion', name: 'Focused Evasion', lvl: 10, school: 'Physical', type: 'buff', durRange: [2, 3], mods: { evade: 1 }, cd: 10, cost: 0.04, iconId: 'roll', icon: ['wing', '#6fbf5a'], desc: 'Instant · 10 sec cooldown. Lets you evade 1 hostile attack for 2–3 sec.' },
     { id: 'blindside', name: 'Blindside', lvl: 13, school: 'Physical', type: 'curse', melee: true, thrown: true, mult: 0, incapRange: [3, 5], range: 16, cd: 15, cost: 0.05, color: '#d0d8e0', icon: ['blade', '#c0c8d0'], desc: 'Instant · 15 sec cooldown. Hurls a dagger that incapacitates an enemy for 3–5 sec. Any damage breaks it.' },
@@ -925,7 +925,7 @@ const KITS = {
     { id: 'retreat', name: 'Tactical Retreat', lvl: 35, school: 'Physical', type: 'dash', back: true, range: 6, breakCC: true, buff: { id: 'tretreat', name: 'Tactical Retreat', dur: [3, 5], mods: { speed: [0.11, 0.16] } }, cd: 45, cost: 0.04, iconId: 'roll', icon: ['wing', '#6fbf5a'], desc: 'Instant · 45 sec cooldown. Breaks stuns and roots, leaps backward and boosts movement speed by 11–16% for 3–5 sec.' },
     { id: 'esting', name: 'Ethereal Sting', lvl: 38, school: 'Arcane', type: 'curse', bow: true, cast: 0.3, dot: { mult: 1.6, dur: 8, every: 2, intCur: true, color: '#a080ff' }, healRed: { pct: 0.5, dur: 8 }, range: 16, cd: 18, cost: 0.06, color: '#a080ff', icon: ['drop', '#a080ff'], desc: '0.3 sec cast · 18 sec cooldown. Burns the enemy\'s Mana every 2.0 sec for 8 sec (as damage on foes without mana) and reduces healing it receives by 50%. Scales with Intelligence and Courage.' },
     { id: 'flamearrow', name: 'Flame Arrow', lvl: 40, school: 'Fire', type: 'bolt', bow: true, cast: 0.3, mult: 0.5, fire: true, fireVuln: { pct: 0.2, dur: 4 }, cd: 18, cost: 0.05, color: '#ff8030', arrow: true, icon: ['flame', '#ff8030'], desc: '0.3 sec cast · 18 sec cooldown. A shot that causes 50% ranged damage as Fire damage and increases fire damage taken by the victim by 20% for 4 sec. Needed for Explosive Arrow.' },
-    { id: 'explosive', name: 'Explosive Arrow', lvl: 45, school: 'Fire', type: 'bolt', bow: true, req: 'flame', cast: 0.3, multRange: [1.0, 1.15], fire: true, true: true, cd: 3, cost: 0.09, color: '#ff5010', arrow: true, icon: ['burst', '#ff5010'], desc: '0.3 sec cast · 3 sec cooldown. Deals 100–115% ranged damage as Fire; cannot be dodged, blocked or parried. Requires Flame Arrow on the target.' },
+    { id: 'explosive', name: 'Explosive Arrow', lvl: 45, school: 'Fire', type: 'bolt', bow: true, req: 'flame', cast: 0.3, multRange: [1.0, 1.15], fire: true, true: true, splash: 2.5, cd: 3, cost: 0.09, color: '#ff5010', arrow: true, icon: ['burst', '#ff5010'], desc: '0.3 sec cast · 3 sec cooldown. Deals 100–115% ranged damage as Fire and explodes, hitting other enemies within 2.5 yards for 60% of that; cannot be dodged, blocked or parried. Requires Flame Arrow on the target.' },
     { id: 'eyegouge', name: 'Eye Gouge', lvl: 48, school: 'Physical', type: 'curse', melee: true, mult: 0, weak: { pct: [0.35, 0.6], dur: [9, 14] }, range: 2.5, cd: 120, cost: 0.05, icon: ['eye', '#c02020'], desc: 'Instant · 2 min cooldown. Blinds an enemy with your dagger, reducing all of its combat skills by 35–60% for 9–14 sec.' },
     { id: 'flurry', name: 'Arrow Flurry', lvl: 50, school: 'Physical', type: 'buff', durRange: [15, 40], mods: { basicCdr: 0.5 }, cd: 60, cost: 0.08, iconId: 'rain', icon: ['rain', '#e8d6a0'], desc: 'Instant · 1 min cooldown. Reduces the cooldown on your basic Ranged Attack (Shoot) by 50% for 15–40 sec.' },
   ],
@@ -1040,7 +1040,7 @@ const CLASSES = {
   },
   hunter: {
     name: 'Hunter', color: '#6fbf5a', main: 'agi', range: 12, proj: { color: '#e8d6a0', size: 3, arrow: true },
-    desc: 'Restless wanderers of the wilds, deadly at range and slippery as smoke when cornered.',
+    desc: "Restless wanderers of the wilds, deadly at range and slippery as smoke when cornered. Ranger's Instinct: 10% less damage taken.",
     weapons: ['bow', 'dagger'], offhands: ['quiver'], weaponText: 'Bows, Daggers, Quivers',
     base: { str: 5, agi: 13, int: 4, wil: 5, vit: 8 }, grow: { str: 0.5, agi: 1.8, int: 0.3, wil: 0.4, vit: 1.1 },
     look: { armor: '#4a5a32', trim: '#a08050', cloth: '#3a4a2a', weapon: 'bow', helm: 'hood' },
@@ -5060,7 +5060,6 @@ function calcStats(p) {
   st.speed = Math.min(0.4, ex.speed / 100);
 
   st.gold = ex.gold; st.mf = ex.mf;
-  st.fortitude = Math.round((s.str + s.agi + s.wil + s.int + s.vit) * 0.331);
   const L = p.level, bq = () => 0; // (ratings come from attributes and gear)
   // Regeneration (health) scales with STR/AGI, Meditate (mana) with WIL/INT, both +training +gear
   st.regenR = Math.round(bq('regen') + ex.regen + (s.str + s.agi) * 0.15 + (p.buffs || []).reduce((t, b) => t + ((b.mods && b.mods.regenR) || 0), 0)); st.medR = Math.round(bq('med') + ex.med + (s.wil + s.int) * 0.3 + (p.buffs || []).reduce((t, b) => t + ((b.mods && b.mods.medR) || 0), 0));
@@ -5072,9 +5071,11 @@ function calcStats(p) {
   st.mcritR = Math.round(bq('mcrit') + ex.mcrit + (s.str + s.agi + s.vit) * 0.3);
   st.rcritR = Math.round(bq('rcrit') + ex.rcrit + (s.str + s.agi) * 0.3 + s.vit * 0.5);
   st.scritR = Math.round(bq('scrit') + ex.scrit + (s.int + s.vit) * 0.3);
-  st.critMelee = ratingChance(st.mcritR, L, 0.75) + st.crit; st.critRanged = ratingChance(st.rcritR, L, 0.75) + st.crit; st.critSpell = ratingChance(st.scritR, L, 0.75) + st.crit;
-  st.dodgeR = Math.round(bq('dodge') + ex.dodge + s.agi * 0.15); st.dodge = ratingChance(st.dodgeR, L, 0.5);
-  st.blockR = bq('block'); st.hasShield = !!(p.equip.offhand && p.equip.offhand.base === 'shield' && !isBroken(p.equip.offhand)); st.blockC = st.hasShield ? ratingChance(st.blockR, L, 0.5) : 0;
+  st.critMelee = critPct(st.mcritR, L) + st.crit; st.critRanged = critPct(st.rcritR, L) + st.crit; st.critSpell = critPct(st.scritR, L) + st.crit;
+  st.dodgeR = Math.round(bq('dodge') + ex.dodge + s.agi * 0.15); st.dodge = dodgePct(st.dodgeR, L);
+  st.hasShield = !!(p.equip.offhand && p.equip.offhand.base === 'shield' && !isBroken(p.equip.offhand)) && classSkillOk(p.cls, 'shields');
+  // block comes from your Shields skill: Courage, the Shield Skill on Holy and Godly shields (and skill points kept from before)
+  st.blockR = st.hasShield ? Math.min(skillCap(p, 'shields'), skillTrained(p, 'shields') + Math.round(s.vit * 0.45 + ex.sskill)) : 0; st.blockC = st.hasShield ? blockPct(st.blockR, L) : 0;
   const resB = (s.vit + s.wil + s.int) * 0.3; // +0.3 resistances per CUR/WIL/INT
   st.resistR = { frost: Math.round(bq('rfrost') + ex.rfrost + resB), fire: Math.round(bq('rfire') + ex.rfire + resB), shadow: Math.round(bq('rshadow') + ex.rshadow + resB), holy: Math.round(bq('rholy') + ex.rholy + resB) };
   st.wskillG = ex.wskill; st.sskillG = ex.sskill;
@@ -5897,8 +5898,6 @@ function banner(title, sub, col = '#d9a441') { G.banner = { title, sub, col, t: 
 function monsterHp(L) { return 40 + 40 * L + 0.1 * L * L; }
 function monsterDmg(L) { return (18 + 5.5 * L) * 0.9 * (0.62 + L * 0.0025); } // tuned for the Dreadmyst armor scale (300 AV = half physical damage)
 function armorReduction(av) { return Math.min(0.5, Math.max(0, av) / 600); }
-// Fortitude: protection against other players — up to half of melee, two thirds of ranged and magic at 400
-function fortitudeReduction(f, kind) { const k = Math.min(1, Math.max(0, f) / 400); return kind === 'melee' ? k * 0.5 : k * 2 / 3; }
 const MAGE_DMG = 0.12, MAGE_DR = 0.10;
 const NAMED_HP = 1.2, NAMED_DMG = 0.85; // on top of the elite x3 health / x1.4 damage
 // ---- Group dungeons scale to the party inside: built for a full party of 4; with fewer, monsters have less health
@@ -5930,6 +5929,8 @@ function updateGroupScale(dt) {
   for (const m of G.monsters) scaleMonster(m, n);
   log(`The dungeon adjusts to your party: now set for ${n === 1 ? '1 player' : n + ' players'} (was ${was}).`, '#c8b0ff');
 }
+// a solo dungeon's boss, against a normal boss: its health and its damage (one player in typical gear beats it with some effort)
+const SOLO_BOSS = { hp: 0.26, dmg: 0.3 };
 function spawnMonster(sp, map) {
   let def = MONSTERS[sp.type], name = def.name, size = def.size, pal = def.pal, opts = def.opts || {}, key = sp.type, namedId = null;
   if (sp.named !== undefined) { const e = ZONES[sp.named].elite; name = e.name; size = def.size * e.size; key = 'named_' + e.id; namedId = e.id; }
@@ -5942,7 +5943,7 @@ function spawnMonster(sp, map) {
   if (namedId) { hpm *= NAMED_HP; dm *= NAMED_DMG; } // zone elite (quest target): beatable alone at the quest's level
   if (sp.boss) { hpm *= 12; dm *= 1.9; }
   if (def.ranged) dm *= 0.85;
-  if (sp.soft) { hpm *= sp.boss ? 0.55 : 0.7; dm *= 0.72; } // solo barracks: softer so one player can clear it
+  if (sp.soft) { hpm *= sp.boss ? SOLO_BOSS.hp : 0.7; dm *= sp.boss ? SOLO_BOSS.dmg : 0.72; } // solo dungeons: softer so one player can clear them
   if (sp.tmul) { hpm *= sp.tmul; dm *= sp.tmul; } // the Trial Tower's top floors: stronger each floor
   const m = { def, type: sp.type, key, name, lvl: L, x: sp.x, y: sp.y, sx: sp.x, sy: sp.y, sp, sprite,
     maxHp: Math.round(monsterHp(L) * hpm), dmg: monsterDmg(L) * dm, spd: def.spd, range: def.ranged || 1.4, ranged: !!def.ranged, proj: def.proj,
@@ -6148,7 +6149,7 @@ function bossMech(m, dt, dp) {
     for (let i = 0; i < n; i++) {
       const x = m.x + rr(-3, 3), y = m.y + rr(-3, 3);
       if (G.map.blocked(x, y)) continue;
-      const a = spawnMonster({ type: pick(D.mons), lvl: m.lvl - 3, x, y, noRespawn: true }, G.map);
+      const a = spawnMonster({ type: pick(D.mons), lvl: m.lvl - 3, x, y, noRespawn: true, soft: !!(m.sp && m.sp.soft) }, G.map); // (a solo boss's servants are the solo version too)
       a.state = 'chase'; a.add = true; G.monsters.push(a); burst(x, y, '#a060ff', 14, 2, 10);
     }
   }
@@ -6254,6 +6255,12 @@ function boughtCap(p, k) { return (BUY[k] || BUY.hp).cap(p.level); }
 // rating / level, read as a percent (e.g. 500 rating vs a level 50 enemy = 10%)
 // resistance: every hit of that element is lowered by this share (like Armor Value for physical hits), at most half
 function resistPct(r, L) { r = Math.max(0, r); return Math.min(0.5, r / (r + 14 * Math.max(1, L))); }
+// critical strike and dodge: rating against 35 × the level, so more rating always helps but never runs away
+// (about 7% crit from attributes alone, about 20% with a full Godly set at level 100)
+function critPct(r, L) { r = Math.max(0, r); return Math.min(0.5, r / (r + 35 * Math.max(1, L))); }
+// shield block: your Shields skill against 6 × the level, at most 30% (a block takes two thirds off the hit)
+function blockPct(r, L) { r = Math.max(0, r); return Math.min(0.3, r / (r + 6 * Math.max(1, L))); }
+function dodgePct(r, L) { r = Math.max(0, r); return Math.min(0.3, r / (r + 35 * Math.max(1, L))); }
 function ratingChance(r, L, cap = 0.75) { return Math.min(cap, Math.max(0, r) / Math.max(1, L) / 100); }
 function critFromRating(r, L) { return r / (r + 50 + 10 * L) * 0.3; }
 function dodgeFromRating(r, L) { return r / (r + 60 + 12 * L) * 0.3; }
@@ -6350,8 +6357,9 @@ function dmgRange(mult, basic, cat = 'spell') {
   const lo = (wd[0] * f + add + 3 + p.level * 0.6) * k, hi = (wd[1] * f + add + 3 + p.level * 0.6) * k;
   return [Math.round(lo), Math.round(hi), Math.round(hi * 1.5)];
 }
-// class passives: the Mage is fragile and fights alone at range, so its spells hit harder and a ward softens every blow
-const CLASS_PASSIVE = { arcanist: { name: 'Arcane Ward', dmg: MAGE_DMG, dr: MAGE_DR } };
+// class passives (the Ranger's below too): the Mage is fragile and fights alone at range, so its spells hit harder and a ward softens every blow
+// the Ranger fights crowds without a shield or heavy armour: 10% less damage taken
+const CLASS_PASSIVE = { arcanist: { name: 'Arcane Ward', dmg: MAGE_DMG, dr: MAGE_DR }, hunter: { name: "Ranger's Instinct", dr: 0.10 } };
 function playerHit(mult, o = {}) {
   const p = P_, st = p.st;
   let bm = 1 + (CLASS_PASSIVE[p.cls] ? CLASS_PASSIVE[p.cls].dmg || 0 : 0), cb = 0;
@@ -6363,9 +6371,9 @@ function playerHit(mult, o = {}) {
   const w = o.basic ? rr(wd[0], wd[1]) : rr(wd[0], wd[1]) / ws * 1.5;
   let dmg = (w + catBonus(st, cat) + 3 + p.level * 0.6) * catPower(st, cat) * mult * bm * (1 + weaponSkillBonus(p));
 
-  // crit chance = rating / the target's level
+  // crit chance: rating against 35 × the target's level
   const cr = cat === 'melee' ? st.mcritR : cat === 'ranged' ? st.rcritR : st.scritR, tl = o.tl || p.level;
-  const crit = !o.nocrit && Math.random() < Math.min(0.75, ratingChance(cr || 0, tl) + st.crit + cb); // DoTs never crit
+  const crit = !o.nocrit && Math.random() < Math.min(0.75, critPct(cr || 0, tl) + st.crit + cb); // DoTs never crit
   if (crit) dmg *= 1.5;
   return { dmg, crit };
 }
@@ -6429,8 +6437,8 @@ function hurtPlayer(amt, src) {
   if (blk && Math.random() < Math.min(0.75, blk)) { ftext(p.x, p.y, 'Blocked', '#c8d0e0', 13, 60); sfx('block' in SOUNDS ? 'block' : 'mhit', 0.4); return; }
   // chances use the attacker's level: rating / attacker level, as a percent
   const al = src ? src.lvl : p.level, sc = dmgSchool(src);
-  if (src && !sc && p.st.dodgeR > 0 && Math.random() < ratingChance(p.st.dodgeR, al, 0.5)) { ftext(p.x, p.y, 'Dodged', '#a0ffa0', 14, 60); return; }
-  if (src && !sc && p.st.hasShield && p.st.blockR > 0 && Math.random() < ratingChance(p.st.blockR, al, 0.5)) { amt /= 3; ftext(p.x, p.y, 'Blocked', '#c8d0e0', 12, 74); }
+  if (src && !sc && p.st.dodgeR > 0 && Math.random() < dodgePct(p.st.dodgeR, al)) { ftext(p.x, p.y, 'Dodged', '#a0ffa0', 14, 60); return; }
+  if (src && !sc && p.st.hasShield && p.st.blockR > 0 && Math.random() < blockPct(p.st.blockR, al)) { amt /= 3; ftext(p.x, p.y, 'Blocked', '#c8d0e0', 12, 74); }
   if (sc && p.st.resistR) amt *= 1 - resistPct(p.st.resistR[sc] || 0, al);
   if (src && src.weakT > 0) amt *= 1 - (src.weakPct || 0);
   let dr = CLASS_PASSIVE[p.cls] ? CLASS_PASSIVE[p.cls].dr || 0 : 0; // class passive (Mage: Arcane Ward)
@@ -6802,8 +6810,9 @@ function questRewardItems(q, a) {
   if (gear && !Array.isArray(gear)) gear = [gear];                    // saves from before: one item, add the other half
   if (!gear || gear.length < 2) {
     gear = (gear || []).slice();
-    if (!gear.some(it => it.slot === 'weapon')) gear.unshift(questGear(q, rw.item, true));
-    if (!gear.some(it => it.slot !== 'weapon')) gear.push(questGear(q, rw.item, false));
+    // a weapon only when it is better than the one you hold; otherwise a second armour piece (for another slot)
+    if (!gear.some(it => it.slot === 'weapon')) { const [w, g] = questPick(q, rw.item, true, []); if (w && g > 0.01) gear.unshift(w); }
+    while (gear.length < 2) { const [it] = questPick(q, rw.item, false, gear.filter(x => x.slot !== 'weapon').map(x => x.slot === 'ring' ? x.gid : x.slot)); if (!it) break; gear.push(it); }
     if (a) a.reward = gear; else p.quests.offers[q.id] = gear;
   }
   out.push(...gear);
@@ -6814,7 +6823,7 @@ function questRewardItems(q, a) {
 // quest gear: the tier item (of your level, or the quest's if higher) for your class that improves your current
 // equipment the most. weapon = true: a weapon your class uses; otherwise any other slot. (Always the same item for the
 // same character and quest, so the reward shown is the reward you get.)
-function questGear(q, rar, weapon) {
+function questPick(q, rar, weapon, skip) {
   const p = P_, L = clamp(Math.max(q.req, p.level), 1, 100), t = gearTierFor(L);
   const cur = it => {
     if (it.slot === 'ring') { const a = p.equip.ring1, b = p.equip.ring2; return !a || !b ? null : itemScore(a) < itemScore(b) ? a : b; }
@@ -6824,12 +6833,14 @@ function questGear(q, rar, weapon) {
   for (const id of GEAR_BY_TIER[t]) {
     const d = GEAR[id]; if (!gearFits(p.cls, d)) continue;
     const it = makeGear(id, null, rar); if (weapon ? it.slot !== 'weapon' : it.slot === 'weapon') continue;
+    if (skip.includes(it.slot === 'ring' ? it.gid : it.slot)) continue;                 // (not the slot of the other reward)
     const c = cur(it), s = itemScore(it), cs = c ? itemScore(c) : 0;
     const gain = c ? (s - cs) / Math.max(1, cs) : 3;                                    // an empty slot is the biggest upgrade
     if (gain > bg) { bg = gain; best = it; }
   }
-  return best || genItem(L, { cls: p.cls, rarity: rar, base: weapon ? CLASSES[p.cls].weapons[0] : 'chest' });
+  return [best, bg];
 }
+function questGear(q, rar, weapon) { const [it] = questPick(q, rar, weapon, []); return it || genItem(clamp(Math.max(q.req, P_.level), 1, 100), { cls: P_.cls, rarity: rar, base: weapon ? CLASSES[P_.cls].weapons[0] : 'chest' }); }
 function acceptQuest(id) {
   const p = P_; if (p.quests.active.some(a => a.id === id) || p.quests.done.includes(id)) return; // every quest only once
   const q = questDef(id); const a = { id, prog: 0 };
@@ -6970,7 +6981,10 @@ function castAbility(ab) {
     }
     case 'multi': {
       if (ab.volley) {
-        for (let k = 0; k < ab.volley; k++) G.timers.push({ t: k * 0.16, fn: () => { const tg = t && !t.dead ? t : null; if (!tg) return; setAct(P_, 'shoot', 0.16); if (k) sfx('bow', 0.6); G.projs.push({ x: P_.x, y: P_.y, z: 26, tgt: tg, spd: 17, col: ab.color, size: 3, arrow: true, ab: { mult: ab.mult }, hitSnd: 'arrowhit' }); } });
+        // the arrows go to up to 5 enemies near the target (in the fight, not ones put to sleep or banished); a lone enemy takes them all
+        const vt = t && !t.dead ? [t, ...G.monsters.filter(m => !m.dead && m !== t && m.state === 'chase' && !(m.sleepT > 0) && !(m.banishT > 0) && dist2(m.x, m.y, t.x, t.y) < 36)
+          .sort((a, b) => dist2(a.x, a.y, t.x, t.y) - dist2(b.x, b.y, t.x, t.y)).slice(0, (ab.spread || 1) - 1)] : [];
+        for (let k = 0; k < Math.max(ab.volley, vt.length); k++) G.timers.push({ t: k * 0.16, fn: () => { const v = vt[k % Math.max(1, vt.length)], tg = v && !v.dead ? v : t && !t.dead ? t : null; if (!tg) return; setAct(P_, 'shoot', 0.16); if (k) sfx('bow', 0.6); G.projs.push({ x: P_.x, y: P_.y, z: 26, tgt: tg, spd: 17, col: ab.color, size: 3, arrow: true, ab: { mult: ab.mult }, hitSnd: 'arrowhit' }); } });
         p.attacking = true;
         break;
       }
@@ -10162,7 +10176,7 @@ const UI = {
       right = `<div class="cgrp">${row('Health', `<i class="cv" style="color:#ff6a50">${fmt(st.maxHp + pend('b', 'hp'))}</i>`, '', 'b', 'hp')}${row('Mana', `<i class="cv" style="color:#5aa8ff">${fmt(st.maxMp + pend('b', 'mp'))}</i>`, '', 'b', 'mp')}${row('Armor Value', fmt(st.armor))}</div>
         <div class="cgrp">${['str', 'agi', 'wil', 'int', 'vit'].map(k => row(STAT_NAMES[k], st[k] + pend('a', k), '', 'a', k)).join('')}</div>
         <div class="cgrp">${row('Regeneration', st.regenR + pend('b', 'regen'), '', 'b', 'regen')}${row('Meditate', st.medR + pend('b', 'med'), '', 'b', 'med')}</div>
-        <div class="cgrp">${row('Player Kills', fmt(p.pk || 0))}${row('Arena Rating', fmt(p.arena || 0))}${row('Fortitude', fmt(st.fortitude || 0))}</div>`;
+        <div class="cgrp">${row('Player Kills', fmt(p.pk || 0))}${row('Arena Rating', fmt(p.arena || 0))}</div>`;
     } else if (tab === 'combat') {
       const w = p.equip.weapon, ranged = w && w.base === 'bow', wv = w ? (st.wdmg[0] + st.wdmg[1]) / 2 : 0, mVal = Math.round((w && !ranged ? wv : 0) + st.str / 2), rVal = Math.round((ranged ? wv : 0) + st.agi / 2);
       right = `<div class="cgrp">${row('Melee Value', fmt(mVal))}${row('Melee Speed', (w && !ranged ? st.wspd : 2).toFixed(2))}${row('Ranged Value', fmt(rVal))}${row('Ranged Speed', (ranged ? st.wspd : 4).toFixed(2))}</div>
@@ -10208,7 +10222,6 @@ const UI = {
       'Intelligence': `Improves the effectiveness of certain magical abilities and skills.`,
       'Willpower': `Improves the effectiveness of certain magical abilities, typically defensive spells.`,
       'Courage': `Increases the value of Combat/Skill stats and the effectiveness of certain abilities.`,
-      'Fortitude': `Reduces damage taken by players up to half against melee or two thirds for ranged and magic for 400 points.<div class="tt-mod">Modified By: STR/AGI/WIL/INT/CUR</div>`,
       'Ranged Speed': `Represents how often you can perform a ranged attack.`,
       'Movement Speed': `How much faster you move than normal. Comes from gear (max +40%).`,
       'Gold Find': `Extra gold from monsters and chests. Comes from gear.`,
@@ -10222,18 +10235,17 @@ const UI = {
       'Ability Hit (100%)': `One hit of an ability with 100% damage. Hover any ability on your action bar or in the spellbook to see its own lowest–highest damage.`,
       'Ability Power': `Bonus to all your damage from your primary attribute, measured against your level.`,
       'Weapon Skill Bonus': `Extra damage from your skill with the weapon type you hold (Skills tab, up to +10%).`,
-      'Critical Chance': `Chance for a hit to deal 150% damage. 5% base, +0.03% per Agility, plus gear and buffs (max 50%).`,
       'Critical Damage': `Critical hits deal 150% damage.`,
       'Damage Reduction': `Share of damage your Armor stops from an enemy of your level (max 75%). Higher-level enemies hit harder.`,
       'Block (Shield Skill)': `Less damage taken from your Shields skill while a shield is equipped.`,
       'Haste': `Faster weapon swings, from gear (max +50%).`,
       'Regeneration': `From your Strength and Agility, plus gear. Each point heals ${(0.05 + p.level * 0.005).toFixed(2)} health per 5 sec at your level, on top of 1% of your max health.`,
       'Meditate': `From your Willpower and Intelligence, plus gear. Each point restores ${(0.05 + p.level * 0.004).toFixed(2)} mana per 5 sec at your level, on top of your base mana regeneration.`,
-      'Melee Critical': `Improves your chance to deal extra melee damage. The chance is this value divided by the target's level.<div class="tt-mod">Modified By: STR/AGI/CUR</div>`,
-      'Ranged Critical': `Improves your chance to deal extra ranged damage. The chance is this value divided by the target's level.<div class="tt-mod">Modified By: AGI/STR/CUR</div>`,
-      'Spell Critical': `Improves your chance to deal extra magical damage. The chance is this value divided by the target's level.<div class="tt-mod">Modified By: INT/CUR/CUR</div>`,
-      'Dodge Rating': `Improves your chance to Dodge melee and ranged attacks and abilities. The chance is this value divided by the attacker's level. Dodging avoids an attack entirely.`,
-      'Block Rating': `Improves your chance to Block melee and ranged attacks and abilities with a Shield. The chance is this value divided by the attacker's level. Blocking an attack reduces its damage by two thirds.`,
+      'Melee Critical': `Your chance to deal 150% melee damage. More rating always helps, a little less with each point. Against a monster of your level: ${(critPct(st.mcritR, p.level) * 100).toFixed(1)}% (at most 50%).<div class="tt-mod">Modified By: STR/AGI/CUR, gear</div>`,
+      'Ranged Critical': `Your chance to deal 150% ranged damage. More rating always helps, a little less with each point. Against a monster of your level: ${(critPct(st.rcritR, p.level) * 100).toFixed(1)}% (at most 50%).<div class="tt-mod">Modified By: AGI/STR/CUR, gear</div>`,
+      'Spell Critical': `Your chance to deal 150% spell damage. More rating always helps, a little less with each point. Against a monster of your level: ${(critPct(st.scritR, p.level) * 100).toFixed(1)}% (at most 50%).<div class="tt-mod">Modified By: INT/CUR, gear</div>`,
+      'Dodge Rating': `Your chance to Dodge melee and ranged attacks and abilities. More rating always helps, a little less with each point. Against a monster of your level: ${(dodgePct(st.dodgeR, p.level) * 100).toFixed(1)}% (at most 30%).<div class="tt-mod">Modified By: AGI, gear</div>`,
+      'Block Rating': `Your chance to Block melee and ranged attacks and abilities while you hold a Shield: a blocked hit loses two thirds of its damage. It is your Shields skill. Against a monster of your level: ${(blockPct(st.blockR, p.level) * 100).toFixed(1)}% (at most 30%).<div class="tt-mod">Modified By: CUR, Shield Skill on shields</div>`,
       'Resist Frost': `Lowers every Frost hit you take (like Armor Value does for physical hits), up to half. Against a monster of your level: ${Math.round(resistPct(st.resistR.frost, p.level) * 100)}% less.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
       'Resist Fire': `Lowers every Fire hit you take (like Armor Value does for physical hits), up to half. Against a monster of your level: ${Math.round(resistPct(st.resistR.fire, p.level) * 100)}% less.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
       'Resist Shadow': `Lowers every Shadow hit you take (like Armor Value does for physical hits), up to half. Against a monster of your level: ${Math.round(resistPct(st.resistR.shadow, p.level) * 100)}% less.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
@@ -14058,6 +14070,19 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-13d', date: '13 December 2026', title: 'Critical strikes, shields, Rangers, solo dungeon bosses and quest rewards',
+    items: [
+      'Critical strikes now matter: more Melee, Ranged or Spell Critical always raises your chance, a little less with each point. Your attributes alone give about 4 to 7%, and a full set of level 100 Godly gear about 20%. Your character window shows your chance against a monster of your level.',
+      'Dodge works the same way, up to 30%.',
+      'Shields block again: your chance to Block comes from your Shields skill (Courage and the Shield Skill on Holy and Godly shields), about 10 to 20% and at most 30%. A blocked hit loses two thirds of its damage.',
+      "Rangers: Multi-Shot now fires an arrow at up to 5 enemies near your target (a lone enemy still takes 3 arrows), and Explosive Arrow explodes, hitting other enemies close by for 60% of its damage. New passive Ranger's Instinct: 10% less damage taken.",
+      'The bosses of the solo dungeons (the Sunken Barracks, the Tomb of the Sand King, the Rimebound Caverns and the Cinder Ossuary) have less health and hit much softer, so one player in good gear can beat them. Step out of their warning circles, and save your potions for when they become enraged.',
+      'The servants a solo dungeon boss calls are now as soft as the other monsters in a solo dungeon.',
+      'Quest rewards: a quest only gives you a weapon when it is better than the one you hold. Otherwise you get a second piece of armour or jewellery for another slot.',
+      'Fortitude has been removed from the character window: it did nothing.',
+    ],
+  },
   {
     id: '2026-12-13c', date: '13 December 2026', title: 'Simpler gear and stats',
     items: [
