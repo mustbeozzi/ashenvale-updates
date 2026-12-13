@@ -3851,8 +3851,8 @@ function genOverworld() {
   buildTrialTower(map);
   buildFaireGate(map);
   buildGoalBoard(map);
-  buildArenaCorner(map);
-  buildStewardCorner(map);
+  buildArenaQuarter(map, reserved);
+  buildGuildQuarter(map, reserved);
   buildTradePost(map);
   map.spawnPoint = { x: TOWN.x + 0.5, y: TOWN.y + 5.5 };
   map.reserved = reserved;
@@ -4484,6 +4484,26 @@ const LIGHT_PROPS = {
   cauldron: { r: 4, flame: false, col: '#9cff70' },
 };
 // a light-giving prop at a tile: the prop (with its flame, if any) and its light
+// a quarter just outside the town (the Arena Quarter, the Guild Quarter) and the road to it, cleared after the rest of the
+// world is made: trees and rocks there go, the land becomes part of Cinderhallow (safe, no monsters) and is kept free of
+// the ore, herbs and fishing placed later. x0..y1: the tiles, from TOWN. Objects never stand there (they would be kept)
+function clearQuarter(map, reserved, x0, y0, x1, y1, ground) {
+  const X0 = TOWN.x + x0, X1 = TOWN.x + x1, Y0 = TOWN.y + y0, Y1 = TOWN.y + y1;
+  const inR = (x, y, m) => x >= X0 - m && x <= X1 + m && y >= Y0 - m && y <= Y1 + m;
+  const objT = new Set(map.objects.map(o => Math.floor(o.x) + ',' + Math.floor(o.y)));
+  // props on the land and one tile round it (so no tree trunk pokes in from the edge)
+  const gone = new Set(map.props.filter(p => !p.house && inR(Math.floor(p.x), Math.floor(p.y), 1)));
+  if (gone.size) {
+    for (const p of gone) { const x = Math.floor(p.x), y = Math.floor(p.y); if (!objT.has(x + ',' + y)) map.block[map.idx(x, y)] = 0; }
+    map.props = map.props.filter(p => !gone.has(p));
+    for (const G2 of [map.propGrid, map.flatGrid]) for (const [k, arr] of G2) G2.set(k, arr.filter(p => !gone.has(p)));
+    map.lights = map.lights.filter(l => !inR(Math.floor(l.x), Math.floor(l.y), 1));
+  }
+  for (let y = Y0; y <= Y1; y++) for (let x = X0; x <= X1; x++) {
+    const i = map.idx(x, y); map.zone[i] = -1; reserved[i] = 1; if (!objT.has(x + ',' + y)) map.block[i] = 0;
+    if (ground !== undefined) map.ground[i] = ground;
+  }
+}
 function lightProp(map, x, y, type, v, col, noFlame) {
   const LP = LIGHT_PROPS[type] || LIGHT_PROPS.brazier, flame = LP.flame !== false && !noFlame;
   map.addProp({ x, y, kind: 'decor', spr: buildDecor(type, v), fire: flame, flameCol: flame ? (LP.flame || null) : null, fy: LP.fy || 18, tall: true });
@@ -6338,6 +6358,7 @@ function startLockpick(o, open) {
 }
 function updateLockpick(dt) {
   const p = P_, k = p.picking; if (!k) return;
+  if (k.kind === 'fishing' && k.o.depleted && !p.dead) { cancelLockpick(); log('The fish have swum off: look for the bubbles nearby.', '#a0c8e0'); ftext(p.x, p.y, 'The fish swam off', '#a0c8e0', 12, 70); return; }
   if (p.dead || p.casting || p.moving || Math.hypot(p.x - k.x, p.y - k.y) > 0.3 || k.o.opened || k.o.depleted || dist(p, k.o) > (k.o.r || 1.8) + 0.8) { cancelLockpick((k.label || 'Lockpicking') + ' interrupted'); return; }
   if (k.kind) profAnim(p, k, dt);
   else lockpickAnim(p, k, dt);
@@ -7020,7 +7041,8 @@ function interact(o) {
     }
     case 'igate': useIllusionGate(o); break;
     case 'fgate': log('The Weekend Faire is held on the game server, every Friday 18:00 to Sunday 23:59 (Amsterdam time).', '#ffc860'); break;
-    case 'gboard': UI.openGoal(o); break; // the Community Goal board: the Quartermaster's window
+    case 'gboard': UI.openGoal(o); break; // the Community Goal board's window
+    case 'ghgate': log('Guild Halls are kept on the game server: there this portal takes you to your guild\'s hall.', '#80c0ff'); break;
     case 'tdoor': UI.openTower(o); break; // the Trial Tower's door: its window (climb, rewards, the leaderboard)
     case 'wchest': startLockpick(o, openWorldChest); break;
     case 'waystone': if (!p.ws.includes(o.id)) { p.ws.push(o.id); log(`Waystone discovered: ${o.name}`, '#80d0ff'); } UI.openWaystones(); break;
@@ -7938,7 +7960,7 @@ function wevUpdateBar() {
 }
 
 // ===== Community goals: one goal a week for the whole server (Monday 00:00 to Sunday 23:59, Amsterdam time) =====
-// Players hand in items from their bags at the Quartermaster by the Goal Board in Cinderhallow. Everything is counted
+// Players hand in items from their bags at the Goal Board in Cinderhallow. Everything is counted
 // on the game server (gserver/prelude.js); this file holds what both the server and the browser need to know.
 //  - every goal asks for two kinds of items; higher tiers count for more (Copper Ore 1, Iron 2, Mithril 3, Adamantite 4;
 //    the same for herbs and monster materials; gems from Rough 1 to Exalted Draconic 6)
@@ -7984,7 +8006,7 @@ FAIRE_TITLES.patron = { name: 'Patron of Cinderhallow', col: '#c9a86a', won: 'go
 const GOAL_NOW = { pct: 0, gather: 0, left: 0, at: 0, frac: 0, id: '' };
 function goalPct() { return GOAL_NOW.pct > 0 ? GOAL_NOW.pct : 0; }
 function goalGather() { return GOAL_NOW.gather > 0 ? GOAL_NOW.gather : 0; }
-// the Goal Board and the Quartermaster on the west side of the Cinderhallow square, with a few supply crates
+// the Goal Board on the west side of the Cinderhallow square, with a few supply crates (click the board to hand items in)
 // (added after the rest of the world is made, on tiles the town keeps free, so nothing else in the world moves)
 const GOAL_SITE = { dx: -12, dy: -3 };
 function buildGoalBoard(map) {
@@ -7992,12 +8014,10 @@ function buildGoalBoard(map) {
   map.block[map.idx(bx, by)] = 1;
   map.addProp({ x: bx + 0.5, y: by + 0.5, kind: 'decor', spr: (WA.ready && propSprite('goal_board', 0)) || buildDecor('crate', 0), tall: true });
   for (const [x, y, t, v] of [[bx - 1, by, 'crate', 1], [bx - 1, by - 1, 'barrel', 0], [bx, by - 1, 'crate', 2]]) { map.block[map.idx(x, y)] = 1; map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(t, v) }); }
-  const look = { pal: { body: '#5a5048', cloth: '#4a3a24', skin: '#c08a68', trim: '#8a7040', hair: '#6a4a24', helmC: '#9aa0aa' }, opts: { helm: 'hair_short', beard: true } };
-  const q = { type: 'npc', role: 'quartermaster', x: bx + 2.5, y: by + 0.5, name: 'Quartermaster Brann', title: 'Community Goal', look, r: 2 };
-  map.objects.push(q); map.block[map.idx(bx + 2, by)] = 1;
   // the board itself: click it to see the goal (its name and the progress show above it). Its spot stands just in front
-  // of the board: the world's tidy-up takes away any decoration on an object's own spot
-  map.objects.push({ type: 'gboard', x: bx + 0.5, y: by + 1.3, name: 'Community Goal', col: '#e8c470', r: 1.6 });
+  // of the board: the world's tidy-up takes away any decoration on an object's own spot. Its name and progress are drawn
+  // (and it is pointed at) on the board itself (lx, ly), so the text always sits straight above the board
+  map.objects.push({ type: 'gboard', x: bx + 0.5, y: by + 1.3, lx: bx + 0.5, ly: by + 0.5, name: 'Community Goal', col: '#e8c470', r: 1.6 });
   map.goalBoard = { x: bx + 0.5, y: by + 0.5 };
 }
 
@@ -8053,16 +8073,27 @@ const ARENA_SHOP = ['abrazier', 'asandlamp', 'abanner', 'aembers', 'asand', 'adu
 function arenaShopItem(id) { return ARENA_SHOP.includes(id) ? FAIRE_LANTERNS[id] || FAIRE_TRAILS[id] || FAIRE_TITLES[id] : null; }
 // a character's Arena Marks (kept with the Faire record)
 function arenaMarks(p) { const F = faireOf(p); F.am = Math.max(0, Math.floor(+F.am || 0)); return F.am; }
-// ----- the Arena Master's corner in Cinderhallow (north-east of the square, beside the north road) -----
-const ARENA_SITE = { dx: 6, dy: -13 };
-function buildArenaCorner(map) {
-  const sx = TOWN.x + ARENA_SITE.dx, sy = TOWN.y + ARENA_SITE.dy;
+// ----- the Arena Quarter: south of Cinderhallow, at the end of the south road: a ring of sand inside stone columns, the
+// Arena Master at its gate (from TOWN: the land x -9..9, y 35..53; the road there x -1..1, y 31..34) -----
+const ARENA_Q = { x: 0, y: 44 }; // the middle of the ring
+function buildArenaQuarter(map, reserved) {
+  clearQuarter(map, reserved, -1, 31, 1, 34, 9); // the road on from the south of the town
+  clearQuarter(map, reserved, -9, 35, 9, 53, 0);
+  const cx = TOWN.x + ARENA_Q.x + 0.5, cy = TOWN.y + ARENA_Q.y + 0.5, T = (dx, dy) => [TOWN.x + dx, TOWN.y + dy];
+  // the sand floor, and a dirt path from the road to the gate
+  for (let y = cy - 9; y <= cy + 9; y++) for (let x = cx - 9; x <= cx + 9; x++) { const tx = Math.floor(x), ty = Math.floor(y); if (Math.hypot(tx + 0.5 - cx, ty + 0.5 - cy) <= 7.3) map.ground[map.idx(tx, ty)] = 20; }
+  for (let dy = 35; dy <= 37; dy++) for (let dx = -1; dx <= 1; dx++) { const [x, y] = T(dx, dy); map.ground[map.idx(x, y)] = 9; }
   const put = (x, y, type, v, tall = true) => { map.block[map.idx(x, y)] = 1; map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(type, v), tall }); };
-  put(sx - 2, sy - 1, 'sand_col', 0); put(sx + 2, sy - 1, 'sand_col', 0);
-  put(sx - 1, sy - 2, 'banner_stand', 3); put(sx + 1, sy - 2, 'banner_stand', 3);
-  put(sx - 3, sy + 1, 'wrack', 0); put(sx + 3, sy + 1, 'dummy', 0);
-  lightProp(map, sx + 0.5, sy - 2.5, 'brazier', 0); map.block[map.idx(sx, sy - 3)] = 1;
+  // the columns all round (16, one left out at the gate, which faces the town)
+  for (let k = 0; k < 16; k++) { if (k === 12) continue; const a = k / 16 * Math.PI * 2; put(Math.floor(cx + Math.cos(a) * 8.2), Math.floor(cy + Math.sin(a) * 8.2), 'sand_col', 0); }
+  // the gate: red banners each side, braziers in front; braziers on the other three sides
+  { const [x, y] = T(-2, 36); put(x, y, 'banner_stand', 3); } { const [x, y] = T(2, 36); put(x, y, 'banner_stand', 3); }
+  for (const [dx, dy] of [[-3, 35], [3, 35], [-9, 44], [9, 44], [0, 53]]) { const [x, y] = T(dx, dy); lightProp(map, x + 0.5, y + 0.5, 'brazier', 0); map.block[map.idx(x, y)] = 1; }
+  // training ground beside the ring: weapon racks and dummies
+  for (const [dx, dy, t] of [[-8, 37, 'wrack'], [-8, 35, 'dummy'], [-9, 39, 'dummy'], [8, 37, 'wrack'], [7, 36, 'dummy'], [9, 39, 'dummy'], [-8, 51, 'wrack'], [8, 51, 'wrack']]) { const [x, y] = T(dx, dy); put(x, y, t, 0); }
+  // the Arena Master stands just outside the gate, where the road comes in
   const look = { pal: { body: '#6a6058', cloth: '#7a3a2a', skin: '#c08a68', trim: '#a08050', hair: '#3a2a1a', helmC: '#9aa0aa' }, opts: { helm: 'hair_short', beard: true, weapon: 'sword' } };
+  const [sx, sy] = T(-5, 35);
   map.objects.push({ type: 'npc', role: 'arena', x: sx + 0.5, y: sy + 0.5, name: 'Arena Master', title: 'The Arena', look, r: 2 });
   map.block[map.idx(sx, sy)] = 1;
   map.arenaSite = { x: sx + 0.5, y: sy + 0.5 };
@@ -8093,11 +8124,11 @@ function arenaStart(team, k) { const C = ARENA_C, x = team ? C + 20.5 : C - 19.5
 function arenaHoldPos(spot, x, y) { const dx = x - spot.x, dy = y - spot.y, d = Math.hypot(dx, dy); return d <= ARENA_HOLD ? null : { x: spot.x + dx / d * ARENA_HOLD, y: spot.y + dy / d * ARENA_HOLD }; }
 
 // ===== Guild Halls: a home for every guild, built up together (levels 1-10) =====
-// The Guild Steward in Cinderhallow founds a guild's hall. Members deposit ore, herbs, monster materials, gems and gold
+// The Guild Steward in the Guild Quarter (north of Cinderhallow) founds a guild's hall. Members deposit ore, herbs, monster materials, gems and gold
 // (one-way: nothing comes back out) and the Leader or an Officer builds the next level once it is paid for. Every
 // level grows the hall and opens something: weekly guild Contracts (jobs the whole guild works on, worth Renown and a
 // reward chest for every member who helped), the guild's colours and emblem, a shared Guild Stash. A weekly Renown
-// ladder ranks the guilds: the top 3 hang their banners in Cinderhallow's square for the next week.
+// ladder ranks the guilds: the top 3 hang their banners in the Guild Quarter for the next week.
 // The game server keeps the guilds (who leads, who is in, their ranks) and the halls; this file holds what both sides
 // need: the levels, what they cost and open, the contracts, the colours and emblems, and the hall's map.
 const GH_MAX = 10;
@@ -8151,13 +8182,29 @@ function ghJobNeed(kind, members) { const J = GH_JOBS[kind]; return J ? Math.max
 const GH_TOP = [{ orbT: 4, gemT: 4, gold: 30 }, { orbT: 3, gemT: 3, gold: 20 }, { orbT: 2, gemT: 2, gold: 12 }];
 // a contract's reward chest for a member who helped (gold: chests at their level; from hall level 6 an orb and a gem)
 function ghChest(hallLvl) { return { gold: 6 + hallLvl, orbT: hallLvl >= 9 ? 3 : hallLvl >= 7 ? 2 : hallLvl >= 6 ? 1 : -1 }; }
-// ----- the Guild Steward's corner in Cinderhallow (west of the square), and where the top guilds' banners hang -----
-const GH_SITE = { dx: -11, dy: 4 };
-const GH_TOP_SPOTS = [[3.5, -2.5], [3.6, 0.5], [3.5, 3.5]]; // east of the fountain (from TOWN), 1st in the middle
-function buildStewardCorner(map) {
-  const sx = TOWN.x + GH_SITE.dx, sy = TOWN.y + GH_SITE.dy;
+// ----- the Guild Quarter: north of Cinderhallow, at the end of the north road: a cobbled square with the Guild Hall
+// Portal, the Guild Steward and the banners of the top guilds (from TOWN: the land x -9..9, y -53..-35; the road there
+// x -1..1, y -34..-31) -----
+const GH_Q = { x: 0, y: -44 }; // the middle of the square
+const GH_TOP_SPOTS = [[5.5, -1.5], [5.6, 1.5], [5.5, 4.5]]; // the east side of the square (from GH_Q), 1st in the middle
+function buildGuildQuarter(map, reserved) {
+  clearQuarter(map, reserved, -1, -34, 1, -31, 9); // the road on from the north of the town
+  clearQuarter(map, reserved, -9, -53, 9, -35, 0);
+  const T = (dx, dy) => [TOWN.x + GH_Q.x + dx, TOWN.y + GH_Q.y + dy];
+  // the cobbled square, and the road up to it
+  for (let dy = -7; dy <= 7; dy++) for (let dx = -7; dx <= 7; dx++) { const [x, y] = T(dx, dy); map.ground[map.idx(x, y)] = 8; }
+  for (let dy = 8; dy <= 9; dy++) for (let dx = -1; dx <= 1; dx++) { const [x, y] = T(dx, dy); map.ground[map.idx(x, y)] = 9; }
   const put = (x, y, type, v) => { map.block[map.idx(x, y)] = 1; map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(type, v), tall: true }); };
-  put(sx - 1, sy - 1, 'banner_stand', 1); put(sx - 1, sy + 1, 'banner_stand', 5); put(sx - 1, sy, 'wtable', 0); // (right behind the steward: no walled-in tile between them)
+  // the Guild Hall Portal at the back of the square: members click it to go to their hall (as with the Guild window's
+  // button: 3 seconds, not while fighting). Statues each side, lanterns at the corners
+  { const [x, y] = T(0, -5); map.objects.push({ type: 'ghgate', x: x + 0.5, y: y + 0.5, name: 'Guild Hall Portal', col: '#80c0ff', r: 2 }); map.lights.push({ x: x + 0.5, y: y + 0.5, r: 4.5, col: '#80c0ff' }); }
+  { const [x, y] = T(-3, -6); put(x, y, 'statue', 0); } { const [x, y] = T(3, -6); put(x, y, 'statue', 2); }
+  for (const [dx, dy] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) { const [x, y] = T(dx, dy); lightProp(map, x + 0.5, y + 0.5, 'lantern_post', 0); map.block[map.idx(x, y)] = 1; }
+  // guild banners in every colour along the back and at the way in
+  for (const [dx, dy, v] of [[-6, -7, 0], [-4, -7, 1], [4, -7, 5], [6, -7, 3], [-2, 7, 7], [2, 7, 6]]) { const [x, y] = T(dx, dy); put(x, y, 'banner_stand', v); }
+  // the Guild Steward on the west side, his table and two banners behind him (right behind: no walled-in tile between)
+  const [sx, sy] = T(-5, 0);
+  put(sx - 1, sy - 1, 'banner_stand', 1); put(sx - 1, sy + 1, 'banner_stand', 5); put(sx - 1, sy, 'wtable', 0);
   const look = { pal: { body: '#5a5048', cloth: '#2a4a3a', skin: '#d0a080', trim: '#a08850', hair: '#8a8a8a', helmC: '#9aa0aa' }, opts: { helm: 'hair_short', beard: true } };
   map.objects.push({ type: 'npc', role: 'steward', x: sx + 0.5, y: sy + 0.5, name: 'Guild Steward', title: 'Guild Halls', look, r: 2 });
   map.block[map.idx(sx, sy)] = 1;
@@ -8872,6 +8919,7 @@ function drawObject(o) {
     case 'station': drawStation({ x: o.x, y: o.y, kind: o.prof }); break;
     case 'node': { // ore vein / herb (professions)
       if (o.depleted) break;
+      if (o.prof === 'fishing') { drawFishSpot(o, s); break; }
       const d = buildDecor(o.spr, o.v); if (d && d.c) ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay);
       const tt = performance.now() / 1000 + o.x;
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -8898,7 +8946,7 @@ function drawObject(o) {
       break;
     }
     case 'fchest': { const d = buildChest('small', false); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 + 0.15 * Math.sin(t * 3 + o.x); ctx.drawImage(lightSprite('#ffd060'), s.x - 34, s.y - 46, 68, 68); ctx.restore(); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); break; }
-    case 'portal': case 'exit': case 'igate': case 'fgate': {
+    case 'portal': case 'exit': case 'igate': case 'fgate': case 'ghgate': {
       if (o.stairs) break; // the barracks stairs are a 3D prop
       const d = buildPortalFrame(o.col); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay);
       const big = !!propSprite('portalframe', 0), cy = s.y - (big ? 56 : 44), rw = big ? 20 : 16, rh = big ? 38 : 30;
@@ -8955,7 +9003,7 @@ function drawOverlay() {
   ctx.font = '600 12px Georgia, serif';
   for (const o of G.map.objects) {
     if (o.type === 'gate' || o.type === 'tsealed' || o.noLabel || objHidden(o) || o.type === 'villager' || o.type === 'waystone' || ((o.type === 'chest' || o.type === 'wchest') && o.opened) || (o.type === 'node' && o.depleted)) continue; // waystones: no floating name (still clickable)
-    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.x, o.y, o.type === 'tdoor' ? 118 : o.type === 'gboard' ? 140 : o.type === 'gtop' ? 122 : o.type === 'ghtrophy' ? 116 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
+    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.lx != null ? o.lx : o.x, o.ly != null ? o.ly : o.y, o.type === 'tdoor' ? 118 : o.type === 'gboard' ? (o.lx != null ? 118 : 140) : o.type === 'gtop' ? 122 : o.type === 'ghtrophy' ? 116 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate' || o.type === 'ghgate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
     if (s.x < -100 || s.x > W + 100 || s.y < -20 || s.y > H + 40) continue;
     let label = o.name, col = '#e8c470';
     if (o.type === 'portal') { const D = DUNGEONS[o.dungeon]; label = `${D.name} · Group · Lv ${D.lvl}`; col = p.level >= D.lvl ? '#e8c470' : '#a05040'; }
@@ -8981,6 +9029,7 @@ function drawOverlay() {
     }
   }
   // monster nameplates
+  drawFishing();
   ctx.font = '600 11px Georgia, serif';
   for (const m of G.monsters) {
     if (m.dead || m.def.arena || (!SETTINGS.plates && !(G.hover && G.hover.o === m) && p.target !== m && !m.boss)) continue;
@@ -9084,9 +9133,9 @@ function updateHover() {
       if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh * 0.85 && my < c.y + hh * 0.35) { G.hover = { kind: 'obj', o }; return; }
       continue;
     }
-    if (o.type === 'gboard') { const c = w2s(o.x, o.y, 0), w = 70 * z, hh = 130 * z; if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh && my < c.y + 8 * z) { G.hover = { kind: 'obj', o }; return; } continue; }
+    if (o.type === 'gboard') { const c = o.lx != null ? w2s(o.lx, o.ly, 0) : w2s(o.x, o.y, 0), w = 70 * z, hh = 130 * z; if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh && my < c.y + 8 * z) { G.hover = { kind: 'obj', o }; return; } continue; }
     if (o.type === 'tdoor') { const c = w2s(o.x, o.y, 0), w = 80 * z, hh = 130 * z; if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh && my < c.y + 8 * z) { G.hover = { kind: 'obj', o }; return; } continue; }
-    const s = w2s(o.x, o.y), h = (o.type === 'solo' ? 115 : o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate' ? 95 : o.type === 'waystone' ? 80 : o.type === 'npc' ? 55 : isC ? (o.kind === 'large' ? 75 : 58) : 40) * z, w = (o.type === 'solo' ? 110 : isC ? (o.kind === 'large' ? 90 : 64) : 46) * z;
+    const s = w2s(o.x, o.y), h = (o.type === 'solo' ? 115 : o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate' || o.type === 'ghgate' ? 95 : o.type === 'waystone' ? 80 : o.type === 'npc' ? 55 : isC ? (o.kind === 'large' ? 75 : 58) : 40) * z, w = (o.type === 'solo' ? 110 : isC ? (o.kind === 'large' ? 90 : 64) : 46) * z;
     if (mx > s.x - w / 2 && mx < s.x + w / 2 && my > s.y - h && my < s.y + 10) { G.hover = { kind: 'obj', o }; return; }
   }
 }
@@ -10404,6 +10453,7 @@ const UI = {
       if (o.type === 'portal' || o.type === 'exit') { x.fillStyle = o.col; x.beginPath(); x.arc(a, b, 5 * k, 0, Math.PI * 2); x.fill(); mapIcon(x, 'skull', a, b, 4 * k); continue; }
       if (o.type === 'solo') { x.fillStyle = KEYS[DUNGEONS[o.dungeon].key].col; x.beginPath(); x.arc(a, b, 5 * k, 0, Math.PI * 2); x.fill(); mapIcon(x, 'stairs', a, b, 4 * k); continue; }
       if (o.type === 'stash') { x.fillStyle = '#c89040'; x.fillRect(a - 2.5 * k, b - 2 * k, 5 * k, 4 * k); continue; }
+      if (o.type === 'node' && o.prof === 'fishing' && o.depleted) continue; // (closed fishing places are not shown)
       if (o.type === 'node' || o.type === 'station') { profIcon(x, o, a, b, k * (o.type === 'station' ? 1 : 1.35)); continue; }
       x.fillStyle = o.type === 'npc' ? (o.role === 'guard' ? '#8aa0c0' : '#ffd040') : '#d8c8a0';
       x.beginPath(); x.arc(a, b, 2.4 * k, 0, Math.PI * 2); x.fill(); x.strokeStyle = '#000'; x.lineWidth = k * 0.8; x.stroke();
@@ -10569,7 +10619,7 @@ const UI = {
     x.textAlign = 'center';
     // waystones (under labels)
     for (const w of map.waystones) { const [a, b] = mm(w.x, w.y), on = p.ws.includes(w.id); x.save(); x.translate(a, b); x.rotate(Math.PI / 4); x.fillStyle = on ? '#6ac8ff' : '#2a3440'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.fillRect(-3.5, -3.5, 7, 7); x.strokeRect(-3.5, -3.5, 7, 7); x.restore(); }
-    { const nk = clamp(0.75 + Z.z * 0.25, 0.9, 1.8); for (const o of map.objects) if (o.type === 'node') { const [na, nb] = mm(o.x, o.y); if (na > -5 && na < W + 5 && nb > -5 && nb < H + 5) profIcon(x, o, na, nb, nk); } }
+    { const nk = clamp(0.75 + Z.z * 0.25, 0.9, 1.8); for (const o of map.objects) if (o.type === 'node' && !(o.prof === 'fishing' && o.depleted)) { const [na, nb] = mm(o.x, o.y); if (na > -5 && na < W + 5 && nb > -5 && nb < H + 5) profIcon(x, o, na, nb, nk); } }
     for (const o of map.outposts || []) { const [oa, ob] = mm(o.x, o.y); outpostIcon(x, o.fort ? 'fort' : 'camp', oa, ob, 0.85); }
     if (G.wev) { const [wa, wb] = mm(G.wev.x, G.wev.y); drawWevMarker(x, wa, wb, 1.4); mapLabel(x, (WEV_KINDS[G.wev.kind] || {}).name || 'World event', wa, wb - 16, (WEV_KINDS[G.wev.kind] || {}).col || '#ffb040'); }
     for (const L of map.bossLairs || []) { const [la, lb] = mm(L.x, L.y); outpostIcon(x, 'boss', la, lb, 1.05); mapLabel(x, `World boss · Lv ${L.lvl}`, la, lb + 19, L.lvl > p.level + 3 ? '#ff7a5a' : '#ffd0a0', '700 9.5px Inter, sans-serif'); }
@@ -12471,7 +12521,7 @@ UI.refreshGuild = function () {
     const act = g.rank === 'Leader' && k !== me ? `<select class="grsel" data-gr="${esc(k)}" title="Change rank">${GRANKS.map(v => `<option ${v === e.r ? 'selected' : ''}${v === 'Leader' && !r && !ghOn() ? ' disabled' : ''}>${v}</option>`).join('')}</select><button class="btn small" data-gk="${esc(k)}">Kick</button>` : (r && r !== 'me' ? `<button class="btn small" data-w="${esc(e.n)}">Whisper</button>` : '');
     return `<div class="gtr"><i class="dot ${r ? 'on' : ''}"></i><span>${esc(e.n)}</span><span>${classTag(cls)}</span><span>${lvl}</span><span class="rk-${esc(e.r)}">${esc(e.r)}</span><span><small>${live ? esc(zoneName(live)) : 'Offline'}</small></span><span class="nbtns">${act}</span></div>`;
   }).join('') + '</div>';
-  if (ghOn()) h += `<div class="nrow" style="margin-top:6px"><div class="nname">Guild Hall<small>${g.lvl ? `Level ${g.lvl}: ${esc(GH_LEVELS[g.lvl].name)}` : 'Not built yet — the Guild Steward in Cinderhallow (west of the square) helps you build it.'}</small></div><span class="nbtns">${g.lvl ? '<button class="btn small" id="guildHallGo">Go to the Guild Hall</button>' : ''}<button class="btn small" id="guildHallWin">Hall & Contracts</button></span></div>`;
+  if (ghOn()) h += `<div class="nrow" style="margin-top:6px"><div class="nname">Guild Hall<small>${g.lvl ? `Level ${g.lvl}: ${esc(GH_LEVELS[g.lvl].name)}` : 'Not built yet — the Guild Steward in the Guild Quarter (north of Cinderhallow) helps you build it.'}</small></div><span class="nbtns">${g.lvl ? '<button class="btn small" id="guildHallGo">Go to the Guild Hall</button>' : ''}<button class="btn small" id="guildHallWin">Hall & Contracts</button></span></div>`;
   h += `<div class="addrow">${g.rank !== 'Member' ? '<input id="guildInvName" maxlength="20" placeholder="Character name"><button class="btn small" id="guildInv">Invite</button>' : ''}<button class="btn small" id="guildLeave">${g.rank === 'Leader' ? 'Disband guild' : 'Leave guild'}</button></div>`;
   b.innerHTML = h;
   b.querySelectorAll('[data-w]').forEach(e => e.onclick = () => UI.chatPrefill(`/w ${e.dataset.w} `));
@@ -13043,30 +13093,91 @@ function placeProfNodes(map) {
 }
 // fishing spots: on the water (lakes, rivers; lava and the abyss further out) right beside open shore, about 12 per zone,
 // well apart. Placed after everything else, with an RNG of their own, so nothing else in the world moves.
-const FISH_SPOT_N = 12, FISH_CASTS = [3, 5], FISH_RESPAWN = 120;
+// Fishing the RuneScape way: each zone has fishing grounds (a stretch of lake or river, or a pond), each with 3 to 6
+// places a spot can be; 2 or 3 of them are open at a time. Every few minutes an open spot closes and opens again at
+// another place of the same ground. Spots never run out, and any number of players fish one together.
+// The places are node objects (after everything else in the world, with an RNG of their own, so nothing else moves);
+// a closed place is "depleted" (hidden; the server sends which are open: SRV.fsSnap). Where water is short (the
+// Bonefields, the Scorched Dunes) a few ponds are added first, well clear of everything.
+const FISH_GROUNDS = 8, FISH_GROUND_R = 8, FISH_GROUND_GAP = 22, FISH_MOVE = [180, 480];
+const FISH_PONDS = { 3: 5, 4: 6, 7: 5 }; // zone: new ponds (Scorched Dunes oases, Bonefields ponds, Voidscar abyss pools)
+const FISH_POND_GROUND = { 7: 14 }; // (the Voidscar's water is the abyss)
 function fishWater(map, i) { const g = map.ground[i]; return g === 15 || g === 14 || g === 17; }
+function fishShoreOk(map, x, y, z) { const j = y * map.w + x; return !map.block[j] && map.ground[j] !== 9 && map.zone[j] === z && map.freeAt(x + 0.5, y + 0.5, 0.3); }
+function addFishPonds(map, rng) {
+  const N = map.w, made = [];
+  // (objects and monsters stay well away; small decorations may stand near the pond, never in it or right at its edge)
+  const near = (x, y, r, rp) => map.objects.some(o => Math.abs(o.x - x) < r && Math.abs(o.y - y) < r) || map.props.some(o => Math.abs(o.x - x) < rp && Math.abs(o.y - y) < rp) || (map.spawns || []).some(o => Math.abs(o.x - x) < r + 2 && Math.abs(o.y - y) < r + 2);
+  for (const zs of Object.keys(FISH_PONDS)) {
+    const z = +zs; let n = 0;
+    for (let t = 0; t < 40000 && n < FISH_PONDS[z]; t++) {
+      const cx = Math.floor(rng.range(12, N - 12)), cy = Math.floor(rng.range(12, map.h - 12));
+      if (map.zone[cy * N + cx] !== z || Math.hypot(cx - TOWN.x, cy - TOWN.y) < 40) continue;
+      const rx = 2.8 + rng.next() * 1.4, ry = 2.2 + rng.next() * 1.2, M = Math.ceil(Math.max(rx, ry)) + 4;
+      if (made.some(q => Math.hypot(q[0] - cx, q[1] - cy) < 24)) continue;
+      // the pond and 4 tiles around it: open land of this zone, no road, nothing placed there
+      let ok = true;
+      for (let y = cy - M; y <= cy + M && ok; y++) for (let x = cx - M; x <= cx + M; x++) { const j = y * N + x; if (map.block[j] || map.zone[j] !== z || map.ground[j] === 9 || fishWater(map, j) || (map.reserved && map.reserved[j])) { ok = false; break; } }
+      if (!ok || near(cx + 0.5, cy + 0.5, M + 1, Math.ceil(Math.max(rx, ry)) + 2)) continue;
+      for (let y = cy - M; y <= cy + M; y++) for (let x = cx - M; x <= cx + M; x++) {
+        const dx = (x - cx) / rx, dy = (y - cy) / ry, w = 0.85 + 0.25 * Math.sin(x * 1.7 + y * 2.3);
+        if (dx * dx + dy * dy <= w) { const j = y * N + x; map.ground[j] = FISH_POND_GROUND[z] || 15; map.block[j] = 1; }
+      }
+      made.push([cx, cy, z]); n++;
+    }
+  }
+  return made;
+}
 function placeFishSpots(map) {
-  const N = map.w, rng = new RNG(515151), spots = [];
-  const taken = (x, y) => map.objects.some(o => Math.abs(o.x - x) < 4 && Math.abs(o.y - y) < 4);
-  // every water tile with open shore right beside it (not a road, same land, room to stand), by zone
+  const N = map.w, rng = new RNG(515151);
+  addFishPonds(map, rng);
+  const taken = (x, y) => map.objects.some(o => o.type !== 'node' && Math.abs(o.x - x) < 3 && Math.abs(o.y - y) < 3);
+  // every water tile with open shore right beside it, by zone
   const cand = ZONES.map(() => []);
   for (let y = 6; y < map.h - 6; y++) for (let x = 6; x < N - 6; x++) {
     const i = y * N + x, z = map.zone[i]; if (!fishWater(map, i) || !(z >= 0 && z < FISH.length)) continue;
-    if (Math.hypot(x - TOWN.x, y - TOWN.y) < 30) continue;
-    let shore = 0;
-    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const j = (y + dy) * N + x + dx; if (!map.block[j] && map.ground[j] !== 9 && map.zone[j] === z && map.freeAt(x + dx + 0.5, y + dy + 0.5, 0.3)) shore++; }
-    if (shore) cand[z].push([x, y]);
+    if (Math.hypot(x - TOWN.x, y - TOWN.y) < 30 || taken(x + 0.5, y + 0.5)) continue;
+    if ([[0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => fishShoreOk(map, x + dx, y + dy, z))) cand[z].push([x, y]);
   }
+  map.fishGrounds = [];
   for (let z = 0; z < FISH.length; z++) {
-    const L = cand[z], tier = Math.min(4, (z >> 1) + 1); let n = 0;
-    for (let k = L.length - 1; k > 0; k--) { const r = Math.floor(rng.next() * (k + 1)); [L[k], L[r]] = [L[r], L[k]]; } // (shuffled the same way every time)
-    for (const gap of [14, 9, 6]) for (const [x, y] of L) { // well apart where there is room; closer on the few small lakes
-      if (n >= FISH_SPOT_N) break;
-      if (spots.some(o => Math.hypot(o.x - x - 0.5, o.y - y - 0.5) < gap) || taken(x + 0.5, y + 0.5)) continue;
-      const it = 'fish' + z, o = { type: 'node', prof: 'fishing', tier, item: it, x: x + 0.5, y: y + 0.5, r: 1.6, spr: FISH_SPR[z], v: n % 4, name: 'Fishing spot', col: PROF_ITEMS[it].col, depleted: false, respawnT: 0, left: FISH_CASTS[1] };
-      map.objects.push(o); spots.push(o); n++;
+    const L = cand[z], tier = Math.min(4, (z >> 1) + 1), it = 'fish' + z;
+    for (let k = L.length - 1; k > 0; k--) { const r = Math.floor(rng.next() * (k + 1)); [L[k], L[r]] = [L[r], L[k]]; }
+    const centres = [];
+    for (const [cx, cy] of L) {
+      if (centres.length >= FISH_GROUNDS) break;
+      if (centres.some(c => Math.hypot(c[0] - cx, c[1] - cy) < FISH_GROUND_GAP)) continue;
+      // up to 6 places of this ground, at least 2.5 tiles apart
+      const pl = [];
+      for (const [x, y] of L) { if (pl.length >= 6) break; if (Math.hypot(x - cx, y - cy) > FISH_GROUND_R || pl.some(q => Math.hypot(q[0] - x, q[1] - y) < 2.5)) continue; pl.push([x, y]); }
+      if (pl.length < 3) continue; // (a small pond: 3 places, 2 open, the fish move between them)
+      centres.push([cx, cy]);
+      const g = { id: map.fishGrounds.length, z, spots: [], open: pl.length >= 6 ? 3 : 2 };
+      pl.forEach(([x, y], n) => {
+        const o = { type: 'node', prof: 'fishing', tier, item: it, x: x + 0.5, y: y + 0.5, r: 1.6, spr: null, v: 0, name: 'Fishing spot', col: PROF_ITEMS[it].col, depleted: n >= g.open, respawnT: 0, ground: g.id, moveT: FISH_MOVE[0] + rng.next() * (FISH_MOVE[1] - FISH_MOVE[0]) };
+        o.oi = map.objects.length; map.objects.push(o); g.spots.push(o);
+      });
+      map.fishGrounds.push(g);
     }
   }
+}
+// every few minutes an open spot closes and opens at another place of its ground (the server, or the game without it)
+function tickFishSpots(dt) {
+  const W = G.world; if (!W || !W.fishGrounds) return;
+  let changed = false;
+  for (const g of W.fishGrounds) {
+    let open = g.spots.filter(o => !o.depleted);
+    // (keep the number open: e.g. after a restart)
+    while (open.length > g.open) { const o = open.pop(); o.depleted = true; changed = true; }
+    while (open.length < g.open) { const c = g.spots.filter(o => o.depleted); const o = c[Math.floor(Math.random() * c.length)]; o.depleted = false; o.moveT = FISH_MOVE[0] + Math.random() * (FISH_MOVE[1] - FISH_MOVE[0]); open.push(o); changed = true; }
+    for (const o of open) {
+      o.moveT -= dt; if (o.moveT > 0) continue;
+      const c = g.spots.filter(q => q.depleted); if (!c.length) { o.moveT = FISH_MOVE[0]; continue; }
+      const q = c[Math.floor(Math.random() * c.length)];
+      o.depleted = true; q.depleted = false; q.moveT = FISH_MOVE[0] + Math.random() * (FISH_MOVE[1] - FISH_MOVE[0]); changed = true;
+    }
+  }
+  if (changed) W.fishV = (W.fishV || 0) + 1;
 }
 // gems from mining: the chance grows with the ore's tier; better gems unlock with Mining skill and richer ore.
 // [gem tier, weight, Mining skill needed, ore tier needed] — Draconic only from Adamantite at Mining 95+, and very rare
@@ -13085,7 +13196,8 @@ function startGather(o) {
   const req = nodeReq(o), have = profSkill(p, o.prof), pn = PROFS.find(x => x.id === o.prof).name;
   if (have < req && !(req === 1)) { log(`${o.name} requires ${pn} ${req} (you have ${have}). Train it on easier ${o.prof === 'mining' ? 'veins' : o.prof === 'fishing' ? 'waters' : 'herbs'} first.`, '#ff8060'); ftext(o.x, o.y, `${pn} ${req} required`, '#ff8060', 13, 50); return; }
   if (p.picking && p.picking.o === o) return;
-  p.picking = { o, open: gatherNode, t: 0, dur: o.prof === 'fishing' ? FISH_CAST : 2.0, x: p.x, y: p.y, label: o.prof === 'mining' ? 'Mining' : o.prof === 'fishing' ? 'Fishing' : 'Gathering', kind: o.prof, tool: o.prof === 'mining' ? 'war_hammer' : o.prof === 'fishing' ? 'staff' : 'dagger' };
+  if (o.prof === 'fishing' && !fishBagRoom(p, o.item)) { log('Your bags are too full to fish any more.', '#ff8060'); ftext(p.x, p.y, 'Bags full', '#ff8060', 13, 70); return; }
+  p.picking = { o, open: gatherNode, t: 0, dur: o.prof === 'fishing' ? FISH_CAST : 2.0, x: p.x, y: p.y, label: o.prof === 'mining' ? 'Mining' : o.prof === 'fishing' ? 'Fishing' : 'Gathering', kind: o.prof, tool: o.prof === 'mining' ? 'war_hammer' : o.prof === 'fishing' ? 'fishing_rod' : 'dagger' };
   p.path = null; p.target = null; p.attacking = false;
 }
 function gatherNode(o) {
@@ -13110,16 +13222,14 @@ const FISH_CAST = 4.0;
 function fishChance(p, o) { return clamp(0.6 + (profSkill(p, 'fishing') - nodeReq(o)) * 0.012, 0.6, 0.95); }
 function catchFish(o) {
   const p = P_, D = PROF_ITEMS[o.item], req = nodeReq(o);
-  o.left = (o.left === undefined ? FISH_CASTS[1] : o.left) - 1;
-  if (o.left <= 0) { o.depleted = true; o.respawnT = FISH_RESPAWN; o.left = FISH_CASTS[0] + Math.floor(Math.random() * (FISH_CASTS[1] - FISH_CASTS[0] + 1)); }
-  if (Math.random() > fishChance(p, o)) { log('Something tugged at the line, but it got away.', '#a0b8c8'); ftext(p.x, p.y, 'It got away', '#a0b8c8', 13, 70); sfx('click', 0.3); return; }
+  if (Math.random() > fishChance(p, o)) { ftext(p.x, p.y, 'It got away', '#a0b8c8', 12, 60); sfx('click', 0.25); return fishOn(o); }
   const give = it => { if (!addToContainer(p.bag, it)) { dropAt(p.x, p.y, { item: it }); log('Your bags are full — it fell on the ground.', '#ff8060'); } };
   // now and then a sunken coffer instead of a fish
   if (Math.random() < 0.03) {
     const g = Math.max(5, Math.round((5 + p.level * 3) * (0.6 + Math.random() * 0.8))); p.gold += g;
     log(`You fish up a sunken coffer: ${g} gold!`, '#f0d060'); sfx('coin');
     const r = Math.random(); if (r < 0.15) { const it = genOrb(Math.max(1, p.level)); give(it); log(`Inside it: ${itemName(it)}.`, itemColor(it)); } else if (r < 0.3) { const it = genGem(Math.max(1, p.level)); give(it); log(`Inside it: ${gemName(it)}.`, GEMS[it.gem].color); }
-    profGain(p, 'fishing', req); UI.refreshBag(); saveGame(); return;
+    profGain(p, 'fishing', req); UI.refreshBag(); saveGame(); return fishOn(o, 1);
   }
   const giant = Math.random() < 0.004, [lo, hi] = D.wt, w = +(giant ? hi * (2 + Math.random()) : lo + (hi - lo) * Math.pow(Math.random(), 1.6)).toFixed(1);
   const n = Math.random() < clamp((profSkill(p, 'fishing') - req) / 200, 0, 0.35) ? 2 : 1;
@@ -13131,10 +13241,19 @@ function catchFish(o) {
   else { log(`You catch ${n > 1 ? n + ' ' : 'a '}${D.name}${n > 1 ? '' : ` (${w} lb)`}${best && e[0] > 1 ? ' — your heaviest yet!' : '.'}`, D.col); sfx('click', 0.5); }
   profGain(p, 'fishing', req);
   UI.refreshBag(); if (UI.open_.prof) UI.refreshProf(); saveGame();
+  fishOn(o, 1);
+}
+// keep fishing (RuneScape style): the next cast starts on its own while the spot is open and the bags have room
+function fishBagRoom(p, id) { const mx = stackMax({ kind: 'prof', id }); return p.bag.some(x => !x || (x.kind === 'prof' && x.id === id && x.qty < mx)); }
+function fishOn(o, caught) {
+  const p = P_; if (p.dead || o.depleted || p.picking) return;
+  if (!fishBagRoom(p, o.item)) { log('Your bags are too full to fish any more.', '#ff8060'); ftext(p.x, p.y, 'Bags full', '#ff8060', 13, 70); return; }
+  p.picking = { o, open: gatherNode, t: 0, dur: FISH_CAST, x: p.x, y: p.y, label: 'Fishing', kind: 'fishing', tool: 'fishing_rod', caught: caught ? 1 : 0 };
 }
 function tickProfNodes(dt) {
   if (!G.world || !G.world.profNodes) return;
-  for (const o of G.world.objects) if (o.type === 'node' && o.depleted) { o.respawnT -= dt; if (o.respawnT <= 0) o.depleted = false; }
+  for (const o of G.world.objects) if (o.type === 'node' && o.depleted && o.prof !== 'fishing') { o.respawnT -= dt; if (o.respawnT <= 0) o.depleted = false; }
+  tickFishSpots(dt);
 }
 // ---------- crafting ----------
 // count: start a series of that many crafts (they run one after another); next: the following craft of a running series
@@ -13201,7 +13320,7 @@ UI.refreshProf = function () {
   h += `<div class="hint">Gather ore veins and herbs in every zone (tier 1 near Cinderhallow, tier 4 in the Hellscape and Voidscar; left- or right-click them). A gathered node comes back after 2.5 min. Crafting takes 2 sec. Elixirs, stones, kits and meals last 30 min — one of each kind at a time.</div>`;
   { const S = STATIONS[tab], here = nearStation(tab);
     h += `<div class="pfwhere">📍 ${PROFS.find(x => x.id === tab).name} recipes are crafted at the <b>${S.name}</b> in Cinderhallow (marked on your map and mini-map). Materials in your bags and your stash both count. ${here ? '<span class="ok">You are at it — you can craft now.</span>' : '<span class="no">You are not at it.</span>'}</div>`; }
-  h += `<div class="pfwhere">⛏ Ore veins, 🌿 herbs and 🐟 fishing spots (the reeds along lakes and rivers) are marked on the map (M) and mini-map. A cast takes ${FISH_CAST} sec; a spot rests for ${FISH_RESPAWN / 60} min after a few casts.</div>`;
+  h += `<div class="pfwhere">⛏ Ore veins, 🌿 herbs and 🐟 fishing spots (bubbling water along lakes, rivers and ponds) are marked on the map (M) and mini-map. Click a spot once and you keep fishing until your bags are full; every few minutes the fish move to another place nearby.</div>`;
   const rs = RECIPES.filter(r => r.prof === tab), sk = profSkill(p, tab);
   h += `<h4>${PROFS.find(x => x.id === tab).name} recipes</h4><div class="rlist">` + rs.map(r => {
     const ok = sk >= r.req, can = ok && haveFor(p, r);
@@ -13249,6 +13368,9 @@ function profAnim(p, k, dt) {
         if (kind === 'mining') for (let i = 0; i < 5; i++) G.parts.push({ x, y, z: rr(6, 14), vx: rr(-2, 2), vy: rr(-2, 2), vz: rr(30, 70), life: rr(0.4, 0.7), t: 0, col: '#6a645c', size: rr(2, 3.5) });
       } });
     }
+  } else if (kind === 'fishing') {
+    if (k.t < 0.05 && k.caught && !k.splashed) { k.splashed = 1; const [fx, fy] = fishFloat(p, o, fishSeed(p.name)); fishSplash({ x: fx, y: fy }); }
+    fishPose(p, k.t, fishSeed(p.name));
   } else if (kind === 'herbalism') {
     if (k.fxT <= 0) { k.fxT = 0.7; setAct(p, 'swing', 0.55); sfx('click', 0.25, o.x, o.y); }
     if (k.pt <= 0) { k.pt = 0.12; G.parts.push({ x: o.x + rr(-0.3, 0.3), y: o.y + rr(-0.3, 0.3), z: rr(4, 12), vx: rr(-0.6, 0.6), vy: rr(-0.6, 0.6), vz: rr(15, 35), life: rr(0.7, 1.1), t: 0, col: Math.random() < 0.5 ? '#6aa040' : (o.col || '#d8d040'), size: rr(2, 3.5), float: true }); }
@@ -13701,6 +13823,19 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-13b', date: '13 December 2026', title: 'Fishing grounds, the Arena and Guild Quarters',
+    items: [
+      'Fishing spots are now patches of bubbling water. Click once and you keep casting by yourself until your bags are full, you walk away or the fish move.',
+      'Every few minutes the fish in a spot swim to another place on the same lake or river: look for the bubbles nearby. Every zone now has six or more fishing grounds, with room for a crowd.',
+      'New ponds to fish in the Scorched Dunes, the Bonefields and the Voidscar.',
+      'You can now see other players fishing: the cast, the line and the float on the water.',
+      'The Arena Master has moved to the new Arena Quarter: a ring of sand and stone columns just south of Cinderhallow, at the end of the south road.',
+      'The Guild Steward has moved to the new Guild Quarter just north of Cinderhallow. Its Guild Hall Portal takes guild members to their hall (3 seconds, not while fighting), and the top three guilds of the week now fly their colours there.',
+      'The Community Goal is now handed in at its board on the square, and the board\'s name and progress sit right above it.',
+      'Edit interface: moving the frames-per-second box no longer stretches it or snaps it back.',
+    ],
+  },
+  {
     id: '2026-12-13a', date: '13 December 2026', title: 'Fishing and Appearance',
     items: [
       'Fishing, a new gathering profession: look for the reeds along lakes and rivers in every zone, and click to cast. Each cast takes 4 seconds, and the better your Fishing, the more often something bites.',
@@ -14054,6 +14189,7 @@ const PLAY = {
     }
     if (p.act) { p.act.t += dt; if (p.act.t >= p.act.dur) p.act = null; }
     ageCosmetics(dt);
+    fishTick(); // (fishing: the poses of everyone fishing in view)
   },
   glide(o, dt, spd) {
     if (o.tx === undefined) return;
@@ -14213,6 +14349,8 @@ const PLAY = {
     if (s.ch) PLAY.applyChar(s.ch);
     for (const e of s.ev || []) PLAY.event(e);
     // chests, crates and gathering spots: as the server has them
+    if (s.fs && G.map && G.map.fishGrounds) { const open = new Set(s.fs); for (const g of G.map.fishGrounds) for (const o of g.spots) o.depleted = !open.has(o.oi); }
+    { const F = G.fishers || (G.fishers = new Map()), seen = new Set(); for (const [name, i, t] of s.fl || []) { seen.add(name); F.set(name, { i, t: +t || 0, at: performance.now() }); } for (const k of [...F.keys()]) if (!seen.has(k)) F.delete(k); }
     for (const e of s.ob || []) { const o = G.map.objects[e[0]]; if (!o) continue; o.opened = !!e[1]; o.depleted = !!e[3]; if (e[4] >= 0) o.tier = e[4]; if (e[5]) o.name = e[5]; if (G.lootSrc !== o) o.loot = e[6] ? [{ gold: 0, wait: true }] : []; }
     // a chest's loot window (it opens when the server has opened the chest for me)
     if (s.lt && typeof s.lt[0] === 'string' && s.lt[0][0] === 'o') { const o = G.map.objects[+s.lt[0].slice(1)]; if (o && G.lootSrc !== o) { G.lootSrc = o; PLAY.lootKey = ''; PLAY.lootAt = G.time; o.nid = o.nid || s.lt[0]; } }
@@ -14483,7 +14621,7 @@ const ACT_ARGS = {
   useProfItem: ['bag'], extractAtJeweler: ['uid'], upgradeByUid: ['uid', 'uid'], socketByUid: ['uid', 'uid'],
   takeLoot: ['int'], lootAll: [], acceptQuest: ['id'], completeQuest: ['id'], trainApply: ['pend', 'bool'], resetTrainingPaid: [],
   staffGodToggle: [], staffOhkToggle: [], staffGoldSelf: ['int9'], staffLevelSelf: ['int'], staffEditSelf: ['obj'], staffSpawnSelf: ['obj', 'bool'], staffTeleportTo: ['num', 'num'],
-  interactObj: ['int'], useGate: ['id'], travelToWs: ['id'], startRecall: [], cancelRecall: [], craftById: ['id', 'int'], stopCraft: [], openShop: ['int'], buyStockAt: ['int', 'int'],
+  interactObj: ['int9'], useGate: ['id'], travelToWs: ['id'], startRecall: [], cancelRecall: [], craftById: ['id', 'int'], stopCraft: [], openShop: ['int'], buyStockAt: ['int', 'int'],
 };
 const ACT = {};
 // the real functions are kept here; the names now point at a wrapper that asks the server in server play
@@ -14568,7 +14706,8 @@ staffGodToggle = makeRemote('staffGodToggle'); staffOhkToggle = makeRemote('staf
     if (o && o.gstash) return UI.openGuildStash(); // the Guild Stash
     if (o && o.type === 'ghtrophy') { G.hallTab = 'tro'; return UI.openHall(o); } // the Trophy Hall
     if (o && o.hall === 'leave') return interactObj(ix(o)); // the way out of a Guild Hall
-    if (o && o.type === 'gtop') return; // a top guild's banner in the square
+    if (o && o.type === 'gtop') return; // a top guild's banner in the Guild Quarter
+    if (o && o.type === 'ghgate') return GR.ghGo(); // the Guild Hall Portal in the Guild Quarter: the way to your guild's hall
     if (o && (o.type === 'tdoor' || o.type === 'gboard')) return interact0(o); // (the Community Goal board: its window opens here too) // the Trial Tower's door: the Keeper's window opens here
     if (o && ['npc', 'stash', 'station', 'waystone'].includes(o.type)) { if (o.type === 'waystone' && !P_.ws.includes(o.id)) interactObj(ix(o)); return interact0(o); } // windows open here
     if (o && ['chest', 'wchest', 'node', 'portal'].includes(o.type)) return interactObj(ix(o));
@@ -14805,7 +14944,7 @@ UI.openWardrobe = function () {
   UI.open('dialog');
 };
 
-// ===== Community goals: the Quartermaster's window (and the Goal Board's), and the actions it asks the server for =====
+// ===== Community goals: the Goal Board's window, and the actions it asks the server for =====
 // The goal, its progress, the donors and the rewards all live on the game server (gserver/prelude.js); this window shows
 // what the server last sent (G.goalBoard) and hands items in. In the normal game (no server) it only explains that.
 ACT.goalBoard = function () { };
@@ -14830,7 +14969,7 @@ UI.openGoal = function (o, refresh) {
   G.goalNpc = o; G.towerNpc = null; G.faireNpc = null; G.questNpc = null;
   $('p_dialog').style.width = '480px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
   const sc = refresh ? $('dlgBody').scrollTop : 0;
-  let h = `<p class="npctext">"Cinderhallow needs every hand. Bring what the town asks for this week, and the whole isle shares the reward."</p>`;
+  let h = `<p class="npctext">Cinderhallow needs every hand. Bring what the town asks for this week, and the whole isle shares the reward.</p>`;
   if (!on) h += `<div class="qrow"><small>Community goals run on the game server (grimpyre.com).</small></div>`;
   else if (!B) h += `<div class="qrow"><small>Loading…</small></div>`;
   else {
@@ -15051,7 +15190,7 @@ function guildServerSays(what, name) {
   if (what === 'inv' && g) { if (NET.send('ginv', name, { gid: g.id, gn: g.name })) log(`You invite ${name} to <${g.name}>.`, GUILD_COL); }
   else if (what === 'joined' && g) { NET.send('gacc', name, { gid: g.id }); NET.send('gc', '', { gid: g.id, t: 'has joined the guild.' }); }
 }
-// ----- the top guilds' banners in Cinderhallow's square (last week's Renown ladder) -----
+// ----- the top guilds' banners in the Guild Quarter (last week's Renown ladder) -----
 G.gtop = [];
 function ghTopBanners(top) {
   const W = G.world; if (!W) return;
@@ -15061,7 +15200,7 @@ function ghTopBanners(top) {
   // 1st in the middle, 2nd on the left, 3rd on the right
   const order = [1, 0, 2];
   G.gtop.forEach((e, i) => {
-    const sp = GH_TOP_SPOTS[order[i]], x = TOWN.x + sp[0], y = TOWN.y + sp[1], v = GH_COLOURS.some(c => c.v === e[1]) ? e[1] : 0;
+    const sp = GH_TOP_SPOTS[order[i]], x = TOWN.x + GH_Q.x + sp[0], y = TOWN.y + GH_Q.y + sp[1], v = GH_COLOURS.some(c => c.v === e[1]) ? e[1] : 0;
     const pr = { x, y, kind: 'decor', spr: buildDecor('banner_stand', v), tall: true }; W.addProp(pr); W.ghTop.push(pr);
     W.objects.push({ type: 'gtop', x, y: y + 0.05, name: `${i + 1}. <${String(e[0]).slice(0, 24)}>`, sub: `${fmt(e[3] | 0)} Renown`, col: i === 0 ? '#ffd060' : '#e8d8b0', em: e[2] >= 0 ? GH_EMBLEMS[e[2]] : '', ecol: ghColour(e[4] | 0).col, noLabel: false, r: 1.2 });
   });
@@ -15104,7 +15243,7 @@ UI.openHall = function (o, refresh) {
         // depositing
         const where = V.inOwn || V.nearSteward;
         h += `<div class="qrow"><b>Deposit</b>`;
-        if (!where) h += `<small>Deposit at the Guild Steward in Cinderhallow (west of the square), or at the Project Board in your hall.</small>`;
+        if (!where) h += `<small>Deposit at the Guild Steward in the Guild Quarter (north of Cinderhallow), or at the Project Board in your hall.</small>`;
         else {
           const rows = new Map();
           for (const it of P_.bag) { const w = goalWorth(it); if (!w || !N[w.k]) continue; const key = goalItemKey(it), r = rows.get(key) || { key, it, k: w.k, each: w.each, qty: 0 }; r.qty += it.qty; rows.set(key, r); }
@@ -15134,14 +15273,14 @@ UI.openHall = function (o, refresh) {
         h += `<div class="qrow"><small>This week's Renown: <b style="color:#ffd060">${fmt(V.ct.ren)}</b></small></div>`;
       }
     } else if (G.hallTab === 'ren') {
-      h += `<div class="qrow"><b>Renown ladder (this week)</b><small>Guilds earn Renown by finishing their Contracts. On Monday the top 3 guilds hang their banners in Cinderhallow's square for the week, and their members who helped get a prize:</small>`
+      h += `<div class="qrow"><b>Renown ladder (this week)</b><small>Guilds earn Renown by finishing their Contracts. On Monday the top 3 guilds hang their banners in the Guild Quarter (north of Cinderhallow) for the week, and their members who helped get a prize:</small>`
         + GH_TOP.map((P, i) => `<small style="margin:0">${i + 1}${['st', 'nd', 'rd'][i]}: a ${ORB_TIERS[P.orbT].name} orb, a ${GEM_TIERS[P.gemT]} gem and gold</small>`).join('');
       h += V.lad.length ? V.lad.map(([n, r, mine], i) => `<div style="display:flex;justify-content:space-between;margin-top:3px;${mine ? 'color:#7ab8ff' : i < 3 ? 'color:#e8c470' : ''}"><span>${i + 1}. &lt;${esc(n)}&gt;</span><b>${fmt(r)}</b></div>`).join('') : '<small style="margin-top:6px">No guild has finished a contract this week yet.</small>';
       h += `</div>`;
       if (V.top && V.top.length) h += `<div class="qrow"><b>Last week's top guilds</b>${V.top.map((e, i) => `<div style="display:flex;justify-content:space-between"><span>${i + 1}. ${e[2] >= 0 ? `<span style="color:${ghColour(e[4] | 0).col}">${GH_EMBLEMS[e[2]]}</span> ` : ''}&lt;${esc(e[0])}&gt;</span><b>${fmt(e[3] | 0)}</b></div>`).join('')}</div>`;
     } else if (G.hallTab === 'her') {
       const [c, em] = V.her, nc = ghColoursOpen(L), ne = ghEmblemsOpen(L);
-      h += `<div class="qrow"><b>Colours${ne ? ' and emblem' : ''}</b><small>Your banners in the hall${L >= 5 ? ', over its gate, and the emblem beside your members\' names' : ''} (and in the square if your guild makes the week's top 3). ${lead ? 'Only you, the Leader, choose them.' : 'The Leader chooses them.'}</small>`;
+      h += `<div class="qrow"><b>Colours${ne ? ' and emblem' : ''}</b><small>Your banners in the hall${L >= 5 ? ', over its gate, and the emblem beside your members\' names' : ''} (and in the Guild Quarter if your guild makes the week's top 3). ${lead ? 'Only you, the Leader, choose them.' : 'The Leader chooses them.'}</small>`;
       h += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">${GH_COLOURS.map((C, i) => `<button class="btn small" data-hcol="${i}" ${lead && i < nc ? '' : 'disabled'} style="${i === c ? 'border-color:var(--gold);' : ''}color:${C.col}">■ ${C.name}${i < nc ? '' : ' (level 8)'}</button>`).join('')}</div>`;
       if (ne) h += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px"><button class="btn small" data-hem="-1" ${lead ? '' : 'disabled'} style="${em < 0 ? 'border-color:var(--gold)' : ''}">None</button>${GH_EMBLEMS.map((E, i) => `<button class="btn small" data-hem="${i}" ${lead && i < ne ? '' : 'disabled'} style="${i === em ? 'border-color:var(--gold);' : ''}color:${ghColour(c).col};font-size:15px">${E}</button>`).join('')}</div>`;
       else h += `<small style="margin-top:6px">An emblem opens at hall level 4.</small>`;
@@ -15484,6 +15623,96 @@ function tmogHtml() {
   return h;
 }
 function tmogWire(B, reopen) { B.querySelectorAll('[data-tm]').forEach(el => el.onclick = () => { const [slot, val] = el.dataset.tm.split('|'); tmogSetNow(slot, val); const T = tmogData(P_); if (val === '') delete T.v[slot]; else T.v[slot] = (TMOG_ARMOR.includes(slot) && val !== 'h') || slot === 'off' ? +val : val; reopen(); }); }
+
+// ===== Fishing, how it looks: the pose, the line, the float, the ripples, and the bubbling water of an open spot =====
+// The rod is FLARE's staff with its gem recoloured to dark wood (tools/pack.py: m_/f_fishing_rod). The pose is the
+// cast animation held at its third frame (the rod out over the water), with a short twitch now and then; every cast
+// starts with the cast-out swing. Each page poses its own character and every player it sees fishing (the server
+// sends who fishes where: SRV.snap 'fl'), so a crowd fishing together looks right. Effects only: no new art.
+// the rod's tip in the held pose, per direction, relative to the feet (px at scale 1; measured by tools/rodtip.py)
+const FISH_TIP = { m: [[12, -95], [36, -80], [57, -55], [-6, -86], [-13, -89], [-13, -95], [-6, -99], [4, -99]], f: [[27, -111], [52, -93], [46, -73], [-16, -97], [-4, -102], [-54, -81], [-46, -102], [-13, -114]] };
+const FISH_CASTOUT = 0.5;
+const fishSeed = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0) / 4294967296; };
+// the pose for one who fishes: t = seconds into this cast
+function fishPose(ch, t, seed) {
+  if (!ch || ch.dead) return;
+  let p;
+  if (t < FISH_CASTOUT) p = 0.999 * t / FISH_CASTOUT;                               // casting out
+  else { const per = 1.8 + seed * 1.2, ph = (t + seed * 5) % per; p = ph < 0.16 ? 0.8 : 0.62; } // holding it out, a twitch now and then
+  ch.act = { kind: 'cast', t: p, dur: 1 };
+}
+// everyone fishing that this page should draw: [character, spot (x, y), seconds into the cast, name]
+function fishersSeen() {
+  const L = [], p = P_;
+  if (p && p.picking && p.picking.kind === 'fishing' && p.picking.o) L.push([p, p.picking.o, p.picking.t || 0, p.name]);
+  if (typeof PLAY !== 'undefined' && PLAY.on && G.fishers) for (const [name, f] of G.fishers) {
+    const r = PLAY.peers.get(name), o = G.map && G.map.objects[f.i]; if (!r || !o || r.dead) continue;
+    L.push([r, o, (performance.now() - f.at) / 1000 + f.t, name]);
+  }
+  return L;
+}
+// each frame (in the page): the poses, and facing the water
+function fishTick() {
+  for (const [ch, o, t, name] of fishersSeen()) {
+    if (ch === P_ && !(typeof PLAY !== 'undefined' && PLAY.on)) continue; // (in the game without the server, profAnim poses you)
+    if (ch._fishT !== undefined && t + 0.3 < ch._fishT && ch._fishO === o) { const [fx, fy] = fishFloat(ch, o, fishSeed(name)); fishSplash({ x: fx, y: fy }); } // (a new cast: the last one ended in a splash)
+    ch._fishT = t; ch._fishO = o;
+    ch.dir = flDir(o.x - ch.x, o.y - ch.y); fishPose(ch, t, fishSeed(name));
+  }
+}
+// where the float lies: out on the water, beyond the spot (away from whoever fishes), a little to one side for each player;
+// the spot itself if that is not water
+function fishFloat(ch, o, sd) {
+  const dx = o.x - ch.x, dy = o.y - ch.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, far = 0.6 + sd * 0.7, side = (sd - 0.5) * 1.2;
+  const x = o.x + ux * far - uy * side, y = o.y + uy * far + ux * side, M = G.map;
+  if (M && M.ground && fishWater(M, Math.floor(y) * M.w + Math.floor(x))) return [x, y];
+  const x2 = o.x + ux * 0.4, y2 = o.y + uy * 0.4; return M && M.ground && fishWater(M, Math.floor(y2) * M.w + Math.floor(x2)) ? [x2, y2] : [o.x, o.y];
+}
+const FISH_FX_COL = z => z === 6 ? [255, 150, 70] : z === 7 ? [180, 130, 255] : [215, 232, 240];
+// the line from the rod's tip to the float, the float bobbing, rings spreading round it
+function drawFishing() {
+  const now = performance.now() / 1000;
+  for (const [ch, o, t, name] of fishersSeen()) {
+    if (Math.abs(ch.x - P_.x) > 30 || Math.abs(ch.y - P_.y) > 30) continue;
+    const sd = fishSeed(name), [bx, by] = fishFloat(ch, o, sd);
+    const g = ch.rig && ch.rig.outfit && ch.rig.outfit.g === 'f' ? 'f' : 'm', d = ch.dir !== undefined ? ch.dir : 6, tip = FISH_TIP[g][d] || [0, -90];
+    const cs = w2s(ch.x, ch.y), tx = cs.x + tip[0] * G.zoom, ty = cs.y + tip[1] * G.zoom;
+    const out = Math.min(1, Math.max(0, (t - FISH_CASTOUT * 0.6) / (FISH_CASTOUT * 0.6))); // (the float flies out with the cast)
+    if (out <= 0) continue;
+    const bob = Math.sin(now * 3 + sd * 9) * 1.4 + (((t + sd * 5) % (1.8 + sd * 1.2)) < 0.16 ? 2 : 0);
+    const b0 = w2s(bx, by), bs = { x: tx + (b0.x - tx) * out, y: ty + (b0.y + bob * G.zoom - ty) * out };
+    const z = G.world && G.map === G.world ? G.world.zoneAt(o.x, o.y) : 0, C = FISH_FX_COL(z);
+    // the line: a light sag between the tip and the float
+    const mx = (tx + bs.x) / 2, my = Math.max(ty, bs.y) + 10 * G.zoom * out;
+    ctx.save(); ctx.strokeStyle = 'rgba(225,220,205,0.55)'; ctx.lineWidth = Math.max(1, 0.9 * G.zoom);
+    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(mx, my, bs.x, bs.y); ctx.stroke();
+    if (out >= 1) {
+      // rings spreading from the float
+      for (let k = 0; k < 2; k++) { const ph = ((now + sd * 3 + k * 1.1) % 2.2) / 2.2; ctx.strokeStyle = `rgba(${C[0]},${C[1]},${C[2]},${(0.45 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = Math.max(1, G.zoom); ctx.beginPath(); ctx.ellipse(bs.x, b0.y, (3 + ph * 14) * G.zoom, (1.5 + ph * 7) * G.zoom, 0, 0, Math.PI * 2); ctx.stroke(); }
+      // the float: a small dark-red cap on a pale body
+      ctx.fillStyle = '#d8d0c0'; ctx.beginPath(); ctx.ellipse(bs.x, bs.y, 2.2 * G.zoom, 1.6 * G.zoom, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8a3428'; ctx.beginPath(); ctx.ellipse(bs.x, bs.y - 1.1 * G.zoom, 2 * G.zoom, 1.2 * G.zoom, 0, Math.PI, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+// an open fishing spot: bubbling water (or bubbling lava, or swirling wisps over the abyss), rings, the odd splash
+function drawFishSpot(o, s) {
+  const now = performance.now() / 1000, sd = fishSeed(o.x * 131 + o.y), z = G.world ? G.world.zoneAt(o.x, o.y) : 0, C = FISH_FX_COL(z), Z = G.zoom;
+  ctx.save();
+  for (let k = 0; k < 3; k++) { const ph = ((now * 0.55 + sd * 3 + k / 3) % 1); ctx.strokeStyle = `rgba(${C[0]},${C[1]},${C[2]},${(0.42 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = Math.max(1, Z); ctx.beginPath(); ctx.ellipse(s.x, s.y, (4 + ph * 20) * Z, (2 + ph * 10) * Z, 0, 0, Math.PI * 2); ctx.stroke(); }
+  // bubbles rising and popping
+  for (let k = 0; k < 6; k++) {
+    const per = 0.9 + ((k * 0.37 + sd) % 1) * 0.8, ph = ((now + k * 0.53 + sd * 7) % per) / per, a = k * 2.4 + sd * 6, r = (3 + (k % 3) * 4) * Z;
+    const bx = s.x + Math.cos(a) * r * 1.4, by = s.y + Math.sin(a) * r * 0.7 - ph * 3 * Z, br = (0.8 + ph * 1.6) * Z;
+    ctx.fillStyle = `rgba(${C[0]},${C[1]},${C[2]},${(0.55 * (1 - ph * ph)).toFixed(3)})`; ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+  // now and then a splash (a fish breaking the surface)
+  if (Math.random() < 0.006 && G.parts.length < GFX.parts) for (let i = 0; i < 7; i++) G.parts.push({ x: o.x + rr(-0.15, 0.15), y: o.y + rr(-0.15, 0.15), z: 2, vx: rr(-1.2, 1.2), vy: rr(-1.2, 1.2), vz: rr(40, 80), life: rr(0.35, 0.6), t: 0, col: `rgb(${C[0]},${C[1]},${C[2]})`, size: rr(1.2, 2) });
+}
+// a catch: a splash at the float (in this page, for whoever caught it)
+function fishSplash(o) { const C = FISH_FX_COL(G.world ? G.world.zoneAt(o.x, o.y) : 0); if (G.parts.length < GFX.parts) for (let i = 0; i < 12; i++) G.parts.push({ x: o.x + rr(-0.2, 0.2), y: o.y + rr(-0.2, 0.2), z: 2, vx: rr(-2, 2), vy: rr(-2, 2), vz: rr(50, 110), life: rr(0.4, 0.7), t: 0, col: `rgb(${C[0]},${C[1]},${C[2]})`, size: rr(1.4, 2.4) }); }
 
 // ===== Input, title screen, main loop =====
 function initInput() {
@@ -15919,7 +16148,10 @@ function frameBody(now) {
     const ms = cpuAcc / fpsN, f = Math.round(fpsN / fpsAcc) + ' fps';
     const fv = fpsN / fpsAcc, fc = fv >= 120 ? '#6fe07a' : fv >= 55 ? '#f0d060' : '#ff6a50';
     // sit just left of the minimap (follows interface size), never on top of it
-    const mmw = $('mmwrap'); if (mmw && mmw.offsetParent) { const r = mmw.getBoundingClientRect(); $('fps').style.right = Math.round(innerWidth - r.left + 10) + 'px'; $('fps').style.top = Math.round(r.top + 2) + 'px'; }
+    // (only while it has not been moved in Edit interface, and never while it is being dragged: that would pin its right
+    // edge while its left edge follows the mouse, stretching it, and pull it back afterwards)
+    const mmw = $('mmwrap'), fe = $('fps'), L = typeof LAYOUT !== 'undefined' ? LAYOUT : null;
+    if (mmw && mmw.offsetParent && !(L && (L.has('fps') || (L.drag && L.drag.el === fe)))) { const r = mmw.getBoundingClientRect(), z = L ? L.zoomOf(fe) : 1; fe.style.left = ''; fe.style.right = Math.round((innerWidth - r.left + 10) / z) + 'px'; fe.style.top = Math.round((r.top + 2) / z) + 'px'; }
     $('fps').innerHTML = SETTINGS.fps ? `<b style="color:${fc}">${f}</b> · ${ms.toFixed(1)} ms` : '';
     const sf = $('setFps'); if (sf) sf.textContent = `${f} · game work ${ms.toFixed(1)} ms per frame (≈${Math.round(1000 / Math.max(0.3, ms))} fps possible)`;
     fpsAcc = 0; fpsN = 0; cpuAcc = 0;

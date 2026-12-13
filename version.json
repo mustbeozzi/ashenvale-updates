@@ -1,8 +1,8 @@
 {
-"version": 1797120683,
+"version": 1797128431,
 "files": {
 "shell.html": "7867d80a20bf8284f6ea85a91c747c405e8be6770c7ebff30f971d6bf64c13fb",
-"index.html": "d50c02b1d3c433f556115e220609010f888a85a0ab3b2e2e0c2966f845efd0dd",
+"index.html": "edba1a915cba0725c81f7bf431e935660e8705d1a71b54703a4a2d8d95f87b74",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
 "spr/m_leather_hood.webp": "beaf9db342f8c30fbbdb4828a611cdbc8b5d3f74b15e5bba5a8dd39c75d9499d",
@@ -40,6 +40,7 @@
 "spr/f_cloth_pants.webp": "820d416b38f0d75b028a53f691abc021ce020e95c3295628773a9a9d502c5ff0",
 "spr/m_mage_skirt.webp": "e5c7c84279765d477275902944e63dece5a7c79b0d5b46170477bc801b6cf3ca",
 "spr/f_default_legs.webp": "ef998a27a1748cd2beb2c9a43503ed878baef901d6b591c846a35934685e640b",
+"spr/f_fishing_rod.webp": "a88a8ad032fa91f649536bfd6e0af2ed3e485e7f9363d01d6993b44fa877bafc",
 "spr/e_fire_ant.webp": "9b64c9385fa9f5f09b7267b7645990db86f01aed6fb4c4af05f7a7026ddce7c0",
 "spr/f_cloth_gloves.webp": "6a760990d25fc4047e81c3d8ede73932208a552c7a610f05d198c961bd30693a",
 "spr/f_leather_boots.webp": "118f7a3253b912f17b73d5a5b7b8d2afe5b689281b24e18fd22f2558844b3dd1",
@@ -99,7 +100,7 @@
 "spr/m_plate_helm.webp": "fbec0db36045539222181df6a3cc6f430f07e4a48409a732d55b888c0b682ec4",
 "spr/e_skeleton_mage_high_boss.webp": "6fc681d26dcf83626de0f599e574dc158e911c6a3cf32a9aa3f7d4a372293830",
 "spr/m_mage_boots.webp": "c10b0fe68b487aafb1bb2581ed8eb90961057b3afde619db538e9eb44c33272e",
-"spr/meta.json": "43d785842c4b9d51c3d82d7a2a9b71ae203c380f8db4aa47b6ad651a25424576",
+"spr/meta.json": "a59b6396baebb6697ffb1a75e983991c357581fa430126a191a18a01bf699a42",
 "spr/LICENSE-FLARE.txt": "3f941b3b89cf7b8370ceb83cc76d2120d471b58735d8ca60238a751a48d7f72f",
 "spr/f_mage_sleeves_alt1.webp": "cbeacb7edf4c7ec082a33cf900b835d494c810804f398876ce1a4b3065254b51",
 "spr/e_skeleton_weak.webp": "ce99bdb0abcd42accb439c9731d19b46d48eda9b3b44a6c783da87a7c6db1738",
@@ -132,6 +133,7 @@
 "spr/f_mage_hood_alt2.webp": "7db2a16f3507c7f0b06432e3c13f72fae5f35eaba2fd2cccc8748d45e1a6041b",
 "spr/m_mace.webp": "dbd8e39604b0638edcea4ef4c7e13db8c76a27caecd0d6638ac2269f91a383fd",
 "spr/favicon-32.png": "52efe0159570be1c4e6b3e5054ba2d951f76bb9c10bb1d5e3fe74905b7ab5696",
+"spr/m_fishing_rod.webp": "f47286cf46c5ee90faf20a0a09997545f13835708bd17836c9e21230ddd7ee0b",
 "spr/world.json": "c68384eecaf130f2c1ca360b5c03b0a8584dae9f7280cea473fd84cdab65571d",
 "spr/m_default_feet.webp": "6dbe8ce1b5a11b8dbaf5832ebbeaace71c6b4c658deffa8a47d73b48dd1ab0c5",
 "spr/f_wand.webp": "3e72c64c54a92fb59a099fa22202612fd5ae6d863fa042f197e58d50cf4fbbf0",
@@ -164,7 +166,7 @@
 "gs/core.js": "88d27c3e99e216aacfc3bc886b7ceab35cc9d050c37f2a5bd8f3b335a5d7b795",
 "gs/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
 "gs/worker.js": "ee3a06724c1d4dcdca7a6efaed96b7ce6ea1e3b3c45c7c1cc2a1e4e0b1bb2633",
-"gs/prelude.js": "36133d8153bc83ec6971cf3e75b63e964b39dcc8b55a02946803febc85d6cf5f",
+"gs/prelude.js": "eac829e94c807798797ed06629a83fbd1607ff075d93744b971a111ba8d4b9f8",
 "srv/acme.js": "0a3dc66e9447e9f4d82377af6d3b53e59ccdb1a1d65ae983779f82f41166471d",
 "srv/server.js": "f20d2f9ad7f531ac18fbb779a97b5f81af3ddb9a07a3a9c0b24e37b043217668",
 "srv/node_modules/ws/browser.js": "010da44addea1d88b2b732540c3f1fd0cbcb28926b96623d4c64222e0ead2d0e",
@@ -191,7 +193,7 @@
 "srv/gserver/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
 "srv/gserver/gameserver.js": "591c91798d77f6754a1d50b568b519d1047b92e538ca5324c720cfa996488e78",
 "srv/gserver/worker.js": "ee3a06724c1d4dcdca7a6efaed96b7ce6ea1e3b3c45c7c1cc2a1e4e0b1bb2633",
-"srv/gserver/prelude.js": "36133d8153bc83ec6971cf3e75b63e964b39dcc8b55a02946803febc85d6cf5f",
+"srv/gserver/prelude.js": "eac829e94c807798797ed06629a83fbd1607ff075d93744b971a111ba8d4b9f8",
 "srv/gserver/host.js": "410e7d8eb8a116a9761d1a03820542cfc0e0b7af90b4de40a48e34c305892cc0"
 },
 "server": {

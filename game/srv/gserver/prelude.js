@@ -893,7 +893,7 @@ SRV.goalRoll = function () {
   }
   const ng = goalForWeek(wk);
   SRV.goal = { wk, id: ng.id, got: {}, donors: {}, stage: 0, carry, last, owed }; SRV.goalDirty = true;
-  if (Q.wk) SRV.tell('A new community goal: ' + ng.name + '. Hand in items at Quartermaster Brann on the Cinderhallow square.' + (carry ? ' Last week\'s goal was finished: +' + carry.pct + '% EXP, drops and gold and +' + carry.gather + '% gathering all week!' : ''), '#e8c470', 'Community Goal');
+  if (Q.wk) SRV.tell('A new community goal: ' + ng.name + '. Hand in items at the Goal Board on the Cinderhallow square.' + (carry ? ' Last week\'s goal was finished: +' + carry.pct + '% EXP, drops and gold and +' + carry.gather + '% gathering all week!' : ''), '#e8c470', 'Community Goal');
 };
 // the bonus right now, set into the game every second (and sent to the browsers)
 SRV.goalApply = function () {
@@ -924,7 +924,7 @@ SRV.goalGiveOwed = function (s, o) {
   if (!(o.gifts > 0) && !o.title) delete SRV.goal.owed[p.name.toLowerCase()];
   SRV.goalDirty = true; s.dirty = true;
 };
-// near the Quartermaster or the board in the open world
+// near the Goal Board in the open world
 SRV.nearGoal = function () { const p = P_, B = G.world && G.world.goalBoard; return !!(B && SRV.inst === SRV.world && !p.dead && Math.hypot(p.x - B.x, p.y - B.y) < 7); };
 SRV.goalView = function (s) {
   const Q = SRV.goal, g = goalById(Q.id), L = Object.values(Q.donors).sort((a, b) => b.v - a.v || a.at - b.at), k = s.p.name.toLowerCase(), i = L.findIndex(e => e.k === k);
@@ -946,7 +946,7 @@ if (SRV.hasGoal) {
       Q.got[w.k] = (Q.got[w.k] || 0) + pts; given += pts; n += take; what[itemName(it)] = (what[itemName(it)] || 0) + take;
       if (take >= it.qty) p.bag[i] = null; else it.qty -= take;
     }
-    if (!given) { log(Object.keys(g.need).every(k => (Q.got[k] || 0) >= g.need[k]) ? 'The goal is already finished. Thank you!' : 'You have nothing the Quartermaster still needs for that.', '#ff8060'); s.out.push(['gb', SRV.goalView(s)]); return; }
+    if (!given) { log(Object.keys(g.need).every(k => (Q.got[k] || 0) >= g.need[k]) ? 'The goal is already finished. Thank you!' : 'You have nothing the goal still needs for that.', '#ff8060'); s.out.push(['gb', SRV.goalView(s)]); return; }
     const k = p.name.toLowerCase(), e = Q.donors[k] || (Q.donors[k] = { k, n: p.name, v: 0 });
     e.v += given; e.n = p.name; e.at = Date.now(); SRV.goalDirty = true; s.dirty = true;
     log('You give ' + Object.entries(what).map(([nm, q]) => nm + ' x' + q).join(', ') + ' to the community goal (+' + fmt(given) + ').', '#e8c470'); sfx('coin');
@@ -1288,7 +1288,7 @@ SRV.aQueue = function (s, mode) {
   if (!SRV.hasArena || !ARENA_MODES.includes(mode)) return;
   if (s.ar) { log('You are in an Arena match already.', '#ff8060'); return; }
   if (s.aq) { log('You are in the Arena queue already.', '#ff8060'); return; }
-  if (!SRV.aNear()) { log('Talk to the Arena Master in Cinderhallow to join the queue.', '#ff8060'); return; }
+  if (!SRV.aNear()) { log('Talk to the Arena Master in the Arena Quarter (south of Cinderhallow) to join the queue.', '#ff8060'); return; }
   const team = SRV.aTeamOf(s, mode);
   if (!team) { log(mode === 1 ? '' : 'For ' + arenaModeName(mode) + ' you need a party of exactly ' + mode + ' players, all online.', '#ff8060'); return; }
   if (team.length !== mode) { log('For ' + arenaModeName(mode) + ' you need a party of exactly ' + mode + ' players (yours has ' + team.length + ').', '#ff8060'); return; }
@@ -1796,7 +1796,7 @@ if (SRV.hasHall) {
   // depositing for the next level (one-way; never more than it still needs)
   ACT.ghGive = function (key) {
     const s = SRV.ses, p = P_, G = SRV.gOf(s); if (!G) return;
-    if (!SRV.ghWhere(s)) { log('Deposit at the Guild Steward in Cinderhallow, or at the Project Board in your Guild Hall.', '#ff8060'); return; }
+    if (!SRV.ghWhere(s)) { log('Deposit at the Guild Steward in the Guild Quarter, or at the Project Board in your Guild Hall.', '#ff8060'); return; }
     const h = SRV.gHall(G), need = ghCost(h.lvl + 1); if (!need) { log('Your Guild Hall is at its highest level.', '#e8c470'); return; }
     const all = /^all:(ore|herb|mat)$/.exec(key); let given = 0; const what = {};
     for (let i = 0; i < p.bag.length; i++) {
@@ -1814,7 +1814,7 @@ if (SRV.hasHall) {
   };
   ACT.ghGold = function (amt) {
     const s = SRV.ses, p = P_, G = SRV.gOf(s); if (!G) return;
-    if (!SRV.ghWhere(s)) { log('Deposit at the Guild Steward in Cinderhallow, or at the Project Board in your Guild Hall.', '#ff8060'); return; }
+    if (!SRV.ghWhere(s)) { log('Deposit at the Guild Steward in the Guild Quarter, or at the Project Board in your Guild Hall.', '#ff8060'); return; }
     const h = SRV.gHall(G), need = ghCost(h.lvl + 1); if (!need) return;
     const n = Math.min(Math.floor(+amt || 0), p.gold, need.gold - (h.fund.gold || 0)); if (!(n > 0)) { log(p.gold > 0 ? 'The hall needs no more gold for its next level.' : 'You have no gold.', '#ff8060'); return; }
     p.gold -= n; h.fund.gold = (h.fund.gold || 0) + n; const k = SRV.gk(p.name); h.by[k] = (h.by[k] || 0) + Math.ceil(n / 100); SRV.gdbDirty = true; s.dirty = true;
@@ -1823,7 +1823,7 @@ if (SRV.hasHall) {
   ACT.ghBuild = function () {
     const s = SRV.ses, G = SRV.gOf(s); if (!G) return;
     if (!SRV.gOfficer(G, s)) { log('Only the guild leader and officers can build.', '#ff8060'); return; }
-    if (!SRV.ghWhere(s)) { log('Build at the Guild Steward in Cinderhallow, or at the Project Board in your Guild Hall.', '#ff8060'); return; }
+    if (!SRV.ghWhere(s)) { log('Build at the Guild Steward in the Guild Quarter, or at the Project Board in your Guild Hall.', '#ff8060'); return; }
     const h = SRV.gHall(G), need = ghCost(h.lvl + 1); if (!need) return;
     for (const k of Object.keys(need)) if ((h.fund[k] || 0) < need[k]) { log('The next level is not paid for yet.', '#ff8060'); return; }
     for (const k of Object.keys(need)) h.fund[k] -= need[k];
@@ -1845,7 +1845,7 @@ if (SRV.hasHall) {
   };
   ACT.ghGo = function () {
     const s = SRV.ses, p = P_, G = SRV.gOf(s); if (!G) { log('You are not in a guild.', '#ff8060'); return; }
-    if (G.h.lvl < 1) { log('Your guild has no hall yet: the Guild Steward in Cinderhallow helps you build one.', '#ff8060'); return; }
+    if (G.h.lvl < 1) { log('Your guild has no hall yet: the Guild Steward in the Guild Quarter helps you build one.', '#ff8060'); return; }
     if (s.inst !== SRV.world) { log(s.inst && s.inst.ghid === G.id ? 'You are in your Guild Hall.' : 'You can only go to your Guild Hall from the open world.', '#ff8060'); return; }
     if (p.dead || s.ar || SRV.tradeOf(s)) return;
     if ((p.combatT || 0) < 5) { log('You cannot go to your Guild Hall while fighting.', '#ff8060'); return; }
@@ -1938,7 +1938,7 @@ SRV.ghRoll = function () {
       }
       console.log('[guild] week ' + D.wk + ' Renown ' + (i + 1) + '. <' + G.name + '> ' + G.h.ct.ren);
     });
-    if (L.length) SRV.tell('The guilds of the week: ' + L.map((G, i) => (i + 1) + '. <' + G.name + '>').join(', ') + '. Their banners hang in Cinderhallow\'s square this week.', '#6fe08a', 'Guild Renown');
+    if (L.length) SRV.tell('The guilds of the week: ' + L.map((G, i) => (i + 1) + '. <' + G.name + '>').join(', ') + '. Their banners hang in the Guild Quarter this week.', '#6fe08a', 'Guild Renown');
   }
   D.wk = wk; SRV.gdbDirty = true;
   for (const s of SRV.sessions.values()) s.out.push(['gtop', D.top]);
@@ -2237,5 +2237,16 @@ SRV.tpTick = function () {
   const s = ap0.apply(this, arguments);
   try { if (s && s.p && typeof tmogData === 'function') { const T = tmogData(s.p); if (!T.st) { T.st = 1; for (const it of s.save.stash || []) tmogUnlock(s.p, it); } } } catch (e) { console.log('[transmog] login: ' + e.message); }
   return s;
+}; }
+// ===== Fishing the RuneScape way: which places are open (sent when they change) and who fishes where nearby =====
+{ const sn0 = SRV.snap; SRV.snap = function (s) {
+  const out = sn0(s), I = s.inst, W = I && I.map;
+  if (W && W.fishGrounds && s.p) {
+    if (s.fsV !== (W.fishV || 0) || s.fsI !== I) { s.fsV = W.fishV || 0; s.fsI = I; const L = []; for (const g of W.fishGrounds) for (const o of g.spots) if (!o.depleted) L.push(o.oi); out.fs = L; }
+    const fl = [];
+    for (const q of I.players) if (q !== s.p && q.picking && q.picking.kind === 'fishing' && q.picking.o && q.picking.o.oi !== undefined && Math.abs(q.x - s.p.x) < 26 && Math.abs(q.y - s.p.y) < 26) fl.push([q.name, q.picking.o.oi, Math.round(q.picking.t * 10) / 10]);
+    if (fl.length) out.fl = fl;
+  }
+  return out;
 }; }
 `;
