@@ -7,7 +7,8 @@ const crypto = require('crypto');
 
 function makeChecker(core) {
   const L = core.run(`({ BASES, RARITY, GRADES, AFFIXES, affixBase, QUALITY_CAP, GEMS, GEM_TIERS, ORB_TYPES, ORB_TIERS, MATS, KEYS,
-    PROF_ITEMS, MAX_LEVEL, migrateItem3, vaultGold, SLOT_NAMES, towerItemOk: typeof towerItemOk === 'function' ? towerItemOk : null })`);
+    PROF_ITEMS, MAX_LEVEL, migrateItem3, vaultGold, SLOT_NAMES, towerItemOk: typeof towerItemOk === 'function' ? towerItemOk : null,
+    GEAR: typeof GEAR === 'object' ? GEAR : {}, makeGear: typeof makeGear === 'function' ? makeGear : null, gearMinQ: typeof gearMinQ === 'function' ? gearMinQ : () => 0 })`);
   const R0 = (v) => Math.round(v);
   const isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   const fmt = n => Number(n).toLocaleString('en-US');
@@ -18,6 +19,7 @@ function makeChecker(core) {
 
   function itemLabel(it) {
     if (!it || typeof it !== 'object') return 'Unknown item';
+    if (it.kind === 'gear' && it.gid !== undefined) return `"${String(it.name || it.gid).slice(0, 60)}" (item level ${it.ilvl})`;
     if (it.kind === 'gear') return `"${it.plus ? '+' + it.plus + ' ' : ''}${String(it.name || it.base || 'gear').slice(0, 60)}" (${QN(it.rarity)}, item level ${it.ilvl})`;
     if (it.kind === 'gem') return `${L.GEM_TIERS[it.tier] || 'tier ' + it.tier} ${(L.GEMS[it.gem] || { name: it.gem }).name} x${it.qty}`;
     if (it.kind === 'orb') return `${(L.ORB_TIERS[it.tier] || { name: 'tier ' + it.tier }).name} ${L.ORB_TYPES[it.otype] || it.otype} Orb x${it.qty}`;
@@ -47,6 +49,20 @@ function makeChecker(core) {
       case 'prof': if (!L.PROF_ITEMS[it.id]) bad('there is no such crafting item'); return out;
       case 'gear': break;
       default: bad('there is no such kind of item'); return out;
+    }
+    // fixed gear (an id): every copy has exactly the numbers of its item
+    if (it.gid !== undefined) {
+      const d = L.GEAR[it.gid]; if (!d || !L.makeGear) { bad('there is no such item'); return out; }
+      if (!isInt(it.rarity, 0, 4) || (d.rar === 4) !== (it.rarity === 4) || (d.novice && it.rarity !== 0) || it.rarity < L.gearMinQ(d)) { bad(`a ${QN(it.rarity)} version of an item that has no such quality`); return out; }
+      const e = L.makeGear(it.gid, null, it.rarity);
+      if (!Array.isArray(it.sockets) || it.sockets.length !== e.sockets.length) bad(`${Array.isArray(it.sockets) ? it.sockets.length : 0} sockets — this item has ${e.sockets.length}`);
+      for (const g of it.sockets || []) if (g && (!L.GEMS[g.gem] || !isInt(g.tier, 0, 5))) bad('a gem in a socket that does not exist');
+      if (it.plus) bad(`+${it.plus} on an item that cannot be upgraded`);
+      const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
+      if (slotKey && !(e.slot === 'ring' ? ['ring1', 'ring2'] : [e.slot]).includes(slotKey) && !(slotKey === 'offhand' && e.base === 'dagger')) bad(`worn in the ${L.SLOT_NAMES[slotKey] || slotKey} slot`);
+      if (it.base !== e.base || it.slot !== e.slot || it.ilvl !== e.ilvl || !same(it.dmg, e.dmg) || !same(it.armor, e.armor) || !same(it.stats, e.stats)) bad('its numbers are not the ones this item has');
+      if (it.trial !== undefined && (!L.towerItemOk || !L.towerItemOk(it))) bad('a Trial Tower reward that is not the real reward');
+      return out;
     }
     // gear: first the same update the game does when it loads an older item
     const oldItem = (it.v || 0) < 4;

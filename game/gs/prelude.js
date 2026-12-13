@@ -110,6 +110,7 @@ SRV.addPlayer = function (key, c, I, x, y, stash) {
   // of the game come off (gems in them go back to the bag or bank)
   normalizeStacks(s.p.bag); normalizeStacks(s.save.stash);
   for (const it of [...Object.values(s.p.equip), ...s.p.bag, ...s.save.stash]) fixSockets(it, s.p.bag, s.save.stash);
+  if (s.p._gearMsg) { const [was, g] = s.p._gearMsg; delete s.p._gearMsg; s.dirty = true; s.out.push(['log', gearSwitchMsg(was, g), '#e8c470']); }
   s.p._ses = s; s.p.coopP = true; s.p.lvl = s.p.level; s.p.name = c.name;
   SRV.sessions.set(key, s); SRV.joinInst(s, I, x, y);
   return s;
@@ -641,7 +642,7 @@ ACT.faireSpin = function () {
   if (/tokens/.test(lab)) { const n = parseInt(lab, 10); const g = SRV.faireEarn(s, n, 'the Wheel of Fortune'); text = g ? 'You win ' + g + ' tokens!' : 'Tokens! (but you have reached today\'s limit)'; }
   else if (lab === 'Gold') { const g = Math.round(chestGold(p.level) * 3); p.gold += g; text = 'You win ' + fmt(g) + ' gold!'; }
   else {
-    const items = lab === 'Draughts' ? [{ uid: uid(), kind: 'potion', id: 'hp', qty: 3 }, { uid: uid(), kind: 'potion', id: 'mp', qty: 3 }] : lab === 'Lesser Orb' ? [{ uid: uid(), kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: 1, qty: 1 }] : [{ uid: uid(), kind: 'gem', gem: pick(GEM_KEYS), tier: 1, qty: 1 }];
+    const items = lab === 'Draughts' ? [{ uid: uid(), kind: 'potion', id: 'hp', qty: 3 }, { uid: uid(), kind: 'potion', id: 'mp', qty: 3 }] : lab === 'Gem' ? [{ uid: uid(), kind: 'gem', gem: pick(GEM_KEYS), tier: 1, qty: 1 }] : [genItem(p.level, { cls: p.cls, rarity: 1 })]; // 'Tier gear': a Radiant tier item for your class at your level
     if (give(items)) text = 'You win ' + items.map(x => itemName(x) + (x.qty > 1 ? ' x' + x.qty : '')).join(' and ') + '!';
     else { const g = SRV.faireEarn(s, 10, 'the Wheel of Fortune: your bags were full'); text = 'Your bags were full: ' + g + ' tokens instead.'; }
   }
@@ -802,11 +803,11 @@ SRV.wevEnd = function () {
   const bonus = E.kind === 'rift' && E.closed ? 1.5 : 1, top = [];
   L.forEach((c, i) => {
     if (c.v < best * 0.1) return;
-    const place = Math.min(i, 3), gold = Math.round(wevGold(E.z, place) * bonus), items = [];
-    if (i === 0) { items.push({ uid: uid(), kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: 2, qty: 1 }, { uid: uid(), kind: 'gem', gem: pick(GEM_KEYS), tier: 2, qty: 1 }); }
-    else if (i === 1) items.push({ uid: uid(), kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: 2, qty: 1 });
-    else if (i === 2) items.push({ uid: uid(), kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: 1, qty: 1 });
-    else if (Math.random() < 0.25) items.push(Math.random() < 0.6 ? { uid: uid(), kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: 1, qty: 1 } : { uid: uid(), kind: 'gem', gem: pick(GEM_KEYS), tier: 1, qty: 1 });
+    // (the top places used to win orbs too: their gold now)
+    const r3 = i >= 3 && Math.random() < 0.25 ? (Math.random() < 0.6 ? 'orb' : 'gem') : null;
+    const extra = i === 0 ? ORB_GOLD[2] : i === 1 ? ORB_GOLD[2] : i === 2 ? ORB_GOLD[1] : r3 === 'orb' ? ORB_GOLD[1] : 0;
+    const place = Math.min(i, 3), gold = Math.round(wevGold(E.z, place) * bonus) + extra, items = [];
+    if (i === 0 || r3 === 'gem') items.push({ uid: uid(), kind: 'gem', gem: pick(GEM_KEYS), tier: i === 0 ? 2 : 1, qty: 1 });
     if (i < 3) top.push(c.n);
     const s = [...SRV.sessions.values()].find(o => !o.sessionGone && o.p.name.toLowerCase() === c.n.toLowerCase());
     if (s) {
@@ -910,14 +911,14 @@ SRV.goalGiveOwed = function (s, o) {
   const p = s.p, F = faireOf(p), got = [];
   if (o.title) { if (FAIRE_TITLES.patron && !F.own.includes('patron')) F.own.push('patron'); o.title = false; got.push('the title Patron of Cinderhallow (choose it in the Wardrobe, Esc menu)'); }
   while ((o.gifts | 0) > 0) {
-    const items = Math.random() < 0.5 ? [{ uid: uid(), kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: 2, qty: 1 }] : [];
+    const items = []; // (the gift's orb is now part of its gold)
     if (items.length) {
       const bag = p.bag.map(x => x && Object.assign({}, x)), st = s.save && s.save.stash ? s.save.stash.map(x => x && Object.assign({}, x)) : null;
       let ok = true; for (const x of items) if (!addToContainer(bag, x) && !(st && addToContainer(st, x))) ok = false;
       if (!ok) { s.out.push(['log', 'Your bags and stash are full: free a slot for your community goal gift.', '#ff8060']); break; }
       for (let i = 0; i < bag.length; i++) p.bag[i] = bag[i]; if (st) for (let i = 0; i < st.length; i++) s.save.stash[i] = st[i];
     }
-    const gold = Math.round(chestGold(p.level) * 8); p.gold += gold; o.gifts--;
+    const gold = Math.round(chestGold(p.level) * 8) + (Math.random() < 0.5 ? ORB_GOLD[2] : 0); p.gold += gold; o.gifts--;
     got.push(fmt(gold) + ' gold' + (items.length ? ' and a ' + itemName(items[0]) : ''));
   }
   if (got.length) { s.out.push(['banner', 'Community Goal', 'Thank you for your help!', '#e8c470']); s.out.push(['log', 'Community goal (' + (o.why || []).join(', ') + '): you receive ' + got.join(', ') + '.', '#e8c470']); }
@@ -1128,7 +1129,7 @@ SRV.snap = function (s) {
   return out;
 };
 // everything of the character the browser shows in its windows (as JSON text; sent only when it changed)
-SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower', 'cos', 'fish', 'tmog'];
+SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower', 'cos', 'fish', 'tmog', 'gearV'];
 SRV.charData = function (s) { const p = s.p, o = {}; for (const k of SRV.CHAR_KEYS) o[k] = p[k]; o.stash = s.save.stash; return JSON.stringify(o); };
 function NET_KEY(I) { return I.id; }
 // ----- what a player may send (everything is checked: the browser is never trusted) -----
@@ -1233,9 +1234,8 @@ SRV.arenaRoll = function () {
         o.marks += arenaWeekMarks(rank);
         const P = ARENA_PRIZES[i];
         if (P) {
-          for (let j = 0; j < P.orbs; j++) o.items.push({ kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: P.orbT, qty: 1 });
           for (let j = 0; j < P.gems; j++) o.items.push({ kind: 'gem', gem: pick(GEM_KEYS), tier: P.gemT, qty: 1 });
-          o.gold += arenaPrizeGold(b, rank);
+          o.gold += arenaPrizeGold(b, rank) + P.orbs * ORB_GOLD[P.orbT]; // (what were orbs: their gold)
         }
         if (rank <= 3 && !o.titles.includes('agladiator')) o.titles.push('agladiator');
         if (rank === 1 && !o.titles.includes('agrand')) o.titles.push('agrand');
@@ -1252,6 +1252,7 @@ SRV.arenaGiveOwed = function (s, o) {
   const p = s.p, F = faireOf(p), got = [];
   for (const t of (o.titles || []).splice(0)) if (FAIRE_TITLES[t] && !F.own.includes(t)) { F.own.push(t); got.push('the title ' + FAIRE_TITLES[t].name); }
   if (o.marks > 0) { F.am = arenaMarks(p) + o.marks; got.push(o.marks + ' Arena Marks'); o.marks = 0; }
+  o.gold = (o.gold || 0) + SRV.legacyOut(o);
   if (o.gold > 0) { p.gold += o.gold; got.push(fmt(o.gold) + ' gold'); o.gold = 0; }
   const left = [];
   for (const x of o.items || []) {
@@ -1626,6 +1627,8 @@ SRV.gLoad = function (d) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   SRV.gdb = { g: obj(d.g), dead: obj(d.dead), wk: typeof d.wk === 'string' ? d.wk : '', top: Array.isArray(d.top) ? d.top : [], owed: obj(d.owed) };
   for (const G of Object.values(SRV.gdb.g)) { G.mem = obj(G.mem); G.gone = Array.isArray(G.gone) ? G.gone : []; G.inv = obj(G.inv); SRV.gHall(G); }
+  // fixed gear: the Guild Stash's old gear becomes the new items; upgrade orbs in it become gold in the hall's fund
+  for (const G of Object.values(SRV.gdb.g)) { const h = G.h, g = convertBox(h.stash, null); if (g) { h.fund.gold = (h.fund.gold || 0) + g; h.slog.push([Date.now(), 'Cinderhallow', 'put', fmt(g) + ' gold (for the old upgrade orbs)']); SRV.gdbDirty = true; } }
 };
 // what a member's page is told about their guild
 SRV.gView = function (s) {
@@ -1858,7 +1861,7 @@ if (SRV.hasHall) {
   ACT.ghPut = function (i, uidMeant) {
     const s = SRV.ses, p = P_, G = SRV.gOf(s); if (!G || !SRV.ghNearStash(s)) return;
     const it = p.bag[i]; if (!it || it.uid !== uidMeant) { log('That item has moved: try again.', '#ff8060'); s.out.push(['gst', SRV.ghStashView(s)]); return; }
-    if (!['gear', 'gem', 'orb', 'mat', 'potion', 'prof'].includes(it.kind)) { log('That cannot go in the Guild Stash.', '#ff8060'); return; }
+    if (!['gear', 'gem', 'mat', 'potion', 'prof'].includes(it.kind)) { log('That cannot go in the Guild Stash.', '#ff8060'); return; }
     if (it.bound || it.trial) { log('That item cannot be traded, so it cannot go in the Guild Stash.', '#ff8060'); return; }
     const V = SRV.ghStashView(s), h = G.h, j = h.stash.indexOf(null);
     if (j < 0 || j >= V.n) { log('The Guild Stash is full.', '#ff8060'); return; }
@@ -1915,7 +1918,7 @@ SRV.ghJobDone = function (G, j) {
     const e = G.mem[key]; if (!e) continue;
     const o = SRV.gdb.owed[key] || (SRV.gdb.owed[key] = { gold: 0, items: [], why: [] });
     o.gold += Math.round(chestGold(e.l || 1) * C.gold);
-    if (C.orbT >= 0) { o.items.push({ kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: C.orbT, qty: 1 }); o.items.push({ kind: 'gem', gem: pick(GEM_KEYS), tier: C.orbT, qty: 1 }); }
+    if (C.orbT >= 0) { o.gold += ORB_GOLD[C.orbT]; o.items.push({ kind: 'gem', gem: pick(GEM_KEYS), tier: C.orbT, qty: 1 }); } // (what was an orb: its gold)
     if (o.why.length < 6) o.why.push('contract "' + GH_JOBS[j.k].name + '"');
   }
   SRV.gTell(G, 'Contract finished: ' + GH_JOBS[j.k].text(j.need) + '! +' + GH_RENOWN + ' Renown for <' + G.name + '>, and a reward chest for everyone who helped.', '#ffd060');
@@ -1933,7 +1936,7 @@ SRV.ghRoll = function () {
         const e = G.mem[k]; if (!e) continue;
         const o = D.owed[k] || (D.owed[k] = { gold: 0, items: [], why: [] });
         o.gold += Math.round(chestGold(e.l || 1) * P.gold);
-        o.items.push({ kind: 'orb', otype: pick(Object.keys(ORB_TYPES)), tier: P.orbT, qty: 1 }, { kind: 'gem', gem: pick(GEM_KEYS), tier: P.gemT, qty: 1 });
+        o.gold += ORB_GOLD[P.orbT]; o.items.push({ kind: 'gem', gem: pick(GEM_KEYS), tier: P.gemT, qty: 1 }); // (what was an orb: its gold)
         if (o.why.length < 6) o.why.push('<' + G.name + '> ' + (i + 1) + (['st', 'nd', 'rd'][i]) + ' on the Renown ladder');
       }
       console.log('[guild] week ' + D.wk + ' Renown ' + (i + 1) + '. <' + G.name + '> ' + G.h.ct.ren);
@@ -1943,8 +1946,11 @@ SRV.ghRoll = function () {
   D.wk = wk; SRV.gdbDirty = true;
   for (const s of SRV.sessions.values()) s.out.push(['gtop', D.top]);
 };
+// upgrade orbs no longer exist: any still waiting in a reward box become their gold
+SRV.legacyOut = function (o) { let g = 0; o.items = (o.items || []).filter(x => { if (x && x.kind === 'orb') { g += legacyGold(x); return false; } return true; }); return Math.round(g); };
 SRV.ghGiveOwed = function (s, o) {
   const p = s.p, got = [], left = [];
+  o.gold = (o.gold || 0) + SRV.legacyOut(o);
   if (o.gold > 0) { p.gold += o.gold; got.push(fmt(o.gold) + ' gold'); o.gold = 0; }
   for (const x of o.items || []) {
     const it = Object.assign({ uid: uid() }, x), bag = p.bag.map(y => y && Object.assign({}, y));
@@ -1998,6 +2004,25 @@ SRV.tpLoad = function (d) {
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   SRV.tp = { o: obj(d.o), box: obj(d.box), hist: obj(d.hist), seq: Number.isFinite(d.seq) ? d.seq : 0, log: Array.isArray(d.log) ? d.log : [] };
   for (const b of Object.values(SRV.tp.box)) { if (!Array.isArray(b.it)) b.it = []; b.g = Math.max(0, +b.g || 0); }
+  SRV.tpGearSwitch();
+};
+// fixed gear: listed gear becomes the new items (the difference in value to the seller's box); orb orders end
+// (what was held goes back as gold); orbs waiting in collection boxes become gold. Does nothing a second time.
+SRV.tpGearSwitch = function () {
+  const legacy = gk => { const m = /^o([a-z]+)(\d)$/.exec(gk || ''); return m ? { kind: 'orb', otype: m[1], tier: +m[2] } : null; };
+  for (const o of Object.values(SRV.tp.o)) {
+    if (o.t === 'g' && o.it && o.it.kind === 'gear') {
+      if (!o.it.gid) { const spill = [], n = convertOldGear(o.it, null, false, spill); if (n) { const b = SRV.tpBox(o.ck, o.n); b.g += oldGearGold(o.it, n); for (const g of spill) SRV.tpBoxAdd(b, g); o.it = n; SRV.tpDirty = true; } }
+      else refreshGear(o.it);
+    } else if ((o.t === 's' || o.t === 'b') && legacy(o.gk)) {
+      const b = SRV.tpBox(o.ck, o.n), r = SRV.tpLeft(o), L = legacy(o.gk);
+      if (o.t === 's' && r) b.g += legacyGold(Object.assign(L, { qty: r })); else if (o.t === 'b' && r) b.g += r * o.p;
+      delete SRV.tp.o[o.id]; SRV.tpDirty = true;
+    }
+  }
+  for (const b of Object.values(SRV.tp.box)) {
+    const g = convertBox(b.it, null); b.it = b.it.filter(Boolean); if (g) { b.g += g; SRV.tpDirty = true; }
+  }
 };
 SRV.tpCk = function (s) { return SRV.gk(s.p.name); };
 SRV.tpBox = function (ck, name) {

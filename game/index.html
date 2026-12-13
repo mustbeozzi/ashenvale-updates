@@ -152,7 +152,7 @@
 <link rel="icon" type="image/svg+xml" href="spr/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="spr/favicon-32.png">
 <link rel="apple-touch-icon" href="spr/apple-touch-icon.png">
-<meta name="claude:search" content="Grimpyre is a dark-fantasy isometric action RPG played in the browser. Players create a hero from four classes, fight monsters across an island of zones, run dungeons, collect and upgrade gear with orbs and gems, and store loot in a town stash. It uses pre-rendered 3D-style character sprites in a Diablo-like or MMORPG-like look.">
+<meta name="claude:search" content="Grimpyre is a dark-fantasy isometric action RPG played in the browser. Players create a hero from four classes, fight monsters across an island of zones, run dungeons, collect gear from Normal to Godly and socket it with gems, and store loot in a town stash. It uses pre-rendered 3D-style character sprites in a Diablo-like or MMORPG-like look.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -381,6 +381,14 @@ body.dragging .aslot{box-shadow:inset 0 0 0 1px #d9a441}
 .spell{cursor:grab}.spell.locked{cursor:default}.spell.onbar img{box-shadow:0 0 0 2px #d9a441}
 .spelltabs{display:flex;gap:6px;margin-bottom:4px}
 .tt-upg{color:#ffd860;font-size:11.5px;font-weight:600}.tt-sock{color:#e0b040;font-size:11px;margin-top:4px}
+#ggBody .gg-tiers{display:flex;gap:4px;margin:8px 0}#ggBody .gg-tiers .btn{margin:0;min-width:34px}#ggBody .gg-tiers .btn.on{border-color:var(--gold);color:var(--gold)}
+#ggBody .gg-head b{display:block;color:var(--gold);font:600 14px var(--serif)}#ggBody .gg-head small{display:block;color:#b8ac94;font-size:11.5px;line-height:1.4}#ggBody .gg-head .ok{color:#7ad070}
+#ggBody .gg-grp{margin:8px 0}#ggBody .gg-grp>small{color:#c8b890;font:600 11px var(--serif);letter-spacing:.06em;text-transform:uppercase}
+#ggBody .gg-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}#ggBody .gg-it{display:inline-block;padding:2px;border:1px solid transparent;border-radius:3px;cursor:help}#ggBody .gg-it.mine{border-color:#c9a24a;background:rgba(201,162,74,.12)}
+#ggBody .gg-it img{display:block;width:36px;height:36px;border:2px solid;background:#0c0a08}#ggBody .gg-all{display:block;margin-top:8px;font-size:12px;color:#c8b890}
+#ggBody .gg-bosses{max-height:min(520px,calc(100vh - 260px));overflow-y:auto;padding-right:4px}#ggBody .gg-boss{padding:6px 8px;margin:6px 0;background:rgba(0,0,0,.3);border:1px solid #3a2c1c}#ggBody .gg-boss.on{border-color:var(--gold)}#ggBody .gg-ch{color:#e0c070 !important}
+.fpick{display:block;margin-top:3px;max-width:280px;background:#120d08;color:#e8dcc0;border:1px solid #5a4528;border-radius:2px;font-size:12px;padding:2px 4px}.fpick optgroup{background:#1c140c;color:#c9a24a}.fpick option{background:#120d08;color:#e8dcc0}
+#ttype .tdrops{pointer-events:auto;cursor:pointer;color:#e0c070;text-decoration:underline}
 #jewelBody h4.sub{margin:12px 0 4px;font:600 12px var(--serif);color:var(--gold);letter-spacing:1px;text-transform:uppercase}
 .ench-top{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 8px}
 .ench-slot{position:relative;width:64px;height:64px;border:1px solid #6a5434;background:radial-gradient(circle,#1e1a1a,#0a0808);display:flex;align-items:center;justify-content:center;text-align:center;font:10px var(--serif);color:#6a5a48}
@@ -742,6 +750,7 @@ body:not(.playing) #announce.below{top:200px}
 <div id="p_char" class="panel frame hidden" style="width:600px"><div class="ph"><h3>Character</h3><span class="x" onclick="UI.close('char')">✕</span></div><div class="pb" id="charBody"></div></div>
 <div id="p_stash" class="panel frame hidden"><div class="ph"><h3>Stash</h3><span class="x" onclick="UI.close('stash')">✕</span></div><div class="pb"><div id="stashTabs"></div><div id="stashGrid" class="grid"></div><div class="pfoot"><button class="btn small" id="sortStash">Sort</button><span id="stashCount"></span></div><div class="hint">Drag items between your bag and stash, or click to move them.</div></div></div>
 <div id="p_vendor" class="panel frame hidden" style="width:360px"><div class="ph"><h3 id="vendorTitle">Merchant</h3><span class="x" onclick="UI.close('vendor')">✕</span></div><div class="pb" id="vendorBody"></div></div>
+<div id="p_gearguide" class="panel frame hidden" style="width:560px"><div class="ph"><h3>Gear Guide</h3><span class="x" onclick="UI.close('gearguide')">✕</span></div><div class="pb" id="ggBody"></div></div>
 <div id="p_jeweler" class="panel frame hidden" style="width:330px"><div class="ph"><h3>Calder — Gems</h3><span class="x" onclick="UI.close('jeweler')">✕</span></div><div class="pb" id="jewelBody"></div></div>
 <div id="p_dialog" class="panel frame hidden" style="width:360px"><div class="ph"><h3 id="dlgTitle"></h3><span class="x" onclick="UI.close('dialog')">✕</span></div><div class="pb" id="dlgBody"></div></div>
 <div id="p_spells" class="panel frame hidden" style="width:380px"><div class="ph"><h3>Abilities</h3><span class="x" onclick="UI.close('spells')">✕</span></div><div class="pb" id="spellBody"></div></div>
@@ -758,7 +767,7 @@ body:not(.playing) #announce.below{top:200px}
 <b>U</b><span>Drop rates for monsters, chests and dungeons</span><b>Mouse wheel</b><span>Zoom</span><b>Esc</b><span>Close windows · clear your target · then open the menu (Resume / Settings / Quit)</span></div>
 <p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Cinderhallow open at levels 40, 60, 80 and 100. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt).</div></div></div>
 
-<div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escNotes">Update Log</button><button class="brushbtn" id="escWardrobe">Wardrobe</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Exit Game</button><button class="brushbtn" id="escResume">Resume Game</button></div>
+<div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escNotes">Update Log</button><button class="brushbtn" id="escWardrobe">Wardrobe</button><button class="brushbtn" id="escGear">Gear Guide</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Exit Game</button><button class="brushbtn" id="escResume">Resume Game</button></div>
 <div id="p_settings" class="panel frame hidden" style="left:50%;top:60px;transform:translateX(-50%);width:640px;max-height:calc(100vh - 90px)"><div class="ph"><h3>Settings</h3><span class="x" onclick="UI.close('settings')">✕</span></div><div class="pb" id="settingsBody"></div></div>
 <div id="p_gemsock" class="panel frame hidden" style="width:420px"><div class="ph"><h3>Gem Socketing</h3><span class="x" onclick="UI.close('gemsock')">✕</span></div><div class="pb" id="gsBody"></div></div>
 <div id="p_enchant" class="panel frame hidden" style="width:400px"><div class="ph"><h3>Enchanting</h3><span class="x" onclick="UI.close('enchant')">✕</span></div><div class="pb" id="enchBody"></div></div>
@@ -4805,21 +4814,23 @@ function dropQuality(src, level, mf = 0, blessedBoost = 0) {
   return 2;
 }
 // ----- Loot tables (used by the game AND the staff Drop Rates viewer) -----
+// gear: the chance of a tier item (the tier of the monster's level; its quality from GEAR_Q[q]); gearN: how many rolls
+// (chests and bosses); boss: what the boss and the chest behind it add (BOSS_ODDS: Holy and Godly); gems as before
 const LOOT = {
-  mob:    { label: 'Normal monster', gold: 0.5, goldMul: 1, gear: 0.3, gear2: 0, q: 'mob', gem: 0.022, orb: 0.05, orbBonus: 0, potion: 0.05, mat: 0.26 },
-  elite:  { label: 'Elite monster', gold: 1, goldMul: 2, gear: 0.8, gear2: 0.15, q: 'elite', gem: 0.2, orb: 0.3, orbBonus: 0.5, potion: 0.12, mat: 0.26 },
-  named:  { label: 'Named zone elite', gold: 1, goldMul: 3, gear: 1, gear2: 0.5, q: 'named', q2: 'elite', ilvl: 2, gem: 1, orb: 1, orbBonus: 1, potion: 0.25, mat: 0.26 },
-  dmob:   { label: 'Group dungeon monster', gold: 0.5, goldMul: 1, gear: 0.48, gear2: 0, q: 'dmob', gem: 0.022, orb: 0.05, orbBonus: 0, orbDungeon: true, potion: 0.05, mat: 0.26 },
-  delite: { label: 'Group dungeon elite', gold: 1, goldMul: 2, gear: 1, gear2: 0.25, q: 'delite', gem: 0.2, orb: 0.3, orbBonus: 0.5, orbDungeon: true, potion: 0.12, mat: 0.26 },
-  dchest: { label: 'Group dungeon chest', gearN: [2, 3], q: 'dchest', gem: 0.6, gemLvl: 10, orb: 1, orbN: 1, orbBonus: 1, orbDungeon: true, goldK: 1 },
-  dboss:  { label: 'Group dungeon boss', gearN: [2, 3], q: 'dboss', gem: 1, gemLvl: 20, orb: 1, orbN: 2, orbBonus: 2, orbDungeon: true, goldK: 2.5 },
-  bmob:   { label: 'Solo dungeon monster', gold: 0.5, goldMul: 1, gear: 0.39, gear2: 0, q: 'bmob', gem: 0.015, orb: 0.035, orbBonus: 0, potion: 0.07, mat: 0.2 },
-  belite: { label: 'Solo dungeon elite', gold: 1, goldMul: 2, gear: 0.9, gear2: 0.18, q: 'belite', gem: 0.12, orb: 0.2, orbBonus: 0.3, potion: 0.15, mat: 0.2 },
-  bchest: { label: 'Solo dungeon chest', gearN: [1, 2], q: 'bchest', gem: 0.35, gemLvl: 0, orb: 0.6, orbN: 1, orbBonus: 0.5, potion: 0.5, goldK: 0.6 },
-  bboss:  { label: 'Solo dungeon boss', gearN: [2, 2], q: 'bboss', gem: 0.8, gemLvl: 0, orb: 1, orbN: 1, orbBonus: 1, potion: 1, goldK: 1.6 },
-  bfinal: { label: 'Solo dungeon vault (behind boss)', gearN: [3, 4], q: 'bfinal', gem: 1, gemN: 2, gemLvl: 0, orb: 1, orbN: 2, orbBonus: 1.5, vault: 'solo' },
-  wboss:  { label: 'World boss', gearN: [3, 4], q: 'wboss', gem: 1, gemN: 2, gemLvl: 0, orb: 1, orbN: 2, orbBonus: 2, goldK: 3.5 },
-  dfinal: { label: 'Group dungeon hoard (behind boss)', gearN: [3, 4], q: 'dfinal', gem: 1, gemN: 2, gemLvl: 20, orb: 1, orbN: 2, orbBonus: 3, orbDungeon: true, vault: 'group' },
+  mob:    { q: 'mob', label: 'Normal monster', gold: 0.5, goldMul: 1, gear: 0.15, gem: 0.022, potion: 0.05, mat: 0.26 },
+  elite:  { q: 'elite', label: 'Elite monster', gold: 1, goldMul: 2, gear: 0.5, gem: 0.2, orbBonus: 0.5, potion: 0.12, mat: 0.26 },
+  named:  { q: 'named', label: 'Zone champion', gold: 1, goldMul: 3, gear: 0.5, champ: true, gem: 1, orbBonus: 1, potion: 0.25, mat: 0.26 },
+  dmob:   { q: 'dmob', label: 'Group dungeon monster', gold: 0.5, goldMul: 1, gear: 0.2, gem: 0.022, potion: 0.05, mat: 0.26 },
+  delite: { q: 'delite', label: 'Group dungeon elite', gold: 1, goldMul: 2, gear: 0.6, gem: 0.2, orbBonus: 0.5, potion: 0.12, mat: 0.26 },
+  dchest: { q: 'dchest', label: 'Group dungeon chest', gearN: [1, 2], gem: 0.6, gemLvl: 10, orbBonus: 1, goldK: 1 },
+  dboss:  { q: 'dchest', label: 'Group dungeon boss', gearN: [1, 2], boss: 'group', gem: 1, gemLvl: 20, orbBonus: 2, goldK: 2.5 },
+  bmob:   { q: 'bmob', label: 'Solo dungeon monster', gold: 0.5, goldMul: 1, gear: 0.18, gem: 0.015, potion: 0.07, mat: 0.2 },
+  belite: { q: 'belite', label: 'Solo dungeon elite', gold: 1, goldMul: 2, gear: 0.55, gem: 0.12, orbBonus: 0.3, potion: 0.15, mat: 0.2 },
+  bchest: { q: 'bchest', label: 'Solo dungeon chest', gearN: [1, 1], gem: 0.35, orbBonus: 0.5, potion: 0.5, goldK: 0.6 },
+  bboss:  { q: 'bchest', label: 'Solo dungeon boss', gearN: [1, 1], boss: 'solo', gem: 0.8, orbBonus: 1, potion: 1, goldK: 1.6 },
+  bfinal: { q: 'bchest', label: 'Solo dungeon vault (behind boss)', gearN: [1, 2], boss: 'soloVault', gem: 1, gemN: 2, orbBonus: 1.5, vault: 'solo' },
+  wboss:  { q: 'world2', label: 'World boss', gearN: [2, 2], boss: 'wboss', gem: 1, gemN: 2, orbBonus: 2, goldK: 3.5 },
+  dfinal: { q: 'dchest', label: 'Group dungeon hoard (behind boss)', gearN: [1, 2], boss: 'groupHoard', gem: 1, gemN: 2, gemLvl: 20, orbBonus: 3, vault: 'group' },
 };
 // Chest / crate gold climbs steeply with level: a level 1 crate holds a few coins, a level 100 chest hundreds or thousands.
 function chestGold(L) { return 3 + L * 1.0 + L * L * 0.05; }
@@ -4828,7 +4839,7 @@ function wchestGold(L, t) { return chestGold(L) * (1 + t * 0.6); }
 // solo vaults 2.3x at the bottom rising to ~6x near level 90, group hoards 4-5x at level 40 rising to 10x at level 100.
 function vaultMult(L, kind) { const f = Math.pow(clamp(L, 1, 100) / 100, 1.5); return kind === 'group' ? 3 + 7 * f : 2.3 + 4.7 * f; }
 function vaultGold(L, kind) { return wchestGold(L, 2) * vaultMult(L, kind); }
-function wchestLoot(t) { return { gearN: t >= 3 ? 2 : 1, gear: 0.85 + t * 0.12, q: 'wchest', boost: t * 0.8, minQ: t >= 4 ? 1 : 0, gem: 0.15 + t * 0.1, gemLvl: t * 4, orb: 0.25 + t * 0.12, orbBonus: t * 0.4, potion: 0.4, mat: 0.5 }; }
+function wchestLoot(t) { return { q: 'wchest', gearN: t >= 3 ? 2 : 1, gear: 0.6 + t * 0.08, gem: 0.15 + t * 0.1, gemLvl: t * 4, orbBonus: t * 0.4, potion: 0.4, mat: 0.5 }; }
 // exact odds, for the viewer
 function qualityOdds(src, level, mf = 0, boost = 0, minQ = 0) {
   const T = DROP_TABLES[src], m = 1 + mf, g = T.g * m, h = (T.dungeon || level >= 50 ? T.h : 0) * m;
@@ -4848,56 +4859,27 @@ function affixValue(k, ilvl, rar, grade = 0, t) {
   if (t === undefined) t = affixTier(ilvl, rar);
   return Math.max(1, Math.round(affixBase(k, t) * RARITY[rar].mul * GRADES[grade].mul * rr(0.9, 1.1)));
 }
+// a tier item for item level ilvl (the tier you can wear at that level). o.base: that kind of item; o.cls: one this
+// class can use and that carries its main attribute (else any)
 function genItem(ilvl, o = {}) {
-  ilvl = clamp(Math.round(ilvl), 1, 100); // gear never goes above item level 100
-  const rar = o.rarity !== undefined ? o.rarity : rollRarity(o.bonus || 0, o.minRarity || 0);
-  let base = o.base;
-  if (!base) {
-    const r = Math.random();
-    const C = o.cls ? CLASSES[o.cls] : null;
-    if (r < 0.28) base = C && Math.random() < 0.65 ? pick(C.weapons) : pick(WEAPON_BASES);
-    else if (r < 0.38) base = C && Math.random() < 0.65 ? pick(C.offhands) : pick(['shield', 'orb', 'quiver']);
-    else base = pick(['helm', 'chest', 'gloves', 'boots', 'belt', 'amulet', 'ring', 'helm', 'chest', 'boots', 'gloves']);
-  }
-  const B = BASES[base], R = RARITY[rar];
-  const tier = Math.min(3, Math.floor(ilvl / 26));
-  const it = { uid: uid(), kind: 'gear', base, slot: B.slot, rarity: rar, ilvl, req: clamp(ilvl - 3, 1, 100), stats: {} };
-  if (B.slot === 'weapon') {
-    const avg = (4 + ilvl * 1.8) * B.dmg * (B.spd / 1.5) * R.mul * rr(0.92, 1.08);
-    it.dmg = [Math.max(1, Math.round(avg * 0.8)), Math.max(2, Math.round(avg * 1.2))];
-    it.spd = B.spd;
-  }
-  if (B.armor) { it.armor = Math.max(1, Math.round(B.armor * (2 + ilvl * 1.1) * R.mul * rr(0.9, 1.1) * ARMOR_SCALE)); it.av2 = 1; }
-  // affixes: one prefix + one suffix; a third line is a second prefix or suffix
-  const nA = ri(R.affixes[0], R.affixes[1]);
-  it.grade = o.grade !== undefined ? o.grade : rollGrade(rar * 0.25);
-  it.aff = {};
-  if (nA) {
-    const C = o.cls ? CLASSES[o.cls] : null;
-    const preOk = k => !(AFFIXES[k].shieldOnly && base !== 'shield');
-    const pre = PREFIX_KEYS.filter(preOk), suf = SUFFIX_KEYS.slice();
-    const take = (list, favor) => { let k = favor && Math.random() < 0.45 && list.includes(favor) ? favor : pick(list); list.splice(list.indexOf(k), 1); return k; };
-    const keys = [take(pre, C ? C.main : null), take(suf)];
-    if (nA >= 3) keys.push(Math.random() < 0.55 ? take(pre) : take(suf));
-    for (const k of keys) { const t = affixTier(ilvl, rar); it.stats[k] = affixValue(k, ilvl, rar, it.grade, t); it.aff[k] = t; }
-  }
-  if (it.dmg && it.grade) it.dmg = it.dmg.map(v => Math.max(1, Math.round(v * GRADES[it.grade].mul)));
-  if (it.armor && it.grade) it.armor = Math.max(1, Math.round(it.armor * GRADES[it.grade].mul));
-  const ns_ = ri(R.sockets[0], R.sockets[1]);
-  it.sockets = new Array(ns_).fill(null);
-  // name
-  it.name = makeItemName(it);
-  it.plus = 0;
-  if (rar === 4) { it.flavor = pick(['Forged in the last light before the Veil fell.', 'It hums with the voices of the drowned.', 'Whoever carried this before you did not die well.', 'The ash remembers.', 'Even the void flinches from its edge.']); }
-  it.value = Math.round((4 + ilvl * 1.8) * (1 + rar * 1.6));
-  it.v = 4;
-  return it;
+  const t = gearTierFor(clamp(Math.round(ilvl), 1, MAX_LEVEL)); let ids = GEAR_BY_TIER[t];
+  if (o.base) { const f = ids.filter(id => GEAR[id].base === o.base); if (f.length) ids = f; }
+  if (o.cls && CLASSES[o.cls]) { const f = ids.filter(id => gearFits(o.cls, GEAR[id])); if (f.length) ids = f; }
+  return makeGear(pick(ids), null, clamp((o.rarity | 0), 0, 3)); // (Godly is only ever a boss item)
+}
+// an item made for this class: a weapon or off-hand it can hold, armour and jewellery of its own line
+function gearFits(cls, d) {
+  const C = CLASSES[cls], B = BASES[d.base]; if (!C || !B) return false;
+  if (B.slot === 'weapon') return C.weapons.includes(d.base) && d.stat === C.main;
+  if (B.slot === 'offhand') return C.offhands.includes(d.base) && d.stat === C.main;
+  return d.line === LINE_OF_STAT[C.main];
 }
 // What a vendor pays: based on item level, slot, quality, how good its rolled stats/damage are,
 // upgrade level, sockets and socketed gems — so no two items sell for exactly the same.
 const SLOT_VALUE = { weapon: 1.3, offhand: 1.05, chest: 1.15, head: 1.0, hands: 0.85, feet: 0.85, belt: 0.8, neck: 1.1, ring: 1.0 };
 function itemValue(it) {
   if (!it || it.kind !== 'gear') return 0;
+  if (it.gid && GEAR[it.gid]) { let v = gearValue(GEAR[it.gid], it.rarity); for (const g of it.sockets || []) if (g) v += gemPrice(g.tier) * 0.6; return Math.round(v); }
   const R = RARITY[it.rarity] || RARITY[0];
   let v = (4 + it.ilvl * 1.8) * (SLOT_VALUE[it.slot] || 1) * (1 + it.rarity * 1.6);
   // stat quality: each rolled stat compared with the best roll it could have had
@@ -5047,17 +5029,14 @@ function repairAll(p) { for (const s of SLOTS) { const it = p.equip[s]; if (it &
 function calcStats(p) {
   if (typeof tmogNote === 'function') tmogNote(p); // what you wear unlocks its look (transmog)
   const C = CLASSES[p.cls], s = {};
-  for (const k of STAT_KEYS) s[k] = C.base[k] + C.grow[k] * (p.level - 1) + (p.alloc[k] || 0);
+  // attributes grow with each level by themselves: the class's growth, and one extra point of its main attribute
+  for (const k of STAT_KEYS) s[k] = C.base[k] + C.grow[k] * (p.level - 1) + (k === C.main ? p.level - 1 : 0);
   const ex = { hp: 0, mp: 0, armor: 0, crit: 0, haste: 0, speed: 0, regen: 0, gold: 0, mf: 0, med: 0, wskill: 0, sskill: 0, mcrit: 0, rcrit: 0, scrit: 0, dodge: 0, rfire: 0, rfrost: 0, rshadow: 0, rholy: 0 };
   for (const sl of SLOTS) {
     const it = p.equip[sl]; if (!it || isBroken(it)) continue; // a broken piece gives nothing
-    const um = upgMul(it);
-    if (it.armor) ex.armor += it.armor + (it.plus || 0); // +1 Armor Value per upgrade
-    for (const k in it.stats) { if (!AFFIXES[k] || AFFIXES[k].kind === 'old') continue; if (k in s) s[k] += it.stats[k] * um; else ex[k] += it.stats[k] * um; }
-    for (const g of it.sockets) {
-      if (!g) continue;
-      s[GEMS[g.gem].stat] += gemValue(g.tier);
-    }
+    if (it.armor) ex.armor += it.armor;
+    for (const k in it.stats) { if (!AFFIXES[k] || AFFIXES[k].kind === 'old') continue; if (k in s) s[k] += it.stats[k]; else ex[k] += it.stats[k]; }
+    for (const g of it.sockets || []) { if (!g || !GEMS[g.gem]) continue; s[GEMS[g.gem].stat] += gemValue(g.tier); }
   }
   for (const b of p.buffs || []) if (b.mods && b.mods.mainStat) s[C.main] += b.mods.mainStat; // Elixir of Power
   for (const b of p.buffs || []) if (b.mods && b.mods.intPct) s.int *= 1 + b.mods.intPct;
@@ -5069,11 +5048,10 @@ function calcStats(p) {
   // less, so stacking one stat (gems, best gear, EXP) keeps helping without one-shotting everything. The displayed
   // attribute stays the real number; only how much damage / healing it adds is softened.
   st.eff = {}; for (const k of STAT_KEYS) st.eff[k] = softAttr(s[k], p.level);
-  const bt = p.bought || {};
-  // Health and Mana come from level, gear and EXP (+1 per 1 EXP)
-  st.maxHp = Math.round(80 + p.level * 30 + ex.hp + Math.min(bt.hp || 0, boughtCap(p, 'hp')));
+  // Health and Mana come from your level and your gear
+  st.maxHp = Math.round(80 + p.level * 55 + ex.hp);
   for (const b of p.buffs || []) if (b.mods && b.mods.maxHpPct) st.maxHp = Math.round(st.maxHp * (1 + b.mods.maxHpPct));
-  st.maxMp = Math.round(60 + p.level * 14 + ex.mp + Math.min(bt.mp || 0, boughtCap(p, 'mp')));
+  st.maxMp = Math.round(60 + p.level * 14 + ex.mp);
   for (const b of p.buffs || []) if (b.mods && b.mods.maxMpPct) st.maxMp = Math.round(st.maxMp * (1 + b.mods.maxMpPct)); // (fish dishes)
   let armorPct = 0; for (const b of p.buffs || []) if (b.mods && b.mods.armorPct) armorPct += b.mods.armorPct;
   st.armor = Math.round(ex.armor * (1 + armorPct));
@@ -5083,8 +5061,7 @@ function calcStats(p) {
 
   st.gold = ex.gold; st.mf = ex.mf;
   st.fortitude = Math.round((s.str + s.agi + s.wil + s.int + s.vit) * 0.331);
-  // EXP-bought ratings
-  const L = p.level, bq = k => Math.min(bt[k] || 0, boughtCap(p, k));
+  const L = p.level, bq = () => 0; // (ratings come from attributes and gear)
   // Regeneration (health) scales with STR/AGI, Meditate (mana) with WIL/INT, both +training +gear
   st.regenR = Math.round(bq('regen') + ex.regen + (s.str + s.agi) * 0.15 + (p.buffs || []).reduce((t, b) => t + ((b.mods && b.mods.regenR) || 0), 0)); st.medR = Math.round(bq('med') + ex.med + (s.wil + s.int) * 0.3 + (p.buffs || []).reduce((t, b) => t + ((b.mods && b.mods.medR) || 0), 0));
   st.regen = st.maxHp * 0.002 + st.regenR * 0.04; st.mpRegen = st.maxMp * 0.012 + st.medR * 0.03;
@@ -5101,7 +5078,7 @@ function calcStats(p) {
   const resB = (s.vit + s.wil + s.int) * 0.3; // +0.3 resistances per CUR/WIL/INT
   st.resistR = { frost: Math.round(bq('rfrost') + ex.rfrost + resB), fire: Math.round(bq('rfire') + ex.rfire + resB), shadow: Math.round(bq('rshadow') + ex.rshadow + resB), holy: Math.round(bq('rholy') + ex.rholy + resB) };
   st.wskillG = ex.wskill; st.sskillG = ex.sskill;
-  st.resist = {}; for (const k in st.resistR) st.resist[k] = ratingChance(st.resistR[k], L, 0.75);
+  st.resist = {}; for (const k in st.resistR) st.resist[k] = resistPct(st.resistR[k], L);
   const w = isBroken(p.equip.weapon) ? null : p.equip.weapon; // a broken weapon hits like bare hands
   st.wdmg = w ? w.dmg.map(v => Math.round(v * upgMul(w))) : [1 + Math.round(p.level * 0.8), 2 + Math.round(p.level * 1.2)];
   st.wspd = w ? w.spd : 1.6;
@@ -5136,6 +5113,7 @@ function migrateItem(it) {
   it.v = 2;
 }
 function migrateItem3(it) {
+  if (it && it.kind === 'gear' && it.gid) { refreshGear(it); return; } // fixed gear: always as its definition
   if (it && it.kind === 'gem' && OLD_GEMS[it.gem]) it.gem = OLD_GEMS[it.gem];
   if (it && it.kind === 'gear' && it.sockets) it.sockets.forEach(g => { if (g && OLD_GEMS[g.gem]) g.gem = OLD_GEMS[g.gem]; });
   if (!it || it.kind !== 'gear') return;
@@ -5147,8 +5125,7 @@ function migrateItem3(it) {
   for (const k of ['crit', 'haste', 'speed', 'gold', 'mf', 'armor']) if (it.stats && k in it.stats) delete it.stats[k];
   // v4: the Dreadmyst prefix/suffix system (Radiant = 2 lines, Blessed/Holy = 2-3, Godly = 3). Older rolls are re-rolled once.
   if ((it.v || 0) < 4) {
-    const n = genItem(it.ilvl, { base: it.base, rarity: it.rarity, grade: 0 });
-    it.stats = n.stats; it.aff = n.aff; it.grade = 0; it.name = makeItemName(it); it.v = 4;
+    it.aff = it.aff || {}; it.grade = 0; it.v = 4; // (it becomes one of the fixed items at login anyway)
   }
   if (it.v >= 3) return;
   it.name = makeItemName(it); it.plus = it.plus || 0; delete it.flavor;
@@ -5170,7 +5147,7 @@ function makeItemName(it) {
 // ----- Upgrade orbs -----
 function orbName(it) { return `${ORB_TIERS[it.tier].name} ${ORB_TYPES[it.otype]} Orb`; }
 function orbType(it) { if (!it || it.kind !== 'gear') return null; return it.slot === 'weapon' ? 'weapon' : (it.slot === 'neck' || it.slot === 'ring') ? 'acc' : 'armor'; }
-function upgMul(it) { const pl = it.plus || 0; return 1 + pl * (orbType(it) === 'acc' ? 0.045 : 0.035); } // +10 = +35% (+45% on jewellery)
+function upgMul(it) { const pl = it.gid ? 0 : it.plus || 0; return 1 + pl * (orbType(it) === 'acc' ? 0.045 : 0.035); } // +10 = +35% (+45% on jewellery)
 // success = (100% - 7% per current +level) x (orb quality / item quality), never above 100%
 function upgChance(it, tier) {
   const base = 1 - (it.plus || 0) * 0.07;
@@ -5213,6 +5190,279 @@ function keyChance(id, m) {
   if (!m) return 0;
   const [lo, hi] = keyWindow(id); if (m.lvl < lo || m.lvl > hi) return 0;
   return m.named || m.boss ? 0.35 : m.elite ? 0.06 : 0.015;
+}
+
+// ===== Gear: fixed items (MMO style). An item with a given id is exactly the same for everyone, always =====
+// Tier gear: one tier per zone (Greenwood Vale = tier 1 ... Voidscar Rift = tier 8), in three lines: Plate (Strength),
+// Mail (Agility) and Cloth (Intelligence); anyone may wear any armour, weapons and off-hands stay class-limited.
+// Boss items: named after the boss that drops them, a little better than the tier gear of their level, with one extra.
+// Every item is built from its id by makeGear(), so a balance change reaches every copy in the game at once.
+const GEAR_TIERS = [
+  { z: 0, req: 1, il: 7, word: 'Greenwood' }, { z: 1, req: 12, il: 17, word: 'Outlaw' }, { z: 2, req: 25, il: 30, word: 'Murkmire' },
+  { z: 3, req: 37, il: 42, word: 'Sunscorched' }, { z: 4, req: 50, il: 55, word: 'Bonefield' }, { z: 5, req: 62, il: 67, word: 'Frostpeak' },
+  { z: 6, req: 75, il: 80, word: 'Ashen' }, { z: 7, req: 87, il: 92, word: 'Voidscar' },
+];
+// the tier for a level (the best tier you can wear)
+function gearTierFor(L) { let t = 0; for (let i = 0; i < GEAR_TIERS.length; i++) if (L >= GEAR_TIERS[i].req) t = i; return t; }
+const GEAR_LINES = {
+  plate: { stat: 'str', sec: 'vit', word: 'Plate', cls: 'Vanguard', pieces: { head: 'Helm', chest: 'Breastplate', hands: 'Gauntlets', feet: 'Sabatons', belt: 'Girdle' }, jw: 'of Might', ex: 'mcrit' },
+  mail: { stat: 'agi', sec: 'vit', word: 'Mail', cls: 'Hunter', pieces: { head: 'Coif', chest: 'Hauberk', hands: 'Gloves', feet: 'Boots', belt: 'Belt' }, jw: 'of Swiftness', ex: 'rcrit' },
+  cloth: { stat: 'int', sec: 'wil', word: 'Cloth', cls: 'Arcanist and Oracle', pieces: { head: 'Hood', chest: 'Robe', hands: 'Handwraps', feet: 'Slippers', belt: 'Sash' }, jw: 'of Insight', ex: 'scrit' },
+};
+const LINE_OF_STAT = { str: 'plate', agi: 'mail', int: 'cloth', wil: 'cloth' };
+const GEAR_ARMOR_SLOTS = { head: 'helm', chest: 'chest', hands: 'gloves', feet: 'boots', belt: 'belt' };
+// weapons and off-hands (k: the key in the id; base: the item base; stat: the attribute it carries)
+const GEAR_WEAPONS = [
+  { k: 'sword', base: 'sword', stat: 'str' }, { k: 'axe', base: 'axe', stat: 'str' }, { k: 'mace', base: 'mace', stat: 'str' },
+  { k: 'sceptre', base: 'mace', stat: 'int', nm: 'Sceptre' }, { k: 'staff', base: 'staff', stat: 'int' }, { k: 'wand', base: 'wand', stat: 'int' },
+  { k: 'bow', base: 'bow', stat: 'agi' }, { k: 'dagger', base: 'dagger', stat: 'agi' },
+];
+const GEAR_OFFHANDS = [
+  { k: 'shield', base: 'shield', stat: 'str' }, { k: 'ward', base: 'shield', stat: 'int', nm: 'Warding Shield' },
+  { k: 'tome', base: 'orb', stat: 'int' }, { k: 'quiver', base: 'quiver', stat: 'agi' },
+];
+// each slot's share of the gear stats (adds up to 1 over the ten slots, two rings)
+const GEAR_SHARE = { weapon: 0.20, offhand: 0.08, chest: 0.13, head: 0.10, hands: 0.07, feet: 0.07, belt: 0.07, neck: 0.10, ring: 0.09 };
+const GEAR_TIER_MUL = 1.07; // (times the quality's own multiplier: a Blessed item is a typical old Blessed +2 item)
+// the qualities: Normal, Radiant, Blessed and Holy versions of every tier item; Godly: only the named boss items
+const GEAR_SOCKETS = [0, 1, 2, 3, 4];
+const GEAR_WORD = { 1: 'Tier gear', 4: 'Boss item' };
+
+// ----- the numbers of an item: from its item level, slot, attribute and a multiplier (boss items) -----
+// rings and amulets have no armour, so they start at Radiant (a Normal one would have nothing on it)
+function gearMinQ(d) { return d.base === 'ring' || d.base === 'amulet' ? 1 : 0; }
+// a weapon's or off-hand's own bonus (its 3rd stat from Holy): the crit of its line, Shield Skill on shields, Meditate on tomes and wards
+function gearOwnBonus(d) { return d.base === 'shield' && d.wk !== 'ward' ? 'sskill' : d.wk === 'quiver' ? 'rcrit' : BASES[d.base].slot === 'offhand' && d.base !== 'dagger' ? 'med' : GEAR_LINES[d.line || LINE_OF_STAT[d.stat]].ex; }
+function gearNumbers(d, q) {
+  q = d.rar === 4 ? 4 : clamp(q | 0, gearMinQ(d), 3);
+  // (a boss's Godly items are built at least at the power of the tier its own monsters drop, so they always beat that tier's Holy items)
+  const B = BASES[d.base], I = d.boss ? Math.max(d.il, GEAR_TIERS[gearTierFor(d.il)].il) : d.il, m = (d.mul || 1) * RARITY[q].mul, slot = B.slot, sh = GEAR_SHARE[slot] || 0.07, out = { stats: {} };
+  if (slot === 'weapon') {
+    const avg = (4 + I * 1.8) * B.dmg * (B.spd / 1.5) * GEAR_TIER_MUL * m;
+    out.dmg = [Math.max(1, Math.round(avg * 0.8)), Math.max(2, Math.round(avg * 1.2))]; out.spd = B.spd;
+  }
+  if (B.armor) out.armor = Math.max(1, Math.round(B.armor * (2 + I * 1.1) * ARMOR_SCALE * m) + 2);
+  const st = out.stats;
+  // Stats by quality: Normal none (only armour or damage), Radiant 1, Blessed 2, Holy 3, Godly 4, always in this order —
+  //   armour and jewellery: main attribute, Health (+ Mana on cloth), Courage or Willpower, the Godly bonus;
+  //   weapons and off-hands: main attribute, Health (+ Mana), the weapon's own bonus, Courage or Willpower.
+  // (the numbers are a Blessed set's of before: a typical player's gear, without its gems, which come on top)
+  const qb = m / 1.16, wpn = slot === 'weapon' || slot === 'offhand';
+  const sec = d.stat === 'int' ? 'wil' : 'vit';
+  const bonusOf = k => { const v = k === 'hp' ? (5 + 2 * I) * m : k === 'regen' || k === 'med' ? (1 + 0.15 * I) * m : k === 'wskill' || k === 'sskill' ? (2 + 0.4 * I) * m : (3 + I) * m; return Math.max(1, Math.round(v)); };
+  const steps = [
+    () => { st[d.stat] = Math.max(1, Math.round((1.5 * I + 15) * sh * qb)); },
+    () => { st.hp = Math.max(1, Math.round((2.2 * I + 15) * sh * qb)); if (d.stat === 'int') st.mp = Math.max(1, Math.round((1.6 * I + 10) * sh * qb)); },
+    wpn ? () => { const k = d.ex || gearOwnBonus(d); st[k] = bonusOf(k); } : () => { st[sec] = Math.max(1, Math.round((0.3 * I + 2) * sh * qb)); },
+    wpn ? () => { st[sec] = Math.max(1, Math.round((0.3 * I + 2) * sh * qb)); } : () => { if (d.ex) st[d.ex] = bonusOf(d.ex); },
+  ];
+  for (let i = 0; i < Math.min(q, 4); i++) steps[i]();
+  return out;
+}
+
+// ----- the item list (built once) -----
+const GEAR = {}; // id -> definition
+const GEAR_BY_TIER = []; // tier -> [ids]
+(() => {
+  GEAR_TIERS.forEach((T, t) => {
+    const ids = GEAR_BY_TIER[t] = [], add = (k, d) => { const id = `t${t + 1}_${k}`; GEAR[id] = Object.assign({ id, tier: t, il: T.il, req: T.req, rar: 0 }, d); ids.push(id); };
+    for (const ln in GEAR_LINES) {
+      const Ln = GEAR_LINES[ln];
+      for (const sl in GEAR_ARMOR_SLOTS) add(`${ln}_${sl}`, { base: GEAR_ARMOR_SLOTS[sl], stat: Ln.stat, line: ln, name: `${T.word} ${Ln.word} ${Ln.pieces[sl]}` });
+      add(`${ln}_neck`, { base: 'amulet', stat: Ln.stat, line: ln, name: `${T.word} Amulet ${Ln.jw}` });
+      add(`${ln}_ring`, { base: 'ring', stat: Ln.stat, line: ln, name: `${T.word} Band ${Ln.jw}` });
+    }
+    const band = Math.min(3, t >> 1);
+    for (const W of GEAR_WEAPONS.concat(GEAR_OFFHANDS)) add(`${W.k}`, { base: W.base, stat: W.stat, line: LINE_OF_STAT[W.stat], wk: W.k, name: `${T.word} ${W.nm || BASES[W.base].name[band]}` });
+  });
+})();
+
+// ----- Godly items: named after the boss that drops them (src: the key the loot code and the Gear Guide use) -----
+// Every dungeon boss has a full set (every slot, every class); world bosses their own amulets and belts (rare).
+// Zone champions have no Godly items (a Blessed piece, sometimes Holy), but are listed for the Gear Guide.
+const BOSS_SRC = {};
+(() => {
+  const wb = ['Thornwing', 'Varro', 'The Bog Mother', 'Sandscour', 'Morrow', 'Skarnith', 'Vulkhar', 'Nyxareth'];
+  const dun = { barracks: ['Vhorst', 'rholy'], tomb: ['Khepren', 'rfire'], rime: ['Glacia', 'rfrost'], cinder: ['Ossarion', 'rfire'], crypt: ['The Hollow King', 'rshadow'], frost: ['Rimeveil', 'rfrost'], forge: ['Gorgath', 'rfire'], void: ["Xal'Zeroth", 'rshadow'] };
+  const pos = n => n + (/s$/.test(n) ? "'" : "'s");
+  const mk = (src, k, d) => { const id = `b_${src}_${k}`; GEAR[id] = Object.assign({ id, rar: 4, boss: src }, d); BOSS_SRC[src].items.push(id); };
+  const line3 = (src, who, il, pieceOf, exOf) => { for (const ln in GEAR_LINES) { const Ln = GEAR_LINES[ln], [base, piece, sl] = pieceOf(Ln); mk(src, `${sl || base}_${ln}`, { base, stat: Ln.stat, line: ln, il, req: Math.max(1, il - 3), ex: exOf(Ln, ln), name: `${pos(who)} ${piece}` }); } };
+  ZONES.forEach((Z, z) => {
+    BOSS_SRC['champ' + z] = { kind: 'champ', z, name: Z.elite.name, where: Z.name, lvl: Z.max, items: [], chance: 'Every kill: a Blessed piece (sometimes Holy). No Godly items.' };
+    const w = 'wboss' + z;
+    BOSS_SRC[w] = { kind: 'wboss', z, name: WORLD_BOSSES[z].name, where: Z.name, lvl: Z.max, items: [], chance: 'Every kill: 2 Radiant or Blessed pieces, Holy 25%, and 1% one of these Godly items.' };
+    line3(w, wb[z], Z.max, Ln => ['amulet', `Amulet ${Ln.jw}`], Ln => Ln.ex);
+    line3(w, wb[z], Z.max, Ln => ['belt', Ln.pieces.belt], Ln => Ln.stat === 'int' ? 'med' : 'regen');
+  });
+  for (const id in dun) {
+    const D = DUNGEONS.find(d => d.id === id); if (!D) continue;
+    const [who, res] = dun[id], src = (D.solo ? 'solo_' : 'group_') + id, il = D.solo ? D.range[1] : D.lvl, band = Math.min(3, Math.floor(il / 26));
+    BOSS_SRC[src] = { kind: D.solo ? 'solo' : 'group', dungeon: id, name: D.boss.name, where: D.name, lvl: il, items: [],
+      chance: D.solo ? 'The boss: Holy 60%, Godly 3%. The vault behind it: Holy 40%, Godly 2%.' : 'The boss: a Holy piece every kill, Godly 8%. The hoard behind it: Holy 60%, Godly 5%.' };
+    for (const W of GEAR_WEAPONS) mk(src, W.k, { base: W.base, stat: W.stat, line: LINE_OF_STAT[W.stat], wk: W.k, il, req: il - 3, ex: GEAR_LINES[LINE_OF_STAT[W.stat]].ex, name: `${pos(who)} ${W.nm || BASES[W.base].name[band]}` });
+    for (const W of GEAR_OFFHANDS) mk(src, W.k, { base: W.base, stat: W.stat, line: LINE_OF_STAT[W.stat], wk: W.k, il, req: il - 3, ex: gearOwnBonus({ base: W.base, wk: W.k, stat: W.stat }), name: `${pos(who)} ${W.nm || BASES[W.base].name[band]}` });
+    line3(src, who, il, Ln => ['helm', Ln.pieces.head], () => res);
+    line3(src, who, il, Ln => ['chest', Ln.pieces.chest], () => res);
+    line3(src, who, il, Ln => ['gloves', Ln.pieces.hands], Ln => Ln.ex);
+    line3(src, who, il, Ln => ['boots', Ln.pieces.feet], () => 'dodge');
+    line3(src, who, il, Ln => ['belt', Ln.pieces.belt], Ln => Ln.stat === 'int' ? 'med' : 'regen');
+    line3(src, who, il, Ln => ['amulet', `Amulet ${Ln.jw}`], Ln => Ln.ex);
+    line3(src, who, il, Ln => ['ring', `Band ${Ln.jw}`], Ln => Ln.ex);
+  }
+})();
+// the Trial Tower's four rewards per class (bound to whoever wins them)
+const TOWER_GEAR = { vanguard: { off: 'shield', wep: 'sword' }, arcanist: { off: 'tome', wep: 'staff' }, hunter: { off: 'quiver', wep: 'bow' }, oracle: { off: 'tome', wep: 'sceptre' } };
+const TOWER_WORD = { 25: "Initiate's", 50: "Adept's", 75: "Master's", 100: "Conqueror's" };
+(() => {
+  for (const c in TOWER_GEAR) for (const m of [25, 50, 75, 100]) {
+    const C = CLASSES[c], ln = LINE_OF_STAT[C.main], Ln = GEAR_LINES[ln], il = Math.min(MAX_LEVEL, 19 + m), id = `tw_${c}_${m}`;
+    let d;
+    if (m === 25 || m === 100) { const W = (m === 25 ? GEAR_OFFHANDS : GEAR_WEAPONS).find(x => x.k === TOWER_GEAR[c][m === 25 ? 'off' : 'wep']); d = { base: W.base, stat: W.stat, wk: W.k, piece: W.nm || BASES[W.base].name[Math.min(3, Math.floor(il / 26))] }; }
+    else if (m === 50) d = { base: 'amulet', stat: Ln.stat, piece: 'Amulet' };
+    else d = { base: 'chest', stat: Ln.stat, piece: Ln.pieces.chest };
+    GEAR[id] = { id, rar: 4, tower: m, cls: c, line: ln, il, req: Math.max(1, il - 3), mul: 0.95, ex: m === 100 ? Ln.ex : m === 75 ? Ln.ex : m === 50 ? Ln.ex : (c === 'vanguard' ? 'sskill' : c === 'hunter' ? 'rcrit' : 'med'), base: d.base, stat: d.stat, wk: d.wk, name: `${TOWER_WORD[m]} ${d.piece} of the Trial` };
+  }
+})();
+// starting gear: a plain weapon and shirt (not dropped anywhere)
+(() => {
+  const st = { sword: 'str', staff: 'int', bow: 'agi', mace: 'int' };
+  for (const c of CLASS_IDS) { const b = CLASSES[c].weapons[0], id = `n_${c}_weapon`; GEAR[id] = { id, rar: 0, novice: true, base: b, stat: CLASSES[c].main, line: LINE_OF_STAT[CLASSES[c].main], il: 1, req: 1, mul: 0.75, name: `Novice ${BASES[b].name[0]}` }; void st; }
+  for (const ln in GEAR_LINES) { const id = `n_${ln}_chest`; GEAR[`n_${ln}_chest`] = { id, rar: 0, novice: true, base: 'chest', stat: GEAR_LINES[ln].stat, line: ln, il: 1, req: 1, mul: 0.75, name: 'Novice Tunic' }; }
+})();
+
+// ----- making an item -----
+// q: the quality (0 Normal, 1 Radiant, 2 Blessed, 3 Holy; Godly items are always 4). keep: an item it replaces or
+// refreshes (its id, durability, binding and the gems in its sockets stay; gems beyond the sockets go to spill)
+function makeGear(id, keep, q, spill) {
+  const d = GEAR[id]; if (!d) return null;
+  q = d.rar === 4 ? 4 : d.novice ? 0 : clamp((q === undefined ? keep && keep.rarity : q) | 0, gearMinQ(d), 3);
+  const B = BASES[d.base], n = gearNumbers(d, q);
+  const it = { uid: (keep && keep.uid) || uid(), kind: 'gear', gid: id, base: d.base, slot: B.slot, rarity: q, ilvl: d.il, req: d.req, stats: n.stats, aff: {}, grade: 0, sockets: new Array(d.novice ? 0 : GEAR_SOCKETS[q]).fill(null), plus: 0, name: d.name, v: 5 };
+  if (n.dmg) { it.dmg = n.dmg; it.spd = n.spd; }
+  if (n.armor) { it.armor = n.armor; it.av2 = 1; }
+  it.value = gearValue(d, q);
+  if (keep) {
+    if (keep.dur !== undefined && keep.dur !== null) it.dur = keep.dur; if (keep.bound) it.bound = true; if (keep.trial) it.trial = keep.trial; if (keep.crafted) it.crafted = true;
+    const gems = (Array.isArray(keep.sockets) ? keep.sockets : []).filter(g => g && GEMS[g.gem]);
+    gems.forEach((g, i) => { if (i < it.sockets.length) it.sockets[i] = { gem: g.gem, tier: g.tier }; else if (spill) spill.push({ uid: uid(), kind: 'gem', gem: g.gem, tier: g.tier, qty: 1 }); });
+  }
+  if (it.dur !== undefined && it.dur !== null) it.dur = Math.min(it.dur, maxDur(it));
+  return it;
+}
+// what a vendor pays
+function gearValue(d, q) { const B = BASES[d.base]; q = d.rar === 4 ? 4 : clamp(q | 0, 0, 3); return Math.max(1, Math.round((4 + d.il * 1.8) * (SLOT_VALUE[B.slot] || 1) * (d.novice ? 0.5 : [1.5, 2.2, 3, 4.5, 9][q]))); }
+// an item brought up to date with its definition (numbers, name); its quality and gems are kept
+function refreshGear(it) {
+  if (!it || it.kind !== 'gear' || !it.gid || !GEAR[it.gid]) return it;
+  const n = makeGear(it.gid, it, it.rarity); for (const k of ['base', 'slot', 'rarity', 'ilvl', 'req', 'stats', 'dmg', 'spd', 'armor', 'name', 'value', 'aff', 'grade', 'sockets', 'plus', 'v']) { if (n[k] === undefined) delete it[k]; else it[k] = n[k]; }
+  return it;
+}
+function gearDef(it) { return it && it.gid ? GEAR[it.gid] || null : null; }
+function isBossItem(it) { const d = gearDef(it); return !!(d && (d.boss || d.tower)); }
+
+// ----- drops -----
+// quality odds [Normal, Radiant, Blessed, Holy] by source (Godly items only ever come from the boss tables)
+const GEAR_Q = {
+  mob: [62, 30, 8, 0], elite: [35, 42, 23, 0], wchest: [45, 38, 17, 0], shop: [1, 0, 0, 0], forge: [0, 1, 0, 0],
+  bmob: [0, 66, 31, 3], belite: [0, 45, 45, 10], bchest: [0, 40, 50, 10],
+  dmob: [0, 55, 40, 5], delite: [0, 35, 50, 15], dchest: [0, 30, 55, 15], world2: [0, 1, 1, 0],
+};
+function rollQ(src) { const w = GEAR_Q[src] || GEAR_Q.mob; let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0 && w[i] > 0) return i; } return 0; }
+// an item from a list, for the player's own class 3 times in 4 (the rest any class)
+const GEAR_OWN = 0.75;
+function pickFor(ids, cls) { const mine = cls ? ids.filter(id => gearFits(cls, GEAR[id])) : []; return mine.length && Math.random() < GEAR_OWN ? pick(mine) : pick(ids); }
+// a tier item from a monster or chest of level L, of the quality q (any class; Holy ones mostly your class)
+function rollTierGear(L, q, cls) { const ids = GEAR_BY_TIER[gearTierFor(clamp(Math.round(L), 1, MAX_LEVEL))]; q = clamp(q | 0, 0, 3); return makeGear(q >= 3 ? pickFor(ids, cls) : pick(ids), null, q); }
+function rollBossItem(src, cls) { const S = BOSS_SRC[src]; return S && S.items.length ? makeGear(pickFor(S.items, cls)) : null; }
+// which boss table a monster or chest uses (null: none)
+function bossSrcOf(m) {
+  if (!m || !m.sp) return null;
+  if (m.sp.named !== undefined && ZONES[m.sp.named]) return 'champ' + m.sp.named;
+  if (m.sp.boss && m.sp.boss.world) { const z = WORLD_BOSSES.findIndex(W => W.name === m.sp.boss.name); return z >= 0 ? 'wboss' + z : null; }
+  if (m.boss && G.map && G.map.kind === 'dungeon') { const D = DUNGEONS[G.map.dungeon]; return D && D.boss && D.boss.name === m.name ? (D.solo ? 'solo_' : 'group_') + D.id : null; }
+  return null;
+}
+// what bosses and the chests behind them give, on top of their gold and tier gear: [Holy chance, Godly chance]
+const BOSS_ODDS = { group: [1, 0.08], groupHoard: [0.6, 0.05], solo: [0.6, 0.03], soloVault: [0.4, 0.02], wboss: [0.25, 0.01] };
+// ----- switching old (random) gear to the new items -----
+// the line of an old item: worn, the owner's class; else its strongest attribute, else the owner's class
+function oldLine(it, cls, worn) {
+  if (worn && CLASSES[cls]) return LINE_OF_STAT[CLASSES[cls].main];
+  let best = null, bv = 0; for (const k of ['str', 'agi', 'int', 'wil']) { const v = (it.stats || {})[k] || 0; if (v > bv) { bv = v; best = k; } }
+  if (best) return LINE_OF_STAT[best];
+  return LINE_OF_STAT[(CLASSES[cls] || CLASSES.vanguard).main];
+}
+// the new item for an old one (null: it is not old gear)
+function newGearFor(it, cls, worn) {
+  if (!it || it.kind !== 'gear' || it.gid) return null;
+  if (it.trial && typeof it.trial === 'object' && GEAR[`tw_${it.trial.c}_${it.trial.m}`]) return `tw_${it.trial.c}_${it.trial.m}`;
+  const t = gearTierFor(clamp(it.ilvl | 0, 1, MAX_LEVEL)), B = BASES[it.base] || BASES.chest, ln = oldLine(it, cls, worn), cm = (CLASSES[cls] || CLASSES.vanguard).main;
+  if (B.slot === 'weapon' || B.slot === 'offhand') {
+    const list = B.slot === 'weapon' ? GEAR_WEAPONS : GEAR_OFFHANDS, opts = list.filter(W => W.base === it.base);
+    if (!opts.length) return `t${t + 1}_${B.slot === 'weapon' ? 'sword' : 'shield'}`;
+    const want = worn ? LINE_OF_STAT[cm] : LINE_OF_STAT[(it.stats && Object.keys(it.stats).find(k => k === 'int' || k === 'str')) || cm] || ln;
+    const W = opts.find(x => LINE_OF_STAT[x.stat] === want) || opts.find(x => x.stat === cm) || opts[0];
+    return `t${t + 1}_${W.k}`;
+  }
+  const sl = B.slot === 'neck' ? 'neck' : B.slot === 'ring' ? 'ring' : Object.keys(GEAR_ARMOR_SLOTS).find(s => GEAR_ARMOR_SLOTS[s] === it.base) || 'chest';
+  return `t${t + 1}_${ln}_${sl}`;
+}
+// gold for what an old item carried that the new one does not: its + levels (the orbs spent), and for an old Godly
+// item (now Holy) what it was worth above the new one. Its gems stay with it.
+function oldGearGold(it, n) {
+  if (!((it.rarity | 0) >= 4 || (it.plus | 0) > 0)) return 0;
+  return Math.max(0, Math.round(itemValue(it) - (n ? itemValue(n) : 0)));
+}
+// gold for an orb stack (upgrade orbs are gone; gems stay)
+function legacyGold(it) { return it && it.kind === 'orb' ? ORB_GOLD[clamp(it.tier | 0, 0, 4)] * (it.qty || 1) : 0; }
+const ORB_GOLD = [20, 60, 180, 600, 2000];
+function gemGold(t) { t = clamp(t | 0, 0, 5); return 10 * (t + 1) * (t + 1); } // (what a vendor pays for a gem)
+// an old item made new: its quality (old Godly becomes Holy), its gems (the ones beyond its sockets go to spill)
+function convertOldGear(it, cls, worn, spill) { const id = newGearFor(it, cls, worn); return id ? makeGear(id, it, Math.min(3, it.rarity | 0), spill) : null; }
+// one container: old gear becomes the new items (gems that no longer fit go in a free slot, else are sold), orbs gold
+function convertBox(arr, cls) {
+  let gold = 0; if (!Array.isArray(arr)) return 0; const spill = [];
+  for (let i = 0; i < arr.length; i++) {
+    const it = arr[i]; if (!it) continue;
+    if (it.kind === 'orb') { gold += legacyGold(it); arr[i] = null; continue; }
+    if (it.kind === 'gear' && !it.gid) { const n = convertOldGear(it, cls, false, spill); if (!n) continue; gold += oldGearGold(it, n); arr[i] = n; }
+    else if (it.kind === 'gear') refreshGear(it);
+  }
+  for (const g of spill) if (!addToContainer(arr, g)) gold += gemGold(g.tier);
+  return gold;
+}
+// ----- the switch-over, once per character (and the stash, the first time a character of the account logs in) -----
+// old gear becomes the new items, gems and orbs gold, EXP training is replaced by the automatic stats. Returns the gold.
+function gearSwitch(p, stash) {
+  let gold = 0;
+  if ((p.gearV | 0) < 5) {
+    const spill = [];
+    for (const sl of SLOTS) { const it = p.equip[sl]; if (it && it.kind === 'gear' && !it.gid) { const n = convertOldGear(it, p.cls, true, spill); if (n) { gold += oldGearGold(it, n); p.equip[sl] = n; } } }
+    gold += convertBox(p.bag, p.cls);
+    for (const g of spill) if (!addToContainer(p.bag, g) && !(Array.isArray(stash) && addToContainer(stash, g))) gold += gemGold(g.tier);
+    if (p.quests) { p.quests.offers = {}; for (const a of p.quests.active || []) delete a.reward; } // quest rewards are chosen again
+    p.alloc = { str: 0, agi: 0, int: 0, wil: 0, vit: 0 }; p.bought = { hp: 0, mp: 0 }; p.expBank = 0; // stats now come with each level
+    p.trainV = TRAIN_V; p.expFix = 1; // (the old training fixes have nothing left to do)
+    p.gearV = 5;
+  }
+  for (const sl of SLOTS) refreshGear(p.equip[sl]);
+  for (const it of p.bag) refreshGear(it);
+  if (Array.isArray(stash)) gold += convertBox(stash, p.cls);
+  gold = Math.round(gold); if (gold > 0) p.gold = (p.gold || 0) + gold;
+  return gold;
+}
+// a short label: which tier, or a boss item
+function gearLabel(it) {
+  const d = gearDef(it); if (!d) return 'Gear';
+  if (d.tower) return 'Trial Tower reward';
+  if (d.boss) return 'Boss item';
+  if (d.novice) return 'Starting gear';
+  return `Tier ${d.tier + 1} · ${GEAR_TIERS[d.tier].word}`;
+}
+// what a player is told once, after the switch-over
+function gearSwitchMsg(was, gold) {
+  return (was ? 'Gear is simpler now: every item is always the same, and your stats grow by themselves with each level. Your old gear has become the new items of the same kind, quality and level, with its gems' : 'Your stash had old items')
+    + (gold > 0 ? `, and you received ${fmt(gold)} gold for upgrade orbs and + levels.` : '.') + (was ? ' The Gear Guide (Esc menu) shows every tier and what every boss drops.' : '');
 }
 
 // ===== Sound effects (synthesized with WebAudio, no files needed) =====
@@ -5559,8 +5809,8 @@ function newCharacter(name, cls, gender, spec) {
     equip: {}, bag: new Array(BAG_SIZE).fill(null), quests: { main: 0, active: [], done: [] }, ws: ['town'], pos: null, created: Date.now() };
   SLOTS.forEach(s => c.equip[s] = null);
   const C = CLASSES[cls];
-  c.equip.weapon = genItem(1, { base: C.weapons[0], rarity: 0 });
-  c.equip.chest = genItem(1, { base: 'chest', rarity: 0 });
+  c.equip.weapon = makeGear(`n_${cls}_weapon`);
+  c.equip.chest = makeGear(`n_${LINE_OF_STAT[C.main]}_chest`);
   c.bag[0] = { uid: uid(), kind: 'potion', id: 'hp', qty: 5 };
   c.bag[1] = { uid: uid(), kind: 'potion', id: 'mp', qty: 5 };
   return c;
@@ -5582,6 +5832,9 @@ function makePlayer(c) {
   p.bought = Object.assign({ hp: 0, mp: 0 }, p.bought || {});
   if (p.expBank === undefined) { let t = p.xp || 0; for (let L = 1; L < p.level; L++) t += xpToNext(L); p.expBank = Math.round(t * 0.25); } // one-time grant for older characters
   SLOTS.forEach(sl => migrateItem3(p.equip[sl])); p.bag.forEach(migrateItem3);
+  // fixed gear and automatic stats: old gear, gems and orbs switched once (the stash too: with the first character in)
+  { const stash = typeof SRV !== 'undefined' && SRV.ses && SRV.ses.save ? SRV.ses.save.stash : G.save && G.save.stash;
+    const was = (p.gearV | 0) < 5, g = gearSwitch(p, stash); if (was || g) p._gearMsg = [was, g]; }
   p.alloc = Object.assign({ str: 0, agi: 0, int: 0, wil: 0, vit: 0 }, p.alloc || {});
   if (p.statPts > 0) { const t = attrTotal(p); let x = 0; for (let i = 0; i < p.statPts; i++) x += attrCost(t + i); p.expBank = (p.expBank || 0) + x; } // old free points → EXP
   p.statPts = 0;
@@ -5611,7 +5864,7 @@ function makePlayer(c) {
   return p;
 }
 function playerToSave(p) {
-  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos'];
+  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos', 'gearV'];
   const o = {}; keys.forEach(k => o[k] = p[k]);
   // log out where you stand; inside a dungeon you return to its entrance in the world
   o.pos = G.map && G.map.kind === 'world' ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER } : (G.returnPos ? { x: G.returnPos.x, y: G.returnPos.y, wv: WORLD_VER } : null);
@@ -5999,6 +6252,8 @@ function boughtCost(b, k = 'hp') { return (BUY[k] || BUY.hp).cost(b); }
 function boughtCap(p, k) { return (BUY[k] || BUY.hp).cap(p.level); }
 // ratings -> chances (diminishing: twice the rating is never twice the chance)
 // rating / level, read as a percent (e.g. 500 rating vs a level 50 enemy = 10%)
+// resistance: every hit of that element is lowered by this share (like Armor Value for physical hits), at most half
+function resistPct(r, L) { r = Math.max(0, r); return Math.min(0.5, r / (r + 14 * Math.max(1, L))); }
 function ratingChance(r, L, cap = 0.75) { return Math.min(cap, Math.max(0, r) / Math.max(1, L) / 100); }
 function critFromRating(r, L) { return r / (r + 50 + 10 * L) * 0.3; }
 function dodgeFromRating(r, L) { return r / (r + 60 + 12 * L) * 0.3; }
@@ -6062,14 +6317,12 @@ function barterDiscount(p) { return skillVal(p, 'bartering') * 0.002; }  // buy 
 function lockBonus(p) { return skillVal(p, 'lockpicking') * 0.005; }    // up to +50% gold from chests at 100
 function itemPower(it) {
   if (!it || it.kind !== 'gear') return 0;
-  let v = (it.ilvl || 1) * QUALITY_VALUE[it.rarity] * (1 + 0.08 * (it.plus || 0));
-  for (const g of it.sockets || []) if (g) v += gemValue(g.tier) * 8;
-  return v;
+  let v = (it.ilvl || 1) * RARITY[clamp(it.rarity | 0, 0, 4)].mul * 10; for (const g of it.sockets || []) if (g) v += gemValue(g.tier) * 8; return v;
 }
 const CR_RANKS = [[0, 'Unproven'], [500, 'Novice'], [1500, 'Seasoned'], [3000, 'Veteran'], [4200, 'Renowned'], [6000, 'Heroic'], [7500, 'Legendary'], [9000, 'Mythic']];
 function combatRating(p) {
   let t = 0; for (const s of SLOTS) t += itemPower(p.equip[s]);
-  const maxGear = SLOTS.length * (100 * 8 * 1.8 + 2 * 6 * 8);
+  const maxGear = SLOTS.length * (100 * 1.38 * 10 + 4 * 14 * 8); // every slot a level 100 Godly item with 4 Exalted gems
   return Math.min(10000, Math.round(t / maxGear * 8500 + p.level * 15));
 }
 function crRank(v) { let n = CR_RANKS[0][1]; for (const [m, r] of CR_RANKS) if (v >= m) n = r; return n; }
@@ -6178,7 +6431,7 @@ function hurtPlayer(amt, src) {
   const al = src ? src.lvl : p.level, sc = dmgSchool(src);
   if (src && !sc && p.st.dodgeR > 0 && Math.random() < ratingChance(p.st.dodgeR, al, 0.5)) { ftext(p.x, p.y, 'Dodged', '#a0ffa0', 14, 60); return; }
   if (src && !sc && p.st.hasShield && p.st.blockR > 0 && Math.random() < ratingChance(p.st.blockR, al, 0.5)) { amt /= 3; ftext(p.x, p.y, 'Blocked', '#c8d0e0', 12, 74); }
-  if (sc && p.st.resistR && Math.random() < ratingChance(p.st.resistR[sc] || 0, al, 0.75)) { amt *= 0.5; ftext(p.x, p.y, 'Resisted', '#c0a0ff', 12, 74); }
+  if (sc && p.st.resistR) amt *= 1 - resistPct(p.st.resistR[sc] || 0, al);
   if (src && src.weakT > 0) amt *= 1 - (src.weakPct || 0);
   let dr = CLASS_PASSIVE[p.cls] ? CLASS_PASSIVE[p.cls].dr || 0 : 0; // class passive (Mage: Arcane Ward)
   for (const b of p.buffs) if (b.mods.dr) dr += b.mods.dr;
@@ -6263,14 +6516,13 @@ function gainXp(x) {
   const p = P_;
   if (p.level >= MAX_LEVEL) return; // level 100 is the end: no more EXP
   x = Math.round(x * bonusMul('xp')); // the Owner's server-wide EXP bonus
-  p.expBank = (p.expBank || 0) + x;
-  p.xp += x;
+  p.xp += x; // (EXP only levels you up: your stats grow by themselves with each level)
   ftext(p.x, p.y, '+' + x + ' XP', '#c080ff', 12, 80);
   while (p.level < MAX_LEVEL && p.xp >= xpToNext(p.level)) {
     p.xp -= xpToNext(p.level); p.level++;
     calcStats(p); p.hp = p.st.maxHp; p.mp = p.st.maxMp;
     banner('Level ' + p.level, 'You feel stronger', '#ffd060'); sfx('levelup');
-    log(`You have reached level ${p.level}! Open your character (C) and press Spend EXP to raise attributes and skills.`, '#ffd060');
+    log(`You have reached level ${p.level}! Your attributes, Health and Mana have grown.`, '#ffd060');
     for (let i = 0; i < 40; i++) G.parts.push({ x: p.x + rr(-0.6, 0.6), y: p.y + rr(-0.6, 0.6), z: rr(0, 20), vx: 0, vy: 0, vz: rr(60, 160), life: rr(0.8, 1.4), t: 0, col: '#ffd060', size: rr(2, 4), add: true });
     for (const ab of classAbilities(p.cls)) if (ab.lvl === p.level) { log(`New ability unlocked: ${ab.name}! Drag it from your Abilities (K) onto the action bar.`, '#80d0ff'); banner('New Ability', ab.name, '#80d0ff'); if (!p.bar.includes(ab.id)) { const e = p.bar.indexOf(null); if (e >= 0) p.bar[e] = ab.id; } }
     if (p.level >= MAX_LEVEL) p.xp = 0;
@@ -6309,23 +6561,25 @@ function dropLoot(m) {
   if (qMat && Math.random() < 0.55) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'mat', id: qMat, qty: 1 } });
   else for (let k = dropN(C.mat * dm); k > 0; k--) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'mat', id: pick(m.def.mats), qty: 1 } });
   if (m.boss) return; // boss loot handled separately
-  const iL = solo ? G.map.lvl : L + (C.ilvl || 0); // solo dungeons: gear at the dungeon's level
-  for (let k = dropN(lm * C.gear); k > 0; k--) dropAt(m.x, m.y, { item: genItem(iL, { cls: Math.random() < 0.5 ? p.cls : null, rarity: dropQuality(C.q, L, mf) }) });
-  for (let k = dropN(lm * (C.gear2 || 0)); k > 0; k--) dropAt(m.x, m.y, { item: genItem(iL, { cls: p.cls, rarity: dropQuality(C.q2 || C.q, L, mf) }) });
+  const iL = solo ? G.map.lvl : L; // solo dungeons: gear of the dungeon's level
+  for (let k = dropN(lm * C.gear); k > 0; k--) dropAt(m.x, m.y, { item: rollTierGear(iL, rollQ(C.q), p.cls) });
+  if (C.champ) dropAt(m.x, m.y, { item: rollTierGear(iL, Math.random() < 0.1 ? 3 : 2, p.cls) }); // a zone champion: a Blessed piece (sometimes Holy)
   for (let k = dropN(lm * (C.gem || 0)); k > 0; k--) dropAt(m.x, m.y, { item: genGem(L, null, gemBonus(C)) });
-  for (let k = dropN(lm * (C.orb || 0)); k > 0; k--) dropAt(m.x, m.y, { item: genOrb(L, { bonus: C.orbBonus, dungeon: !!C.orbDungeon }) });
   for (let k = dropN((C.potion || 0) * dm); k > 0; k--) dropAt(m.x, m.y, { item: { uid: uid(), kind: 'potion', id: Math.random() < 0.6 ? 'hp' : 'mp', qty: 1 } });
 }
+// a boss's (or the chest behind it's) Holy and Godly chances: a Holy tier item of its level, a Godly item of its own
+function bossLoot(src, odds, dm, L, x, y) {
+  const O = BOSS_ODDS[odds]; if (!O) return;
+  if (Math.random() < O[0] * dm) dropAt(x, y, { item: rollTierGear(L, 3, P_.cls) });
+  if (src && BOSS_SRC[src] && BOSS_SRC[src].items.length && Math.random() < O[1] * dm) { const it = rollBossItem(src, P_.cls); dropAt(x, y, { item: it }); }
+}
 // chests and bosses share one loot roller
-function rollLoot(C, L, x, y) {
-  const p = P_, mf = p.st.mf / 100, dm = bonusMul('drop'), lm = lootLvlMul(L) * dm;
+function rollLoot(C, L, x, y, src) {
+  const p = P_, dm = bonusMul('drop'), lm = lootLvlMul(L) * dm, iL = G.map && G.map.solo ? G.map.lvl : L;
   const n = ri(C.gearN[0], C.gearN[1]);
-  for (let i = 0; i < n; i++) for (let k = dropN(C.gear === undefined ? dm : C.gear * dm); k > 0; k--) dropAt(x, y, { item: genItem(G.map && G.map.solo ? G.map.lvl : L, { cls: Math.random() < 0.65 ? p.cls : null, rarity: Math.max(C.minQ || 0, dropQuality(C.q, L, mf, C.boost || 0)) }) });
-  // sources that list 2 gems and 2 orbs give 3 in total: either 2 gems + 1 orb or 1 gem + 2 orbs (50/50), never both pairs
-  let gN = C.gemN || 1, oN = C.orbN || 1;
-  if (gN >= 2 && oN >= 2) { if (Math.random() < 0.5) oN = 1; else gN = 1; }
-  for (let i = 0; i < gN; i++) for (let k = dropN(lm * (C.gem || 0)); k > 0; k--) dropAt(x, y, { item: genGem(L, null, gemBonus(C)) });
-  for (let i = 0; i < oN; i++) for (let k = dropN(lm * (C.orb || 0)); k > 0; k--) dropAt(x, y, { item: genOrb(L, { dungeon: !!C.orbDungeon, bonus: C.orbBonus }) });
+  for (let i = 0; i < n; i++) for (let k = dropN(C.gear === undefined ? dm : C.gear * dm); k > 0; k--) dropAt(x, y, { item: rollTierGear(iL, rollQ(C.q), p.cls) });
+  if (C.boss) bossLoot(src, C.boss, dm, iL, x, y);
+  for (let i = 0; i < (C.gemN || 1); i++) for (let k = dropN(lm * (C.gem || 0)); k > 0; k--) dropAt(x, y, { item: genGem(L, null, gemBonus(C)) });
   if (C.potion && Math.random() < C.potion) dropAt(x, y, { item: { uid: uid(), kind: 'potion', id: Math.random() < 0.6 ? 'hp' : 'mp', qty: ri(1, 2) } });
   if (C.goldK) dropAt(x, y, { gold: Math.round(chestGold(L) * C.goldK * rr(0.85, 1.15) * (1 + p.st.gold / 100) * lootLvlMul(L) * bonusMul('gold')) });
   if (C.vault) dropAt(x, y, { gold: Math.round(vaultGold(L, C.vault) * rr(0.9, 1.1) * (1 + p.st.gold / 100) * bonusMul('gold')) }); // never reduced: always worth several normal chests
@@ -6337,7 +6591,7 @@ function openChest(o) {
   if (o.kind === 'large' && !G.map.bossDead) { log('The hoard is sealed until the guardian falls.', '#ff8040'); return; }
   o.opened = true; sfx('chest'); if (o.kind === 'large') { sfx('rareloot'); log('You open the great hoard!', '#ffb040'); }
   burst(o.x, o.y, '#ffd060', 30, 3, 20);
-  o.loot = []; LOOT_SINK = o.loot; try { rollLoot(LOOT[(G.map.solo ? 'b' : 'd') + (o.kind === 'large' ? 'final' : 'chest')], o.lvl, o.x, o.y); } finally { LOOT_SINK = null; }
+  o.loot = []; LOOT_SINK = o.loot; try { const D = DUNGEONS[G.map.dungeon]; rollLoot(LOOT[(G.map.solo ? 'b' : 'd') + (o.kind === 'large' ? 'final' : 'chest')], o.lvl, o.x, o.y, D ? (D.solo ? 'solo_' : 'group_') + D.id : null); } finally { LOOT_SINK = null; }
   chestPicked(o);
   openLoot(o);
 }
@@ -6346,13 +6600,27 @@ function lockReq(o) { return Math.min(SKILL_MAX.lockpicking, o.lockReq || (o.typ
 function tooFar(p) { ftext(p.x, p.y, 'Too far away', '#ffb070', 13, 70); }
 // Lockpicking: a locked chest or crate takes a moment to pick (longer for harder locks). Moving, casting or taking a hit
 // stops it; then just try again. Unlocked chests and ones already open respond at once.
+// Lockpicking and Bartering rise by use: a lock you pick (most from locks near your skill), a sale to a merchant
+function lockpickGain(p, r) {
+  p.skills = p.skills || {}; const v = p.skills.lockpicking || 0, cap = skillCap(p, 'lockpicking'); if (!r || v >= cap) return;
+  const n = r >= v - 5 ? 2 : r >= v - 15 ? 1 : Math.random() < 0.3 ? 1 : 0; if (!n) return;
+  const nv = Math.min(cap, v + n); p.skills.lockpicking = nv;
+  if (Math.floor(nv / 10) > Math.floor(v / 10)) log(`Your Lockpicking skill has increased to ${nv}.`, '#80c0ff');
+  if (UI.open_ && UI.open_.char) UI.refreshChar();
+}
+function barterGain(p, sales) {
+  p.skills = p.skills || {}; let v = p.skills.bartering || 0; const cap = skillCap(p, 'bartering'), v0 = v;
+  for (let i = 0; i < Math.min(sales, 20) && v < cap; i++) if (Math.random() < 0.25) v++;
+  if (v === v0) return; p.skills.bartering = v;
+  if (Math.floor(v / 10) > Math.floor(v0 / 10)) log(`Your Bartering skill has increased to ${v}.`, '#80c0ff');
+}
 function startLockpick(o, open) {
   const p = P_, r = lockReq(o);
   if (o.opened || !r) { open(o); return; }
   if (o.kind === 'large' && G.map.kind === 'dungeon' && !G.map.bossDead) { open(o); return; } // shows the "sealed" message
   if (!canPick(o)) return;
   if (p.picking && p.picking.o === o) return;
-  p.picking = { o, open, t: 0, dur: 1.2 + Math.min(1, r / 100) * 1.8, x: p.x, y: p.y, tool: 'dagger', pins: 0, shake: 0 };
+  p.picking = { o, open: x => { lockpickGain(P_, r); open(x); }, t: 0, dur: 1.2 + Math.min(1, r / 100) * 1.8, x: p.x, y: p.y, tool: 'dagger', pins: 0, shake: 0 };
   p.path = null; p.target = null; p.attacking = false;
   sfx('click', 0.5); log(`Picking the lock of the ${o.name}…`, '#c8b898');
 }
@@ -6383,7 +6651,7 @@ function lockpickAnim(p, k, dt) {
 }
 function cancelLockpick(msg) { const p = P_; if (!p || !p.picking) return; p.picking = null; if (msg) ftext(p.x, p.y, msg, '#c0c0c0', 12, 70); if (p.craftQ) { const q = p.craftQ; p.craftQ = null; if (msg) log(`Crafting stopped (${q.done} of ${q.total} made).`, '#c8b898'); if (UI.open_.prof) UI.refreshProf(); } }
 function canPick(o) { const r = lockReq(o); if (!r || skillVal(P_, 'lockpicking') >= r) return true;
-  log(`This lock requires Lockpicking ${r} (you have ${skillVal(P_, 'lockpicking')}). Press C → Skills → Spend EXP to train it.`, '#ff8060');
+  log(`This lock requires Lockpicking ${r} (you have ${skillVal(P_, 'lockpicking')}). Lockpicking rises each time you pick a lock: pick easier chests to train it.`, '#ff8060');
   ftext(o.x, o.y, `Lockpicking ${r} required`, '#ff8060', 13, 50); sfx('upfail', 0.4); return false; }
 function hasLoot(o) { return !!(o && o.loot && o.loot.length); }
 // a kill's loot: only its owner (and party members, their own share) for the first minute, then anyone; after two
@@ -6543,28 +6811,24 @@ function questRewardItems(q, a) {
   else out.push({ uid: 'qp_' + q.id, kind: 'potion', id: 'hp', qty: 5 });
   return out;
 }
-// quest gear: several pieces are rolled for your class at your level (or the quest's, if higher) and the one that
-// improves your current equipment the most is kept. weapon = true: a weapon your class uses (the main damage source);
-// otherwise any other slot.
+// quest gear: the tier item (of your level, or the quest's if higher) for your class that improves your current
+// equipment the most. weapon = true: a weapon your class uses; otherwise any other slot. (Always the same item for the
+// same character and quest, so the reward shown is the reward you get.)
 function questGear(q, rar, weapon) {
-  const p = P_, C = CLASSES[p.cls], L = clamp(Math.max(q.req, p.level), 1, 100);
+  const p = P_, L = clamp(Math.max(q.req, p.level), 1, 100), t = gearTierFor(L);
   const cur = it => {
     if (it.slot === 'ring') { const a = p.equip.ring1, b = p.equip.ring2; return !a || !b ? null : itemScore(a) < itemScore(b) ? a : b; }
     return p.equip[it.slot];
   };
   let best = null, bg = -1e9;
-  // if nothing rolled beats what you wear (quests close in level), roll again a little stronger: up to +9 item levels
-  for (let k = 0; k < 120 && !(k >= 30 && bg > 0.02); k++) {
-    const step = Math.floor(k / 30), o = { cls: p.cls, rarity: rar, grade: Math.min(GRADES.length - 2, Math.max(rar >= 2 ? 1 : 0, rollGrade(rar * 0.25)) + step) };
-    if (weapon) o.base = pick(C.weapons);
-    const it = genItem(Math.min(100, L + step * 3), o); it.req = Math.min(it.req, Math.max(1, Math.max(p.level, q.req))); // a quest reward is always wearable when you get it
-    if (weapon ? it.slot !== 'weapon' : it.slot === 'weapon') continue;
-    if (!canUse(p, Object.assign({}, it, { req: 1 }))) continue;                       // a weapon / off-hand your class can hold
+  for (const id of GEAR_BY_TIER[t]) {
+    const d = GEAR[id]; if (!gearFits(p.cls, d)) continue;
+    const it = makeGear(id, null, rar); if (weapon ? it.slot !== 'weapon' : it.slot === 'weapon') continue;
     const c = cur(it), s = itemScore(it), cs = c ? itemScore(c) : 0;
     const gain = c ? (s - cs) / Math.max(1, cs) : 3;                                    // an empty slot is the biggest upgrade
     if (gain > bg) { bg = gain; best = it; }
   }
-  return best || genItem(L, { cls: p.cls, rarity: rar, base: weapon ? pick(C.weapons) : 'chest' });
+  return best || genItem(L, { cls: p.cls, rarity: rar, base: weapon ? CLASSES[p.cls].weapons[0] : 'chest' });
 }
 function acceptQuest(id) {
   const p = P_; if (p.quests.active.some(a => a.id === id) || p.quests.done.includes(id)) return; // every quest only once
@@ -6977,7 +7241,7 @@ function onWorldBossKilled(m) {
   banner('World Boss Slain', m.name, '#ffd060'); sfx('rareloot');
   log(`${m.name} has been slain! It will return in 10 minutes.`, '#ffd060');
   // world bosses: more pieces, each exactly the boss's level (a level 89 boss drops item level 89 gear)
-  LOOT_SINK = m.loot || (m.loot = []); try { rollLoot(LOOT.wboss, m.lvl, m.x, m.y); } finally { LOOT_SINK = null; }
+  LOOT_SINK = m.loot || (m.loot = []); try { rollLoot(LOOT.wboss, m.lvl, m.x, m.y, bossSrcOf(m)); } finally { LOOT_SINK = null; }
   for (const o of G.monsters) if (o.add && !o.dead) { o.hp = 0; o.dead = true; o.deathT = 0; o.loot = []; }
   saveGame();
 }
@@ -7003,7 +7267,7 @@ function onBossKilled(m) {
   const gate = map.objects.find(o => o.type === 'gate');
   if (gate) { gate.tiles.forEach(([x, y]) => map.block[y * map.w + x] = 0); gate.open = true; gate.openAt = G.time; sfx('anvil' in SOUNDS ? 'anvil' : 'hit', 0.4); }
   // boss loot
-  LOOT_SINK = m.loot || (m.loot = []); try { rollLoot(map.solo ? LOOT.bboss : LOOT.dboss, m.lvl, m.x, m.y); } finally { LOOT_SINK = null; }
+  LOOT_SINK = m.loot || (m.loot = []); try { rollLoot(map.solo ? LOOT.bboss : LOOT.dboss, m.lvl, m.x, m.y, bossSrcOf(m)); } finally { LOOT_SINK = null; }
   // exit portal: close to where the boss fell (4-6.5 tiles), beside it on screen so it never covers the body or its loot,
   // on open floor you can walk straight to, away from the vault gate, on the side you came from
   const ex = leaveSpotNear(map, m.x, m.y) || (map.leaveSpot && !map.blocked(map.leaveSpot.x, map.leaveSpot.y) ? map.leaveSpot : { x: m.sx - 6, y: m.sy });
@@ -7436,6 +7700,7 @@ function tryUpgrade(item, orbUid) {
   const p = P_, oi = p.bag.findIndex(x => x && x.uid === orbUid);
   if (oi < 0) return null;
   const orb = p.bag[oi];
+  if (item.gid) { log('Gear can no longer be upgraded.', '#ff8060'); return null; }
   if (orbType(item) !== orb.otype) { log(`${orbName(orb)}s can only upgrade ${ORB_TYPES[orb.otype].toLowerCase()} items.`, '#ff6040'); return null; }
   if ((item.plus || 0) >= maxPlus(item)) { log(`${RARITY[item.rarity].name} items can only reach +${maxPlus(item)}.`, '#ff8060'); return null; }
   const ch = upgChance(item, orb.tier);
@@ -7668,21 +7933,9 @@ const TOWER_REWARDS = {
   100: { hand: 'wep', rar: 4, grade: 4, word: "Conqueror's", bonus: true }, // Godly with a fourth, class line
 };
 function towerItem(cls, m) {
-  const K = TOWER_KIT[cls], W = TOWER_REWARDS[m]; if (!K || !W) return null;
-  const base = W.base || K[W.hand], B = BASES[base], R = RARITY[W.rar], gm = GRADES[W.grade].mul, ilvl = towerLvl(m);
-  const it = { uid: uid(), kind: 'gear', base, slot: B.slot, rarity: W.rar, ilvl, req: clamp(ilvl - 3, 1, 100), stats: {}, aff: {}, grade: W.grade };
-  if (B.slot === 'weapon') {
-    const avg = (4 + ilvl * 1.8) * B.dmg * (B.spd / 1.5) * R.mul * 1.08;
-    it.dmg = [Math.max(1, Math.round(Math.max(1, Math.round(avg * 0.8)) * gm)), Math.max(2, Math.round(Math.max(2, Math.round(avg * 1.2)) * gm))]; it.spd = B.spd;
-  }
-  if (B.armor) { it.armor = Math.max(1, Math.round(Math.max(1, Math.round(B.armor * (2 + ilvl * 1.1) * R.mul * 1.1 * ARMOR_SCALE)) * gm)); it.av2 = 1; }
-  const t = clamp(Math.ceil(ilvl / 4) + 1 + (W.rar >= 3 ? 1 : 0) + (W.rar === 4 ? 1 : 0), 1, 25); // the highest tier this item can roll
-  for (const k of K.st.concat(W.bonus ? [K.bonus] : [])) { it.stats[k] = Math.max(1, Math.round(affixBase(k, t) * R.mul * gm * 1.1)); it.aff[k] = t; }
-  it.sockets = new Array(R.sockets[1]).fill(null);
-  it.name = `${W.word} ${B.name[Math.min(3, Math.floor(ilvl / 26))]} of the Trial`;
-  it.plus = 0; it.value = Math.round((4 + ilvl * 1.8) * (1 + W.rar * 1.6)); it.v = 4;
+  if (!TOWER_KIT[cls] || !TOWER_REWARDS[m]) return null;
+  const it = makeGear(`tw_${cls}_${m}`); if (!it) return null;
   it.bound = true; it.trial = { c: cls, m };
-  it.flavor = `Won on floor ${m} of the Trial Tower.`;
   return it;
 }
 // does an item have exactly the numbers of its Trial Tower reward? (the character check uses this)
@@ -7690,8 +7943,7 @@ function towerItemOk(it) {
   if (!it || !it.trial || typeof it.trial !== 'object') return false;
   const e = towerItem(it.trial.c, it.trial.m); if (!e) return false;
   const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
-  return it.base === e.base && it.slot === e.slot && it.rarity === e.rarity && it.ilvl === e.ilvl && (it.grade | 0) === e.grade && same(it.dmg, e.dmg) && same(it.spd, e.spd) && same(it.armor, e.armor)
-    && Object.keys(it.stats || {}).length === Object.keys(e.stats).length && Object.keys(e.stats).every(k => it.stats[k] === e.stats[k]) && Array.isArray(it.sockets) && it.sockets.length <= e.sockets.length;
+  return it.gid === e.gid && it.base === e.base && it.slot === e.slot && it.ilvl === e.ilvl && same(it.dmg, e.dmg) && same(it.spd, e.spd) && same(it.armor, e.armor) && same(it.stats, e.stats);
 }
 
 // ----- a character's progress: best floor, checkpoint, rewards won (and any still to collect), aura shown or not -----
@@ -7758,7 +8010,7 @@ const FAIRE_GAMES = { pit: 'Monster Pit', range: 'Target Range', hunt: 'Treasure
 // everything else the merchant sells (tokens)
 const FAIRE_GOODS = [
   { id: 'pots', name: '5 Healing + 5 Mana Draughts', price: 15, make: () => [{ uid: uid(), kind: 'potion', id: 'hp', qty: 5 }, { uid: uid(), kind: 'potion', id: 'mp', qty: 5 }] },
-  ...Object.keys(ORB_TYPES).flatMap(ot => [[1, 40], [2, 120], [3, 300]].map(([t, price]) => ({ id: 'o' + ot + t, name: `${ORB_TIERS[t].name} ${ORB_TYPES[ot]} Orb`, price, make: () => [{ uid: uid(), kind: 'orb', otype: ot, tier: t, qty: 1 }] }))),
+  { id: 'tgear', name: 'A Radiant tier item for your class, of your level', price: 120, make: () => [genItem(P_.level, { cls: P_.cls, rarity: 1 })] },
   ...[[1, 30], [2, 80], [3, 200]].map(([t, price]) => ({ id: 'g' + t, name: `${GEM_TIERS[t]} gem (random kind)`, price, make: () => [{ uid: uid(), kind: 'gem', gem: pick(GEM_KEYS), tier: t, qty: 1 }] })),
   ...Object.keys(KEYS).map(k => ({ id: 'k' + k, name: KEYS[k].name, price: 30, make: () => [KEY_ITEM(k)] })),
 ];
@@ -7873,7 +8125,7 @@ function faireChestSpots(W, day) {
 }
 // the Faire's gate in Cinderhallow (north of the square); it is only there while the Faire is open
 function buildFaireGate(map) {
-  const g = { type: 'fgate', x: TOWN.x + 0.5, y: TOWN.y - 19.5, name: 'The Weekend Faire', col: '#ffc860', r: 2 };
+  const g = { type: 'fgate', x: TOWN.x - 3.5, y: TOWN.y - 19.5, name: 'The Weekend Faire', col: '#ffc860', r: 2 }; // (beside the north road, not on it)
   map.objects.push(g); map.faireGate = g;
 }
 // ----- drawing the cosmetics: a lantern that floats beside you, a trail of petals, confetti, fireflies or stars -----
@@ -7914,7 +8166,7 @@ const FAIRE_ROLES = ['fmerchant', 'fcrier', 'fwheel', 'frange', 'fpit'];
 // the Wheel of Fortune's slices (the server rolls one by its weight; the wheel shows them in this order)
 const FAIRE_WHEEL = [
   { label: '10 tokens', col: '#c08030', w: 30 }, { label: 'Gold', col: '#d8b040', w: 15 }, { label: '25 tokens', col: '#a04060', w: 20 }, { label: 'Draughts', col: '#3a70b0', w: 15 },
-  { label: 'Lesser Orb', col: '#3a9a50', w: 10 }, { label: '60 tokens', col: '#8040b0', w: 5 }, { label: 'Gem', col: '#c04040', w: 5 },
+  { label: 'Tier gear', col: '#3a9a50', w: 10 }, { label: '60 tokens', col: '#8040b0', w: 5 }, { label: 'Gem', col: '#c04040', w: 5 },
 ];
 
 // ===== World events: every 6 hours (03:00, 09:00, 15:00, 21:00 Amsterdam time) for 15 minutes =====
@@ -7991,8 +8243,8 @@ function goalTotal(g) { let n = 0; for (const k in g.need) n += g.need[k]; retur
 function goalWorth(it) {
   if (!it || !(it.qty > 0)) return null;
   if (it.kind === 'prof' && PROF_ITEMS[it.id] && (PROF_ITEMS[it.id].type === 'ore' || PROF_ITEMS[it.id].type === 'herb')) return { k: PROF_ITEMS[it.id].type, each: PROF_ITEMS[it.id].tier };
-  if (it.kind === 'mat' && MATS[it.id]) return { k: 'mat', each: matTier(it.id) };
   if (it.kind === 'gem' && GEMS[it.gem] && Number.isInteger(it.tier) && it.tier >= 0 && it.tier < GEM_TIERS.length) return { k: 'gem', each: it.tier + 1 };
+  if (it.kind === 'mat' && MATS[it.id]) return { k: 'mat', each: matTier(it.id) };
   return null;
 }
 // a key for one kind of item (to give all of it at once): 'prof:ore2', 'mat:pelt', 'gem:ruby:3'
@@ -8091,9 +8343,9 @@ function buildArenaQuarter(map, reserved) {
   for (const [dx, dy] of [[-3, 35], [3, 35], [-9, 44], [9, 44], [0, 53]]) { const [x, y] = T(dx, dy); lightProp(map, x + 0.5, y + 0.5, 'brazier', 0); map.block[map.idx(x, y)] = 1; }
   // training ground beside the ring: weapon racks and dummies
   for (const [dx, dy, t] of [[-8, 37, 'wrack'], [-8, 35, 'dummy'], [-9, 39, 'dummy'], [8, 37, 'wrack'], [7, 36, 'dummy'], [9, 39, 'dummy'], [-8, 51, 'wrack'], [8, 51, 'wrack']]) { const [x, y] = T(dx, dy); put(x, y, t, 0); }
-  // the Arena Master stands just outside the gate, where the road comes in
+  // the Arena Master stands in the middle of the ring
   const look = { pal: { body: '#6a6058', cloth: '#7a3a2a', skin: '#c08a68', trim: '#a08050', hair: '#3a2a1a', helmC: '#9aa0aa' }, opts: { helm: 'hair_short', beard: true, weapon: 'sword' } };
-  const [sx, sy] = T(-5, 35);
+  const [sx, sy] = T(ARENA_Q.x, ARENA_Q.y);
   map.objects.push({ type: 'npc', role: 'arena', x: sx + 0.5, y: sy + 0.5, name: 'Arena Master', title: 'The Arena', look, r: 2 });
   map.block[map.idx(sx, sy)] = 1;
   map.arenaSite = { x: sx + 0.5, y: sy + 0.5 };
@@ -8138,7 +8390,7 @@ const GH_LEVELS = [null,
   { name: 'Lodge', opens: ['The Guild Stash: 20 slots'] },
   { name: 'Longhouse', opens: ['3 Contracts a week', 'A guild emblem (5 to choose from)'] },
   { name: 'Hall', opens: ['The Guild Stash grows to 40 slots', 'The guild banner over the gate', "Your emblem beside your members' names"] },
-  { name: 'Great Hall', opens: ['4 Contracts a week', 'Orbs and gems in the Contract reward chests'] },
+  { name: 'Great Hall', opens: ['4 Contracts a week', 'Gems and more gold in the Contract reward chests'] },
   { name: 'Manor', opens: ['The Guild Stash grows to 60 slots', 'A bigger hall with stone walls'] },
   { name: 'Bastion', opens: ['5 Contracts a week', 'All 9 colours and all 10 emblems'] },
   { name: 'Stronghold', opens: ['The Guild Stash grows to 80 slots', 'The best Contract reward chests'] },
@@ -8180,7 +8432,7 @@ const GH_RENOWN = 100; // per finished contract
 function ghJobNeed(kind, members) { const J = GH_JOBS[kind]; return J ? Math.max(1, Math.round(J.base * Math.max(1, Math.min(6, members / 5)))) : 0; }
 // the weekly Renown ladder's prizes (for members who helped with a finished contract that week); gold: chests at their level
 const GH_TOP = [{ orbT: 4, gemT: 4, gold: 30 }, { orbT: 3, gemT: 3, gold: 20 }, { orbT: 2, gemT: 2, gold: 12 }];
-// a contract's reward chest for a member who helped (gold: chests at their level; from hall level 6 an orb and a gem)
+// a contract's reward chest for a member who helped (gold: chests at their level; from hall level 6 a gem and more gold)
 function ghChest(hallLvl) { return { gold: 6 + hallLvl, orbT: hallLvl >= 9 ? 3 : hallLvl >= 7 ? 2 : hallLvl >= 6 ? 1 : -1 }; }
 // ----- the Guild Quarter: north of Cinderhallow, at the end of the north road: a cobbled square with the Guild Hall
 // Portal, the Guild Steward and the banners of the top guilds (from TOWN: the land x -9..9, y -53..-35; the road there
@@ -8202,9 +8454,9 @@ function buildGuildQuarter(map, reserved) {
   for (const [dx, dy] of [[-7, -7], [7, -7], [-7, 7], [7, 7]]) { const [x, y] = T(dx, dy); lightProp(map, x + 0.5, y + 0.5, 'lantern_post', 0); map.block[map.idx(x, y)] = 1; }
   // guild banners in every colour along the back and at the way in
   for (const [dx, dy, v] of [[-6, -7, 0], [-4, -7, 1], [4, -7, 5], [6, -7, 3], [-2, 7, 7], [2, 7, 6]]) { const [x, y] = T(dx, dy); put(x, y, 'banner_stand', v); }
-  // the Guild Steward on the west side, his table and two banners behind him (right behind: no walled-in tile between)
-  const [sx, sy] = T(-5, 0);
-  put(sx - 1, sy - 1, 'banner_stand', 1); put(sx - 1, sy + 1, 'banner_stand', 5); put(sx - 1, sy, 'wtable', 0);
+  // the Guild Steward on the west side, in front of his table, with two banners beside it
+  const [sx, sy] = T(-3, 0);
+  put(sx - 3, sy - 2, 'banner_stand', 1); put(sx - 3, sy + 2, 'banner_stand', 5); put(sx - 3, sy, 'wtable', 0);
   const look = { pal: { body: '#5a5048', cloth: '#2a4a3a', skin: '#d0a080', trim: '#a08850', hair: '#8a8a8a', helmC: '#9aa0aa' }, opts: { helm: 'hair_short', beard: true } };
   map.objects.push({ type: 'npc', role: 'steward', x: sx + 0.5, y: sy + 0.5, name: 'Guild Steward', title: 'Guild Halls', look, r: 2 });
   map.block[map.idx(sx, sy)] = 1;
@@ -8298,7 +8550,7 @@ function ghRecolour(map, cv) {
 }
 
 // ===== The Trading Post: buying and selling between players, through the game server =====
-// Gems, orbs, materials, potions, keys and profession goods: buy and sell orders that the server matches on its own,
+// Gems, materials, potions, keys and profession goods: buy and sell orders that the server matches on its own,
 // also while the players are offline (partly filled orders too). Gear: each piece listed on its own at a fixed price.
 // What you list is held by the Trading Post at once; sales, purchases and whatever comes back wait in your
 // collection box at the Trade Clerk in Cinderhallow. The server side is in gserver/prelude.js.
@@ -8311,7 +8563,7 @@ const TP_SITE = { dx: 3, dy: -8 }; // the Trade Clerk: the north-east of Cinderh
 function tpTax(total) { return Math.floor(total * TP_TAX); }
 // everything that can be bought and sold with orders: [stack key, group, the item (without uid and amount)]
 let TP_CAT = null, TP_CATK = null;
-const TP_GROUPS = ['Ore & herbs', 'Crafted goods', 'Monster materials', 'Gems', 'Upgrade orbs', 'Potions', 'Keys', 'Fish'];
+const TP_GROUPS = ['Ore & herbs', 'Crafted goods', 'Monster materials', 'Gems', null, 'Potions', 'Keys', 'Fish']; // (4 was upgrade orbs)
 function tpCatalog() {
   if (TP_CAT) return TP_CAT;
   const L = [], add = (grp, it) => L.push({ k: stackKey(it), grp, it });
@@ -8320,7 +8572,6 @@ function tpCatalog() {
   for (const id of Object.keys(PROF_ITEMS)) if (/^(fish|giant)\d$/.test(id)) add(7, { kind: 'prof', id });
   for (const id of Object.keys(MATS)) add(2, { kind: 'mat', id });
   for (const gem of GEM_KEYS) for (let tier = 0; tier < GEM_TIERS.length; tier++) add(3, { kind: 'gem', gem, tier });
-  for (const otype of Object.keys(ORB_TYPES)) for (let tier = 0; tier < ORB_TIERS.length; tier++) add(4, { kind: 'orb', otype, tier });
   for (const id of ['hp', 'mp']) add(5, { kind: 'potion', id });
   for (const id of Object.keys(KEYS)) add(6, { kind: 'key', id });
   TP_CAT = L; TP_CATK = new Map(L.map(e => [e.k, e]));
@@ -9763,16 +10014,15 @@ const UI = {
     if (it.kind === 'key') { const KY = KEYS[it.id] || KEYS.barracks, D = DUNGEONS[keyDungeon(it.id in KEYS ? it.id : 'barracks')];
       return `<div class="tt-name" style="color:${KY.col}">${KY.name}</div><div class="tt-sub" style="color:#e8e0d0">Requires level ${KY.req}</div><div class="tt-desc" style="color:#f0c040">"${KY.flavor}"</div><div class="tt-hint">Opens ${D.name} (solo dungeon, levels ${D.range[0]}–${D.range[1]}) once. Its entrance lies in ${ZONES[D.zone].name} — check your map (M).</div><div class="tt-val">Sell: ${KY.price}g each</div>`; }
     if (it.kind === 'potion') return `<div class="tt-name">${itemName(it)}</div><div class="tt-sub">Consumable</div><div class="tt-desc">${it.id === 'hp' ? 'Restores 45% of max health.' : 'Restores 50% of max mana.'} (${it.id === 'hp' ? 'Q' : 'E'}) One draught per minute (healing and mana share the cooldown).</div>`;
-    const R = RARITY[it.rarity];
-    const um = upgMul(it), U = v => (AFFIXES.crit && v % 1 ? Math.round(v * um * 10) / 10 : Math.round(v * um));
-    let h = `<div class="tt-name" style="color:${R.color}">${it.plus ? '+' + it.plus + ' ' : ''}${esc(it.name)}</div><div class="tt-sub">${R.name} · ${SLOT_NAMES[it.slot === 'ring' ? 'ring1' : it.slot]} · ${baseLabel(it.base)} · iLvl ${it.ilvl}</div>`;
-    h += it.plus ? `<div class="tt-upg">Upgrade +${it.plus}/${maxPlus(it)} · +${Math.round((um - 1) * 100)}% stats</div>` : `<div class="tt-subt">Upgradeable to +${maxPlus(it)}</div>`;
-    if (it.dmg) h += `<div class="tt-main">${U(it.dmg[0])} - ${U(it.dmg[1])} Damage</div><div class="tt-subt">Speed ${it.spd.toFixed(2)} · ${((it.dmg[0] + it.dmg[1]) / 2 / it.spd * um).toFixed(1)} damage per second</div>`;
-    if (it.armor) h += `<div class="tt-main">${it.armor + (it.plus || 0)} Armor Value</div>`;
-    if (it.grade) h += `<div class="tt-subt">Grade: ${GRADES[it.grade].name} (+${Math.round((GRADES[it.grade].mul - 1) * 100)}% base and stat values)</div>`;
-    for (const k in it.stats) { const A = AFFIXES[k]; h += `<div class="tt-stat">+${U(it.stats[k])}${A.pct ? '' : ' '}${A.name}</div>`; }
-    if (it.sockets.length) h += `<div class="tt-sock">Gem sockets</div>`;
-    for (const g of it.sockets) h += g ? `<div class="tt-gem" style="color:${GEMS[g.gem].color}">◆ ${gemName(g)}: <span>${gemStatText(g.gem, g.tier)}</span></div>` : `<div class="tt-gem empty">◇ Empty Slot</div>`;
+    const R = RARITY[it.rarity], gd = gearDef(it), U = v => Math.round(v);
+    let h = `<div class="tt-name" style="color:${R.color}">${esc(it.name)}</div><div class="tt-sub">${R.name} · ${gearLabel(it)} · ${SLOT_NAMES[it.slot === 'ring' ? 'ring1' : it.slot]}${baseLabel(it.base) !== SLOT_NAMES[it.slot === 'ring' ? 'ring1' : it.slot] ? ' · ' + baseLabel(it.base) : ''}</div>`;
+    if (it.dmg) h += `<div class="tt-main">${U(it.dmg[0])} - ${U(it.dmg[1])} Damage</div><div class="tt-subt">Speed ${it.spd.toFixed(2)} · ${((it.dmg[0] + it.dmg[1]) / 2 / it.spd).toFixed(1)} damage per second</div>`;
+    if (it.armor) h += `<div class="tt-main">${it.armor} Armor Value</div>`;
+    for (const k in it.stats) { const A = AFFIXES[k]; if (A) h += `<div class="tt-stat">+${U(it.stats[k])}${A.pct ? '' : ' '}${A.name}</div>`; }
+    if ((it.sockets || []).length) h += `<div class="tt-sock">Gem sockets</div>`;
+    for (const g of it.sockets || []) h += g ? `<div class="tt-gem" style="color:${GEMS[g.gem].color}">◆ ${gemName(g)}: <span>${gemStatText(g.gem, g.tier)}</span></div>` : `<div class="tt-gem empty">◇ Empty Slot</div>`;
+    if (gd && gd.line && it.slot !== 'weapon' && it.slot !== 'offhand') h += `<div class="tt-subt">Best for: ${GEAR_LINES[gd.line].cls}</div>`;
+    if (gd) { const S = gd.boss && BOSS_SRC[gd.boss]; h += `<div class="tt-subt" style="color:#c8b890">${S ? `Drops from ${esc(S.name)} (${esc(S.where)})` : gd.tower ? `Won on floor ${gd.tower} of the Trial Tower` : gd.novice ? 'Starting gear' : `${['Drops from monsters in ' + ZONES[GEAR_TIERS[gd.tier].z].name + ' · town merchants', 'Drops from monsters in ' + ZONES[GEAR_TIERS[gd.tier].z].name + ' · Blacksmithing', 'Drops from monsters in ' + ZONES[GEAR_TIERS[gd.tier].z].name + ' (more often from elites and chests)', 'Dungeons and world bosses only'][clamp(it.rarity | 0, 0, 3)]}`}</div>`; }
     if (it.flavor) h += `<div class="tt-flavor">"${it.flavor}"</div>`;
     if (it.trial) h += `<div class="tt-subt" style="color:#d0a0ff">Trial Tower reward · cannot be traded or sold</div>`;
     const uc = usableClasses(it);
@@ -9793,12 +10043,12 @@ const UI = {
     return h;
   },
   // ---------- panels ----------
-  panels: ['loot', 'bag', 'char', 'stash', 'vendor', 'jeweler', 'dialog', 'spells', 'quests', 'map', 'ways', 'help', 'settings', 'enchant', 'staff', 'drops', 'social', 'guild', 'trade', 'escmenu', 'gemsock', 'prof', 'notes'],
+  panels: ['loot', 'bag', 'char', 'stash', 'vendor', 'jeweler', 'gearguide', 'dialog', 'spells', 'quests', 'map', 'ways', 'help', 'settings', 'enchant', 'staff', 'drops', 'social', 'guild', 'trade', 'escmenu', 'gemsock', 'prof', 'notes'],
   open(n) {
     const el = $('p_' + n); if (!el) return; el.classList.remove('hidden'); UI.open_[n] = true;
     if (n === 'bag') UI.refreshBag(); if (n === 'char') UI.refreshChar(); if (n === 'stash') UI.refreshStash();
     if (n === 'notes') refreshNotes(); if (n === 'spells') UI.refreshSpells(); if (n === 'quests') UI.refreshQuestLog(); if (n === 'map') UI.drawBigMap();
-    if (n === 'vendor') UI.refreshVendor(); if (n === 'enchant') UI.refreshEnchant(); if (n === 'staff') UI.refreshStaff(); if (n === 'drops') UI.refreshDrops(); if (n === 'settings') UI.refreshSettings(); if (n === 'jeweler') UI.refreshJeweler(); if (n === 'prof') UI.refreshProf(); if (n === 'help') { } if (n === 'loot') UI.refreshLoot(true); if (n === 'social') UI.refreshSocial(); if (n === 'guild') UI.refreshGuild(); if (n === 'trade') UI.refreshTrade(); if (n === 'gemsock') UI.refreshGemSock();
+    if (n === 'vendor') UI.refreshVendor(); if (n === 'enchant') UI.refreshEnchant(); if (n === 'staff') UI.refreshStaff(); if (n === 'drops') UI.refreshDrops(); if (n === 'settings') UI.refreshSettings(); if (n === 'jeweler') UI.refreshJeweler(); if (n === 'gearguide') UI.refreshGearGuide(); if (n === 'prof') UI.refreshProf(); if (n === 'help') { } if (n === 'loot') UI.refreshLoot(true); if (n === 'social') UI.refreshSocial(); if (n === 'guild') UI.refreshGuild(); if (n === 'trade') UI.refreshTrade(); if (n === 'gemsock') UI.refreshGemSock();
     UI.layout();
   },
   close(n) { if (n === 'char') { UI.pend = {}; UI.pendFinal = false; UI.spendMode = false; } if (n === 'trade' && NET.trade && UI.open_.trade) { UI.open_.trade = false; NET.cancelTrade(); } const el = $('p_' + n); if (el) el.classList.add('hidden'); UI.open_[n] = false; if (n === 'jeweler') G.extractMode = false; UI.layout(); UI.tip(null); },
@@ -9902,7 +10152,7 @@ const UI = {
     const eq = s => UI.slotHTML(p.equip[s], `data-i="${s}" data-drop="equip"`).replace('class="islot', `class="islot eq${p.equip[s] ? '' : ' eqempty'}`).replace('></div>', `>${p.equip[s] ? '' : `<span class="slotlbl">${SLOT_NAMES[s]}</span>`}</div>`);
     const xn = xpToNext(p.level), cost = UI.pendCost(), left = (p.expBank || 0) - cost, L = p.level;
     const pend = (kind, k) => P[kind + ':' + k] || 0;
-    const sm = !!UI.spendMode;
+    const sm = false; // (stats grow by themselves: nothing to spend)
     const plus = (kind, k, ok = true) => !sm ? '<span class="pbtn none"></span>' : ok ? `<button class="pbtn" data-sp="${kind}:${k}" title="Click: +1 · Shift+click: +10 · Right-click: undo">+</button>` : '<span class="pbtn none"></span>';
     const row = (l, v, cls = '', kind, k, ok) => { const n = kind ? pend(kind, k) : 0; return `<div class="crow ${cls}${n ? ' edited' : ''}" data-tipk="${esc(l)}"${kind === 's' ? ` data-skill="${k}"` : ''}><span>${l}:</span><b>${v}${n ? `<em> +${n}</em>` : ''}</b>${kind ? plus(kind, k, ok) : '<span class="pbtn none"></span>'}</div>`; };
     const pct = v => (v * 100).toFixed(1) + '%';
@@ -9924,7 +10174,7 @@ const UI = {
       const srow = ([k, n]) => { const ok = classSkillOk(p.cls, k), v = skillVal(p, k); return row(n, `<i class="cv" style="color:${!ok ? '#e04a3a' : v ? '#9fe07a' : '#e8e0d0'}">${ok ? v + pend('s', k) : 0}</i>`, ok ? '' : 'dim', 's', k, ok && skillTrained(p, k) + pend('s', k) < skillCap(p, k)); };
       right = `<div class="cgrp">${SKILL_DEFS.slice(0, 8).map(srow).join('')}</div>
         <div class="cgrp">${SKILL_DEFS.slice(8).map(srow).join('')}</div>
-        <div class="chint">Skills also grow by themselves from your attributes (STR/AGI/CUR for weapons and bows, INT/CUR for staves and wands, CUR for shields) and from gear. A red 0 means your class cannot use that weapon type. The total of each weapon skill (training + attributes + gear together) goes up to <b>${skillCap(p, 'staves')}</b> at your level (5 per level, max 500); Bartering and Lockpicking max out at 100.</div>`;
+        <div class="chint">Weapon skills grow by themselves from your attributes (STR/AGI/CUR for weapons and bows, INT/CUR for staves and wands, CUR for shields) and from gear. Lockpicking rises each time you pick a lock, Bartering each time you sell to a merchant. A red 0 means your class cannot use that weapon type. The total of each weapon skill goes up to <b>${skillCap(p, 'staves')}</b> at your level (5 per level, max 500); Bartering and Lockpicking max out at 100.</div>`;
     }
     $('charBody').innerHTML = `
       <div class="ctabs">${['general', 'combat', 'skills'].map(t => `<button class="ctab ${t === tab ? 'on' : ''}" data-ct="${t}">${t.toUpperCase()}</button>`).join('')}</div>
@@ -9936,21 +10186,16 @@ const UI = {
               <div class="cname">${esc(p.name)}</div><div class="csub">Level ${p.level} ${C.name}</div>
               <img class="cport" src="${portraitURL(p.cls, p.gender, p, true, true) || BLANK_POR}">
               <div class="clbl">Progression</div><div class="cval">${p.level >= MAX_LEVEL ? 'Max level' : fmt(p.xp) + ' / ' + fmt(xn)}</div>
-              <div class="clbl">Experience</div><div class="cval exp">${fmt(Math.max(0, left))}</div>
               ${sm ? `<div class="clbl">Cost</div><div class="cval ${cost ? 'cost' : ''}">${fmt(cost)}</div>` : ''}
             </div>
             <div class="eqcol">${['ring1', 'ring2', 'feet', 'offhand'].map(eq).join('')}</div>
           </div>
-          <div class="cbtns">${sm ? `<button class="btn" id="pendOk" ${cost ? '' : 'disabled'}>Confirm</button><button class="btn" id="pendNo">Cancel</button>` : `<button class="btn" id="spendExp">Spend EXP</button>`}</div>
+          <div class="chint" style="margin-top:6px">Your stats grow by themselves with every level. Your gear adds the rest.</div>
         </div>
         <div class="cright">${right}</div>
       </div>`;
     const eqEl = $('charBody').querySelector('.paperdoll2');
     UI.bindSlots(eqEl, s => p.equip[s], (s) => equipClick(s), s => equipClick(s), 'equip');
-    if (sm) {
-      $('pendOk').onclick = () => { UI.pendConfirm(); UI.spendMode = false; UI.refreshChar(); };
-      $('pendNo').onclick = () => { UI.pend = {}; UI.pendFinal = false; UI.spendMode = false; sfx('click', 0.4); UI.refreshChar(); };
-    } else $('spendExp').onclick = () => { UI.spendMode = true; UI.pend = {}; UI.pendFinal = false; sfx('click', 0.5); UI.refreshChar(); };
     $('charBody').querySelectorAll('[data-sp]').forEach(b => { const [kind, k] = b.dataset.sp.split(':'); b.onclick = e => UI.pendAdd(kind, k, e.shiftKey ? 10 : 1); b.oncontextmenu = e => { e.preventDefault(); UI.pendRemove(kind, k); }; });
     const mainOf = k => Object.keys(CLASSES).filter(c => CLASSES[c].main === k).map(c => CLASSES[c].name)[0];
     const prim = k => k === C.main ? `<div class="tt-upg">Your primary attribute: raises all your damage (power +${Math.round((st.powerMul - 1) * 100)}% now).</div>` : `<div class="tt-sub">Primary attribute for the ${mainOf(k)}.</div>`;
@@ -9967,8 +10212,8 @@ const UI = {
       'Ranged Speed': `Represents how often you can perform a ranged attack.`,
       'Movement Speed': `How much faster you move than normal. Comes from gear (max +40%).`,
       'Gold Find': `Extra gold from monsters and chests. Comes from gear.`,
-      'Magic Find': `Raises the chance that dropped items are a better quality (Radiant, Blessed, Holy, Godly). Comes from gear.`,
-      'Weapon Damage': `Damage range of your equipped weapon (including its +upgrades). Abilities use it as their base damage.`,
+      'Magic Find': `Raises your chance of item drops.`,
+      'Weapon Damage': `Damage range of your equipped weapon. Abilities use it as their base damage.`,
       'Weapon Speed': `Seconds per swing of your weapon. Abilities are balanced to a 1.5 sec weapon, so slow weapons don't make spells stronger.`,
       'Attack Interval': `Time between basic weapon swings after Haste.`,
       'Main Attack DPS': `Estimated damage per second of your ability in slot 1, including crits.`,
@@ -9982,28 +10227,28 @@ const UI = {
       'Damage Reduction': `Share of damage your Armor stops from an enemy of your level (max 75%). Higher-level enemies hit harder.`,
       'Block (Shield Skill)': `Less damage taken from your Shields skill while a shield is equipped.`,
       'Haste': `Faster weapon swings, from gear (max +50%).`,
-      'Regeneration': `Bought with EXP (plus "Health per 5 sec" from gear). Each point heals ${(0.05 + p.level * 0.005).toFixed(2)} health per 5 sec at your level, on top of 1% of your max health.`,
-      'Meditate': `Bought with EXP (plus a quarter of your Willpower). Each bought point restores ${(0.05 + p.level * 0.004).toFixed(2)} mana per 5 sec at your level, on top of your base mana regeneration.`,
+      'Regeneration': `From your Strength and Agility, plus gear. Each point heals ${(0.05 + p.level * 0.005).toFixed(2)} health per 5 sec at your level, on top of 1% of your max health.`,
+      'Meditate': `From your Willpower and Intelligence, plus gear. Each point restores ${(0.05 + p.level * 0.004).toFixed(2)} mana per 5 sec at your level, on top of your base mana regeneration.`,
       'Melee Critical': `Improves your chance to deal extra melee damage. The chance is this value divided by the target's level.<div class="tt-mod">Modified By: STR/AGI/CUR</div>`,
       'Ranged Critical': `Improves your chance to deal extra ranged damage. The chance is this value divided by the target's level.<div class="tt-mod">Modified By: AGI/STR/CUR</div>`,
       'Spell Critical': `Improves your chance to deal extra magical damage. The chance is this value divided by the target's level.<div class="tt-mod">Modified By: INT/CUR/CUR</div>`,
       'Dodge Rating': `Improves your chance to Dodge melee and ranged attacks and abilities. The chance is this value divided by the attacker's level. Dodging avoids an attack entirely.`,
       'Block Rating': `Improves your chance to Block melee and ranged attacks and abilities with a Shield. The chance is this value divided by the attacker's level. Blocking an attack reduces its damage by two thirds.`,
-      'Resist Frost': `Gives you a chance to take half Frost damage. The chance is this value divided by the attacker's level.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
-      'Resist Fire': `Gives you a chance to take half Fire damage. The chance is this value divided by the attacker's level.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
-      'Resist Shadow': `Gives you a chance to take half Shadow damage. The chance is this value divided by the attacker's level.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
-      'Resist Holy': `Gives you a chance to take half Holy damage. The chance is this value divided by the attacker's level.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
+      'Resist Frost': `Lowers every Frost hit you take (like Armor Value does for physical hits), up to half. Against a monster of your level: ${Math.round(resistPct(st.resistR.frost, p.level) * 100)}% less.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
+      'Resist Fire': `Lowers every Fire hit you take (like Armor Value does for physical hits), up to half. Against a monster of your level: ${Math.round(resistPct(st.resistR.fire, p.level) * 100)}% less.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
+      'Resist Shadow': `Lowers every Shadow hit you take (like Armor Value does for physical hits), up to half. Against a monster of your level: ${Math.round(resistPct(st.resistR.shadow, p.level) * 100)}% less.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
+      'Resist Holy': `Lowers every Holy hit you take (like Armor Value does for physical hits), up to half. Against a monster of your level: ${Math.round(resistPct(st.resistR.holy, p.level) * 100)}% less.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
       'Melee Value': `The amount of damage that you deal with a basic melee attack.`,
       'Ranged Value': `The amount of damage that you deal with a basic ranged attack.`,
       'Melee Speed': `Represents how often you can perform a melee attack.`,
       'Critical Chance': `Melee / ranged / spell critical chance. Critical hits deal 150% damage.`,
-      'Combat Rating': `Overall power of your gear (item level, quality, +upgrades, gems) plus your level. 10,000 is full Godly +10 gear at level 100.`,
+      'Combat Rating': `Overall power of your gear (item level, quality and gems) plus your level. 10,000 is a full set of level 100 Godly items with their gems at level 100.`,
       'Rank': `Combat Rating ranks: Unproven, Novice (500), Seasoned (1,500), Veteran (3,000), Renowned (4,200), Heroic (6,000), Legendary (7,500), Mythic (9,000).`,
     };
     $('charBody').querySelectorAll('[data-tipk]').forEach(r => { const t = TIPS[r.dataset.tipk]; if (!t || r.dataset.skill) return; r.onmouseenter = e => UI.tip(`<div class="tt-desc stattip">${t}</div>`, e); r.onmouseleave = () => UI.tip(null); });
-    const CTIPS = { 'Progression': 'Progress to your next level.', 'Experience': 'Unspent EXP. Every bit of XP you earn is banked here. Each point you buy costs more than the last, and the price climbs faster the more you have already put into that one attribute, skill or rating. Press Spend EXP, then the purple + next to a stat to plan a point (Shift = +10, right-click = undo), then Confirm. Cragen the Town Crier in Cinderhallow can give back all the EXP you have spent.', 'Cost': 'EXP the points you picked will cost. Confirm to buy them, Cancel to drop them.' };
+    const CTIPS = { 'Progression': 'Progress to your next level.', 'Cost': 'EXP the points you picked will cost. Confirm to buy them, Cancel to drop them.' };
     $('charBody').querySelectorAll('.clbl').forEach(l => { const t = CTIPS[l.textContent]; if (!t) return; const v = l.nextElementSibling; [l, v].forEach(el => { el.onmouseenter = e => UI.tip(`<div class="tt-name">${l.textContent}</div><div class="tt-desc">${t}</div>`, e); el.onmouseleave = () => UI.tip(null); }); });
-    const SK_TIP = { bartering: `Sell items to merchants for more gold (+0.5% per point, +50% at 100) and buy for less (−0.2% per point). Now: +${Math.round(barterBonus(p) * 100)}% sell, −${Math.round(barterDiscount(p) * 100)}% buy.`, lockpicking: `Open locked chests: each chest shows the Lockpicking it needs (dungeon chests need the dungeon level, up to 100). Also +0.5% chest gold per point. Now: +${Math.round(lockBonus(p) * 100)}% chest gold.`, shields: `Reduces damage taken while you carry a shield (0.02% per point, 10% at 500). Now: ${(shieldBonus(p) * 100).toFixed(1)}%.` };
+    const SK_TIP = { bartering: `Sell items to merchants for more gold (+0.5% per point, +50% at 100) and buy for less (−0.2% per point). Rises as you sell to merchants. Now: +${Math.round(barterBonus(p) * 100)}% sell, −${Math.round(barterDiscount(p) * 100)}% buy.`, lockpicking: `Open locked chests: each chest shows the Lockpicking it needs (dungeon chests need the dungeon level, up to 100). Rises each time you pick a lock, fastest on locks close to your skill. Also +0.5% chest gold per point. Now: +${Math.round(lockBonus(p) * 100)}% chest gold.`, shields: `Reduces damage taken while you carry a shield (0.02% per point, 10% at 500). Now: ${(shieldBonus(p) * 100).toFixed(1)}%.` };
     $('charBody').querySelectorAll('[data-skill]').forEach(r => { const k = r.dataset.skill; r.onmouseenter = e => UI.tip(`<div class="tt-name">${SKILL_DEFS.find(d => d[0] === k)[1]}</div><div class="tt-desc">${SK_TIP[k] || `Improves your accuracy and damage with this weapon type. Trained: ${skillTrained(p, k)} · from attributes and gear: ${skillPassive(p, k)}.`}</div><div class="tt-sub">${skillVal(p, k) >= skillCap(p, k) ? 'At cap' : 'Next point: ' + fmt(skillCost(skillVal(p, k))) + ' EXP'} · cap ${skillCap(p, k)}${SKILL_MAX[k] ? ' (max ' + SKILL_MAX[k] + ')' : ''}</div>`, e); r.onmouseleave = () => UI.tip(null); });
     $('charBody').querySelectorAll('.ctab').forEach(b => b.onclick = () => { UI.charTab = b.dataset.ct; sfx('click', 0.5); UI.refreshChar(); });
   },
@@ -10023,23 +10268,23 @@ const UI = {
     $('vendorTitle').textContent = `${v.name} — ${v.title}`;
     let h = '';
     if (v.role === 'provisioner') {
-      const pp = potionPrice(), cache = cachePrice();
-      h += `<p class="npctext">"Draughts, rations, and the odd sealed cache from the caravans. Coin first."</p>
+      const pp = potionPrice();
+      h += `<p class="npctext">"Draughts and rations from the caravans. Coin first."</p>
       <div class="vrow"><img src="${itemIcon({ kind: 'potion', id: 'hp' })}"><div><b>Healing Draught</b><small>Restores 45% health · 1 min cooldown</small></div><button class="btn small" data-buy="hp">${pp}g</button><button class="btn small" data-buy="hp5">x5</button></div>
-      <div class="vrow"><img src="${itemIcon({ kind: 'potion', id: 'mp' })}"><div><b>Mana Draught</b><small>Restores 50% mana · 1 min cooldown</small></div><button class="btn small" data-buy="mp">${pp}g</button><button class="btn small" data-buy="mp5">x5</button></div>
-      <div class="vrow"><img src="${itemIcon({ kind: 'gear', base: 'chest', rarity: 3 })}"><div><b>Sealed Cache</b><small>A random piece of gear for your level.</small></div><button class="btn small" data-buy="cache">${cache}g</button></div>`;
+      <div class="vrow"><img src="${itemIcon({ kind: 'potion', id: 'mp' })}"><div><b>Mana Draught</b><small>Restores 50% mana · 1 min cooldown</small></div><button class="btn small" data-buy="mp">${pp}g</button><button class="btn small" data-buy="mp5">x5</button></div>`;
     } else {
       refreshStock(v);
-      h += `<p class="npctext">"Fresh stock for a ${CLASSES[p.cls].name} of your standing. It changes every few minutes."</p>`;
-      const pg = clamp(v.page || 0, 0, SHOP_PAGES - 1); v.page = pg;
-      h += `<div class="shop-pager"><button class="btn small" id="shopPrev" ${pg ? '' : 'disabled'}>&#9664;</button><span>Page ${pg + 1} / ${SHOP_PAGES}</span><button class="btn small" id="shopNext" ${pg < SHOP_PAGES - 1 ? '' : 'disabled'}>&#9654;</button></div>`;
-      h += v.stock.map((it, i) => (i < pg * SHOP_PER_PAGE || i >= (pg + 1) * SHOP_PER_PAGE) ? '' : it ? `<div class="vrow" data-si="${i}"><img src="${itemIcon(it)}" style="border-color:${RARITY[it.rarity].color}"><div><b style="color:${RARITY[it.rarity].color}">${esc(it.name)}</b><small>${RARITY[it.rarity].name} · Lv ${it.req}${canUse(p, it) ? '' : ' · <span style="color:#e06050">unusable</span>'}</small></div><button class="btn small" data-bi="${i}">${fmt(buyPrice(it))}g</button></div>` : '').join('') || '<div class="qnote">Sold out. Come back later.</div>';
+      const NP = Math.max(1, Math.ceil(v.stock.length / SHOP_PER_PAGE));
+      h += `<p class="npctext">"The tier gear of your level and the two tiers below it. Buy as many as you like."</p>`;
+      const pg = clamp(v.page || 0, 0, NP - 1); v.page = pg;
+      h += `<div class="shop-pager"><button class="btn small" id="shopPrev" ${pg ? '' : 'disabled'}>&#9664;</button><span>Page ${pg + 1} / ${NP}</span><button class="btn small" id="shopNext" ${pg < NP - 1 ? '' : 'disabled'}>&#9654;</button></div>`;
+      h += v.stock.map((it, i) => (i < pg * SHOP_PER_PAGE || i >= (pg + 1) * SHOP_PER_PAGE) ? '' : it ? `<div class="vrow" data-si="${i}"><img src="${itemIcon(it)}" style="border-color:${itemColor(it)}"><div><b style="color:${itemColor(it)}">${esc(it.name)}</b><small>${RARITY[it.rarity].name} · ${gearLabel(it)} · Lv ${it.req}${canUse(p, it) ? '' : ' · <span style="color:#e06050">unusable</span>'}</small></div><button class="btn small" data-bi="${i}">${fmt(buyPrice(it))}g</button></div>` : '').join('') || '<div class="qnote">Nothing for sale here yet.</div>';
     }
-    h += `<div class="vsep"></div><button class="btn" id="sellJunk">Sell all Normal &amp; Radiant gear</button> <button class="btn" id="sellMats">Sell all materials</button><div class="hint">Right-click items in your bag to sell them. Every merchant buys anything.</div>`;
+    h += `<div class="vsep"></div><button class="btn" id="sellJunk">Sell Normal &amp; Radiant gear below your tier</button> <button class="btn" id="sellMats">Sell all materials</button><div class="hint">Right-click items in your bag to sell them. Every merchant buys anything.</div>`;
     $('vendorBody').innerHTML = h;
     $('vendorBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buyFromProvisioner(b.dataset.buy));
     $('vendorBody').querySelectorAll('[data-bi]').forEach(b => b.onclick = () => buyStock(v, +b.dataset.bi));
-    if ($('shopPrev')) { $('shopPrev').onclick = () => { v.page = Math.max(0, (v.page || 0) - 1); UI.refreshVendor(); }; $('shopNext').onclick = () => { v.page = Math.min(SHOP_PAGES - 1, (v.page || 0) + 1); UI.refreshVendor(); }; }
+    if ($('shopPrev')) { $('shopPrev').onclick = () => { v.page = Math.max(0, (v.page || 0) - 1); UI.refreshVendor(); }; $('shopNext').onclick = () => { v.page = Math.min(Math.ceil(v.stock.length / SHOP_PER_PAGE) - 1, (v.page || 0) + 1); UI.refreshVendor(); }; }
     $('vendorBody').querySelectorAll('[data-si]').forEach(el => { el.onmouseenter = e => { const it = v.stock[+el.dataset.si]; if (it) UI.tip(UI.itemTip(it, 'shop'), e); }; el.onmouseleave = () => UI.tip(null); });
     $('sellJunk').onclick = () => sellJunk();
     $('sellMats').onclick = () => sellMats();
@@ -10048,16 +10293,11 @@ const UI = {
     if (!UI.open_.jeweler) return;
     $('jewelBody').innerHTML = `
       <p class="npctext">"Every gem holds a flaw, traveller. I cut them away. Three lesser stones become one greater."</p>
-      <div class="hint">• Every gear piece has 1–3 sockets. Click a gem in your bag, then click a gear piece to socket it.<br>• Combine three identical gems into the next tier.<br>• Extracting returns all gems from an item.</div>
+      <div class="hint">• Radiant gear has 1 socket, Blessed 2, Holy 3 and Godly 4. Click a gem in your bag, then click a gear piece to socket it.<br>• Combine three identical gems into the next tier.<br>• Extracting returns all gems from an item.</div>
       <button class="btn" id="combine">Combine all gems</button>
-      <button class="btn" id="enchBtn">Enchanting (upgrade gear)</button>
-      <h4 class="sub">Orbs for sale</h4>
-      ${[0, 1].map(t => Object.keys(ORB_TYPES).map(ot => { const o = { kind: 'orb', otype: ot, tier: t }; return `<div class="vrow"><img src="${itemIcon(o)}"><div><b style="color:${ORB_TIERS[t].color}">${orbName(o)}</b><small>${ORB_TYPES[ot]} upgrades</small></div><button class="btn small" data-orb="${ot}${t}">${orbPrice(t)}g</button></div>`; }).join('')).join('')}
       <button class="btn" id="extract">${G.extractMode ? 'Click an item… (cancel)' : 'Extract gems from an item'}</button>
       <div class="hint">Combining costs 20 × tier² gold. Extracting costs ${extractCost()}g.</div>`;
     $('combine').onclick = () => combineGemsAtJeweler();
-    $('enchBtn').onclick = () => openEnchant(null, null);
-    $('jewelBody').querySelectorAll('[data-orb]').forEach(b => b.onclick = () => { const ot = b.dataset.orb.slice(0, -1), t = +b.dataset.orb.slice(-1); buyOrbNow(ot, t); }); // (on the server in server play)
     $('extract').onclick = () => { G.extractMode = !G.extractMode; UI.refreshJeweler(); if (G.extractMode) { UI.open('bag'); log('Click an item in your bag or on your character to extract its gems.', '#d0b0ff'); } };
   },
   openNpc(o) {
@@ -10073,16 +10313,12 @@ const UI = {
     if (o.role === 'jeweler') { G.vendor = o; UI.open('jeweler'); UI.open('bag'); return; }
     const FLAVOR = {
       inn: '"A warm hearth and a soft bed, traveller. Rest a while — on the house for those who keep the roads safe."',
-      crier: pick(['"Hear ye! The Crypt of the Hollow King has opened in the Scorched Dunes! Only the seasoned — level 40 and up — should dare it!"', '"Waystones! Touch every one you find and you may return to it in a heartbeat!"', '"Merchants restock their wares every few minutes — Hezakoth swears his blades are the sharpest on the isle!"', '"Chests lie abandoned across the isle — crates, strongboxes, and if you are lucky, an Ebony Chest!"', '"Gems! Every piece of gear holds sockets. See Calder to fuse three stones into one greater!"']),
+      crier: pick(['"Hear ye! The Crypt of the Hollow King has opened in the Scorched Dunes! Only the seasoned — level 40 and up — should dare it!"', '"Waystones! Touch every one you find and you may return to it in a heartbeat!"', '"Merchants restock their wares every few minutes — Hezakoth swears his blades are the sharpest on the isle!"', '"Chests lie abandoned across the isle — crates, strongboxes, and if you are lucky, an Ebony Chest!"', '"Gems! Radiant gear and better holds sockets. See Calder to fuse three stones into one greater!"', '"Every boss keeps its own treasures! The Gear Guide (Esc menu) tells you which, and where to find them!"']),
       guard: pick(['"Keep your blade sheathed inside the walls."', '"Wolves have been sighted on the vale road. Watch yourself."', '"Nothing gets past me. Well — nothing that walks, anyway."']),
     };
     if (FLAVOR[o.role]) {
       $('dlgTitle').textContent = o.name;
       $('dlgBody').innerHTML = `<p class="npctext">${FLAVOR[o.role]}</p>` + (o.role === 'inn' ? '<button class="btn" id="restBtn">Rest (restore health &amp; mana)</button>' : '')
-        + (o.role === 'crier' ? (() => { const r = trainingSpent(P_), c = resetCost(); return `<div class="crierbox"><h4 class="sub">Unlearn your training</h4>
-          <p class="hint">"Not happy with the path you chose? For a fee I'll have the town record forget it — every point of EXP you spent comes back to you, to spend again."</p>
-          <div class="hint">Returns <b style="color:#c080ff">${fmt(r)} EXP</b> spent on attributes, skills, health and mana · Fee: <b style="color:#f0d060">${c ? fmt(c) + ' gold' : 'free up to level 25'}</b>${c ? ' <span style="opacity:.75">(the more EXP you spent, the higher the fee)</span>' : ''}</div>
-          <button class="btn" id="resetTrain" ${r ? '' : 'disabled'}>Reset all spent EXP</button></div>`; })() : '')
         + (o.role === 'crier' ? (() => { const c = repairAllCost(P_); let worst = null; for (const s of SLOTS) { const it = P_.equip[s]; if (it && (!worst || durOf(it) / maxDur(it) < durOf(worst) / maxDur(worst))) worst = it; }
           return `<div class="crierbox"><h4 class="sub">Repair your gear</h4>
           <p class="hint">"Dents, cracks and frayed straps — the town smiths fix it all, for a fair price."</p>
@@ -10090,11 +10326,6 @@ const UI = {
           <button class="btn" id="repairAll" ${c ? '' : 'disabled'}>Repair all${c ? ` (${fmt(c)} gold)` : ''}</button></div>`; })() : '');
       if (o.role === 'inn') $('restBtn').onclick = () => { restAtInn(); UI.close('dialog'); };
       if (o.role === 'crier') $('repairAll').onclick = () => { repairGear(); UI.openNpc(o); };
-      if (o.role === 'crier') $('resetTrain').onclick = () => {
-        const r = trainingSpent(P_), c = resetCost(); if (!r) return;
-        if (P_.gold < c) { log(`You need ${fmt(c)} gold to reset your training.`, '#ff6040'); return; }
-        askConfirm(`Reset <b>all</b> your attributes, skills and bought health/mana?<br>You get back <b style="color:#c080ff">${fmt(r)} EXP</b> to spend again.${c ? ` Costs <b style="color:#f0d060">${fmt(c)} gold</b>.` : ''}`, () => { resetTrainingPaid(); UI.openNpc(o); }, 'Reset');
-      };
       UI.open('dialog'); return;
     }
     $('dlgTitle').textContent = o.name;
@@ -10401,7 +10632,8 @@ const UI = {
       $('tname').textContent = t.name; $('tname').style.color = t.boss || t.named ? '#ff8a30' : t.elite ? '#f0c040' : '#e03a2a';
       $('tlvl').textContent = t.lvl; $('tlvl').style.color = levelColor(t.lvl, p.level);
       $('thp').style.width = (t.hp / t.maxHp * 100) + '%'; $('thpt').textContent = `${fmt(t.hp)} / ${fmt(t.maxHp)}`; $('thpp').textContent = Math.ceil(t.hp / t.maxHp * 100) + '%';
-      $('ttype').textContent = t.boss ? 'Boss' : t.named ? 'Rare Elite' : t.elite ? 'Elite' : '';
+      { const src = (t.boss || t.named) && bossSrcByName(t.name), k = (t.boss ? 'Boss' : t.named ? 'Rare Elite' : t.elite ? 'Elite' : '') + '|' + (src || '');
+        if (UI._ttk !== k) { UI._ttk = k; $('ttype').innerHTML = esc(k.split('|')[0]) + (src ? ` · <a class="tdrops" data-src="${src}">Drops</a>` : ''); const a = $('ttype').querySelector('.tdrops'); if (a) a.onclick = e => { e.stopPropagation(); UI.openGearGuide(a.dataset.src); }; } }
       UI.refreshTargetDebuffs(t);
     }
     const xn = xpToNext(p.level);
@@ -10423,7 +10655,7 @@ const UI = {
     p.buffs.forEach((b, i) => { if (bspans[i]) bspans[i].textContent = fmtDur(b.t, true); });
     if (UI.open_.loot && (!hasLoot(G.lootSrc) || dist(p, G.lootSrc) > 3.5)) UI.close('loot');
     if (UI.open_.stash && G.map.kind === 'world') { const s = G.map.objects.find(o => o.type === 'stash'); if (dist(p, s) > 5) UI.close('stash'); }
-    if ((UI.open_.vendor || UI.open_.jeweler) && (!G.vendor || G.map !== G.world || dist(p, G.vendor) > 5)) { UI.close('vendor'); UI.close('jeweler'); }
+    if ((UI.open_.vendor || UI.open_.jeweler) && (!G.vendor || G.map !== G.world || dist(p, G.vendor) > 5)) { UI.close('vendor'); UI.close('jeweler'); } // (the Gear Guide stays open anywhere)
     $('coords').textContent = `${Math.floor(p.x)}, ${Math.floor(p.y)}`;
   },
   // ---------- Minimap ----------
@@ -10838,7 +11070,6 @@ function fmtDur(sec, short) {
 }
 function matValue(it) { const order = Object.keys(MATS); return 2 + Math.floor(order.indexOf(it.id) / 2) * 4; }
 function potionPrice() { return 8 + P_.level * 3; }
-function cachePrice() { return 150 + P_.level * 45; }
 // Town Crier reset fee: free up to level 25, then it grows with the EXP being returned (EXP^0.75): about 35k gold for a
 // fully spent level 30, 104k at level 50 and 500k for a fully spent level 100 (7.7M EXP); never under 1,000 gold.
 function resetCost(spent) { const p = P_; if (p.level <= 25) return 0; const s = spent === undefined ? trainingSpent(p) : spent; return Math.max(1000, Math.round(3.42 * Math.pow(Math.max(0, s), 0.75) / 100) * 100); }
@@ -10977,17 +11208,10 @@ function combineGems() {
 }
 function buy(what) {
   const p = P_;
-  if (what === 'cache') {
-    const c = cachePrice(); if (p.gold < c) { log('Not enough gold.', '#ff6040'); return; }
-    if (p.bag.indexOf(null) < 0) { log('Your bags are full.', '#ff6040'); return; }
-    p.gold -= c; const it = genItem(p.level, { cls: p.cls, rarity: dropQuality('vendor', p.level) }); addToContainer(p.bag, it);
-    log(`The cache holds: [${it.name}]`, RARITY[it.rarity].color);
-  } else {
-    const id = what.slice(0, 2), n = what.length > 2 ? 5 : 1, c = potionPrice() * n;
-    if (p.gold < c) { log('Not enough gold.', '#ff6040'); return; }
-    if (!addToContainer(p.bag, { uid: uid(), kind: 'potion', id, qty: n })) { log('Your bags are full.', '#ff6040'); return; }
-    p.gold -= c;
-  }
+  const id = what.slice(0, 2), n = what.length > 2 ? 5 : 1, c = potionPrice() * n;
+  if (p.gold < c) { log('Not enough gold.', '#ff6040'); return; }
+  if (!addToContainer(p.bag, { uid: uid(), kind: 'potion', id, qty: n })) { log('Your bags are full.', '#ff6040'); return; }
+  p.gold -= c;
   UI.refreshBag(); saveGame();
 }
 
@@ -11009,28 +11233,28 @@ function askConfirm(html, onYes, yesLabel) {
   $('confirmNo').onclick = () => m.classList.add('hidden');
 }
 
-function buyPrice(it) { return Math.round(itemValue(it) * 5 * (1 - barterDiscount(P_))); }
+// gear in shops costs 3 times the rest (a full set of your tier is a real goal, about 250–370 kills of gold)
+function buyPrice(it) { return Math.round(itemValue(it) * (it && it.kind === 'gear' ? 15 : 5) * (1 - barterDiscount(P_))); }
+// the town merchants sell the tier gear: your own tier and the two below it, as many as you like (never boss items)
+const SHOP_LINES = { Karl: ['plate'], Robin: ['mail', 'cloth'] };
 function refreshStock(v) {
-  const p = P_;
-  if (v.stock && v.stockLvl === p.level && G.time - v.stockT < 300) return;
-  v.stockLvl = p.level; v.stockT = G.time;
-  v.stock = []; v.page = 0;
-  // 5 pages of 8. Fully random quality from Normal up to Holy (Holy is a rare find), never Godly; a few levels below
-  // you and never the top Pristine grade, so dungeon hoards and world bosses stay the best source of gear.
-  for (let i = 0; i < SHOP_PAGES * SHOP_PER_PAGE; i++) {
-    const base = pick(v.bases), r = Math.random() * 100;
-    const rar = r < 3 ? 3 : r < 25 ? 2 : r < 70 ? 1 : 0;
-    v.stock.push(genItem(Math.max(1, p.level - ri(2, 5)), { base, rarity: rar, grade: Math.min(3, rollGrade(0)) }));
+  const p = P_, t = gearTierFor(p.level);
+  if (v.stock && v.stockTier === t) return;
+  v.stockTier = t; v.stockT = G.time; v.stock = []; v.page = 0;
+  for (let k = t; k >= Math.max(0, t - 2); k--) for (const id of GEAR_BY_TIER[k]) {
+    const d = GEAR[id]; if (!(v.bases || []).includes(d.base)) continue; // (shops sell Normal; Vikram's rings and amulets, which have no Normal, Radiant)
+    const L = SHOP_LINES[v.name]; if (L && !d.wk && !L.includes(d.line)) continue;
+    v.stock.push(makeGear(id, null, gearMinQ(d)));
   }
 }
 const SHOP_PAGES = 5, SHOP_PER_PAGE = 8;
 function buyStock(v, i) {
-  const p = P_, it = v.stock[i]; if (!it) return;
-  const c = buyPrice(it);
+  const p = P_, it0 = v.stock[i]; if (!it0) return;
+  const it = it0.gid ? makeGear(it0.gid) : it0, c = buyPrice(it);
   if (p.gold < c) { log('Not enough gold.', '#ff6040'); return; }
   if (!addToContainer(p.bag, it)) { log('Your bags are full.', '#ff6040'); return; }
-  p.gold -= c; v.stock[i] = null;
-  log(`Bought [${it.name}] for ${c} gold.`, RARITY[it.rarity].color);
+  p.gold -= c; if (!it0.gid) v.stock[i] = null;
+  log(`Bought [${it.name}] for ${c} gold.`, itemColor(it));
   UI.refreshVendor(); UI.refreshBag(); saveGame();
 }
 
@@ -11458,10 +11682,9 @@ function staffSetLevel(i, L) {
 }
 // an item made in the staff menu's Spawn tab, from its choices (the game server makes it the same way)
 function staffMakeItem(sp) {
-    if (sp.cat === 'gear') { const it = genItem(clamp(sp.ilvl || 1, 1, 110), { base: sp.base, rarity: sp.rar }); it.plus = Math.min(sp.plus, QUALITY_CAP[sp.rar]); if (sp.socks !== undefined && sp.socks !== 'r') it.sockets = new Array(clamp(sp.socks, 0, RARITY[sp.rar].sockets[1])).fill(null); return it; }
+    if (sp.cat === 'gear') return makeGear(GEAR[sp.gid] ? sp.gid : 't1_sword', null, clamp(sp.q | 0, 0, 3));
   const q = clamp(sp.qty || 1, 1, 999);
-  if (sp.cat === 'orb') return { uid: uid(), kind: 'orb', otype: sp.otype, tier: sp.otier, qty: q };
-  if (sp.cat === 'gem') return { uid: uid(), kind: 'gem', gem: sp.gem, tier: sp.gtier, qty: q };
+  if (sp.cat === 'gem') return { uid: uid(), kind: 'gem', gem: GEMS[sp.gem] ? sp.gem : GEM_KEYS[0], tier: clamp(sp.gtier | 0, 0, 5), qty: q };
   if (sp.cat === 'potion') return { uid: uid(), kind: 'potion', id: sp.pot, qty: q };
   if (sp.cat === 'key') return { uid: uid(), kind: 'key', id: sp.key || 'barracks', qty: q };
   return { uid: uid(), kind: 'mat', id: sp.mat, qty: q };
@@ -11496,7 +11719,7 @@ UI.staffTab = 'online';
 UI.refreshStaff = function () {
   if (!UI.open_.staff) return;
   if (!isStaff(P_)) { UI.close('staff'); return; }
-  const S = G.save, tab = UI.staffTab, sp = UI.sp || (UI.sp = { cat: 'gear', base: 'sword', rar: 4, ilvl: P_.level, plus: 0, gem: 'ruby', gtier: 5, otype: 'weapon', otier: 4, mat: 'pelt', pot: 'hp', qty: 1, target: 'bag' });
+  const S = G.save, tab = UI.staffTab, sp = UI.sp || (UI.sp = { cat: 'gear', gid: 't1_sword', q: 0, base: 'sword', rar: 4, ilvl: P_.level, plus: 0, gem: 'ruby', gtier: 5, otype: 'weapon', otier: 4, mat: 'pelt', pot: 'hp', qty: 1, target: 'bag' });
   const targets = `<option value="bag">My inventory</option><option value="bank">My bank (stash)</option>` + S.chars.map((c, i) => i === G.charIdx ? '' : `<option value="char:${i}">${esc(c.name)}'s inventory</option>`).join('');
   const sel = (id, opts, val) => `<select data-sp="${id}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(val) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   const lv = staffLevel(P_), srvOn = !!(window.SRV && window.SRV.token && window.SRV.token());
@@ -11518,13 +11741,11 @@ UI.refreshStaff = function () {
   if (tabNow === 'online') h += staffOnlineHTML(lv, srvOn);
   else if (tab === 'check') h += lv >= 3 && srvOn && window.SRV.check ? staffCheckHTML() : '';
   else if (tab === 'items') {
-    h += `<div class="sform"><label>Type</label>${sel('cat', [['gear', 'Gear'], ['orb', 'Upgrade orb'], ['gem', 'Gem'], ['potion', 'Potion'], ['mat', 'Material'], ['key', 'Dungeon key']], sp.cat)}`;
+    h += `<div class="sform"><label>Type</label>${sel('cat', [['gear', 'Gear'], ['gem', 'Gem'], ['potion', 'Potion'], ['mat', 'Material'], ['key', 'Dungeon key']], sp.cat)}`;
     if (sp.cat === 'gear') {
-      h += `<label>Item</label>${sel('base', Object.keys(BASES).map(b => [b, baseLabel(b) + ' (' + SLOT_NAMES[BASES[b].slot === 'ring' ? 'ring1' : BASES[b].slot] + ')']), sp.base)}
-        <label>Quality</label>${sel('rar', RARITY.map((r, i) => [i, r.name]), sp.rar)}
-        <label>Item level</label><input type="number" min="1" max="110" data-sp="ilvl" value="${sp.ilvl}">
-        <label>Upgrade</label>${sel('plus', Array.from({ length: QUALITY_CAP[sp.rar] + 1 }, (_, i) => [i, '+' + i]), Math.min(sp.plus, QUALITY_CAP[sp.rar]))}
-        <label>Sockets</label>${sel('socks', [['r', 'Random (0–' + RARITY[sp.rar].sockets[1] + ')'], ...Array.from({ length: RARITY[sp.rar].sockets[1] + 1 }, (_, i) => [i, i + (i === 1 ? ' socket' : ' sockets')])], sp.socks === undefined ? 'r' : sp.socks)}`;
+      const groups = [...GEAR_TIERS.map((T, t) => [`Tier ${t + 1} · ${T.word}`, GEAR_BY_TIER[t]]), ...Object.keys(BOSS_SRC).map(k => [BOSS_SRC[k].name, BOSS_SRC[k].items]), ['Trial Tower', Object.keys(GEAR).filter(id => GEAR[id].tower)]];
+      h += `<label>Quality</label>${sel('q', [0, 1, 2, 3].map(i => [i, RARITY[i].name + ' (tier items)']), sp.q || 0)}`;
+      h += `<label>Item</label><select data-sp="gid">${groups.map(([n, ids]) => `<optgroup label="${esc(n)}">${ids.map(id => `<option value="${id}" ${id === sp.gid ? 'selected' : ''}>${esc(GEAR[id].name)}</option>`).join('')}</optgroup>`).join('')}</select>`;
     } else if (sp.cat === 'orb') h += `<label>Orb type</label>${sel('otype', Object.entries(ORB_TYPES), sp.otype)}<label>Tier</label>${sel('otier', ORB_TIERS.map((t, i) => [i, t.name]), sp.otier)}`;
     else if (sp.cat === 'gem') h += `<label>Gem</label>${sel('gem', GEM_KEYS.map(g => [g, GEMS[g].name]), sp.gem)}<label>Tier</label>${sel('gtier', GEM_TIERS.map((t, i) => [i, (t || 'Regular')]), sp.gtier)}`;
     else if (sp.cat === 'potion') h += `<label>Potion</label>${sel('pot', [['hp', 'Healing Draught'], ['mp', 'Mana Draught']], sp.pot)}`;
@@ -11545,21 +11766,20 @@ UI.refreshStaff = function () {
     h += `<div class="sform"><label>Character</label><select id="edChar">${S.chars.map((c, i) => `<option value="${i}" ${i === sl ? 'selected' : ''}>${esc(c.name)}${i === G.charIdx ? ' (you)' : ''} — level ${i === G.charIdx ? P_.level : c.level} ${CLASSES[c.cls].name}</option>`).join('')}</select></div>
       <h4 class="sub">Progress</h4><div class="sform edgrid">
         ${num('level', sc.level, 1, MAX_LEVEL, 'Level')}${num('xp', sc.xp || 0, 0, 1e9, 'XP into level', 'Progress towards the next level')}
-        ${num('expBank', Math.round(sc.expBank || 0), 0, 1e10, 'Unspent EXP')}${num('gold', sc.gold || 0, 0, 1e11, 'Gold')}</div>
-      <h4 class="sub">Attributes bought (on top of class base)</h4><div class="sform edgrid">
+        ${num('gold', sc.gold || 0, 0, 1e11, 'Gold')}</div>
+      <div style="display:none">${num('expBank', 0, 0, 0, '')}<div class="sform edgrid">
         ${STAT_KEYS.map(k => num('a_' + k, al[k] || 0, 0, 9999, STAT_NAMES[k])).join('')}</div>
-      <h4 class="sub">Skills</h4><div class="sform edgrid">
+</div><h4 class="sub">Skills</h4><div class="sform edgrid">
         ${SKILL_DEFS.map(([k, n]) => num('s_' + k, sk[k] || 0, 0, SKILL_MAX[k] || 500, n)).join('')}</div>
-      <h4 class="sub">Bought health &amp; mana</h4><div class="sform edgrid">
-        ${num('b_hp', bt.hp || 0, 0, 99999, 'Health')}${num('b_mp', bt.mp || 0, 0, 99999, 'Mana')}</div>
-      <div class="qbtns"><button class="btn small" id="edMax">Fill: level 100, max skills &amp; attributes</button><button class="btn small" id="edZero">Clear all training</button></div>
-      <div class="hint">Changing the level adds the EXP those levels give to Unspent EXP (or removes it when lowering). Values are applied exactly as typed (caps are ignored, handy for testing). Health and mana are refilled. Offline characters are changed in the save.</div>
+      <div style="display:none">${num('b_hp', 0, 0, 0, '')}${num('b_mp', 0, 0, 0, '')}</div>
+      <div class="qbtns"><button class="btn small" id="edMax">Fill: level 100, max skills</button><button class="btn small" id="edZero">Clear all skills</button></div>
+      <div class="hint">Attributes, Health and Mana come with the level. Values are applied exactly as typed (caps are ignored, handy for testing). Health and mana are refilled. Offline characters are changed in the save.</div>
       <button class="btn big" id="edGo" style="display:block;margin:10px auto 0">Apply changes</button>`;
   } else {
     const sl = UI.slChar !== undefined && S.chars[UI.slChar] ? UI.slChar : G.charIdx, sc = sl === G.charIdx ? P_ : S.chars[sl];
     h += `<div class="lvbox"><b>Set character level</b><div class="sform"><label>Character</label><select id="lvChar">${S.chars.map((c, i) => `<option value="${i}" ${i === sl ? 'selected' : ''}>${esc(c.name)} (level ${i === G.charIdx ? P_.level : c.level})</option>`).join('')}</select>
       <label>New level</label><input type="number" id="lvVal" min="1" max="${MAX_LEVEL}" value="${sc.level}"></div>
-      <div class="hint">Currently level ${sc.level} · ${fmt(sc.xp)} / ${fmt(xpToNext(sc.level))} XP · ${STAT_KEYS.reduce((a, k) => a + (sc.alloc[k] || 0), 0)} attribute points bought. Setting a level resets XP to the start of that level. Use Edit character to change everything else.</div>
+      <div class="hint">Currently level ${sc.level} · ${fmt(sc.xp)} / ${fmt(xpToNext(sc.level))} XP · Setting a level resets XP to the start of that level. Use Edit character to change everything else.</div>
       <button class="btn" id="lvGo">Set level</button></div>`;
     h += `<table class="ptable"><tr><th>Player</th><th>Level</th><th>Status</th><th></th></tr>${S.chars.map((c, i) => {
       const r = rankOf(c), self = i === G.charIdx, prot = r === 'owner';
@@ -11582,7 +11802,7 @@ UI.refreshStaff = function () {
   if ($('ohkBtn')) $('ohkBtn').onclick = () => staffOhkToggle();
   if ($('mapTpBtn')) $('mapTpBtn').onclick = () => { SETTINGS.staffMapTp = SETTINGS.staffMapTp === false; saveSettings(); UI.refreshStaff(); };
   B.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { UI.staffTab = b.dataset.tab; UI.refreshStaff(); });
-  B.querySelectorAll('[data-sp]').forEach(el => el.onchange = () => { const k = el.dataset.sp; sp[k] = ['rar', 'ilvl', 'plus', 'gtier', 'otier', 'qty'].includes(k) ? +el.value : k === 'socks' ? (el.value === 'r' ? 'r' : +el.value) : el.value; if (k === 'rar' && sp.socks !== 'r' && sp.socks > RARITY[sp.rar].sockets[1]) sp.socks = RARITY[sp.rar].sockets[1]; UI.refreshStaff(); });
+  B.querySelectorAll('[data-sp]').forEach(el => el.onchange = () => { const k = el.dataset.sp; sp[k] = ['rar', 'ilvl', 'plus', 'gtier', 'otier', 'qty', 'q'].includes(k) ? +el.value : k === 'socks' ? (el.value === 'r' ? 'r' : +el.value) : el.value; if (k === 'rar' && sp.socks !== 'r' && sp.socks > RARITY[sp.rar].sockets[1]) sp.socks = RARITY[sp.rar].sockets[1]; UI.refreshStaff(); });
   const mk = () => staffMakeItem(sp);
   if ($('spGo')) {
     const prev = mk(); $('spPreview').innerHTML = `<img src="${itemIcon(prev)}"><span style="color:${itemColor(prev)}">${esc(itemName(prev))}${prev.qty > 1 ? ' x' + prev.qty : ''}</span><small>${prev.kind === 'gear' ? 'Stats are rolled when spawned' : ''}</small>`;
@@ -11614,9 +11834,9 @@ UI.refreshStaff = function () {
     const setv = (k, v) => { const e = B.querySelector(`[data-ed="${k}"]`); if (e) e.value = v; };
     // changing the level adds (or removes) the EXP those levels would have given
     const sc0 = sl === G.charIdx ? P_ : S.chars[sl], lv0 = sc0.level, xp0 = sc0.xp || 0, bank0 = Math.round(sc0.expBank || 0);
-    const syncExp = () => { const L = clamp(val('level') || 1, 1, MAX_LEVEL); setv('expBank', Math.max(0, bank0 + xpBetween(lv0, L) - (L > lv0 ? xp0 : 0))); if (L !== lv0) setv('xp', 0); };
+    const syncExp = () => { const L = clamp(val('level') || 1, 1, MAX_LEVEL); if (L !== lv0) setv('xp', 0); }; void bank0;
     B.querySelector('[data-ed="level"]').oninput = syncExp;
-    $('edMax').onclick = () => { setv('level', MAX_LEVEL); syncExp(); for (const k of STAT_KEYS) setv('a_' + k, 80); for (const [k] of SKILL_DEFS) setv('s_' + k, SKILL_MAX[k] || 500); setv('b_hp', 15 * MAX_LEVEL); setv('b_mp', 10 * MAX_LEVEL); };
+    $('edMax').onclick = () => { setv('level', MAX_LEVEL); syncExp(); for (const [k] of SKILL_DEFS) setv('s_' + k, SKILL_MAX[k] || 500); };
     $('edZero').onclick = () => { for (const k of STAT_KEYS) setv('a_' + k, 0); for (const [k] of SKILL_DEFS) setv('s_' + k, 0); setv('b_hp', 0); setv('b_mp', 0); };
     $('edGo').onclick = () => staffEditChar(sl, {
       level: clamp(val('level') || 1, 1, MAX_LEVEL), xp: val('xp'), expBank: val('expBank'), gold: val('gold'),
@@ -11631,40 +11851,32 @@ UI.refreshStaff = function () {
 // ---------- Public drop rate viewer (reads the same LOOT/DROP tables the game uses) ----------
 function pct(x) { if (x <= 0) return '—'; const v = x * 100; return (v >= 10 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v >= 0.1 ? v.toFixed(2) : v.toFixed(3)) + '%'; }
 function oddsChips(o, names, cols) { return o.map((x, i) => x > 0 ? `<span class="chip" style="color:${cols[i]}">${names[i]} ${pct(x)}</span>` : '').join(''); }
+// what one source gives: tier gear (the tier of its level), a boss's own items, gold, keys, potions and materials
 const qChips = o => oddsChips(o, RARITY.map(r => r.name), RARITY.map(r => r.color));
-const oChips = o => oddsChips(o, ORB_TIERS.map(t => t.name), ORB_TIERS.map(t => t.color));
 const gChips = o => oddsChips(o, GEM_TIERS.map(t => t || 'Regular'), o.map(() => '#d0c8b8'));
-function lootCard(C, L, mf, title, extra = '') {
-  const per = C.gearN ? `${C.gearN[0] === C.gearN[1] ? C.gearN[0] : C.gearN[0] + '–' + C.gearN[1]} items${C.gear !== undefined ? ' × ' + pct(C.gear) + ' each' : ''}` : `${pct(C.gear)} per kill${C.gear2 ? ' + ' + pct(C.gear2) + ' for a second item' : ''}`;
-  const q = qualityOdds(C.q, L, mf, C.boost || 0, C.minQ || 0);
-  const both = C.gemN > 1 && C.orbN > 1, gemTxt = C.gem ? (both ? `1–2 × ${pct(C.gem)}` : `${C.gemN > 1 ? C.gemN + ' × ' : ''}${pct(C.gem)}`) : '—', orbTxt = C.orb ? (both ? `1–2 × ${pct(C.orb)}` : `${C.orbN > 1 ? C.orbN + ' × ' : ''}${pct(C.orb)}`) : '—';
+function lootCard(C, L, title, extra = '') {
+  const T = GEAR_TIERS[gearTierFor(clamp(L, 1, MAX_LEVEL))];
+  const per = C.gearN ? `${C.gearN[0] === C.gearN[1] ? C.gearN[0] : C.gearN[0] + '–' + C.gearN[1]} items${C.gear !== undefined ? ' × ' + pct(C.gear) + ' each' : ''}` : `${pct(C.gear)} per kill`;
+  const w = GEAR_Q[C.q] || GEAR_Q.mob, wt = w.reduce((a, b) => a + b, 0), q = [...w.map(x => x / wt), 0];
+  const O = C.boss && BOSS_ODDS[C.boss], gemTxt = C.gem ? `${C.gemN > 1 ? C.gemN + ' × ' : ''}${pct(C.gem)}` : '—';
   return `<div class="drcard"><div class="drh">${title}${extra}</div>
-    <div class="drrow"><span>Gear</span><b>${per}</b></div><div class="drq">${qChips(q)}</div>
+    <div class="drrow"><span>Tier gear (${T.word}, tier ${gearTierFor(clamp(L, 1, MAX_LEVEL)) + 1})</span><b>${per}</b></div><div class="drq">${qChips(q)}</div>
+    ${C.champ ? `<div class="drrow"><span>And a <b style="color:${RARITY[2].color}">Blessed</b> piece every kill</span><b><span style="color:${RARITY[3].color}">Holy</span> instead 10%</b></div>` : ''}
+    ${O ? `<div class="drrow"><span>A <b style="color:${RARITY[3].color}">Holy</b> tier item</span><b>${O[0] >= 1 ? 'every kill' : pct(O[0])}</b></div><div class="drrow"><span>One of its <b style="color:${RARITY[4].color}">Godly</b> items</span><b>${pct(O[1])}</b></div>` : ''}
     <div class="drrow"><span>Gems</span><b>${gemTxt}</b></div>${C.gem ? `<div class="drq">${gChips(gemOdds(L, gemBonus(C)))}</div>` : ''}
-    <div class="drrow"><span>Upgrade orbs</span><b>${orbTxt}</b></div>${C.orb ? `<div class="drq">${oChips(orbOdds(L, { dungeon: !!C.orbDungeon, bonus: C.orbBonus }))}</div>` : ''}
-    ${C.gold !== undefined ? `<div class="drrow"><span>Gold</span><b>${pct(C.gold)} · ${Math.round((2 + L * 1.6) * C.goldMul)}–${Math.round(2.2 * (2 + L * 1.6) * C.goldMul)}g</b></div>` : C.goldK ? `<div class="drrow"><span>Gold</span><b>100% · ${Math.round(chestGold(L) * C.goldK * 0.85)}–${Math.round(chestGold(L) * C.goldK * 1.15)}g</b></div>` : C.vault ? `<div class="drrow"><span>Gold</span><b>100% · ${Math.round(vaultGold(L, C.vault) * 0.9)}–${Math.round(vaultGold(L, C.vault) * 1.1)}g <small>(${vaultMult(L, C.vault).toFixed(1)}× an Iron Chest)</small></b></div>` : ''}
+    ${C.gold !== undefined ? `<div class="drrow"><span>Gold</span><b>${pct(C.gold)} · ${Math.round((2 + L * 1.6) * C.goldMul)}–${Math.round(2.2 * (2 + L * 1.6) * C.goldMul)}g</b></div>` : C.goldK ? `<div class="drrow"><span>Gold</span><b>about ${fmt(Math.round(chestGold(L) * C.goldK))}g</b></div>` : ''}
     ${['mob', 'elite', 'named', 'dmob', 'delite'].includes(C.q) ? Object.keys(KEYS).map(id => { const ch = keyChance(id, { lvl: L, elite: C.q === 'elite' || C.q === 'delite', named: C.q === 'named' }); return ch ? `<div class="drrow"><span>${KEYS[id].name}</span><b>${pct(ch)}</b></div>` : ''; }).join('') : ''}
     ${C.potion ? `<div class="drrow"><span>Potions</span><b>${pct(C.potion)}</b></div>` : ''}${C.mat ? `<div class="drrow"><span>Materials</span><b>${pct(C.mat)} (55% when a quest needs them)</b></div>` : ''}</div>`;
 }
-function expectedFrom(C, L, mf, times) { const q = qualityOdds(C.q, L, mf, C.boost || 0, C.minQ || 0), n = C.gearN ? (C.gearN[0] + C.gearN[1]) / 2 * (C.gear === undefined ? 1 : C.gear) : C.gear + (C.gear2 || 0); return [q[3] * n * times, q[4] * n * times]; }
 function dropRatesHTML() {
-  const L = UI.drLvl || P_.level, mf = 0, sec = UI.drSec || 'world';
-  let h = `<div class="drtop"><label>Level</label><input type="number" id="drLvl" min="1" max="110" value="${L}">
-</div>
+  const L = UI.drLvl || P_.level, sec = UI.drSec || 'world';
+  let h = `<div class="drtop"><label>Level</label><input type="number" id="drLvl" min="1" max="110" value="${L}"></div>
     <div class="spelltabs">${[['world', 'World monsters'], ['chests', 'World chests'], ['dungeon', 'Dungeons']].map(([k, l]) => `<button class="btn small ${sec === k ? 'on' : ''}" data-drsec="${k}">${l}</button>`).join('')}</div>`;
-  if (sec === 'world') {
-    h += lootCard(LOOT.mob, L, mf, 'Normal monster') + lootCard(LOOT.elite, L, mf, 'Elite monster', ' <small>gold name</small>') + lootCard(LOOT.named, L, mf, 'Named zone elite', ' <small>★ one per zone</small>');
-    const per1k = 1000 * LOOT.mob.gear * qualityOdds('mob', L, mf)[3];
-    h += `<div class="hint">Godly items never drop outside dungeons. Holy items only drop from level 50+ monsters in the world${L >= 50 ? ` (about ${per1k.toFixed(1)} per 1,000 normal kills at this level)` : ''}.</div>`;
-  } else if (sec === 'chests') {
-    h += `<table class="drtable"><tr><th>Chest</th><th>Gear</th><th>Quality</th><th>Gem</th><th>Orb</th><th>Gold</th></tr>${CHEST_TIERS.map((T, t) => { const C = wchestLoot(t); return `<tr><td>${T.name}<br><small>${['38%', '28%', '18%', '10%', '4.5%', '1.5%'][t]} of chests</small></td><td>${C.gearN} × ${pct(Math.min(1, C.gear))}</td><td>${qChips(qualityOdds('wchest', L, mf, C.boost, C.minQ))}</td><td>${pct(C.gem)}</td><td>${pct(Math.min(1, C.orb))}</td><td>${Math.round(wchestGold(L, t) * 0.85)}–${Math.round(wchestGold(L, t) * 1.15)}g</td></tr>`; }).join('')}</table>
-      <div class="hint">80 chests across the world, 10 per zone. An opened chest closes again in the same spot after 4 minutes with fresh loot (its kind is re-rolled too). Chests also give gold, potions (40%) and materials (50%).</div>`;
-  } else {
-    h += lootCard(LOOT.delite, L, mf, 'Dungeon elite') + lootCard(LOOT.dchest, L, mf, 'Dungeon chest', ' <small>3–6 per dungeon</small>') + lootCard(LOOT.dboss, L, mf, 'Dungeon boss') + lootCard(LOOT.dfinal, L, mf, 'Final hoard', ' <small>opens after the boss</small>');
-    const parts = [expectedFrom(LOOT.delite, L, mf, 4), expectedFrom(LOOT.dchest, L, mf, 4.5), expectedFrom(LOOT.dboss, L, mf, 1), expectedFrom(LOOT.dfinal, L, mf, 1)];
-    const holy = parts.reduce((a, x) => a + x[0], 0), godly = parts.reduce((a, x) => a + x[1], 0);
-    h += `<div class="drsum">Per full run (about 4 elites, 4–5 chests, the boss and the hoard): <b style="color:${RARITY[3].color}">${holy.toFixed(2)} Holy</b> · <b style="color:${RARITY[4].color}">${godly.toFixed(3)} Godly</b>, so about 1 Godly every <b>${(1 / godly).toFixed(1)}</b> runs.</div>`;
-  }
+  if (sec === 'world') h += lootCard(LOOT.mob, L, 'Normal monster') + lootCard(LOOT.elite, L, 'Elite monster', ' <small>gold name</small>') + lootCard(LOOT.named, L, 'Zone champion', ' <small>★ one per zone</small>') + lootCard(LOOT.wboss, L, 'World boss');
+  else if (sec === 'chests') h += `<table class="drtable"><tr><th>Chest</th><th>Tier gear</th><th>Gems</th><th>Gold</th></tr>${CHEST_TIERS.map((T, t) => { const C = wchestLoot(t); return `<tr><td>${T.name}</td><td>${C.gearN} × ${pct(C.gear)}</td><td>${C.gem ? pct(C.gem) : '—'}</td><td>about ${fmt(Math.round(wchestGold(L, t)))}g</td></tr>`; }).join('')}</table><div class="drq">${qChips([...GEAR_Q.wchest.map(x => x / GEAR_Q.wchest.reduce((a, b) => a + b, 0)), 0])}</div>`;
+  else h += lootCard(LOOT.delite, L, 'Group dungeon elite') + lootCard(LOOT.dchest, L, 'Group dungeon chest') + lootCard(LOOT.dboss, L, 'Group dungeon boss') + lootCard(LOOT.dfinal, L, 'Group dungeon hoard')
+    + lootCard(LOOT.belite, L, 'Solo dungeon elite') + lootCard(LOOT.bchest, L, 'Solo dungeon chest') + lootCard(LOOT.bboss, L, 'Solo dungeon boss') + lootCard(LOOT.bfinal, L, 'Solo dungeon vault');
+  h += `<div class="hint">Every item is always the same. Holy and Godly drops are for your own class 3 times in 4. Which boss drops which items: the Gear Guide (Esc menu), or "Drops" on a boss you target.</div>`;
   return h;
 }
 UI.refreshDrops = function () {
@@ -12952,7 +13164,7 @@ function botAI(b, dt) {
 const PROFS = [
   { id: 'mining', name: 'Mining', kind: 'gather', icon: 'shard', desc: 'Mine ore veins. Ore is used by Blacksmithing. Veins sometimes hold a gem: better gems with higher Mining and richer ore (Draconic only from Adamantite at Mining 95+, and very rare).' },
   { id: 'herbalism', name: 'Herbalism', kind: 'gather', icon: 'leaf', desc: 'Pick herbs. Herbs are used by Alchemy.' },
-  { id: 'fishing', name: 'Fishing', kind: 'gather', icon: 'drop', desc: 'Fish at the reeds along lakes and rivers (and the lava and the abyss further out). Fish are used by Cooking; now and then a sunken coffer or a giant comes up.' },
+  { id: 'fishing', name: 'Fishing', kind: 'gather', icon: 'drop', desc: 'Fish where the water bubbles, on lakes, rivers and ponds (and the lava and the abyss further out). Fish are used by Cooking; now and then a sunken coffer or a giant comes up.' },
   { id: 'alchemy', name: 'Alchemy', kind: 'craft', icon: 'drop', desc: 'Brew draughts and elixirs from herbs.' },
   { id: 'blacksmithing', name: 'Blacksmithing', kind: 'craft', icon: 'sword', desc: 'Forge sharpening stones, armor kits and gear from ore and monster materials.' },
   { id: 'cooking', name: 'Cooking', kind: 'craft', icon: 'pelt', desc: 'Cook hearty meals from monster materials, and fish dishes that feed your mana.' },
@@ -12998,9 +13210,17 @@ for (let t = 1; t <= 4; t++) {
   RECIPES.push({ id: 'elixir' + t, prof: 'alchemy', tier: t, req: r + 5, needs: [['herb' + t, 3]].concat(t > 1 ? [['herb' + (t - 1), 2]] : []), out: ['elixir' + t, 1] });
   RECIPES.push({ id: 'whet' + t, prof: 'blacksmithing', tier: t, req: r, needs: [['ore' + t, 2]], out: ['whet' + t, 1] });
   RECIPES.push({ id: 'akit' + t, prof: 'blacksmithing', tier: t, req: r + 5, needs: [['ore' + t, 3]], out: ['akit' + t, 1] });
-  RECIPES.push({ id: 'gear' + t, prof: 'blacksmithing', tier: t, req: r + 10, name: `Forge Gear (tier ${t})`, needs: [['ore' + t, 6], ['mat:' + t, 4]], out: 'gear' });
   RECIPES.push({ id: 'meal' + t, prof: 'cooking', tier: t, req: r, needs: [['mat:' + t, 3]], out: ['meal' + t, 1] });
   RECIPES.push({ id: 'dish' + t, prof: 'cooking', tier: t, req: r + 3, needs: [['fish:' + t, 2]], out: ['dish' + t, 1] });
+}
+// Blacksmithing forges the tier gear: one recipe per gear tier, and you choose which item of it to make
+GEAR_TIERS.forEach((T, g) => { const ot = (g >> 1) + 1; RECIPES.push({ id: 'forge' + (g + 1), prof: 'blacksmithing', tier: ot, req: T.req, gt: g, name: `Forge ${T.word} gear`, needs: [['ore' + ot, 4 + (g & 1) * 2], ['mat:' + ot, 3 + (g & 1)]], out: 'gear' }); });
+// a recipe by id; a forge recipe with the item chosen: "forge5|t5_plate_chest"
+function recipeOf(id) {
+  id = String(id || ''); const [rid, gid] = id.split('|'), r = RECIPES.find(x => x.id === rid); if (!r) return null;
+  if (r.out !== 'gear') return gid ? null : r;
+  const d = GEAR[gid]; if (!d || d.tier !== r.gt || d.boss || d.tower || d.novice) return null;
+  return Object.assign({}, r, { id: rid + '|' + gid, gid, name: d.name });
 }
 function recipeName(r) { return r.name || PROF_ITEMS[r.out[0]].name; }
 function profSkill(p, id) { return Math.max(1, Math.min(100, ((p.prof || {})[id]) || 0)); } // every profession starts at 1, so the first recipes and nodes work right away
@@ -13228,7 +13448,7 @@ function catchFish(o) {
   if (Math.random() < 0.03) {
     const g = Math.max(5, Math.round((5 + p.level * 3) * (0.6 + Math.random() * 0.8))); p.gold += g;
     log(`You fish up a sunken coffer: ${g} gold!`, '#f0d060'); sfx('coin');
-    const r = Math.random(); if (r < 0.15) { const it = genOrb(Math.max(1, p.level)); give(it); log(`Inside it: ${itemName(it)}.`, itemColor(it)); } else if (r < 0.3) { const it = genGem(Math.max(1, p.level)); give(it); log(`Inside it: ${gemName(it)}.`, GEMS[it.gem].color); }
+    const r = Math.random(); if (r < 0.15) { p.gold += g; log(`It holds a second purse: ${g} gold more!`, '#f0d060'); } else if (r < 0.3) { const it = genGem(Math.max(1, p.level)); give(it); log(`Inside it: ${gemName(it)}.`, GEMS[it.gem].color); }
     profGain(p, 'fishing', req); UI.refreshBag(); saveGame(); return fishOn(o, 1);
   }
   const giant = Math.random() < 0.004, [lo, hi] = D.wt, w = +(giant ? hi * (2 + Math.random()) : lo + (hi - lo) * Math.pow(Math.random(), 1.6)).toFixed(1);
@@ -13280,8 +13500,7 @@ function finishCraft(r) {
   takeFor(p, r);
   let made;
   if (r.out === 'gear') {
-    const L = Math.max(1, Math.min(p.level, PROF_TIER_LVL[r.tier - 1]));
-    made = genItem(L, { cls: p.cls, rarity: r.tier <= 2 ? 1 : 2, grade: Math.min(2, rollGrade(0)) });
+    made = makeGear(r.gid, null, 1); if (!made) { p.craftQ = null; return; } // (Blacksmithing makes Radiant gear)
     made.crafted = true;
   } else {
     const [id, q] = r.out;
@@ -13312,6 +13531,22 @@ function useProfItem(i) {
 }
 // ---------- window ----------
 UI.craftQty = UI.craftQty || {};
+UI.forgePick = UI.forgePick || {};
+// the item chosen for a forge recipe (first time: your own class's chest piece)
+function forgePickOf(p, r) {
+  const ids = GEAR_BY_TIER[r.gt], cur = UI.forgePick[r.id];
+  if (cur && ids.includes(cur)) return cur;
+  return ids.find(id => gearFits(p.cls, GEAR[id]) && GEAR[id].base === 'chest') || ids[0];
+}
+function forgeRecipe(id) { const r = RECIPES.find(x => x.id === id); if (!r) return null; return r.out === 'gear' ? recipeOf(r.id + '|' + forgePickOf(P_, r)) : r; }
+function forgeSelect(p, r) {
+  const ids = GEAR_BY_TIER[r.gt], pickd = forgePickOf(p, r), grp = { plate: 'Plate (Strength)', mail: 'Mail (Agility)', cloth: 'Cloth (Intelligence)' };
+  const opt = id => `<option value="${id}" ${id === pickd ? 'selected' : ''}>${esc(GEAR[id].name)}</option>`;
+  let h = `<select class="fpick" data-fp="${r.id}">`;
+  for (const ln in grp) h += `<optgroup label="${grp[ln]}">${ids.filter(id => GEAR[id].line === ln && !GEAR[id].wk).map(opt).join('')}</optgroup>`;
+  h += `<optgroup label="Weapons and off-hands">${ids.filter(id => GEAR[id].wk).map(opt).join('')}</optgroup></select>`;
+  return h;
+}
 UI.refreshProf = function () {
   if (!UI.open_.prof || !P_) return;
   const p = P_, tab = UI.profTab || 'alchemy';
@@ -13325,7 +13560,7 @@ UI.refreshProf = function () {
   h += `<h4>${PROFS.find(x => x.id === tab).name} recipes</h4><div class="rlist">` + rs.map(r => {
     const ok = sk >= r.req, can = ok && haveFor(p, r);
     const needs = r.needs.map(([k, q]) => { const have = needCount(p, k); const nm = needName(k); return `<span class="${have >= q ? 'ok' : 'no'}">${q}× ${nm} (${have})</span>`; }).join(' · ');
-    const what = r.out === 'gear' ? `A random gear piece for your class: ${r.tier <= 2 ? 'Radiant' : 'Blessed'}, item level up to ${PROF_TIER_LVL[r.tier - 1]} (your level if lower).` : r.out[0].startsWith('potion:') ? (r.out[0] === 'potion:hp' ? 'Restores 45% health.' : 'Restores 50% mana.') : PROF_ITEMS[r.out[0]].desc;
+    const what = r.out === 'gear' ? `Forge any Radiant ${GEAR_TIERS[r.gt].word} tier item (level ${GEAR_TIERS[r.gt].req}): ${forgeSelect(p, r)}` : r.out[0].startsWith('potion:') ? (r.out[0] === 'potion:hp' ? 'Restores 45% health.' : 'Restores 50% mana.') : PROF_ITEMS[r.out[0]].desc;
     const mx = ok ? maxCraft(p, r) : 0, qv = Math.max(1, Math.min(999, UI.craftQty[r.id] || 1));
     return `<div class="rrow ${ok ? '' : 'locked'}"><div><b>${recipeName(r)}</b> <small class="rq">${ok ? '' : `requires ${r.req}`}</small><small>${what}</small><small>${needs}${ok ? ` · <span class="${mx ? 'ok' : 'no'}">you can make ${mx}</span>` : ''}</small></div>
       <div class="craftctl"><input type="number" class="cqty" min="1" max="999" step="1" value="${qv}" data-cq="${r.id}" ${can ? '' : 'disabled'} title="How many to craft"><button class="btn small" data-craft="${r.id}" ${can ? '' : 'disabled'}>Craft</button><button class="btn small" data-craftall="${r.id}" ${can ? '' : 'disabled'} title="Craft as many as your materials allow">All${mx ? ' (' + mx + ')' : ''}</button></div></div>`;
@@ -13335,17 +13570,18 @@ UI.refreshProf = function () {
     h += `<h4>Angler's Log</h4><div class="rlist">` + FISH.map(([nm, col], z) => { const e = L['fish' + z], t = Math.min(4, (z >> 1) + 1);
       return `<div class="rrow ${e ? '' : 'locked'}" style="padding:3px 6px"><div><b style="color:${e ? col : '#7a7060'}">${e ? nm : '???'}</b> <small class="rq">Tier ${t} · ${ZONES[z].name}</small><small>${e ? `${fmt(e[0])} caught · heaviest ${e[1]} lb${e[2] ? ` · <span style="color:#ffd060">${e[2]} giant${e[2] > 1 ? 's' : ''}</span>` : ''}` : 'Not caught yet.'}</small></div></div>`; }).join('') + `</div>`;
   }
-  const Q = p.craftQ, QR = Q && RECIPES.find(x => x.id === Q.id);
+  const Q = p.craftQ, QR = Q && recipeOf(Q.id);
   if (QR) h = `<div class="craftrun"><span>Crafting <b>${recipeName(QR)}</b> — ${Q.done} of ${Q.total} done</span><button class="btn small danger" id="craftStop">Stop</button></div>` + h;
   const B = $('profBody'); B.innerHTML = h;
   B.querySelectorAll('[data-ptab]').forEach(el => el.onclick = () => { UI.profTab = el.dataset.ptab; UI.refreshProf(); });
   const qOf = id => { const e = B.querySelector(`[data-cq="${id}"]`); return Math.max(1, Math.min(999, Math.floor(+(e && e.value) || 1))); };
   B.querySelectorAll('[data-cq]').forEach(el => {
     el.oninput = () => { UI.craftQty[el.dataset.cq] = Math.max(1, Math.min(999, Math.floor(+el.value || 1))); };
-    el.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { const r = RECIPES.find(x => x.id === el.dataset.cq), n = qOf(el.dataset.cq); el.blur(); if (r) craftRecipe(r, n); } };
+    el.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { const r = forgeRecipe(el.dataset.cq), n = qOf(el.dataset.cq); el.blur(); if (r) craftRecipe(r, n); } };
   });
-  B.querySelectorAll('[data-craft]').forEach(el => el.onclick = () => { const r = RECIPES.find(x => x.id === el.dataset.craft); if (r) craftRecipe(r, qOf(r.id)); });
-  B.querySelectorAll('[data-craftall]').forEach(el => el.onclick = () => { const r = RECIPES.find(x => x.id === el.dataset.craftall); if (r) craftRecipe(r, maxCraft(P_, r)); });
+  B.querySelectorAll('[data-craft]').forEach(el => el.onclick = () => { const r = forgeRecipe(el.dataset.craft); if (r) craftRecipe(r, qOf(el.dataset.craft)); });
+  B.querySelectorAll('[data-craftall]').forEach(el => el.onclick = () => { const r = forgeRecipe(el.dataset.craftall); if (r) craftRecipe(r, maxCraft(P_, r)); });
+  B.querySelectorAll('[data-fp]').forEach(el => { el.onchange = () => { UI.forgePick[el.dataset.fp] = el.value; }; el.onkeydown = e => e.stopPropagation(); });
   if ($('craftStop')) $('craftStop').onclick = () => stopCraft();
 };
 
@@ -13822,6 +14058,30 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-13c', date: '13 December 2026', title: 'Simpler gear and stats',
+    items: [
+      'Gear is now simple: every item is always the same, wherever it drops. No more random stat lines or grades to compare.',
+      'There are eight tiers of gear, one for each land: Greenwood (level 1), Outlaw (12), Murkmire (25), Sunscorched (37), Bonefield (50), Frostpeak (62), Ashen (75) and Voidscar (87). Wear the tier of the land you fight in: the next tier is always better.',
+      'Each tier comes in Plate (Strength), Mail (Agility) and Cloth (Intelligence), with weapons and off-hands for every class.',
+      'Every tier item comes in four qualities, each a little stronger with one more gem socket: Normal (no sockets, sold by the town merchants), Radiant (1 socket, made with Blacksmithing), Blessed (2 sockets, from monsters, more often from elites and chests) and Holy (3 sockets, only from dungeons and world bosses).',
+      'Each quality adds one stat: Normal items have only their armour or damage, Radiant items 1 stat (Strength, Agility or Intelligence), Blessed 2 (plus Health, and Mana on cloth), Holy 3 and Godly 4. Holy and Godly weapons carry their own bonus: Spell Critical on staves, wands and sceptres, Melee Critical on swords, axes and maces, Ranged Critical on bows, daggers and quivers, Shield Skill on shields and Meditate on tomes and wards.',
+      'Rings and amulets always come as Radiant or better. Vikram the Jeweler sells Radiant rings and amulets.',
+      'The town merchants sell Normal gear of your tier and the two tiers below, and gear in shops now costs more: a full set is something to save up for. The Provisioner no longer sells Sealed Caches.',
+      'Godly items are the best in the game for their level, with 4 gem sockets and 4 stats. The level 100 Godly items from Xal\'Zeroth in the Sanctum of the Unmaking are the best of all. Godly helms and chests carry the resistance of their dungeon, and Godly rings and amulets the critical strike of their line. They are never sold and cannot be made.',
+      'Resistance now lowers every Fire, Frost, Shadow or Holy hit you take, the way Armor Value lowers physical hits (up to half). Courage, Willpower and Intelligence add resistance too.',
+      'Group dungeon bosses always drop a Holy item and have the best chance at their Godly items; solo dungeons are slower but hold everything too. World bosses always drop at least two Radiant or Blessed items, sometimes Holy, and very rarely one of their Godly items. Zone champions drop a Blessed item every time, now and then Holy.',
+      'Holy and Godly drops are usually for your own class.',
+      'Gems work as before: put them in your gear\'s sockets, and see Calder on the square to fuse three into one greater or to take them out again.',
+      'Stats are automatic: every level raises your attributes, Health and Mana by itself. Nothing is spent on EXP any more.',
+      'Lockpicking now rises each time you pick a lock, and Bartering each time you sell to a merchant. The skill you already had is kept.',
+      'Upgrade orbs and + levels are gone. Every orb you had (in your bags, your stash, on the Trading Post and in the Guild Stash) has been turned into gold.',
+      'Your old gear has become the new item of the same kind, level and quality, with its gems still in it (Godly becomes Holy). Items that were worth more gave you the difference in gold.',
+      'New Gear Guide in the Esc menu: every tier and quality, and every boss with its items and how often they drop. Target a boss and click Drops to open it at that boss.',
+      'Prizes that used to be orbs are now paid in gold. The Wheel of Fortune and the Faire merchant offer Radiant tier gear instead.',
+      'The Weekend Faire portal now stands beside the road instead of on it, the Arena Master stands in the middle of the ring, and the Guild Steward stands beside his table.',
+    ],
+  },
   {
     id: '2026-12-13b', date: '13 December 2026', title: 'Fishing grounds, the Arena and Guild Quarters',
     items: [
@@ -14407,7 +14667,7 @@ const PLAY = {
     let d; try { d = JSON.parse(text); } catch (e) { return; }
     const p = P_, uidOf = it => it && it.uid;
     const gsU = G.gs && uidOf(G.gs.item), enU = G.ench && uidOf(G.ench.item), q0 = JSON.stringify(p.quests) + '|' + p.level;
-    for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog']) if (d[k] !== undefined) p[k] = d[k];
+    for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog', 'gearV']) if (d[k] !== undefined) p[k] = d[k];
     PLAY.faireMarkChests();
     if (Array.isArray(d.stash)) G.save.stash = d.stash;
     calcStats(p);
@@ -14471,17 +14731,17 @@ function sellBagItem(i) {
   if (!nearMerchant(SELLERS)) { log('You need to be at a merchant to sell.', '#ff6040'); return; }
   if (it.trial) { log('Trial Tower rewards cannot be sold.', '#ff8060'); return; }
   const v = sellValue(it);
-  p.gold += v; p.bag[i] = null; log(`Sold ${itemName(it)}${it.qty > 1 ? ' x' + it.qty : ''} for ${v} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
+  p.gold += v; p.bag[i] = null; barterGain(p, 1); log(`Sold ${itemName(it)}${it.qty > 1 ? ' x' + it.qty : ''} for ${v} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
 function sellJunk() {
   const p = P_; if (!nearMerchant(SELLERS)) return;
-  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'gear' && it.rarity <= 1) { g += itemValue(it); n++; p.bag[i] = null; } });
-  g = Math.round(g * (1 + barterBonus(p))); p.gold += g; log(`Sold ${n} items for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
+  const t = gearTierFor(p.level); let g = 0, n = 0; p.bag.forEach((it, i) => { const d = gearDef(it); if (it && it.kind === 'gear' && !it.bound && d && !d.boss && !d.tower && (it.rarity | 0) <= 1 && !(it.sockets || []).some(Boolean) && (d.novice || d.tier < t)) { g += itemValue(it); n++; p.bag[i] = null; } });
+  g = Math.round(g * (1 + barterBonus(p))); p.gold += g; barterGain(p, n); log(`Sold ${n} items for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
 function sellMats() {
   const p = P_; if (!nearMerchant(SELLERS)) return;
   let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && PROF_ITEMS[it.id].type !== 'cons' && PROF_ITEMS[it.id].type !== 'trophy') { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; p.bag[i] = null; } });
-  g = Math.round(g * (1 + barterBonus(p))); p.gold += g; log(`Sold ${n} materials for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
+  g = Math.round(g * (1 + barterBonus(p))); p.gold += g; barterGain(p, Math.ceil(n / 5)); log(`Sold ${n} materials for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
 function stashTake(i) {
   const S = G.save.stash, it = S[i]; if (!it) return;
@@ -14541,6 +14801,7 @@ function trainPlanCost(P) {
   return c;
 }
 function trainApply(P, final) {
+  return false; // (attributes, Health and Mana grow by themselves with each level; skills rise by use: nothing is bought with EXP any more)
   const p = P_; P = P || {};
   // only real attributes, skills this class can train (up to their cap) and health/mana within their cap
   for (const key in P) {
@@ -14562,6 +14823,7 @@ function trainApply(P, final) {
 }
 // training reset at the Town Crier: the fee is worked out here, never taken from the request
 function resetTrainingPaid() {
+  return; // (nothing is bought with EXP any more, so there is nothing to reset)
   const p = P_; if (!nearMerchant(['crier'])) return;
   const r = trainingSpent(p), c = resetCost(); if (!r) return;
   if (p.gold < c) { log(`You need ${fmt(c)} gold to reset your training.`, '#ff6040'); return; }
@@ -14570,7 +14832,7 @@ function resetTrainingPaid() {
 // the jeweler's work needs the jeweler
 function combineGemsAtJeweler() { if (!nearMerchant(['jeweler'])) { log('Visit the jeweler to combine gems.', '#ff6040'); return; } combineGems(); }
 function extractAtJeweler(u) { if (!nearMerchant(['jeweler'])) { log('Visit the jeweler to extract gems.', '#ff6040'); return; } const it = itemByUid(u); if (it) extractFrom(it); }
-function buyFromProvisioner(what) { if (!['cache', 'hp', 'mp', 'hp5', 'mp5'].includes(what) || !nearMerchant(['provisioner'])) return; buy(what); }
+function buyFromProvisioner(what) { if (!['hp', 'mp', 'hp5', 'mp5'].includes(what) || !nearMerchant(['provisioner'])) return; buy(what); }
 // items named by their id (they keep it wherever they are)
 function itemByUid(u) { const p = P_; for (const s of SLOTS) if (p.equip[s] && p.equip[s].uid === u) return p.equip[s]; return p.bag.find(x => x && x.uid === u) || null; }
 function upgradeByUid(u, orbUid) { const it = itemByUid(u); if (it) return tryUpgrade(it, orbUid); }
@@ -14587,7 +14849,7 @@ function interactObj(i) {
 // waystone travel: only to a waystone you have found, and only while standing at one
 function nearWaystone() { const p = P_; return G.map === G.world && (G.world.waystones || []).some(w => dist2(w.x, w.y, p.x, p.y) < 36); }
 function travelToWs(id) { const p = P_; if (id !== 'town' && !p.ws.includes(id)) return; if (!nearWaystone()) { log('Stand at a waystone to travel.', '#ff8060'); return; } travelTo(id); }
-function craftById(id, count) { const r = RECIPES.find(x => x.id === id); if (r) craftRecipe(r, count); }
+function craftById(id, count) { const r = recipeOf(id); if (r) craftRecipe(r, count); }
 function stopCraft() { const q = P_.craftQ; P_.craftQ = null; cancelLockpick('Crafting stopped'); if (q) log(`Crafting stopped (${q.done} of ${q.total} made).`, '#ff8060'); if (UI.open_.prof) UI.refreshProf(); }
 // a merchant's wares: rolled for each player (the server keeps everyone's own); shopOf picks whose
 function shopOf(o) { return o; }
@@ -14635,6 +14897,7 @@ const sortBagNow = makeRemote('sortBag');
 // buying an orb from the Jeweler (Minor and Lesser): on the server too, next to the Jeweler
 ACT_ARGS.buyOrbAtJeweler = ['id', 'int'];
 ACT.buyOrbAtJeweler = function (ot, t) {
+  return; // (upgrade orbs are gone: nothing is sold)
   const p = P_; if (!ORB_TYPES[ot] || (t !== 0 && t !== 1) || !nearMerchant(['jeweler'])) return;
   const c = orbPrice(t); if (p.gold < c) { log('Not enough gold.', '#ff6040'); return; }
   if (!addToContainer(p.bag, { uid: uid(), kind: 'orb', otype: ot, tier: t, qty: 1 })) { log('Your bags are full.', '#ff6040'); return; }
@@ -15119,7 +15382,7 @@ UI.openArena = function (o, refresh) {
       h += `<small style="color:#8a7a60">· = not enough rated matches or opponents for a prize yet (they are left out when prizes are given).</small>`;
     }
     h += `</div><div class="qrow"><b>Weekly prizes (each ladder)</b>`
-      + ARENA_PRIZES.map((P, i) => `<small>${i + 1}${['st', 'nd', 'rd'][i] || 'th'}: ${P.orbs} ${ORB_TIERS[P.orbT].name} orb${P.orbs > 1 ? 's' : ''}, ${P.gems} ${GEM_TIERS[P.gemT]} gem${P.gems > 1 ? 's' : ''} (random kinds), ${fmt(arenaPrizeGold(G.arenaLadB, i + 1))} gold${i < 3 ? `, the title <span style="color:${FAIRE_TITLES.agladiator.col}">Gladiator</span>` : ''}${i === 0 ? ` and <span style="color:${FAIRE_TITLES.agrand.col}">${FAIRE_TITLES.agrand.name}</span>` : ''}</small>`).join('')
+      + ARENA_PRIZES.map((P, i) => `<small>${i + 1}${['st', 'nd', 'rd'][i] || 'th'}: ${P.gems} ${GEM_TIERS[P.gemT]} gem${P.gems > 1 ? 's' : ''} (random kinds), ${fmt(arenaPrizeGold(G.arenaLadB, i + 1) + P.orbs * ORB_GOLD[P.orbT])} gold${i < 3 ? `, the title <span style="color:${FAIRE_TITLES.agladiator.col}">Gladiator</span>` : ''}${i === 0 ? ` and <span style="color:${FAIRE_TITLES.agrand.col}">${FAIRE_TITLES.agrand.name}</span>` : ''}</small>`).join('')
       + `<small>Top 20: Arena Marks, from ${arenaWeekMarks(1)} for the 1st down to ${arenaWeekMarks(20)} for the 20th.</small></div>`;
     const lt = boardOk && Bd.last && Bd.last.top ? Bd.last.top[arenaLadderKey(G.arenaLadM, G.arenaLadB)] : null;
     if (lt && lt.length) h += `<div class="qrow"><b>Last week's top 5</b>${lt.map(([n, r, w, l], i) => `<div style="display:flex;justify-content:space-between;${i < 3 ? 'color:#e8c470' : ''}"><span>${i + 1}. ${esc(n)}</span><b>${r} (${w}–${l})</b></div>`).join('')}</div>`;
@@ -15274,7 +15537,7 @@ UI.openHall = function (o, refresh) {
       }
     } else if (G.hallTab === 'ren') {
       h += `<div class="qrow"><b>Renown ladder (this week)</b><small>Guilds earn Renown by finishing their Contracts. On Monday the top 3 guilds hang their banners in the Guild Quarter (north of Cinderhallow) for the week, and their members who helped get a prize:</small>`
-        + GH_TOP.map((P, i) => `<small style="margin:0">${i + 1}${['st', 'nd', 'rd'][i]}: a ${ORB_TIERS[P.orbT].name} orb, a ${GEM_TIERS[P.gemT]} gem and gold</small>`).join('');
+        + GH_TOP.map((P, i) => `<small style="margin:0">${i + 1}${['st', 'nd', 'rd'][i]}: a ${GEM_TIERS[P.gemT]} gem and gold</small>`).join('');
       h += V.lad.length ? V.lad.map(([n, r, mine], i) => `<div style="display:flex;justify-content:space-between;margin-top:3px;${mine ? 'color:#7ab8ff' : i < 3 ? 'color:#e8c470' : ''}"><span>${i + 1}. &lt;${esc(n)}&gt;</span><b>${fmt(r)}</b></div>`).join('') : '<small style="margin-top:6px">No guild has finished a contract this week yet.</small>';
       h += `</div>`;
       if (V.top && V.top.length) h += `<div class="qrow"><b>Last week's top guilds</b>${V.top.map((e, i) => `<div style="display:flex;justify-content:space-between"><span>${i + 1}. ${e[2] >= 0 ? `<span style="color:${ghColour(e[4] | 0).col}">${GH_EMBLEMS[e[2]]}</span> ` : ''}&lt;${esc(e[0])}&gt;</span><b>${fmt(e[3] | 0)}</b></div>`).join('')}</div>`;
@@ -15362,7 +15625,7 @@ UI.openTradePost = function (o, refresh) {
   $('p_dialog').style.width = '600px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
   // keep the scroll place and the box being typed in
   const B = $('dlgBody'), sc = refresh ? B.scrollTop : 0, ae = document.activeElement, focusId = refresh && ae && B.contains(ae) && ae.id ? ae.id : '', caret = focusId && ae.selectionStart !== undefined ? ae.selectionStart : null;
-  let h = `<p class="npctext">"Gems, ore, orbs, a fine blade — name your price, and someone in the realm will meet it. Gold and goods wait here for you."</p>`;
+  let h = `<p class="npctext">"Gems, ore, fish, a fine blade — name your price, and someone in the realm will meet it. Gold and goods wait here for you."</p>`;
   if (!on) h += `<div class="qrow"><b>Online only</b><small>The Trading Post trades with other players, so it is open when you play online on the game server.</small></div>`;
   else if (p.level < TP_LEVEL) h += `<div class="qrow"><b>Level ${TP_LEVEL} and up</b><small>The Trading Post is open to adventurers of level ${TP_LEVEL} and higher. Come back when you have reached level ${TP_LEVEL}.</small></div>`;
   else if (D.no) h += `<div class="qrow"><small>${esc(D.no)}</small></div>`;
@@ -15385,7 +15648,7 @@ UI.openTradePost = function (o, refresh) {
 // ----- Market: every good that is bought and sold with orders -----
 function tpMarketHtml() {
   const S = G.tpS, M = G.tpD.mk || {}, cat = tpCatalog();
-  let h = `<div class="qrow tpf" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select id="tpGrp"><option value="-1">All goods</option>${TP_GROUPS.map((g, i) => `<option value="${i}" ${S.grp === i ? 'selected' : ''}>${g}</option>`).join('')}</select><input id="tpQ" placeholder="Search" value="${esc(S.q)}" style="width:150px"><label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#c8b890"><input type="checkbox" id="tpOnly" ${S.onlyOrders ? 'checked' : ''}>Only goods with orders</label></div>`;
+  let h = `<div class="qrow tpf" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select id="tpGrp"><option value="-1">All goods</option>${TP_GROUPS.map((g, i) => g ? `<option value="${i}" ${S.grp === i ? 'selected' : ''}>${g}</option>` : '').join('')}</select><input id="tpQ" placeholder="Search" value="${esc(S.q)}" style="width:150px"><label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#c8b890"><input type="checkbox" id="tpOnly" ${S.onlyOrders ? 'checked' : ''}>Only goods with orders</label></div>`;
   if (S.k && tpGood(S.k)) h += tpGoodHtml(S.k);
   const q = S.q.trim().toLowerCase();
   const L = cat.filter(e => (S.grp < 0 || e.grp === S.grp) && (!q || itemName(e.it).toLowerCase().includes(q)) && (!S.onlyOrders || (M[e.k] && (M[e.k][1] || M[e.k][3]))));
@@ -15713,6 +15976,50 @@ function drawFishSpot(o, s) {
 }
 // a catch: a splash at the float (in this page, for whoever caught it)
 function fishSplash(o) { const C = FISH_FX_COL(G.world ? G.world.zoneAt(o.x, o.y) : 0); if (G.parts.length < GFX.parts) for (let i = 0; i < 12; i++) G.parts.push({ x: o.x + rr(-0.2, 0.2), y: o.y + rr(-0.2, 0.2), z: 2, vx: rr(-2, 2), vy: rr(-2, 2), vz: rr(50, 110), life: rr(0.4, 0.7), t: 0, col: `rgb(${C[0]},${C[1]},${C[2]})`, size: rr(1.4, 2.4) }); }
+
+// ===== The Gear Guide (Esc menu, and "Drops" on a boss's target frame) =====
+// Every tier of gear and every boss's own items, with tooltips: so you always know what to farm, and where.
+function bossSrcByName(name) { for (const k in BOSS_SRC) if (BOSS_SRC[k].name === name) return k; return null; }
+UI.gearGuide = { tab: 'tier', tier: null, all: false, src: null };
+UI.openGearGuide = function (src) {
+  const G2 = UI.gearGuide; if (src && BOSS_SRC[src]) { G2.tab = 'boss'; G2.src = src; }
+  if (UI.open_.gearguide) UI.refreshGearGuide(); else UI.open('gearguide'); // (open() draws it once)
+};
+UI.refreshGearGuide = function () {
+  if (!UI.open_.gearguide || !P_) return;
+  const p = P_, G2 = UI.gearGuide, myT = gearTierFor(p.level);
+  if (G2.tier === null) G2.tier = myT;
+  if (G2.q === undefined) G2.q = 2;
+  const cache = UI._ggItems || (UI._ggItems = {}), item = id => { const k = id + '|' + G2.q; return cache[k] || (cache[k] = makeGear(id, null, G2.q)); };
+  const icon = id => { const it = item(id), fits = gearFits(p.cls, GEAR[id]); return `<span class="gg-it${fits ? ' mine' : ''}" data-gg="${id}"><img src="${itemIcon(it)}" style="border-color:${itemColor(it)}"></span>`; };
+  let h = `<div class="hint" style="margin-bottom:6px">Every item is always the same, wherever it drops. Wear the tier of the land you fight in. Each tier item comes as <b style="color:${RARITY[0].color}">Normal</b> (shops), <b style="color:${RARITY[1].color}">Radiant</b> (Blacksmithing, drops), <b style="color:${RARITY[2].color}">Blessed</b> (drops, more from elites and chests) and <b style="color:${RARITY[3].color}">Holy</b> (dungeons and world bosses only); the <b style="color:${RARITY[4].color}">Godly</b> items are the named boss items, the best of all. Each quality adds one stat: Normal none, Radiant 1, Blessed 2, Holy 3, Godly 4.</div>`;
+  h += `<div class="ctabs">${[['tier', 'Tier gear'], ['boss', 'Boss items']].map(([k, n]) => `<button class="ctab ${G2.tab === k ? 'on' : ''}" data-ggt="${k}">${n.toUpperCase()}</button>`).join('')}</div>`;
+  if (G2.tab === 'tier') {
+    h += `<div class="gg-tiers">${GEAR_TIERS.map((T, t) => `<button class="btn small ${t === G2.tier ? 'on' : ''}" data-ggtier="${t}" title="${ZONES[T.z].name}">${t + 1}</button>`).join('')}</div>`;
+    h += `<div class="gg-tiers">${[0, 1, 2, 3].map(q => `<button class="btn small ${q === G2.q ? 'on' : ''}" data-ggq="${q}" style="color:${RARITY[q].color}">${RARITY[q].name}</button>`).join('')}</div>`;
+    const T = GEAR_TIERS[G2.tier];
+    h += `<div class="gg-head"><b>Tier ${G2.tier + 1} · ${T.word}</b><small>Level ${T.req}+ · drops from monsters in ${ZONES[T.z].name} · Blacksmithing (${T.req}) · town merchants${G2.tier === myT ? ' · <span class="ok">your tier</span>' : ''}</small></div>`;
+    const ids = GEAR_BY_TIER[G2.tier].filter(id => G2.all || gearFits(p.cls, GEAR[id]));
+    const groups = [['Armour', id => !GEAR[id].wk && !['amulet', 'ring'].includes(GEAR[id].base)], ['Jewellery', id => ['amulet', 'ring'].includes(GEAR[id].base)], ['Weapons and off-hands', id => !!GEAR[id].wk]];
+    for (const [n, f] of groups) { const L = ids.filter(f); if (L.length) h += `<div class="gg-grp"><small>${n}</small><div class="gg-row">${L.map(icon).join('')}</div></div>`; }
+    h += `<label class="gg-all"><input type="checkbox" id="ggAll" ${G2.all ? 'checked' : ''}> Show the items for every class</label>`;
+  } else {
+    const list = Object.keys(BOSS_SRC).sort((a, b) => BOSS_SRC[a].lvl - BOSS_SRC[b].lvl || a.localeCompare(b));
+    const kindName = { champ: 'Zone champion', wboss: 'World boss', solo: 'Solo dungeon boss', group: 'Group dungeon boss' };
+    h += `<div class="gg-bosses">` + list.map(k => {
+      const S = BOSS_SRC[k];
+      return `<div class="gg-boss${G2.src === k ? ' on' : ''}" data-ggb="${k}"><div class="gg-head"><b>${esc(S.name)}</b><small>${kindName[S.kind]} · ${esc(S.where)} · level ${S.lvl}</small><small class="gg-ch">${S.chance}</small></div>${S.items.length ? `<div class="gg-row">${S.items.map(icon).join('')}</div>` : ''}</div>`;
+    }).join('') + `</div><div class="hint">Items with a gold frame suit your class. Godly items are better than any tier item of their level, with 4 stats and 4 gem sockets. Holy and Godly drops are for your own class 3 times in 4.</div>`;
+  }
+  $('ggBody').innerHTML = h;
+  const B = $('ggBody');
+  B.querySelectorAll('[data-ggt]').forEach(b => b.onclick = () => { G2.tab = b.dataset.ggt; sfx('click', 0.4); UI.refreshGearGuide(); });
+  B.querySelectorAll('[data-ggtier]').forEach(b => b.onclick = () => { G2.tier = +b.dataset.ggtier; sfx('click', 0.4); UI.refreshGearGuide(); });
+  B.querySelectorAll('[data-ggq]').forEach(b => b.onclick = () => { G2.q = +b.dataset.ggq; sfx('click', 0.4); UI.refreshGearGuide(); });
+  if ($('ggAll')) $('ggAll').onchange = e => { G2.all = e.target.checked; UI.refreshGearGuide(); };
+  B.querySelectorAll('[data-gg]').forEach(el => { el.onmouseenter = e => UI.tip(UI.itemTip(item(el.dataset.gg), 'guide'), e); el.onmousemove = e => UI.placeTip(e); el.onmouseleave = () => UI.tip(null); });
+  if (G2.tab === 'boss' && G2.src) { const el = B.querySelector(`[data-ggb="${G2.src}"]`); if (el) el.scrollIntoView({ block: 'center' }); G2.src = null; }
+};
 
 // ===== Input, title screen, main loop =====
 function initInput() {
@@ -16090,6 +16397,7 @@ function startGame(i, fresh, swap) {
     log(`Welcome to Cinderhallow, ${P_.name}. Speak with Warden Halvic (!) to begin.`, '#ffd060');
     log(`${SETTINGS.moveMode === 'wasd' ? 'WASD / arrows: move' : 'Left-click: move'} (change in Options → General) · Click an enemy or Tab: target · Left- or right-click NPCs and chests · Esc: clear target, then menu`, '#a8c8e8');
   } else log(`Welcome back, ${P_.name}.`, '#ffd060');
+  if (P_._gearMsg) { const [was, g] = P_._gearMsg; delete P_._gearMsg; if (!PLAY.wanted()) log(gearSwitchMsg(was, g), '#e8c470'); } // (in server play the game server says it)
   if (P_._expMsg) { const b = P_._expMsg; delete P_._expMsg; log(`Sorry — a bug kept resetting your spent EXP at every login. It is fixed, and ${fmt(b)} EXP you lost has been given back. Open your character (C) → Spend EXP.`, '#c080ff'); banner('EXP restored', '+' + fmt(b) + ' EXP', '#c080ff'); saveGame(); }
   if (P_._trainMsg) { const b = P_._trainMsg; delete P_._trainMsg; log(`EXP spending was rebalanced: each point now costs more the more you have in it. Your training was reset for free and all ${fmt(b)} EXP you had spent is back — open your character (C) and press Spend EXP to rebuild.`, '#c080ff'); banner('Training refunded', fmt(b) + ' EXP returned', '#c080ff'); saveGame(); }
   if (G.world.zone[G.world.idx(Math.floor(P_.x), Math.floor(P_.y))] < 0) banner('Cinderhallow', 'Sanctuary', '#d9a441');
@@ -16216,6 +16524,7 @@ async function boot() {
   $('escOptions').onclick = () => { UI.close('escmenu'); UI.open('settings'); };
   $('escNotes').onclick = () => { UI.close('escmenu'); UI.open('notes'); };
   $('escWardrobe').onclick = () => { UI.close('escmenu'); UI.openWardrobe(); };
+  $('escGear').onclick = () => { UI.close('escmenu'); UI.openGearGuide(); };
   $('escLogout').onclick = () => { UI.close('escmenu'); logout(); };
   $('escExit').onclick = () => { UI.close('escmenu'); exitGame(); };
   $('escResume').onclick = () => UI.close('escmenu');
