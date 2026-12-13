@@ -793,7 +793,7 @@ SRV.wevHeal = function (healer, target, amt) { const E = SRV.wev; if (!E || E.ki
 { const hm0 = hurtMonster; hurtMonster = function (m, amt, o) { const before = m.hp; const r = hm0(m, amt, o); if (m.wev && SRV.wev && P_ && P_.isPlayer && P_._ses && m.hp < before) SRV.wevAdd(P_, before - Math.max(0, m.hp)); return r; }; }
 { const km0 = killMonster; killMonster = function (m) { const r = km0(m); if (m.wev && SRV.wev && P_ && P_._ses) { SRV.wevAdd(P_, m.maxHp * 0.15); if (SRV.wev.champ === m) SRV.wevAdd(P_, m.maxHp * 0.1); } return r; }; }
 { const ow0 = onWorldBossKilled; onWorldBossKilled = function (m) { if (m.sp && m.sp.boss && m.sp.boss.wev) { banner('Champion slain', m.name, '#ffd060'); for (const o of G.monsters) if (o.add && !o.dead) { o.hp = 0; o.dead = true; o.deathT = 0; o.loot = []; } LOOT_SINK = m.loot || (m.loot = []); try { rollLoot(LOOT.wboss, m.lvl, m.x, m.y); } finally { LOOT_SINK = null; } return; } return ow0(m); }; }
-{ const gn0 = gatherNode; gatherNode = function (o) { const E = SRV.wev, golden = E && E.kind === 'harvest' && !o.depleted && G.world.zoneAt(o.x, o.y) === E.z; const r = gn0(o); if (golden && o.depleted) { const n = o.prof === 'mining' ? ri(1, 3) : ri(2, 3), it = profItem(o.item, n); if (addToContainer(P_.bag, it)) log('Golden Harvest: ' + PROF_ITEMS[o.item].name + ' ×' + n + ' more!', '#ffe070'); o.respawnT = 20; SRV.wevAdd(P_, 100); } return r; }; }
+{ const gn0 = gatherNode; gatherNode = function (o) { const E = SRV.wev, golden = E && E.kind === 'harvest' && !o.depleted && o.prof !== 'fishing' && G.world.zoneAt(o.x, o.y) === E.z; const r = gn0(o); if (golden && o.depleted) { const n = o.prof === 'mining' ? ri(1, 3) : ri(2, 3), it = profItem(o.item, n); if (addToContainer(P_.bag, it)) log('Golden Harvest: ' + PROF_ITEMS[o.item].name + ' ×' + n + ' more!', '#ffe070'); o.respawnT = 20; SRV.wevAdd(P_, 100); } return r; }; }
 SRV.wevEnd = function () {
   const E = SRV.wev; if (!E || E.done) return; E.done = true;
   const L = [...E.contrib.values()].sort((a, b) => b.v - a.v), best = L.length ? L[0].v : 0;
@@ -1128,7 +1128,7 @@ SRV.snap = function (s) {
   return out;
 };
 // everything of the character the browser shows in its windows (as JSON text; sent only when it changed)
-SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower', 'cos'];
+SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower', 'cos', 'fish', 'tmog'];
 SRV.charData = function (s) { const p = s.p, o = {}; for (const k of SRV.CHAR_KEYS) o[k] = p[k]; o.stash = s.save.stash; return JSON.stringify(o); };
 function NET_KEY(I) { return I.id; }
 // ----- what a player may send (everything is checked: the browser is never trusted) -----
@@ -1972,7 +1972,7 @@ SRV.ghTick = function () {
     return r;
   };
   const gn0 = gatherNode; gatherNode = function (o) { SRV._ghGather = SRV.ses; try { return gn0.apply(this, arguments); } finally { SRV._ghGather = null; } };
-  const pi0 = profItem; profItem = function (id, qty) { const it = pi0(id, qty), s = SRV._ghGather; if (s && PROF_ITEMS[id] && (PROF_ITEMS[id].type === 'ore' || PROF_ITEMS[id].type === 'herb')) SRV.ghBump(s, PROF_ITEMS[id].type, qty | 0); return it; };
+  const pi0 = profItem; profItem = function (id, qty) { const it = pi0(id, qty), s = SRV._ghGather; if (s && PROF_ITEMS[id] && (PROF_ITEMS[id].type === 'ore' || PROF_ITEMS[id].type === 'herb' || PROF_ITEMS[id].type === 'fish')) SRV.ghBump(s, PROF_ITEMS[id].type, qty | 0); return it; };
   if (SRV.towerCleared) { const tc0 = SRV.towerCleared; SRV.towerCleared = function (s) { const r = tc0.apply(this, arguments); SRV.ghBump(s, 'tower', 1); return r; }; }
   if (SRV.faireEarn) { const fe0 = SRV.faireEarn; SRV.faireEarn = function (s, n) { const r = fe0.apply(this, arguments); if (n > 0) SRV.ghBump(s, 'faire', n | 0); return r; }; }
 }
@@ -2230,6 +2230,12 @@ SRV.tpTick = function () {
 { const ap0 = SRV.addPlayer; SRV.addPlayer = function () {
   const s = ap0.apply(this, arguments);
   try { if (SRV.hasTp && s && s.p) { const b = SRV.tpOwn(SRV.tp.box, SRV.tpCk(s)); if (b && (b.g > 0 || b.it.length)) s.out.push(['log', 'You have ' + (b.g > 0 ? fmt(Math.floor(b.g)) + ' gold' + (b.it.length ? ' and items' : '') : 'items') + ' waiting at the Trade Clerk in Cinderhallow.', '#e8c470']); } } catch (e) { console.log('[tradepost] login: ' + e.message); }
+  return s;
+}; }
+// ===== Transmog: the bank is looked through once for looks to unlock (the bags and what is worn: 08q_transmog.js) =====
+{ const ap0 = SRV.addPlayer; SRV.addPlayer = function () {
+  const s = ap0.apply(this, arguments);
+  try { if (s && s.p && typeof tmogData === 'function') { const T = tmogData(s.p); if (!T.st) { T.st = 1; for (const it of s.save.stash || []) tmogUnlock(s.p, it); } } } catch (e) { console.log('[transmog] login: ' + e.message); }
   return s;
 }; }
 `;

@@ -2255,6 +2255,13 @@ function itemIcon(it) {
     else if (it.id.startsWith('elixir')) { P(ctx, [-3, -14, 3, -14, 3, -6, 9, 4, 6, 13, -6, 13, -9, 4, -3, -6], '#c8d0d8aa'); P(ctx, [-8, 3, 8, 3, 5, 11, -5, 11], col, null); E(ctx, 0, -15, 4, 2, '#8a6a42'); }
     else if (it.id.startsWith('whet')) { P(ctx, [-14, 4, 10, -8, 14, -2, -10, 10], '#8a8e96'); L(ctx, -10, 5, 10, -5, '#c8ccd4', 1.5); }
     else if (it.id.startsWith('akit')) { P(ctx, [-11, -10, 11, -10, 9, 8, 0, 13, -9, 8], '#8a7a5a'); P(ctx, [-6, -6, 6, -6, 5, 5, 0, 8, -5, 5], '#b8a070', null); }
+    else if (D.type === 'fish' || D.type === 'trophy') { // a fish (a giant one on a golden glow)
+      if (D.type === 'trophy') glow(ctx, 0, 0, 17, '#ffd060', 0.55);
+      const k = D.type === 'trophy' ? 1.15 : 1;
+      P(ctx, [9 * k, 0, 15 * k, -7 * k, 15 * k, 7 * k], shade(col, 0.75)); E(ctx, -2 * k, 0, 11 * k, 6 * k, col);
+      P(ctx, [-3 * k, -5 * k, 3 * k, -9 * k, 5 * k, -4 * k], shade(col, 0.8), null); E(ctx, -8 * k, -1.5 * k, 1.6, 1.6, '#101010', null); L(ctx, -1 * k, -4 * k, -1 * k, 4 * k, shade(col, 0.7), 1);
+    }
+    else if (it.id.startsWith('dish')) { E(ctx, 0, 5, 14, 7, '#d8d0c0'); E(ctx, 0, 4, 10, 4.5, '#b8b0a0', null); E(ctx, -1, 1, 7, 3.5, '#c87a40'); P(ctx, [5, 1, 10, -3, 10, 5], '#a8602a'); E(ctx, -2, -1, 3, 1, '#ffffff55', null); }
     else { E(ctx, 0, 4, 13, 7, '#c8b8a0'); E(ctx, -2, 0, 8, 5, '#a0582a'); E(ctx, 5, -2, 4, 3, '#d08040', null); }
   } else if (it.kind === 'mat') {
     const m = MATS[it.id], col = m.color;
@@ -2557,6 +2564,7 @@ function playerOutfit(p) {
   else if (!w) o.main = null;
   const sh = eq.offhand;
   if (sh && sh.base === 'shield') o.off = SHIELD_LOOK[itemTier(sh)];
+  if (typeof tmogApply === 'function') tmogApply(p, o, ladder); // the looks chosen in the Wardrobe (transmog)
   // Ranger with bow + off-hand dagger: the dagger is in hand while a melee ability is being used
   if (p.picking && p.picking.tool) o.main = p.picking.tool; // profession tool in hand (hammer for mining / smithing, a blade for herbs)
   else if (p.cls === 'hunter' && p.hand === 'dagger' && p.handT > 0) { const d = sh && sh.base === 'dagger' ? sh : w && w.base === 'dagger' ? w : null; if (d) o.main = WEAPON_LOOK.dagger[itemTier(d)]; }
@@ -5017,6 +5025,7 @@ function gearWear(p, kind) {
 function repairAllCost(p) { let c = 0; for (const s of SLOTS) if (p.equip[s]) c += repairCostOf(p.equip[s]); for (const it of p.bag) if (it && it.kind === 'gear') c += repairCostOf(it); return c; }
 function repairAll(p) { for (const s of SLOTS) { const it = p.equip[s]; if (it && it.kind === 'gear') it.dur = maxDur(it); } for (const it of p.bag) if (it && it.kind === 'gear') it.dur = maxDur(it); calcStats(p); }
 function calcStats(p) {
+  if (typeof tmogNote === 'function') tmogNote(p); // what you wear unlocks its look (transmog)
   const C = CLASSES[p.cls], s = {};
   for (const k of STAT_KEYS) s[k] = C.base[k] + C.grow[k] * (p.level - 1) + (p.alloc[k] || 0);
   const ex = { hp: 0, mp: 0, armor: 0, crit: 0, haste: 0, speed: 0, regen: 0, gold: 0, mf: 0, med: 0, wskill: 0, sskill: 0, mcrit: 0, rcrit: 0, scrit: 0, dodge: 0, rfire: 0, rfrost: 0, rshadow: 0, rholy: 0 };
@@ -5045,6 +5054,7 @@ function calcStats(p) {
   st.maxHp = Math.round(80 + p.level * 30 + ex.hp + Math.min(bt.hp || 0, boughtCap(p, 'hp')));
   for (const b of p.buffs || []) if (b.mods && b.mods.maxHpPct) st.maxHp = Math.round(st.maxHp * (1 + b.mods.maxHpPct));
   st.maxMp = Math.round(60 + p.level * 14 + ex.mp + Math.min(bt.mp || 0, boughtCap(p, 'mp')));
+  for (const b of p.buffs || []) if (b.mods && b.mods.maxMpPct) st.maxMp = Math.round(st.maxMp * (1 + b.mods.maxMpPct)); // (fish dishes)
   let armorPct = 0; for (const b of p.buffs || []) if (b.mods && b.mods.armorPct) armorPct += b.mods.armorPct;
   st.armor = Math.round(ex.armor * (1 + armorPct));
   st.crit = Math.min(0.5, ex.crit / 100); // flat critical chance from gear; the rest comes from the crit ratings
@@ -5056,7 +5066,7 @@ function calcStats(p) {
   // EXP-bought ratings
   const L = p.level, bq = k => Math.min(bt[k] || 0, boughtCap(p, k));
   // Regeneration (health) scales with STR/AGI, Meditate (mana) with WIL/INT, both +training +gear
-  st.regenR = Math.round(bq('regen') + ex.regen + (s.str + s.agi) * 0.15 + (p.buffs || []).reduce((t, b) => t + ((b.mods && b.mods.regenR) || 0), 0)); st.medR = Math.round(bq('med') + ex.med + (s.wil + s.int) * 0.3);
+  st.regenR = Math.round(bq('regen') + ex.regen + (s.str + s.agi) * 0.15 + (p.buffs || []).reduce((t, b) => t + ((b.mods && b.mods.regenR) || 0), 0)); st.medR = Math.round(bq('med') + ex.med + (s.wil + s.int) * 0.3 + (p.buffs || []).reduce((t, b) => t + ((b.mods && b.mods.medR) || 0), 0));
   st.regen = st.maxHp * 0.002 + st.regenR * 0.04; st.mpRegen = st.maxMp * 0.012 + st.medR * 0.03;
   // attributes raise combat stats: Strength -> melee crit & block, Agility -> ranged crit & dodge, Intelligence -> spell crit, Courage -> resistances (1 per 4 points)
   // Dreadmyst ratings. Chance = rating / level of the target (or attacker), as a percent.
@@ -5581,7 +5591,7 @@ function makePlayer(c) {
   return p;
 }
 function playerToSave(p) {
-  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'trainV', 'barV', 'expFix', 'tower', 'cos'];
+  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos'];
   const o = {}; keys.forEach(k => o[k] = p[k]);
   // log out where you stand; inside a dungeon you return to its entrance in the world
   o.pos = G.map && G.map.kind === 'world' ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER } : (G.returnPos ? { x: G.returnPos.x, y: G.returnPos.y, wv: WORLD_VER } : null);
@@ -7912,7 +7922,7 @@ function drawWevMarker(x, a, b, k) {
   x.globalAlpha = 1; x.fillStyle = col; x.beginPath(); x.arc(a, b, 4 * k, 0, Math.PI * 2); x.fill(); x.strokeStyle = '#000'; x.lineWidth = 1; x.stroke(); x.restore();
 }
 function wevNodeGlow(o, s) {
-  const W = G.wev; if (!W || W.kind !== 'harvest' || o.type !== 'node' || o.depleted || G.map !== G.world || G.world.zoneAt(o.x, o.y) !== W.z) return;
+  const W = G.wev; if (!W || W.kind !== 'harvest' || o.type !== 'node' || o.prof === 'fishing' || o.depleted || G.map !== G.world || G.world.zoneAt(o.x, o.y) !== W.z) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 + 0.2 * Math.sin(G.time * 3 + o.x); ctx.drawImage(lightSprite('#ffd860'), s.x - 30, s.y - 44, 60, 60); ctx.restore();
 }
 function wevUpdateBar() {
@@ -8129,6 +8139,7 @@ const GH_JOBS = {
   boss: { name: 'Boss slayers', text: n => `Defeat ${fmt(n)} bosses (dungeon bosses and world bosses)`, base: 15 },
   ore: { name: 'Mining drive', text: n => `Gather ${fmt(n)} ore`, base: 600 },
   herb: { name: 'Herb harvest', text: n => `Gather ${fmt(n)} herbs`, base: 600 },
+  fish: { name: 'Fishing haul', text: n => `Catch ${fmt(n)} fish`, base: 250 },
   arena: { name: 'Arena glory', text: n => `Win ${fmt(n)} rated Arena matches`, base: 20 },
   tower: { name: 'Tower climb', text: n => `Clear ${fmt(n)} Trial Tower floors`, base: 40 },
   faire: { name: 'Faire fortune', text: n => `Earn ${fmt(n)} Weekend Faire tokens`, base: 400 },
@@ -8253,12 +8264,13 @@ const TP_SITE = { dx: 3, dy: -8 }; // the Trade Clerk: the north-east of Cinderh
 function tpTax(total) { return Math.floor(total * TP_TAX); }
 // everything that can be bought and sold with orders: [stack key, group, the item (without uid and amount)]
 let TP_CAT = null, TP_CATK = null;
-const TP_GROUPS = ['Ore & herbs', 'Crafted goods', 'Monster materials', 'Gems', 'Upgrade orbs', 'Potions', 'Keys'];
+const TP_GROUPS = ['Ore & herbs', 'Crafted goods', 'Monster materials', 'Gems', 'Upgrade orbs', 'Potions', 'Keys', 'Fish'];
 function tpCatalog() {
   if (TP_CAT) return TP_CAT;
   const L = [], add = (grp, it) => L.push({ k: stackKey(it), grp, it });
   for (const id of Object.keys(PROF_ITEMS)) if (/^(ore|herb)\d$/.test(id)) add(0, { kind: 'prof', id });
-  for (const id of Object.keys(PROF_ITEMS)) if (!/^(ore|herb)\d$/.test(id)) add(1, { kind: 'prof', id });
+  for (const id of Object.keys(PROF_ITEMS)) if (!/^(ore|herb|fish|giant)\d$/.test(id)) add(1, { kind: 'prof', id });
+  for (const id of Object.keys(PROF_ITEMS)) if (/^(fish|giant)\d$/.test(id)) add(7, { kind: 'prof', id });
   for (const id of Object.keys(MATS)) add(2, { kind: 'mat', id });
   for (const gem of GEM_KEYS) for (let tier = 0; tier < GEM_TIERS.length; tier++) add(3, { kind: 'gem', gem, tier });
   for (const otype of Object.keys(ORB_TYPES)) for (let tier = 0; tier < ORB_TIERS.length; tier++) add(4, { kind: 'orb', otype, tier });
@@ -8950,7 +8962,7 @@ function drawOverlay() {
     if (o.type === 'solo') { const D = DUNGEONS[o.dungeon]; label = `${o.name} · Solo · Lv ${D.range[0]}–${D.range[1]}`; col = '#e8c470'; }
     if (o.type === 'chest') col = o.kind === 'large' ? '#ffb040' : '#d8c8a0';
     if (o.type === 'station') col = '#ffd890'; // just the station's name (no profession line under it)
-    if (o.type === 'node') { col = o.col; const rq = nodeReq(o), have = profSkill(p, o.prof); ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${o.prof === 'mining' ? 'Mining' : 'Herbalism'} ${rq}`, s.x, s.y + 13, have >= rq || rq === 1 ? '#8ad070' : '#ff7060'); ctx.font = '600 12px Georgia, serif'; }
+    if (o.type === 'node') { col = o.col; const rq = nodeReq(o), have = profSkill(p, o.prof); ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${o.prof === 'mining' ? 'Mining' : o.prof === 'fishing' ? 'Fishing' : 'Herbalism'} ${rq}`, s.x, s.y + 13, have >= rq || rq === 1 ? '#8ad070' : '#ff7060'); ctx.font = '600 12px Georgia, serif'; }
     if (o.type === 'igate') { const g = G.igates.find(g => g.id === o.gid); col = '#d8c0ff'; if (g) { const sec = Math.max(0, Math.ceil(g.life)); ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${g.by} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, s.x, s.y + 13, '#b8a8d8'); ctx.font = '600 12px Georgia, serif'; } }
     if (o.type === 'wchest') { label = `${o.name} Lv${o.lvl}`; col = ['#e8e0d0', '#e8e0d0', '#c8d0e0', '#ffd860', '#e8f4ff', '#c890ff'][o.tier]; }
     if ((o.type === 'chest' || o.type === 'wchest') && lockReq(o)) {
@@ -9697,7 +9709,7 @@ const UI = {
         <div class="tt-row"><span>On failure</span><b style="color:#ff8060">item loses 1 level</b></div>
         <div class="tt-hint">Drag onto gear to see your exact chance.</div>`;
     }
-    if (it.kind === 'prof') { const D = PROF_ITEMS[it.id] || { name: it.id, desc: '', value: 1 }; return `<div class="tt-name" style="color:${D.col}">${esc(D.name)}</div><div class="tt-sub">${D.type === 'ore' ? 'Ore' : D.type === 'herb' ? 'Herb' : 'Consumable'} · Tier ${D.tier}</div><div class="tt-desc">${D.desc}${D.type === 'cons' ? '<br><i>Click to use.</i>' : ''}</div><div class="tt-sub">Sells for ${D.value} gold each${it.qty > 1 ? ' · ×' + it.qty : ''}</div>`; }
+    if (it.kind === 'prof') { const D = PROF_ITEMS[it.id] || { name: it.id, desc: '', value: 1 }; return `<div class="tt-name" style="color:${D.col}">${esc(D.name)}</div><div class="tt-sub">${D.type === 'ore' ? 'Ore' : D.type === 'herb' ? 'Herb' : D.type === 'fish' ? 'Fish' : D.type === 'trophy' ? 'Trophy' : 'Consumable'} · Tier ${D.tier}</div><div class="tt-desc">${D.desc}${D.type === 'cons' ? '<br><i>Click to use.</i>' : ''}</div><div class="tt-sub">Sells for ${D.value} gold each${it.qty > 1 ? ' · ×' + it.qty : ''}</div>`; }
     if (it.kind === 'mat') return `<div class="tt-name" style="color:#d8c8a0">${MATS[it.id].name}</div><div class="tt-sub">Material</div><div class="tt-desc">Taken from the creatures of the wild. Wanted by quest-givers and merchants.</div><div class="tt-val">Sell: ${matValue(it)}g each</div>`;
     if (it.kind === 'key') { const KY = KEYS[it.id] || KEYS.barracks, D = DUNGEONS[keyDungeon(it.id in KEYS ? it.id : 'barracks')];
       return `<div class="tt-name" style="color:${KY.col}">${KY.name}</div><div class="tt-sub" style="color:#e8e0d0">Requires level ${KY.req}</div><div class="tt-desc" style="color:#f0c040">"${KY.flavor}"</div><div class="tt-hint">Opens ${D.name} (solo dungeon, levels ${D.range[0]}–${D.range[1]}) once. Its entrance lies in ${ZONES[D.zone].name} — check your map (M).</div><div class="tt-val">Sell: ${KY.price}g each</div>`; }
@@ -10733,6 +10745,10 @@ function profIcon(x, o, a, b, k) {
   } else if (o.prof === 'mining') {
     x.globalAlpha = o.depleted ? 0.35 : 1; x.fillStyle = o.col; const r = 2.6 * k;
     x.beginPath(); x.moveTo(0, -r); x.lineTo(r, 0); x.lineTo(0, r); x.lineTo(-r, 0); x.closePath(); x.fill(); x.stroke();
+  } else if (o.prof === 'fishing') {
+    x.globalAlpha = o.depleted ? 0.35 : 1; x.fillStyle = '#4a90c8'; const r = 2.8 * k;
+    x.beginPath(); x.ellipse(-r * 0.2, 0, r, r * 0.55, 0, 0, Math.PI * 2); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(r * 0.7, 0); x.lineTo(r * 1.4, -r * 0.6); x.lineTo(r * 1.4, r * 0.6); x.closePath(); x.fill(); x.stroke();
   } else {
     x.globalAlpha = o.depleted ? 0.35 : 1; x.fillStyle = '#58b040'; x.rotate(-0.6); const r = 2.8 * k;
     x.beginPath(); x.moveTo(0, -r); x.quadraticCurveTo(r * 0.9, 0, 0, r); x.quadraticCurveTo(-r * 0.9, 0, 0, -r); x.fill(); x.stroke();
@@ -12886,9 +12902,10 @@ function botAI(b, dt) {
 const PROFS = [
   { id: 'mining', name: 'Mining', kind: 'gather', icon: 'shard', desc: 'Mine ore veins. Ore is used by Blacksmithing. Veins sometimes hold a gem: better gems with higher Mining and richer ore (Draconic only from Adamantite at Mining 95+, and very rare).' },
   { id: 'herbalism', name: 'Herbalism', kind: 'gather', icon: 'leaf', desc: 'Pick herbs. Herbs are used by Alchemy.' },
+  { id: 'fishing', name: 'Fishing', kind: 'gather', icon: 'drop', desc: 'Fish at the reeds along lakes and rivers (and the lava and the abyss further out). Fish are used by Cooking; now and then a sunken coffer or a giant comes up.' },
   { id: 'alchemy', name: 'Alchemy', kind: 'craft', icon: 'drop', desc: 'Brew draughts and elixirs from herbs.' },
   { id: 'blacksmithing', name: 'Blacksmithing', kind: 'craft', icon: 'sword', desc: 'Forge sharpening stones, armor kits and gear from ore and monster materials.' },
-  { id: 'cooking', name: 'Cooking', kind: 'craft', icon: 'pelt', desc: 'Cook hearty meals from monster materials.' },
+  { id: 'cooking', name: 'Cooking', kind: 'craft', icon: 'pelt', desc: 'Cook hearty meals from monster materials, and fish dishes that feed your mana.' },
 ];
 const PROF_TIER_REQ = [1, 25, 50, 75];       // skill needed for tier 1..4
 const PROF_TIER_LVL = [25, 50, 75, 95];      // highest item level of crafted gear per tier
@@ -12902,6 +12919,19 @@ for (let t = 1; t <= 4; t++) {
   PROF_ITEMS['whet' + t] = { name: ['Rough', 'Coarse', 'Fine', 'Masterwork'][t - 1] + ' Sharpening Stone', type: 'cons', tier: t, col: '#c0c8d0', value: [8, 20, 44, 80][t - 1], buff: { id: 'wkit', name: 'Sharpened Weapon', mods: { wdmgPct: [0.04, 0.06, 0.08, 0.1][t - 1] } }, desc: `+${[4, 6, 8, 10][t - 1]}% weapon damage for 30 min. One stone at a time.` };
   PROF_ITEMS['akit' + t] = { name: ['Light', 'Medium', 'Heavy', 'Reinforced'][t - 1] + ' Armor Kit', type: 'cons', tier: t, col: '#a89070', value: [12, 30, 66, 120][t - 1], buff: { id: 'akit', name: 'Reinforced Armor', mods: { armorPct: [0.05, 0.08, 0.11, 0.14][t - 1] } }, desc: `+${[5, 8, 11, 14][t - 1]}% armor for 30 min. One kit at a time.` };
   PROF_ITEMS['meal' + t] = { name: ['Roasted', 'Hearty', 'Spiced', 'Feast'][t - 1] + ' Meal', type: 'cons', tier: t, col: '#e0a060', value: [8, 20, 44, 80][t - 1], buff: { id: 'food', name: 'Well Fed', mods: { maxHpPct: [0.03, 0.05, 0.07, 0.09][t - 1], regenR: [10, 25, 45, 70][t - 1] } }, desc: `+${[3, 5, 7, 9][t - 1]}% max health and +${[10, 25, 45, 70][t - 1]} Regeneration for 30 min. One meal at a time.` };
+}
+// ----- Fishing: one fish per zone (2 zones per tier, like ore); a very rare giant of each; fish dishes for mana -----
+// [name, colour, lightest, heaviest (lb)] by zone
+const FISH = [['River Perch', '#a8c090', 0.5, 3], ['Brook Trout', '#c8a070', 1, 5], ['Bog Eel', '#7a9a50', 2, 8], ['Oasis Carp', '#e0b060', 3, 12],
+  ['Ghostfin', '#c0d0d8', 3, 13], ['Ice Pike', '#a0d8ff', 5, 18], ['Ember Eel', '#ff8040', 5, 20], ['Abyssal Lurefish', '#b080ff', 8, 30]];
+for (let z = 0; z < FISH.length; z++) {
+  const [nm, col, lo, hi] = FISH[z], t = Math.min(4, (z >> 1) + 1), zn = ZONES[z] ? ZONES[z].name : '';
+  PROF_ITEMS['fish' + z] = { name: nm, type: 'fish', tier: t, zone: z, col, wt: [lo, hi], value: [5, 12, 26, 46][t - 1], desc: `Tier ${t} fish from ${zn}. Used by Cooking.` };
+  PROF_ITEMS['giant' + z] = { name: 'Giant ' + nm, type: 'trophy', tier: t, zone: z, col, value: [150, 400, 900, 1800][t - 1], desc: `A rare giant ${nm}, caught in ${zn}. Worth a fortune to a merchant, or to a collector.` };
+}
+for (let t = 1; t <= 4; t++) {
+  const mp = [4, 6, 8, 10][t - 1], md = [10, 25, 45, 70][t - 1];
+  PROF_ITEMS['dish' + t] = { name: ['Grilled Fish', 'Smoked Fish Platter', 'Spiced Fish Stew', "Angler's Feast"][t - 1], type: 'cons', tier: t, col: '#80c8e0', value: [10, 24, 50, 90][t - 1], buff: { id: 'food', name: 'Well Fed', mods: { maxMpPct: mp / 100, medR: md } }, desc: `+${mp}% max mana and +${md} Meditate for 30 min. One meal at a time.` };
 }
 const PROF_BUFF_DUR = 1800;
 // monster materials by tier (from the zones their monsters live in)
@@ -12920,6 +12950,7 @@ for (let t = 1; t <= 4; t++) {
   RECIPES.push({ id: 'akit' + t, prof: 'blacksmithing', tier: t, req: r + 5, needs: [['ore' + t, 3]], out: ['akit' + t, 1] });
   RECIPES.push({ id: 'gear' + t, prof: 'blacksmithing', tier: t, req: r + 10, name: `Forge Gear (tier ${t})`, needs: [['ore' + t, 6], ['mat:' + t, 4]], out: 'gear' });
   RECIPES.push({ id: 'meal' + t, prof: 'cooking', tier: t, req: r, needs: [['mat:' + t, 3]], out: ['meal' + t, 1] });
+  RECIPES.push({ id: 'dish' + t, prof: 'cooking', tier: t, req: r + 3, needs: [['fish:' + t, 2]], out: ['dish' + t, 1] });
 }
 function recipeName(r) { return r.name || PROF_ITEMS[r.out[0]].name; }
 function profSkill(p, id) { return Math.max(1, Math.min(100, ((p.prof || {})[id]) || 0)); } // every profession starts at 1, so the first recipes and nodes work right away
@@ -12933,26 +12964,30 @@ function profItem(id, qty) { return { uid: uid(), kind: 'prof', id, qty }; }
 function craftBins(p) { return [p.bag, (G.save && G.save.stash) || []]; }
 function countProf(p, id) { let n = 0; for (const B of craftBins(p)) for (const s of B) if (s && s.kind === 'prof' && s.id === id) n += s.qty; return n; }
 function countMatTier(p, t) { let n = 0; for (const B of craftBins(p)) for (const s of B) if (s && s.kind === 'mat' && matTier(s.id) === t) n += s.qty; return n; }
+// what a recipe needs: a crafting item by id, any monster material of a tier ('mat:2') or any fish of a tier ('fish:2')
+function needMatch(s, k) { return k.startsWith('mat:') ? s.kind === 'mat' && matTier(s.id) === +k.slice(4) : k.startsWith('fish:') ? s.kind === 'prof' && PROF_ITEMS[s.id] && PROF_ITEMS[s.id].type === 'fish' && PROF_ITEMS[s.id].tier === +k.slice(5) : s.kind === 'prof' && s.id === k; }
+function needCount(p, k) { let n = 0; for (const B of craftBins(p)) for (const s of B) if (s && needMatch(s, k)) n += s.qty; return n; }
+function needName(k) { return k.startsWith('mat:') ? `tier ${k.slice(4)} monster materials` : k.startsWith('fish:') ? `tier ${k.slice(5)} fish` : PROF_ITEMS[k].name; }
 // how many times a recipe can be crafted with what is in the bags and stash (gear also needs a free bag slot each)
 function maxCraft(p, r) {
   let n = 999;
-  for (const [k, q] of r.needs) n = Math.min(n, Math.floor((k.startsWith('mat:') ? countMatTier(p, +k.slice(4)) : countProf(p, k)) / q));
+  for (const [k, q] of r.needs) n = Math.min(n, Math.floor(needCount(p, k) / q));
   if (r.out === 'gear') n = Math.min(n, p.bag.filter(s => !s).length);
   return Math.max(0, n);
 }
-function haveFor(p, r) { return r.needs.every(([k, q]) => (k.startsWith('mat:') ? countMatTier(p, +k.slice(4)) : countProf(p, k)) >= q); }
+function haveFor(p, r) { return r.needs.every(([k, q]) => needCount(p, k) >= q); }
 function takeFor(p, r) {
   for (const [k, q0] of r.needs) {
     let q = q0;
     for (const B of craftBins(p)) for (let i = 0; i < B.length && q > 0; i++) {
       const s = B[i]; if (!s) continue;
-      const ok = k.startsWith('mat:') ? s.kind === 'mat' && matTier(s.id) === +k.slice(4) : s.kind === 'prof' && s.id === k;
-      if (!ok) continue;
+      if (!needMatch(s, k)) continue;
       const n = Math.min(q, s.qty); s.qty -= n; q -= n; if (s.qty <= 0) B[i] = null;
     }
   }
 }
 // ---------- gathering nodes in the open world ----------
+const FISH_SPR = ['reeds', 'reeds', 'reeds', 'reeds', 'reeds', 'reeds', 'lava_vent', 'void_ring']; // (on the lava and the abyss the reeds would not grow)
 const NODE_SPR = { mining: ['rock', 'rock', 'rock', 'rock', 'rock', 'icerock', 'lavarock', 'rock_void'], herbalism: ['flowers', 'flowers', 'mushroom', 'flowers', 'flowers', 'flowers', 'mushroom', 'flowers'] }; // (the desert cactus art looks like a stone pillar, so desert herbs are flowers too)
 // crafting stations in Cinderhallow: blacksmithing at the anvil, alchemy at the alchemy table, cooking at the cooking fire
 const STATIONS = { blacksmithing: { name: 'Anvil & Forge', short: 'Anvil' }, alchemy: { name: 'Alchemy Table', short: 'Alchemy Table' }, cooking: { name: 'Cooking Fire', short: 'Cooking Fire' } };
@@ -13004,6 +13039,34 @@ function placeProfNodes(map) {
       }
     }
   }
+  placeFishSpots(map);
+}
+// fishing spots: on the water (lakes, rivers; lava and the abyss further out) right beside open shore, about 12 per zone,
+// well apart. Placed after everything else, with an RNG of their own, so nothing else in the world moves.
+const FISH_SPOT_N = 12, FISH_CASTS = [3, 5], FISH_RESPAWN = 120;
+function fishWater(map, i) { const g = map.ground[i]; return g === 15 || g === 14 || g === 17; }
+function placeFishSpots(map) {
+  const N = map.w, rng = new RNG(515151), spots = [];
+  const taken = (x, y) => map.objects.some(o => Math.abs(o.x - x) < 4 && Math.abs(o.y - y) < 4);
+  // every water tile with open shore right beside it (not a road, same land, room to stand), by zone
+  const cand = ZONES.map(() => []);
+  for (let y = 6; y < map.h - 6; y++) for (let x = 6; x < N - 6; x++) {
+    const i = y * N + x, z = map.zone[i]; if (!fishWater(map, i) || !(z >= 0 && z < FISH.length)) continue;
+    if (Math.hypot(x - TOWN.x, y - TOWN.y) < 30) continue;
+    let shore = 0;
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { const j = (y + dy) * N + x + dx; if (!map.block[j] && map.ground[j] !== 9 && map.zone[j] === z && map.freeAt(x + dx + 0.5, y + dy + 0.5, 0.3)) shore++; }
+    if (shore) cand[z].push([x, y]);
+  }
+  for (let z = 0; z < FISH.length; z++) {
+    const L = cand[z], tier = Math.min(4, (z >> 1) + 1); let n = 0;
+    for (let k = L.length - 1; k > 0; k--) { const r = Math.floor(rng.next() * (k + 1)); [L[k], L[r]] = [L[r], L[k]]; } // (shuffled the same way every time)
+    for (const gap of [14, 9, 6]) for (const [x, y] of L) { // well apart where there is room; closer on the few small lakes
+      if (n >= FISH_SPOT_N) break;
+      if (spots.some(o => Math.hypot(o.x - x - 0.5, o.y - y - 0.5) < gap) || taken(x + 0.5, y + 0.5)) continue;
+      const it = 'fish' + z, o = { type: 'node', prof: 'fishing', tier, item: it, x: x + 0.5, y: y + 0.5, r: 1.6, spr: FISH_SPR[z], v: n % 4, name: 'Fishing spot', col: PROF_ITEMS[it].col, depleted: false, respawnT: 0, left: FISH_CASTS[1] };
+      map.objects.push(o); spots.push(o); n++;
+    }
+  }
 }
 // gems from mining: the chance grows with the ore's tier; better gems unlock with Mining skill and richer ore.
 // [gem tier, weight, Mining skill needed, ore tier needed] — Draconic only from Adamantite at Mining 95+, and very rare
@@ -13020,13 +13083,14 @@ function nodeReq(o) { return PROF_TIER_REQ[o.tier - 1]; }
 function startGather(o) {
   const p = P_; if (o.depleted) return;
   const req = nodeReq(o), have = profSkill(p, o.prof), pn = PROFS.find(x => x.id === o.prof).name;
-  if (have < req && !(req === 1)) { log(`${o.name} requires ${pn} ${req} (you have ${have}). Train it on easier ${o.prof === 'mining' ? 'veins' : 'herbs'} first.`, '#ff8060'); ftext(o.x, o.y, `${pn} ${req} required`, '#ff8060', 13, 50); return; }
+  if (have < req && !(req === 1)) { log(`${o.name} requires ${pn} ${req} (you have ${have}). Train it on easier ${o.prof === 'mining' ? 'veins' : o.prof === 'fishing' ? 'waters' : 'herbs'} first.`, '#ff8060'); ftext(o.x, o.y, `${pn} ${req} required`, '#ff8060', 13, 50); return; }
   if (p.picking && p.picking.o === o) return;
-  p.picking = { o, open: gatherNode, t: 0, dur: 2.0, x: p.x, y: p.y, label: o.prof === 'mining' ? 'Mining' : 'Gathering', kind: o.prof, tool: o.prof === 'mining' ? 'war_hammer' : 'dagger' };
+  p.picking = { o, open: gatherNode, t: 0, dur: o.prof === 'fishing' ? FISH_CAST : 2.0, x: p.x, y: p.y, label: o.prof === 'mining' ? 'Mining' : o.prof === 'fishing' ? 'Fishing' : 'Gathering', kind: o.prof, tool: o.prof === 'mining' ? 'war_hammer' : o.prof === 'fishing' ? 'staff' : 'dagger' };
   p.path = null; p.target = null; p.attacking = false;
 }
 function gatherNode(o) {
   const p = P_; if (o.depleted) return;
+  if (o.prof === 'fishing') return catchFish(o);
   const n0 = o.prof === 'mining' ? ri(1, 3) : ri(2, 3), gb = typeof goalGather === 'function' ? goalGather() : 0, n = gb ? dropN(n0 * (1 + gb / 100)) : n0, it = profItem(o.item, n); // (+25% gathering after a finished community goal)
   if (!addToContainer(p.bag, it)) { dropAt(p.x, p.y, { item: it }); log('Your bags are full — it fell on the ground.', '#ff8060'); }
   log(`You gather ${PROF_ITEMS[o.item].name} ×${n}.`, PROF_ITEMS[o.item].col);
@@ -13040,6 +13104,33 @@ function gatherNode(o) {
   profGain(p, o.prof, nodeReq(o));
   o.depleted = true; o.respawnT = 150;
   UI.refreshBag(); saveGame();
+}
+// ----- a cast at a fishing spot (automatic: the higher your Fishing, the more often something bites) -----
+const FISH_CAST = 4.0;
+function fishChance(p, o) { return clamp(0.6 + (profSkill(p, 'fishing') - nodeReq(o)) * 0.012, 0.6, 0.95); }
+function catchFish(o) {
+  const p = P_, D = PROF_ITEMS[o.item], req = nodeReq(o);
+  o.left = (o.left === undefined ? FISH_CASTS[1] : o.left) - 1;
+  if (o.left <= 0) { o.depleted = true; o.respawnT = FISH_RESPAWN; o.left = FISH_CASTS[0] + Math.floor(Math.random() * (FISH_CASTS[1] - FISH_CASTS[0] + 1)); }
+  if (Math.random() > fishChance(p, o)) { log('Something tugged at the line, but it got away.', '#a0b8c8'); ftext(p.x, p.y, 'It got away', '#a0b8c8', 13, 70); sfx('click', 0.3); return; }
+  const give = it => { if (!addToContainer(p.bag, it)) { dropAt(p.x, p.y, { item: it }); log('Your bags are full — it fell on the ground.', '#ff8060'); } };
+  // now and then a sunken coffer instead of a fish
+  if (Math.random() < 0.03) {
+    const g = Math.max(5, Math.round((5 + p.level * 3) * (0.6 + Math.random() * 0.8))); p.gold += g;
+    log(`You fish up a sunken coffer: ${g} gold!`, '#f0d060'); sfx('coin');
+    const r = Math.random(); if (r < 0.15) { const it = genOrb(Math.max(1, p.level)); give(it); log(`Inside it: ${itemName(it)}.`, itemColor(it)); } else if (r < 0.3) { const it = genGem(Math.max(1, p.level)); give(it); log(`Inside it: ${gemName(it)}.`, GEMS[it.gem].color); }
+    profGain(p, 'fishing', req); UI.refreshBag(); saveGame(); return;
+  }
+  const giant = Math.random() < 0.004, [lo, hi] = D.wt, w = +(giant ? hi * (2 + Math.random()) : lo + (hi - lo) * Math.pow(Math.random(), 1.6)).toFixed(1);
+  const n = Math.random() < clamp((profSkill(p, 'fishing') - req) / 200, 0, 0.35) ? 2 : 1;
+  give(profItem(giant ? 'giant' + D.zone : o.item, giant ? 1 : n));
+  // the Angler's Log: how many of each, and the heaviest
+  const L = p.fish || (p.fish = {}), e = L[o.item] || (L[o.item] = [0, 0, 0]); e[0] += giant ? 1 : n; if (giant) e[2] = (e[2] | 0) + 1;
+  const best = w > (e[1] || 0); if (best) e[1] = w;
+  if (giant) { log(`A GIANT ${D.name.toUpperCase()}! ${w} lb.`, D.col); banner('A Giant Catch!', `Giant ${D.name} · ${w} lb`, D.col); sfx('rareloot'); }
+  else { log(`You catch ${n > 1 ? n + ' ' : 'a '}${D.name}${n > 1 ? '' : ` (${w} lb)`}${best && e[0] > 1 ? ' — your heaviest yet!' : '.'}`, D.col); sfx('click', 0.5); }
+  profGain(p, 'fishing', req);
+  UI.refreshBag(); if (UI.open_.prof) UI.refreshProf(); saveGame();
 }
 function tickProfNodes(dt) {
   if (!G.world || !G.world.profNodes) return;
@@ -13110,16 +13201,21 @@ UI.refreshProf = function () {
   h += `<div class="hint">Gather ore veins and herbs in every zone (tier 1 near Cinderhallow, tier 4 in the Hellscape and Voidscar; left- or right-click them). A gathered node comes back after 2.5 min. Crafting takes 2 sec. Elixirs, stones, kits and meals last 30 min — one of each kind at a time.</div>`;
   { const S = STATIONS[tab], here = nearStation(tab);
     h += `<div class="pfwhere">📍 ${PROFS.find(x => x.id === tab).name} recipes are crafted at the <b>${S.name}</b> in Cinderhallow (marked on your map and mini-map). Materials in your bags and your stash both count. ${here ? '<span class="ok">You are at it — you can craft now.</span>' : '<span class="no">You are not at it.</span>'}</div>`; }
-  h += `<div class="pfwhere">⛏ Ore veins and 🌿 herbs are marked on the map (M) and mini-map.</div>`;
+  h += `<div class="pfwhere">⛏ Ore veins, 🌿 herbs and 🐟 fishing spots (the reeds along lakes and rivers) are marked on the map (M) and mini-map. A cast takes ${FISH_CAST} sec; a spot rests for ${FISH_RESPAWN / 60} min after a few casts.</div>`;
   const rs = RECIPES.filter(r => r.prof === tab), sk = profSkill(p, tab);
   h += `<h4>${PROFS.find(x => x.id === tab).name} recipes</h4><div class="rlist">` + rs.map(r => {
     const ok = sk >= r.req, can = ok && haveFor(p, r);
-    const needs = r.needs.map(([k, q]) => { const have = k.startsWith('mat:') ? countMatTier(p, +k.slice(4)) : countProf(p, k); const nm = k.startsWith('mat:') ? `tier ${k.slice(4)} monster materials` : PROF_ITEMS[k].name; return `<span class="${have >= q ? 'ok' : 'no'}">${q}× ${nm} (${have})</span>`; }).join(' · ');
+    const needs = r.needs.map(([k, q]) => { const have = needCount(p, k); const nm = needName(k); return `<span class="${have >= q ? 'ok' : 'no'}">${q}× ${nm} (${have})</span>`; }).join(' · ');
     const what = r.out === 'gear' ? `A random gear piece for your class: ${r.tier <= 2 ? 'Radiant' : 'Blessed'}, item level up to ${PROF_TIER_LVL[r.tier - 1]} (your level if lower).` : r.out[0].startsWith('potion:') ? (r.out[0] === 'potion:hp' ? 'Restores 45% health.' : 'Restores 50% mana.') : PROF_ITEMS[r.out[0]].desc;
     const mx = ok ? maxCraft(p, r) : 0, qv = Math.max(1, Math.min(999, UI.craftQty[r.id] || 1));
     return `<div class="rrow ${ok ? '' : 'locked'}"><div><b>${recipeName(r)}</b> <small class="rq">${ok ? '' : `requires ${r.req}`}</small><small>${what}</small><small>${needs}${ok ? ` · <span class="${mx ? 'ok' : 'no'}">you can make ${mx}</span>` : ''}</small></div>
       <div class="craftctl"><input type="number" class="cqty" min="1" max="999" step="1" value="${qv}" data-cq="${r.id}" ${can ? '' : 'disabled'} title="How many to craft"><button class="btn small" data-craft="${r.id}" ${can ? '' : 'disabled'}>Craft</button><button class="btn small" data-craftall="${r.id}" ${can ? '' : 'disabled'} title="Craft as many as your materials allow">All${mx ? ' (' + mx + ')' : ''}</button></div></div>`;
   }).join('') + '</div>';
+  { // the Angler's Log: how many of each fish, and the heaviest
+    const L = p.fish || {};
+    h += `<h4>Angler's Log</h4><div class="rlist">` + FISH.map(([nm, col], z) => { const e = L['fish' + z], t = Math.min(4, (z >> 1) + 1);
+      return `<div class="rrow ${e ? '' : 'locked'}" style="padding:3px 6px"><div><b style="color:${e ? col : '#7a7060'}">${e ? nm : '???'}</b> <small class="rq">Tier ${t} · ${ZONES[z].name}</small><small>${e ? `${fmt(e[0])} caught · heaviest ${e[1]} lb${e[2] ? ` · <span style="color:#ffd060">${e[2]} giant${e[2] > 1 ? 's' : ''}</span>` : ''}` : 'Not caught yet.'}</small></div></div>`; }).join('') + `</div>`;
+  }
   const Q = p.craftQ, QR = Q && RECIPES.find(x => x.id === Q.id);
   if (QR) h = `<div class="craftrun"><span>Crafting <b>${recipeName(QR)}</b> — ${Q.done} of ${Q.total} done</span><button class="btn small danger" id="craftStop">Stop</button></div>` + h;
   const B = $('profBody'); B.innerHTML = h;
@@ -13604,6 +13700,19 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-13a', date: '13 December 2026', title: 'Fishing and Appearance',
+    items: [
+      'Fishing, a new gathering profession: look for the reeds along lakes and rivers in every zone, and click to cast. Each cast takes 4 seconds, and the better your Fishing, the more often something bites.',
+      'Every zone has its own fish, from the River Perch of Greenwood Vale to the Ember Eel of the Hellscape\'s lava and the Abyssal Lurefish of the Voidscar. Fishing 25, 50 and 75 open the next waters.',
+      'Now and then you fish up a sunken coffer with gold, sometimes holding an orb or a gem. Very rarely a giant takes the bait: a trophy worth a fortune.',
+      'The Angler\'s Log in the Professions window keeps how many of each fish you caught, and your heaviest.',
+      'Cooking: four new fish dishes that give max mana and Meditate. They count as a meal, so one meal at a time.',
+      'Fish are on the Trading Post under Fish, and guilds can get a Fishing haul contract. "Sell materials" never sells a giant.',
+      'Appearance: keep your gear\'s stats and show another look. Open the Wardrobe from the Esc menu and choose a look for your head, body, hands, feet, weapon and shield, or hide your helmet.',
+      'Every piece you equip unlocks its look for good, even after you sell it. Everything you wear or carry in your bags and stash right now is unlocked the first time you log in. Changing your look is free, and everyone sees it.',
+    ],
+  },
   {
     id: '2026-12-12l', date: '12 December 2026', title: 'The Trading Post',
     items: [
@@ -14160,7 +14269,7 @@ const PLAY = {
     let d; try { d = JSON.parse(text); } catch (e) { return; }
     const p = P_, uidOf = it => it && it.uid;
     const gsU = G.gs && uidOf(G.gs.item), enU = G.ench && uidOf(G.ench.item), q0 = JSON.stringify(p.quests) + '|' + p.level;
-    for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos']) if (d[k] !== undefined) p[k] = d[k];
+    for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog']) if (d[k] !== undefined) p[k] = d[k];
     PLAY.faireMarkChests();
     if (Array.isArray(d.stash)) G.save.stash = d.stash;
     calcStats(p);
@@ -14233,7 +14342,7 @@ function sellJunk() {
 }
 function sellMats() {
   const p = P_; if (!nearMerchant(SELLERS)) return;
-  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && PROF_ITEMS[it.id].type !== 'cons') { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; p.bag[i] = null; } });
+  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && PROF_ITEMS[it.id].type !== 'cons' && PROF_ITEMS[it.id].type !== 'trophy') { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; p.bag[i] = null; } });
   g = Math.round(g * (1 + barterBonus(p))); p.gold += g; log(`Sold ${n} materials for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
 function stashTake(i) {
@@ -14681,7 +14790,7 @@ UI.faireWheelSpin = function (idx, text) {
 // the wardrobe (Esc menu): which lantern, trail and title you show
 UI.openWardrobe = function () {
   const p = P_, F = faireOf(p), on = faireOn(), tr = towerRank(p.tower);
-  G.faireNpc = null; G.towerNpc = null; $('p_dialog').style.width = '400px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
+  G.faireNpc = null; G.towerNpc = null; $('p_dialog').style.width = '460px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
   const opt = (slot, id, name, col, cur) => `<button class="btn small" data-fw="${slot}|${id}" style="margin:2px;${cur ? 'border-color:var(--gold);color:#fff' : ''}${col ? `;color:${col}` : ''}" ${on ? '' : 'disabled'}>${esc(name)}</button>`;
   let h = on ? '' : `<div class="qrow"><small>Your wardrobe is kept on the game server.</small></div>`;
   h += `<div class="qrow"><b>Title</b><small>Shown under your name.</small>` + opt('title', '', tr ? `Trial Tower: ${towerTitle(tr)}` : 'Trial Tower title (none yet)', tr ? TOWER_TITLE_COL[tr - 1] : '', F.title === '') + opt('title', 'none', 'No title', '', F.title === 'none')
@@ -14689,7 +14798,9 @@ UI.openWardrobe = function () {
   h += `<div class="qrow"><b>Lantern</b>` + opt('lantern', '', 'None', '', !F.lantern) + F.own.filter(id => FAIRE_LANTERNS[id]).map(id => opt('lantern', id, FAIRE_LANTERNS[id].name, FAIRE_LANTERNS[id].col, F.lantern === id)).join('') + `</div>`;
   h += `<div class="qrow"><b>Trail</b>` + opt('trail', '', 'None', '', !F.trail) + F.own.filter(id => FAIRE_TRAILS[id]).map(id => opt('trail', id, FAIRE_TRAILS[id].name, FAIRE_TRAILS[id].col, F.trail === id)).join('') + `</div>`;
   if (!F.own.length) h += `<div class="hint">Lanterns, trails and titles are sold for tokens at the Weekend Faire, and for Arena Marks by the Arena Master in Cinderhallow.</div>`;
+  h = (typeof tmogHtml === 'function' ? tmogHtml() : '') + `<div class="qrow" style="border-top:1px solid #4a3a28;margin-top:6px"><b>Lantern, trail and title</b></div>` + h;
   $('dlgTitle').textContent = 'Wardrobe'; $('dlgBody').innerHTML = h;
+  if (typeof tmogWire === 'function') tmogWire($('dlgBody'), () => UI.openWardrobe());
   $('dlgBody').querySelectorAll('[data-fw]').forEach(el => el.onclick = () => { const [slot, id] = el.dataset.fw.split('|'); faireWear(slot, id); F[slot] = id; UI.openWardrobe(); });
   UI.open('dialog');
 };
@@ -15271,6 +15382,108 @@ function tpWire(B) {
   B.querySelectorAll('[data-tpmy]').forEach(el => { const r = MY && MY.my.find(x => x[0] === el.dataset.tpmy); if (!r) return; const it = r[1] === 'g' ? r[2] : (tpGood(r[2]) || {}).it; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'loot'), e); el.onmouseleave = () => UI.tip(null); });
   B.querySelectorAll('[data-tpbx]').forEach(el => { const it = MY && MY.box.it[+el.dataset.tpbx]; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'loot'), e); el.onmouseleave = () => UI.tip(null); });
 }
+
+// ===== Transmog: keep your gear's stats, show another look (Wardrobe, Esc menu) =====
+// Looks follow the game's own art: per slot, the armor style your class wears at each item tier (a Vanguard's leather,
+// chain or plate), weapon looks your class can use (melee for melee, a staff or wand for a staff or wand, a bow for a
+// bow) and the shields. A look is unlocked for good by equipping a piece that has it (and, once, by everything a
+// character wears or carries in its bags and bank). Free to change. Everyone sees it (playerOutfit in 03b_flare.js).
+// p.tmog = { v: { head, chest, hands, feet, weapon, off } (the chosen looks), u: { a: { slot: tiers }, w: { base: tiers },
+// s: tiers } (unlocked, as bits of item tiers 0..3), i: 1 (bags looked through), st: 1 (bank looked through) }
+const TMOG_ARMOR = ['head', 'chest', 'hands', 'feet'];
+const TMOG_SLOTS = ['head', 'chest', 'hands', 'feet', 'weapon', 'off'];
+const TMOG_WGROUP = { sword: 'melee', axe: 'melee', mace: 'melee', dagger: 'melee', staff: 'cast', wand: 'cast', bow: 'bow' };
+function tmogData(p) {
+  const T = p.tmog && typeof p.tmog === 'object' ? p.tmog : (p.tmog = {});
+  if (!T.v || typeof T.v !== 'object') T.v = {};
+  if (!T.u || typeof T.u !== 'object') T.u = {};
+  if (!T.u.a || typeof T.u.a !== 'object') T.u.a = {};
+  if (!T.u.w || typeof T.u.w !== 'object') T.u.w = {};
+  T.u.s = T.u.s | 0;
+  return T;
+}
+// this piece's look becomes yours to use
+function tmogUnlock(p, it) {
+  if (!it || it.kind !== 'gear') return false;
+  const T = tmogData(p), bit = 1 << itemTier(it);
+  if (TMOG_ARMOR.includes(it.slot)) { if ((T.u.a[it.slot] | 0) & bit) return false; T.u.a[it.slot] = (T.u.a[it.slot] | 0) | bit; return true; }
+  if (it.slot === 'weapon' && WEAPON_LOOK[it.base]) { if ((T.u.w[it.base] | 0) & bit) return false; T.u.w[it.base] = (T.u.w[it.base] | 0) | bit; return true; }
+  if (it.slot === 'offhand' && it.base === 'shield') { if (T.u.s & bit) return false; T.u.s |= bit; return true; }
+  return false;
+}
+// what you wear unlocks its look (looked at whenever your stats are worked out); the first time also your bags, and in
+// the game without the server your bank (on the server the bank is looked through when you log in)
+function tmogNote(p) {
+  if (!p || !p.isPlayer || !p.equip) return;
+  const T = tmogData(p);
+  for (const sl of ['weapon', 'offhand', 'head', 'chest', 'hands', 'feet']) if (p.equip[sl]) tmogUnlock(p, p.equip[sl]);
+  if (!T.i) { T.i = 1; for (const it of p.bag || []) tmogUnlock(p, it); }
+  if (!T.st && typeof SRV === 'undefined' && G.save && Array.isArray(G.save.stash) && P_ === p) { T.st = 1; for (const it of G.save.stash) tmogUnlock(p, it); }
+}
+const bit_ = (m, t) => Number.isInteger(t) && t >= 0 && t <= 3 && !!(((m | 0) >> t) & 1);
+// is this look one this character may show in this slot?
+function tmogOk(p, slot, val) {
+  const T = tmogData(p), C = CLASSES[p.cls]; if (!C) return false;
+  if (val === '' || val === undefined || val === null) return true;
+  if (slot === 'head' && val === 'h') return true;
+  if (TMOG_ARMOR.includes(slot)) return bit_(T.u.a[slot], +val) && String(+val) === String(val);
+  if (slot === 'off') return bit_(T.u.s, +val) && String(+val) === String(val) && C.offhands.includes('shield');
+  if (slot === 'weapon') {
+    const m = /^([a-z]+):([0-3])$/.exec(String(val)); if (!m) return false;
+    return !!WEAPON_LOOK[m[1]] && C.weapons.includes(m[1]) && bit_(T.u.w[m[1]], +m[2]);
+  }
+  return false;
+}
+// the outfit with the chosen looks put on (called by playerOutfit); a look only shows where something is equipped
+function tmogApply(p, o, ladder) {
+  const T = p.tmog, V = T && T.v; if (!V) return;
+  const eq = p.equip || {}, set = t => ARMOR_SETS[ladder[t]];
+  if (eq.chest && V.chest !== undefined && tmogOk(p, 'chest', V.chest)) { const S = set(+V.chest); o.chest = S.chest; o.legs = S.legs; }
+  if (eq.hands && V.hands !== undefined && tmogOk(p, 'hands', V.hands)) o.hands = set(+V.hands).hands;
+  if (eq.feet && V.feet !== undefined && tmogOk(p, 'feet', V.feet)) o.feet = set(+V.feet).feet;
+  if (eq.head && V.head !== undefined && tmogOk(p, 'head', V.head)) o.head = V.head === 'h' ? (o.g === 'f' ? 'head_long' : 'head_short') : set(+V.head).head;
+  const w = eq.weapon;
+  if (w && V.weapon && tmogOk(p, 'weapon', V.weapon)) { const [b, t] = V.weapon.split(':'); if (TMOG_WGROUP[b] && TMOG_WGROUP[b] === TMOG_WGROUP[w.base]) o.main = WEAPON_LOOK[b][+t]; }
+  const sh = eq.offhand;
+  if (sh && sh.base === 'shield' && V.off !== undefined && tmogOk(p, 'off', V.off)) o.off = SHIELD_LOOK[+V.off];
+}
+// choosing a look ('' = as equipped)
+ACT_ARGS.tmogSet = ['id', 'id'];
+ACT.tmogSet = function (slot, val) {
+  const p = P_; if (!TMOG_SLOTS.includes(slot) || typeof val !== 'string' || val.length > 20) return;
+  if (!tmogOk(p, slot, val)) { log('You have not unlocked that look yet.', '#ff8060'); return; }
+  const T = tmogData(p);
+  if (val === '') delete T.v[slot]; else T.v[slot] = TMOG_ARMOR.includes(slot) && val !== 'h' || slot === 'off' ? +val : val;
+  if (typeof updatePlayerRig === 'function' && typeof SRV === 'undefined') updatePlayerRig(p);
+  saveGame();
+};
+const tmogSetNow = makeRemote('tmogSet');
+// ----- the Appearance part of the Wardrobe -----
+const TMOG_SET_NAME = { cloth: 'Cloth', leather: 'Leather', chain: 'Chain mail', plate: 'Plate', mage: 'Robes', mage1: 'Arcane robes', mage2: 'Mystic robes' };
+const tmogNice = s => String(s).split('_').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+function tmogHtml() {
+  const p = P_, T = tmogData(p), C = CLASSES[p.cls], ladder = CLASS_ARMOR[p.cls] || CLASS_ARMOR.vanguard, V = T.v;
+  const opt = (slot, val, name, cur) => `<button class="btn small" data-tm="${slot}|${val}" style="margin:2px;${cur ? 'border-color:var(--gold);color:#fff' : ''}">${esc(name)}</button>`;
+  const cur = (slot, val) => String(V[slot] === undefined ? '' : V[slot]) === String(val);
+  const SL = { head: 'Head', chest: 'Body', hands: 'Hands', feet: 'Feet', weapon: 'Weapon', off: 'Shield' }, EQ = { head: 'head', chest: 'chest', hands: 'hands', feet: 'feet', weapon: 'weapon', off: 'offhand' };
+  let h = `<div class="qrow"><b>Appearance</b><small>Keep your gear's stats and show another look. Every piece you equip unlocks its look for good, even after you sell it. Free to change; everyone sees it.</small></div>`;
+  for (const slot of TMOG_SLOTS) {
+    if (slot === 'off' && !C.offhands.includes('shield')) continue;
+    const it = p.equip[EQ[slot]], btn = [opt(slot, '', 'As equipped', cur(slot, ''))];
+    if (TMOG_ARMOR.includes(slot)) {
+      const seen = new Set();
+      for (let t = 0; t <= 3; t++) if (bit_(T.u.a[slot], t)) { const k = ladder[t]; if (seen.has(k)) continue; seen.add(k); btn.push(opt(slot, String(t), TMOG_SET_NAME[k] || tmogNice(k), cur(slot, t))); }
+      if (slot === 'head') btn.push(opt('head', 'h', 'Hide helmet', cur('head', 'h')));
+    } else if (slot === 'weapon') {
+      const g = it && TMOG_WGROUP[it.base];
+      for (const b of C.weapons) { if (g && TMOG_WGROUP[b] !== g) continue; const seen = new Set(); for (let t = 0; t <= 3; t++) if (bit_(T.u.w[b], t)) { const nm = WEAPON_LOOK[b][t]; if (seen.has(nm)) continue; seen.add(nm); btn.push(opt('weapon', b + ':' + t, tmogNice(nm), cur('weapon', b + ':' + t))); } }
+    } else { const seen = new Set(); for (let t = 0; t <= 3; t++) if (bit_(T.u.s, t)) { const nm = SHIELD_LOOK[t]; if (seen.has(nm)) continue; seen.add(nm); btn.push(opt('off', String(t), tmogNice(nm), cur('off', t))); } }
+    const note = !it ? 'Nothing equipped here: a look shows once you wear something in this slot.' : slot === 'off' && it.base !== 'shield' ? 'Shield looks show when you hold a shield.' : slot === 'weapon' ? 'Weapon looks of the same kind as the weapon you hold.' : '';
+    h += `<div class="qrow"><b>${SL[slot]}</b>${note ? `<small>${note}</small>` : ''}<div>${btn.join('')}</div></div>`;
+  }
+  return h;
+}
+function tmogWire(B, reopen) { B.querySelectorAll('[data-tm]').forEach(el => el.onclick = () => { const [slot, val] = el.dataset.tm.split('|'); tmogSetNow(slot, val); const T = tmogData(P_); if (val === '') delete T.v[slot]; else T.v[slot] = (TMOG_ARMOR.includes(slot) && val !== 'h') || slot === 'off' ? +val : val; reopen(); }); }
 
 // ===== Input, title screen, main loop =====
 function initInput() {
