@@ -8,7 +8,7 @@ const crypto = require('crypto');
 function makeChecker(core) {
   const L = core.run(`({ BASES, RARITY, GRADES, AFFIXES, affixBase, QUALITY_CAP, GEMS, GEM_TIERS, ORB_TYPES, ORB_TIERS, MATS, KEYS,
     PROF_ITEMS, MAX_LEVEL, migrateItem3, vaultGold, SLOT_NAMES, towerItemOk: typeof towerItemOk === 'function' ? towerItemOk : null,
-    GEAR: typeof GEAR === 'object' ? GEAR : {}, makeGear: typeof makeGear === 'function' ? makeGear : null, gearMinQ: typeof gearMinQ === 'function' ? gearMinQ : () => 0 })`);
+    GEAR: typeof GEAR === 'object' ? GEAR : {}, makeGear: typeof makeGear === 'function' ? makeGear : null, gearMinQ: typeof gearMinQ === 'function' ? gearMinQ : () => 0, enchValid: typeof enchValid === 'function' ? enchValid : () => true })`);
   const R0 = (v) => Math.round(v);
   const isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   const fmt = n => Number(n).toLocaleString('en-US');
@@ -58,6 +58,7 @@ function makeChecker(core) {
       if (!Array.isArray(it.sockets) || it.sockets.length !== e.sockets.length) bad(`${Array.isArray(it.sockets) ? it.sockets.length : 0} sockets — this item has ${e.sockets.length}`);
       for (const g of it.sockets || []) if (g && (!L.GEMS[g.gem] || !isInt(g.tier, 0, 5))) bad('a gem in a socket that does not exist');
       if (it.plus) bad(`+${it.plus} on an item that cannot be upgraded`);
+      if (it.ench !== undefined && !L.enchValid(it)) bad('an enchant that does not exist or does not fit that item');
       const same = (a, b) => JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b);
       if (slotKey && !(e.slot === 'ring' ? ['ring1', 'ring2'] : [e.slot]).includes(slotKey) && !(slotKey === 'offhand' && e.base === 'dagger')) bad(`worn in the ${L.SLOT_NAMES[slotKey] || slotKey} slot`);
       if (it.base !== e.base || it.slot !== e.slot || it.ilvl !== e.ilvl || !same(it.dmg, e.dmg) || !same(it.armor, e.armor) || !same(it.stats, e.stats)) bad('its numbers are not the ones this item has');

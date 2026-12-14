@@ -111,6 +111,7 @@ SRV.addPlayer = function (key, c, I, x, y, stash) {
   normalizeStacks(s.p.bag); normalizeStacks(s.save.stash);
   for (const it of [...Object.values(s.p.equip), ...s.p.bag, ...s.save.stash]) fixSockets(it, s.p.bag, s.save.stash);
   if (s.p._gearMsg) { const [was, g] = s.p._gearMsg; delete s.p._gearMsg; s.dirty = true; s.out.push(['log', gearSwitchMsg(was, g), '#e8c470']); }
+  if (s.p._profMsg) { delete s.p._profMsg; s.dirty = true; s.out.push(['log', PROF_SWITCH_MSG, '#e8c470']); }
   s.p._ses = s; s.p.coopP = true; s.p.lvl = s.p.level; s.p.name = c.name;
   SRV.sessions.set(key, s); SRV.joinInst(s, I, x, y);
   return s;
@@ -1129,7 +1130,7 @@ SRV.snap = function (s) {
   return out;
 };
 // everything of the character the browser shows in its windows (as JSON text; sent only when it changed)
-SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower', 'cos', 'fish', 'tmog', 'gearV'];
+SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'formulas', 'profV'];
 SRV.charData = function (s) { const p = s.p, o = {}; for (const k of SRV.CHAR_KEYS) o[k] = p[k]; o.stash = s.save.stash; return JSON.stringify(o); };
 function NET_KEY(I) { return I.id; }
 // ----- what a player may send (everything is checked: the browser is never trusted) -----

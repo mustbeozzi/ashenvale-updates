@@ -303,7 +303,7 @@ body.socketing canvas#game,body.socketing .islot{cursor:copy}
 .vrow{display:flex;align-items:center;gap:8px;padding:6px;border-bottom:1px solid rgba(58,46,34,.6)}
 .vrow img{width:36px;height:36px;border:1px solid #3a2e22}.vrow[data-si]:hover{background:rgba(217,164,65,.08)}.vrow div{flex:1}.vrow small{display:block;color:var(--dim)}
 .vsep{height:10px}
-#vendorBody .btn,#jewelBody .btn{margin:4px 4px 0 0}
+#vendorBody .btn,#jewelBody .btn,#enchanterBody .btn{margin:4px 4px 0 0}
 .qrow{padding:8px;margin-bottom:8px;border:1px solid #3a2e22;background:rgba(0,0,0,.25)}
 .qrow b{font:600 13px var(--serif);color:var(--gold2)}.qrow p{margin:5px 0;color:#c8c0b0;font-size:12px;line-height:1.45}
 .qrow small{display:block;color:#b0a080;margin:4px 0}.qprog{color:#80d080;font-size:12px}.qrow .btn{margin-top:6px}
@@ -380,7 +380,7 @@ body.dragging,body.dragging *{cursor:grabbing!important}
 body.dragging .aslot{box-shadow:inset 0 0 0 1px #d9a441}
 .spell{cursor:grab}.spell.locked{cursor:default}.spell.onbar img{box-shadow:0 0 0 2px #d9a441}
 .spelltabs{display:flex;gap:6px;margin-bottom:4px}
-.tt-upg{color:#ffd860;font-size:11.5px;font-weight:600}.tt-sock{color:#e0b040;font-size:11px;margin-top:4px}
+.tt-upg{color:#ffd860;font-size:11.5px;font-weight:600}.tt-sock{color:#e0b040;font-size:11px;margin-top:4px}.tt-ench{color:#60e060;font-size:11.5px;font-weight:600;margin-top:4px}
 #ggBody .gg-tiers{display:flex;gap:4px;margin:8px 0}#ggBody .gg-tiers .btn{margin:0;min-width:34px}#ggBody .gg-tiers .btn.on{border-color:var(--gold);color:var(--gold)}
 #ggBody .gg-head b{display:block;color:var(--gold);font:600 14px var(--serif)}#ggBody .gg-head small{display:block;color:#b8ac94;font-size:11.5px;line-height:1.4}#ggBody .gg-head .ok{color:#7ad070}
 #ggBody .gg-grp{margin:8px 0}#ggBody .gg-grp>small{color:#c8b890;font:600 11px var(--serif);letter-spacing:.06em;text-transform:uppercase}
@@ -389,7 +389,7 @@ body.dragging .aslot{box-shadow:inset 0 0 0 1px #d9a441}
 #ggBody .gg-bosses{max-height:min(520px,calc(100vh - 260px));overflow-y:auto;padding-right:4px}#ggBody .gg-boss{padding:6px 8px;margin:6px 0;background:rgba(0,0,0,.3);border:1px solid #3a2c1c}#ggBody .gg-boss.on{border-color:var(--gold)}#ggBody .gg-ch{color:#e0c070 !important}
 .fpick{display:block;margin-top:3px;max-width:280px;background:#120d08;color:#e8dcc0;border:1px solid #5a4528;border-radius:2px;font-size:12px;padding:2px 4px}.fpick optgroup{background:#1c140c;color:#c9a24a}.fpick option{background:#120d08;color:#e8dcc0}
 #ttype .tdrops{pointer-events:auto;cursor:pointer;color:#e0c070;text-decoration:underline}
-#jewelBody h4.sub{margin:12px 0 4px;font:600 12px var(--serif);color:var(--gold);letter-spacing:1px;text-transform:uppercase}
+#jewelBody h4.sub,#enchanterBody h4.sub{margin:12px 0 4px;font:600 12px var(--serif);color:var(--gold);letter-spacing:1px;text-transform:uppercase}
 .ench-top{display:flex;align-items:center;justify-content:center;gap:14px;margin:4px 0 8px}
 .ench-slot{position:relative;width:64px;height:64px;border:1px solid #6a5434;background:radial-gradient(circle,#1e1a1a,#0a0808);display:flex;align-items:center;justify-content:center;text-align:center;font:10px var(--serif);color:#6a5a48}
 .ench-slot img{width:56px;height:56px;pointer-events:none}.ench-slot .plus{position:absolute;top:2px;right:4px;font:700 12px var(--sans);color:#ffd860;text-shadow:0 0 3px #000}.ench-slot .qty{position:absolute;bottom:1px;right:3px;font:700 11px var(--sans);color:#fff;text-shadow:0 0 2px #000}
@@ -751,6 +751,7 @@ body:not(.playing) #announce.below{top:200px}
 <div id="p_stash" class="panel frame hidden"><div class="ph"><h3>Stash</h3><span class="x" onclick="UI.close('stash')">✕</span></div><div class="pb"><div id="stashTabs"></div><div id="stashGrid" class="grid"></div><div class="pfoot"><button class="btn small" id="sortStash">Sort</button><span id="stashCount"></span></div><div class="hint">Drag items between your bag and stash, or click to move them.</div></div></div>
 <div id="p_vendor" class="panel frame hidden" style="width:360px"><div class="ph"><h3 id="vendorTitle">Merchant</h3><span class="x" onclick="UI.close('vendor')">✕</span></div><div class="pb" id="vendorBody"></div></div>
 <div id="p_gearguide" class="panel frame hidden" style="width:560px"><div class="ph"><h3>Gear Guide</h3><span class="x" onclick="UI.close('gearguide')">✕</span></div><div class="pb" id="ggBody"></div></div>
+<div id="p_enchanter" class="panel frame hidden" style="width:440px"><div class="ph"><h3>Ysolde — Enchanter</h3><span class="x" onclick="UI.close('enchanter')">✕</span></div><div class="pb" id="enchanterBody" style="max-height:520px;overflow-y:auto"></div></div>
 <div id="p_jeweler" class="panel frame hidden" style="width:330px"><div class="ph"><h3>Calder — Gems</h3><span class="x" onclick="UI.close('jeweler')">✕</span></div><div class="pb" id="jewelBody"></div></div>
 <div id="p_dialog" class="panel frame hidden" style="width:360px"><div class="ph"><h3 id="dlgTitle"></h3><span class="x" onclick="UI.close('dialog')">✕</span></div><div class="pb" id="dlgBody"></div></div>
 <div id="p_spells" class="panel frame hidden" style="width:380px"><div class="ph"><h3>Abilities</h3><span class="x" onclick="UI.close('spells')">✕</span></div><div class="pb" id="spellBody"></div></div>
@@ -2891,6 +2892,28 @@ function drawCutGem(x, S, gem, tier, bare) {
   if (tier >= 3) gl(cx + R * 0.45, cy + R * 0.2, 2.5 + tier * 0.5);
   if (tier >= 5) { x.save(); x.globalCompositeOperation = 'lighter'; x.strokeStyle = rgb(col, 1, 0.5); x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, R * 1.25, 0, Math.PI * 2); x.stroke(); x.restore(); }
 }
+// Enchanting items: existing textured icon cells, recoloured in muted tones the way the off-hand tomes are (nothing new drawn)
+const ENCH_TIER_COL = ['#8a8a92', '#6a84a8', '#86689e', '#4e3a6a'], ROD_COL = ['#9a6038', '#82868e', '#94a8bc', '#584866'];
+const ENCH_SCROLL_CELL = { weapon: 76, offhand: 73, shield: 73, head: 74, chest: 75, hands: 77, feet: 78, belt: 79, neck: 72, ring: 75 };
+function recolCell(i, col, S) {
+  const t = makeCanvas(S, S), tx = t.getContext('2d'); tx.drawImage(iconCell(i), 0, 0);
+  if (col) { tx.globalCompositeOperation = 'color'; tx.fillStyle = col; tx.fillRect(0, 0, S, S); tx.globalCompositeOperation = 'destination-in'; tx.drawImage(iconCell(i), 0, 0); tx.globalCompositeOperation = 'source-over'; }
+  return t;
+}
+function enchIcon(x, S, it, bare) {
+  const D = typeof PROF_ITEMS !== 'undefined' && PROF_ITEMS[it.id]; if (!D || !['ench', 'tool', 'scroll', 'formula'].includes(D.type)) return false;
+  const t = Math.max(1, Math.min(4, D.tier || D.t || +(it.id.match(/\d$/) || [1])[0])) - 1;
+  const halo = (col, a) => { if (bare) return; const g = x.createRadialGradient(S / 2, S / 2, 4, S / 2, S / 2, S * 0.6); g.addColorStop(0, rgb(hex2rgb(col), 1, a)); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); };
+  let cell, col;
+  if (it.id === 'xcrystal') { halo('#b89a50', 0.3); cell = 71; col = '#b89a50'; }
+  else if (/^dust\d/.test(it.id)) { cell = 83; col = ENCH_TIER_COL[t]; }
+  else if (/^ess\d/.test(it.id)) { halo(ENCH_TIER_COL[t], 0.12 + t * 0.05); cell = 87; col = ENCH_TIER_COL[t]; }
+  else if (/^shard\d/.test(it.id)) { halo(ENCH_TIER_COL[t], 0.1 + t * 0.05); cell = 71; col = ENCH_TIER_COL[t]; }
+  else if (D.type === 'tool') { cell = 104; col = ROD_COL[t]; }
+  else if (D.type === 'scroll') { const E = ENCH_BY_K[D.ench]; halo(ENCH_TIER_COL[(D.t || 1) - 1], 0.1 + (D.t || 1) * 0.05); cell = ENCH_SCROLL_CELL[E ? E.slot : 'weapon'] || 76; col = null; }
+  else { halo('#b89a50', 0.22); cell = 224; col = null; } // a Formula: the parchment on a faint gold glow
+  x.drawImage(recolCell(cell, col, S), 0, 0); return true;
+}
 const GEM_ICON = { ruby: [70, null], emerald: [69, null], sapphire: [68, null], amethyst: [68, '#b050ff'], topaz: [70, '#ffb020'] };
 function faIcon(it, bare) {
   if (!WA.ready) return null;
@@ -2912,6 +2935,7 @@ function faIcon(it, bare) {
     const i = MAT_ICON[it.id]; if (i === undefined) return null;
     x.drawImage(iconCell(i), 0, 0);
   } else if (it.kind === 'key') drawKeyRing(x, S, bare, (KEYS[it.id] || KEYS.barracks).tones);
+  else if (it.kind === 'prof' && enchIcon(x, S, it, bare)) { /* enchanting items */ }
   else return null;
   return c;
 }
@@ -3921,6 +3945,8 @@ function buildTown(map, reserved) {
     [9.5, 4.5, 'Robin', 'Cloth & Leather Merchant', 'shop', look('#6a4a2a', '#7a5a2a', { helm: 'hair_short' }), ['chest', 'belt', 'boots', 'gloves', 'helm'], 4],
     [-4.5, 10.5, 'Vikram', 'Jeweler', 'shop', look('#5a2a5a', '#6a2a6a', { helm: 'wrap', robe: true }), ['amulet', 'ring'], 2],
     [4.5, 9.5, 'Calder', 'Gems', 'jeweler', look('#3a2a5a', '#4a2a6a', { helm: 'hair_long', robe: true, female: true }, { hair: '#c0c0c8' })],
+    [-2.35, 7.65, 'Ysolde', 'Enchanter', 'enchanter', look('#2a2a44', '#3a2a4a', { helm: 'hood', robe: true, weapon: 'staff', female: true })],
+    [7, 3, 'Hadrik', 'Profession Trainer', 'proftrainer', look('#5a4a3a', '#4a3a2a', { helm: 'bald', weapon: 'mace', beard: true })],
     [-7.5, -6.5, 'Argas', 'Provisioner', 'provisioner', look('#6a4a2a', '#7a5a2a', { helm: 'hair_short', beard: true })],
     [10.5, 10.5, 'Aedis', 'Innkeeper', 'inn', look('#6a3a2a', '#8a6a4a', { helm: 'hair_long', female: true })],
     [2.5, 7.5, 'Cragen', 'Town Crier', 'crier', look('#3a4a6a', '#2a3a5a', { helm: 'hair_short' })],
@@ -5037,6 +5063,7 @@ function calcStats(p) {
     if (it.armor) ex.armor += it.armor;
     for (const k in it.stats) { if (!AFFIXES[k] || AFFIXES[k].kind === 'old') continue; if (k in s) s[k] += it.stats[k]; else ex[k] += it.stats[k]; }
     for (const g of it.sockets || []) { if (!g || !GEMS[g.gem]) continue; s[GEMS[g.gem].stat] += gemValue(g.tier); }
+    { const es = typeof enchStats === 'function' && enchStats(it); if (es) for (const k in es) { if (k in s) s[k] += es[k]; else if (k in ex) ex[k] += es[k]; } } // the enchant
   }
   for (const b of p.buffs || []) if (b.mods && b.mods.mainStat) s[C.main] += b.mods.mainStat; // Elixir of Power
   for (const b of p.buffs || []) if (b.mods && b.mods.intPct) s.int *= 1 + b.mods.intPct;
@@ -5344,6 +5371,7 @@ function makeGear(id, keep, q, spill) {
   it.value = gearValue(d, q);
   if (keep) {
     if (keep.dur !== undefined && keep.dur !== null) it.dur = keep.dur; if (keep.bound) it.bound = true; if (keep.trial) it.trial = keep.trial; if (keep.crafted) it.crafted = true;
+    if (keep.ench && typeof ENCH_BY_K !== 'undefined' && ENCH_BY_K[keep.ench.k] && keep.ench.t >= 1 && keep.ench.t <= 4) it.ench = { k: keep.ench.k, t: keep.ench.t | 0 }; // (an enchant stays with the item)
     const gems = (Array.isArray(keep.sockets) ? keep.sockets : []).filter(g => g && GEMS[g.gem]);
     gems.forEach((g, i) => { if (i < it.sockets.length) it.sockets[i] = { gem: g.gem, tier: g.tier }; else if (spill) spill.push({ uid: uid(), kind: 'gem', gem: g.gem, tier: g.tier, qty: 1 }); });
   }
@@ -5799,7 +5827,7 @@ function resetBinds() { SETTINGS.keys = {}; rebuildKeymap(); saveSettings(); }
 // ===== Game state, entities, combat, AI, loot, quests =====
 const G = {
   mode: 'title', map: null, world: null, monsters: [], timers: [], worldMons: [], drops: [], projs: [], effects: [], parts: [], texts: [], teles: [], zonesFx: [],
-  time: 0, zoom: 0.9, keys: {}, move: {}, mouse: { x: 0, y: 0, down: false, wx: 0, wy: 0 }, hover: null, labelRects: [], socketMode: null, extractMode: false,
+  time: 0, zoom: 0.9, keys: {}, move: {}, mouse: { x: 0, y: 0, down: false, wx: 0, wy: 0 }, hover: null, labelRects: [], socketMode: null, extractMode: false, enchMode: null,
   curZone: -99, banner: null, save: null, charIdx: 0,
 };
 let P_ = null; // player
@@ -5836,6 +5864,9 @@ function makePlayer(c) {
   // fixed gear and automatic stats: old gear, gems and orbs switched once (the stash too: with the first character in)
   { const stash = typeof SRV !== 'undefined' && SRV.ses && SRV.ses.save ? SRV.ses.save.stash : G.save && G.save.stash;
     const was = (p.gearV | 0) < 5, g = gearSwitch(p, stash); if (was || g) p._gearMsg = [was, g]; }
+  // professions to 300: the skill you had ×3 (once), with the rank that holds it
+  if (profSwitch(p)) p._profMsg = true;
+  p.profR = Object.assign({}, p.profR || {}); p.formulas = Array.isArray(p.formulas) ? p.formulas.filter(f => typeof f === 'string').slice(0, 200) : [];
   p.alloc = Object.assign({ str: 0, agi: 0, int: 0, wil: 0, vit: 0 }, p.alloc || {});
   if (p.statPts > 0) { const t = attrTotal(p); let x = 0; for (let i = 0; i < p.statPts; i++) x += attrCost(t + i); p.expBank = (p.expBank || 0) + x; } // old free points → EXP
   p.statPts = 0;
@@ -5865,7 +5896,7 @@ function makePlayer(c) {
   return p;
 }
 function playerToSave(p) {
-  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos', 'gearV'];
+  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos', 'gearV', 'profR', 'formulas', 'profV'];
   const o = {}; keys.forEach(k => o[k] = p[k]);
   // log out where you stand; inside a dungeon you return to its entrance in the world
   o.pos = G.map && G.map.kind === 'world' ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER } : (G.returnPos ? { x: G.returnPos.x, y: G.returnPos.y, wv: WORLD_VER } : null);
@@ -6580,6 +6611,7 @@ function bossLoot(src, odds, dm, L, x, y) {
   const O = BOSS_ODDS[odds]; if (!O) return;
   if (Math.random() < O[0] * dm) dropAt(x, y, { item: rollTierGear(L, 3, P_.cls) });
   if (src && BOSS_SRC[src] && BOSS_SRC[src].items.length && Math.random() < O[1] * dm) { const it = rollBossItem(src, P_.cls); dropAt(x, y, { item: it }); }
+  { const f = typeof rollFormula === 'function' && rollFormula(odds); if (f) dropAt(x, y, { item: f }); } // a Superior enchanting formula, now and then
 }
 // chests and bosses share one loot roller
 function rollLoot(C, L, x, y, src) {
@@ -8577,12 +8609,14 @@ const TP_SITE = { dx: 3, dy: -8 }; // the Trade Clerk: the north-east of Cinderh
 function tpTax(total) { return Math.floor(total * TP_TAX); }
 // everything that can be bought and sold with orders: [stack key, group, the item (without uid and amount)]
 let TP_CAT = null, TP_CATK = null;
-const TP_GROUPS = ['Ore & herbs', 'Crafted goods', 'Monster materials', 'Gems', null, 'Potions', 'Keys', 'Fish']; // (4 was upgrade orbs)
+const TP_GROUPS = ['Ore & herbs', 'Crafted goods', 'Monster materials', 'Gems', 'Enchanting', 'Potions', 'Keys', 'Fish']; // (4 was upgrade orbs, now enchanting)
 function tpCatalog() {
   if (TP_CAT) return TP_CAT;
   const L = [], add = (grp, it) => L.push({ k: stackKey(it), grp, it });
   for (const id of Object.keys(PROF_ITEMS)) if (/^(ore|herb)\d$/.test(id)) add(0, { kind: 'prof', id });
-  for (const id of Object.keys(PROF_ITEMS)) if (!/^(ore|herb|fish|giant)\d$/.test(id)) add(1, { kind: 'prof', id });
+  const ENCH_T = ['ench', 'tool', 'scroll', 'formula'];
+  for (const id of Object.keys(PROF_ITEMS)) if (!/^(ore|herb|fish|giant)\d$/.test(id) && !ENCH_T.includes(PROF_ITEMS[id].type)) add(1, { kind: 'prof', id });
+  for (const id of Object.keys(PROF_ITEMS)) if (ENCH_T.includes(PROF_ITEMS[id].type)) add(4, { kind: 'prof', id });
   for (const id of Object.keys(PROF_ITEMS)) if (/^(fish|giant)\d$/.test(id)) add(7, { kind: 'prof', id });
   for (const id of Object.keys(MATS)) add(2, { kind: 'mat', id });
   for (const gem of GEM_KEYS) for (let tier = 0; tier < GEM_TIERS.length; tier++) add(3, { kind: 'gem', gem, tier });
@@ -9275,7 +9309,7 @@ function drawOverlay() {
     if (o.type === 'solo') { const D = DUNGEONS[o.dungeon]; label = `${o.name} · Solo · Lv ${D.range[0]}–${D.range[1]}`; col = '#e8c470'; }
     if (o.type === 'chest') col = o.kind === 'large' ? '#ffb040' : '#d8c8a0';
     if (o.type === 'station') col = '#ffd890'; // just the station's name (no profession line under it)
-    if (o.type === 'node') { col = o.col; const rq = nodeReq(o), have = profSkill(p, o.prof); ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${o.prof === 'mining' ? 'Mining' : o.prof === 'fishing' ? 'Fishing' : 'Herbalism'} ${rq}`, s.x, s.y + 13, have >= rq || rq === 1 ? '#8ad070' : '#ff7060'); ctx.font = '600 12px Georgia, serif'; }
+    if (o.type === 'node') { col = o.col; const rq = nodeReq(o), have = profSkill(p, o.prof); ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${o.prof === 'mining' ? 'Mining' : o.prof === 'fishing' ? 'Fishing' : 'Herbalism'} ${rq}`, s.x, s.y + 13, have >= rq || rq === 1 ? SKILL_COL[skillColor(have, rq)] : '#ff5040'); /* (the skill-up colour: orange, yellow, green, grey; red: too hard yet) */ ctx.font = '600 12px Georgia, serif'; }
     if (o.type === 'igate') { const g = G.igates.find(g => g.id === o.gid); col = '#d8c0ff'; if (g) { const sec = Math.max(0, Math.ceil(g.life)); ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${g.by} · ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`, s.x, s.y + 13, '#b8a8d8'); ctx.font = '600 12px Georgia, serif'; } }
     if (o.type === 'wchest') { label = `${o.name} Lv${o.lvl}`; col = ['#e8e0d0', '#e8e0d0', '#c8d0e0', '#ffd860', '#e8f4ff', '#c890ff'][o.tier]; }
     if ((o.type === 'chest' || o.type === 'wchest') && lockReq(o)) {
@@ -10023,7 +10057,7 @@ const UI = {
         <div class="tt-row"><span>On failure</span><b style="color:#ff8060">item loses 1 level</b></div>
         <div class="tt-hint">Drag onto gear to see your exact chance.</div>`;
     }
-    if (it.kind === 'prof') { const D = PROF_ITEMS[it.id] || { name: it.id, desc: '', value: 1 }; return `<div class="tt-name" style="color:${D.col}">${esc(D.name)}</div><div class="tt-sub">${D.type === 'ore' ? 'Ore' : D.type === 'herb' ? 'Herb' : D.type === 'fish' ? 'Fish' : D.type === 'trophy' ? 'Trophy' : 'Consumable'} · Tier ${D.tier}</div><div class="tt-desc">${D.desc}${D.type === 'cons' ? '<br><i>Click to use.</i>' : ''}</div><div class="tt-sub">Sells for ${D.value} gold each${it.qty > 1 ? ' · ×' + it.qty : ''}</div>`; }
+    if (it.kind === 'prof') { const D = PROF_ITEMS[it.id] || { name: it.id, desc: '', value: 1 }; return `<div class="tt-name" style="color:${D.col}">${esc(D.name)}</div><div class="tt-sub">${D.type === 'ore' ? 'Ore' : D.type === 'herb' ? 'Herb' : D.type === 'fish' ? 'Fish' : D.type === 'trophy' ? 'Trophy' : D.type === 'ench' ? 'Enchanting material' : D.type === 'tool' ? 'Enchanting tool' : D.type === 'scroll' ? 'Enchant scroll' : D.type === 'formula' ? 'Formula' : 'Consumable'} · Tier ${D.tier}</div><div class="tt-desc">${D.desc}${D.type === 'cons' ? '<br><i>Click to use.</i>' : D.type === 'scroll' ? '<br><i>Click it, then click the piece of gear to enchant (or drag it onto the gear).</i>' : D.type === 'formula' ? ((P_.formulas || []).includes(D.recipe) ? '<br><i style="color:#ff8060">You already know it.</i>' : '<br><i>Click to learn it.</i>') : ''}</div><div class="tt-sub">Sells for ${D.value} gold each${it.qty > 1 ? ' · ×' + it.qty : ''}</div>`; }
     if (it.kind === 'mat') return `<div class="tt-name" style="color:#d8c8a0">${MATS[it.id].name}</div><div class="tt-sub">Material</div><div class="tt-desc">Taken from the creatures of the wild. Wanted by quest-givers and merchants.</div><div class="tt-val">Sell: ${matValue(it)}g each</div>`;
     if (it.kind === 'key') { const KY = KEYS[it.id] || KEYS.barracks, D = DUNGEONS[keyDungeon(it.id in KEYS ? it.id : 'barracks')];
       return `<div class="tt-name" style="color:${KY.col}">${KY.name}</div><div class="tt-sub" style="color:#e8e0d0">Requires level ${KY.req}</div><div class="tt-desc" style="color:#f0c040">"${KY.flavor}"</div><div class="tt-hint">Opens ${D.name} (solo dungeon, levels ${D.range[0]}–${D.range[1]}) once. Its entrance lies in ${ZONES[D.zone].name} — check your map (M).</div><div class="tt-val">Sell: ${KY.price}g each</div>`; }
@@ -10033,6 +10067,7 @@ const UI = {
     if (it.dmg) h += `<div class="tt-main">${U(it.dmg[0])} - ${U(it.dmg[1])} Damage</div><div class="tt-subt">Speed ${it.spd.toFixed(2)} · ${((it.dmg[0] + it.dmg[1]) / 2 / it.spd).toFixed(1)} damage per second</div>`;
     if (it.armor) h += `<div class="tt-main">${it.armor} Armor Value</div>`;
     for (const k in it.stats) { const A = AFFIXES[k]; if (A) h += `<div class="tt-stat">+${U(it.stats[k])}${A.pct ? '' : ' '}${A.name}</div>`; }
+    { const e = it.ench, E = e && typeof ENCH_BY_K !== 'undefined' && ENCH_BY_K[e.k]; if (E) h += `<div class="tt-ench">Enchanted: ${enchName(E, e.t)} (${enchEffect(E, e.t)})</div>`; }
     if ((it.sockets || []).length) h += `<div class="tt-sock">Gem sockets</div>`;
     for (const g of it.sockets || []) h += g ? `<div class="tt-gem" style="color:${GEMS[g.gem].color}">◆ ${gemName(g)}: <span>${gemStatText(g.gem, g.tier)}</span></div>` : `<div class="tt-gem empty">◇ Empty Slot</div>`;
     if (gd && gd.line && it.slot !== 'weapon' && it.slot !== 'offhand') h += `<div class="tt-subt">Best for: ${GEAR_LINES[gd.line].cls}</div>`;
@@ -10062,12 +10097,12 @@ const UI = {
     const el = $('p_' + n); if (!el) return; el.classList.remove('hidden'); UI.open_[n] = true;
     if (n === 'bag') UI.refreshBag(); if (n === 'char') UI.refreshChar(); if (n === 'stash') UI.refreshStash();
     if (n === 'notes') refreshNotes(); if (n === 'spells') UI.refreshSpells(); if (n === 'quests') UI.refreshQuestLog(); if (n === 'map') UI.drawBigMap();
-    if (n === 'vendor') UI.refreshVendor(); if (n === 'enchant') UI.refreshEnchant(); if (n === 'staff') UI.refreshStaff(); if (n === 'drops') UI.refreshDrops(); if (n === 'settings') UI.refreshSettings(); if (n === 'jeweler') UI.refreshJeweler(); if (n === 'gearguide') UI.refreshGearGuide(); if (n === 'prof') UI.refreshProf(); if (n === 'help') { } if (n === 'loot') UI.refreshLoot(true); if (n === 'social') UI.refreshSocial(); if (n === 'guild') UI.refreshGuild(); if (n === 'trade') UI.refreshTrade(); if (n === 'gemsock') UI.refreshGemSock();
+    if (n === 'vendor') UI.refreshVendor(); if (n === 'enchant') UI.refreshEnchant(); if (n === 'staff') UI.refreshStaff(); if (n === 'drops') UI.refreshDrops(); if (n === 'settings') UI.refreshSettings(); if (n === 'jeweler') UI.refreshJeweler(); if (n === 'enchanter') UI.refreshEnchanter(); if (n === 'gearguide') UI.refreshGearGuide(); if (n === 'prof') UI.refreshProf(); if (n === 'help') { } if (n === 'loot') UI.refreshLoot(true); if (n === 'social') UI.refreshSocial(); if (n === 'guild') UI.refreshGuild(); if (n === 'trade') UI.refreshTrade(); if (n === 'gemsock') UI.refreshGemSock();
     UI.layout();
   },
   close(n) { if (n === 'char') { UI.pend = {}; UI.pendFinal = false; UI.spendMode = false; } if (n === 'trade' && NET.trade && UI.open_.trade) { UI.open_.trade = false; NET.cancelTrade(); } const el = $('p_' + n); if (el) el.classList.add('hidden'); UI.open_[n] = false; if (n === 'jeweler') G.extractMode = false; UI.layout(); UI.tip(null); },
   toggle(n) { UI.open_[n] ? UI.close(n) : UI.open(n); },
-  closeAll() { UI.panels.forEach(n => UI.close(n)); G.socketMode = null; G.extractMode = false; document.body.classList.remove('socketing'); },
+  closeAll() { UI.panels.forEach(n => UI.close(n)); G.socketMode = null; G.extractMode = false; G.enchMode = null; document.body.classList.remove('socketing'); },
   layout() {
     // left column panels / right column bag
     const right = ['bag'], left = ['char', 'stash', 'vendor', 'jeweler', 'enchant', 'gemsock', 'dialog', 'spells', 'quests', 'ways', 'social', 'guild'];
@@ -10323,6 +10358,8 @@ const UI = {
     G.towerNpc = null; G.questNpc = o.role === 'quest' || o.role === 'dquest' ? o : null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
     if (o.role === 'shop' || o.role === 'provisioner') { G.vendor = o; UI.close('dialog'); UI.open('vendor'); UI.open('bag'); return; }
     if (o.role === 'jeweler') { G.vendor = o; UI.open('jeweler'); UI.open('bag'); return; }
+    if (o.role === 'enchanter') { G.vendor = o; UI.close('dialog'); UI.open('enchanter'); UI.open('bag'); return; }
+    if (o.role === 'proftrainer') { UI.openTrainer(o); return; }
     const FLAVOR = {
       inn: '"A warm hearth and a soft bed, traveller. Rest a while — on the house for those who keep the roads safe."',
       crier: pick(['"Hear ye! The Crypt of the Hollow King has opened in the Scorched Dunes! Only the seasoned — level 40 and up — should dare it!"', '"Waystones! Touch every one you find and you may return to it in a heartbeat!"', '"Merchants restock their wares every few minutes — Hezakoth swears his blades are the sharpest on the isle!"', '"Chests lie abandoned across the isle — crates, strongboxes, and if you are lucky, an Ebony Chest!"', '"Gems! Radiant gear and better holds sockets. See Calder to fuse three stones into one greater!"', '"Every boss keeps its own treasures! The Gear Guide (Esc menu) tells you which, and where to find them!"']),
@@ -10667,7 +10704,7 @@ const UI = {
     p.buffs.forEach((b, i) => { if (bspans[i]) bspans[i].textContent = fmtDur(b.t, true); });
     if (UI.open_.loot && (!hasLoot(G.lootSrc) || dist(p, G.lootSrc) > 3.5)) UI.close('loot');
     if (UI.open_.stash && G.map.kind === 'world') { const s = G.map.objects.find(o => o.type === 'stash'); if (dist(p, s) > 5) UI.close('stash'); }
-    if ((UI.open_.vendor || UI.open_.jeweler) && (!G.vendor || G.map !== G.world || dist(p, G.vendor) > 5)) { UI.close('vendor'); UI.close('jeweler'); } // (the Gear Guide stays open anywhere)
+    if ((UI.open_.vendor || UI.open_.jeweler || UI.open_.enchanter) && (!G.vendor || G.map !== G.world || dist(p, G.vendor) > 5)) { UI.close('vendor'); UI.close('jeweler'); UI.close('enchanter'); } // (the Gear Guide stays open anywhere)
     $('coords').textContent = `${Math.floor(p.x)}, ${Math.floor(p.y)}`;
   },
   // ---------- Minimap ----------
@@ -11108,7 +11145,9 @@ function itemScore(it) {
   if (!it) return 0; let s = (it.armor || 0);
   if (it.dmg) s += (it.dmg[0] + it.dmg[1]) / 2 / it.spd * 3;
   const main = CLASSES[P_.cls].main;
-  for (const k in it.stats) s += it.stats[k] * (k === main ? 3 : STAT_KEYS.includes(k) ? 1 : k === 'hp' ? 0.15 : k === 'crit' || k === 'haste' ? 4 : 0.6);
+  const es = typeof enchStats === 'function' && enchStats(it), all = Object.assign({}, it.stats);
+  if (es) for (const k in es) all[k] = (all[k] || 0) + es[k]; // (with its enchant)
+  for (const k in all) s += all[k] * (k === main ? 3 : STAT_KEYS.includes(k) ? 1 : k === 'hp' ? 0.15 : k === 'crit' || k === 'haste' ? 4 : 0.6);
   return s;
 }
 function questGoal(q, a) {
@@ -11141,6 +11180,7 @@ function questOffer(q) {
 // ---------- Inventory actions ----------
 function bagClick(i, e) {
   const p = P_, it = p.bag[i]; if (!it) return;
+  if (G.enchMode && !(e && e.shiftKey)) { enchInto(it); return; }
   if (e && e.shiftKey) { askConfirm(`Destroy ${esc(itemName(it))}? This cannot be undone.`, () => { if (p.bag[i] === it) destroyItem('bag', i, it.uid); }); return; }
   if (G.socketMode) { socketInto(it); return; }
   if (G.extractMode) { G.extractMode = false; UI.refreshJeweler(); extractAtJeweler(it.uid); return; }
@@ -11151,6 +11191,7 @@ function bagClick(i, e) {
   if (UI.open_.stash) { moveToStash(i); return; }
   if (it.kind === 'gear') equipFromBag(i);
   else if (it.kind === 'potion') usePotion(it.id);
+  else if (it.kind === 'prof' && PROF_ITEMS[it.id] && PROF_ITEMS[it.id].type === 'scroll') UI.openEnScroll(it.uid); // (then click the gear piece to enchant)
   else if (it.kind === 'prof') useProfItem(i);
   else if (it.kind === 'orb') { G.socketMode = { uid: it.uid, orb: true }; document.body.classList.add('socketing'); log(`Click a ${ORB_TYPES[it.otype].toLowerCase()} item to upgrade it with the ${orbName(it)} (Esc to cancel).`, ORB_TIERS[it.tier].color); }
   else if (it.kind === 'gem') { G.socketMode = { uid: it.uid }; document.body.classList.add('socketing'); log(`Click a gear piece to socket the ${gemName(it)} (Esc to cancel).`, GEMS[it.gem].color); }
@@ -11177,6 +11218,7 @@ function equipFromBag(i) {
 }
 function equipClick(slot) {
   const p = P_, it = p.equip[slot]; if (!it) return;
+  if (G.enchMode) { enchInto(it); return; }
   if (G.socketMode) { socketInto(it); return; }
   if (G.extractMode) { G.extractMode = false; UI.refreshJeweler(); extractAtJeweler(it.uid); return; }
   if (UI.open_.enchant) { G.ench.item = it; UI.refreshEnchant(); return; }
@@ -11328,6 +11370,8 @@ function handleDrop(src, tgt, el) {
   if (!['bag', 'stash', 'equip'].includes(T)) return;
   if (src.from === T && String(src.i) === String(ti)) return;
   const tIt = getIt(T, ti);
+  // an enchant scroll dropped onto gear (worn or in the bag)
+  if (it.kind === 'prof' && PROF_ITEMS[it.id] && PROF_ITEMS[it.id].type === 'scroll' && tIt && tIt.kind === 'gear' && src.from === 'bag' && T !== 'stash') { G.enchMode = { uid: it.uid }; enchInto(tIt); return; }
   // gems / orbs dropped onto gear
   if ((it.kind === 'gem' || it.kind === 'orb') && tIt && tIt.kind === 'gear' && src.from === 'bag' && T !== 'stash') {
     if (it.kind === 'gem') { G.socketMode = { uid: it.uid }; socketInto(tIt); } else openEnchant(tIt, it.uid);
@@ -13166,22 +13210,33 @@ function botAI(b, dt) {
 }
 
 // ===== Professions =====
-// Two gathering professions (Mining, Herbalism) and three crafting professions (Alchemy, Blacksmithing, Cooking), each
-// trained from 1 to 100 by doing it. Everything they make is useful but modest, so nothing here replaces dungeons:
+// Three gathering professions (Mining, Herbalism, Fishing) and four crafting professions (Alchemy, Blacksmithing, Cooking,
+// Enchanting), each trained from 1 to 300 by doing it, the WoW way: four ranks (Apprentice to 75, Journeyman to 150, Expert
+// to 225, Artisan to 300) bought from the Profession Trainer, and skill-up colours on every node and recipe (orange always
+// teaches you, yellow often, green now and then, grey never). Everything they make is useful but modest, so nothing here
+// replaces dungeons:
 //  - consumables last 30 min and only one of each kind works at a time (one elixir, one sharpening stone, one armor kit,
 //    one meal); a new one replaces the old one
-//  - crafted gear is at most Blessed, at most item level 95 and at most Superior grade: dungeon and world boss gear
-//    (Holy, Godly, item level 100, Pristine) stays the best in the game
+//  - crafted gear is Radiant: dungeon and world boss gear (Blessed, Holy, Godly) stays the best in the game
 // Tiers follow the zones: tier 1 in Greenwood Vale / Outlaw Woods ... tier 4 in the Ashen Hellscape / Voidscar Rift.
 const PROFS = [
-  { id: 'mining', name: 'Mining', kind: 'gather', icon: 'shard', desc: 'Mine ore veins. Ore is used by Blacksmithing. Veins sometimes hold a gem: better gems with higher Mining and richer ore (Draconic only from Adamantite at Mining 95+, and very rare).' },
+  { id: 'mining', name: 'Mining', kind: 'gather', icon: 'shard', desc: 'Mine ore veins. Ore is used by Blacksmithing. Veins sometimes hold a gem: better gems with higher Mining and richer ore (Draconic only from Adamantite at Mining 285+, and very rare).' },
   { id: 'herbalism', name: 'Herbalism', kind: 'gather', icon: 'leaf', desc: 'Pick herbs. Herbs are used by Alchemy.' },
   { id: 'fishing', name: 'Fishing', kind: 'gather', icon: 'drop', desc: 'Fish where the water bubbles, on lakes, rivers and ponds (and the lava and the abyss further out). Fish are used by Cooking; now and then a sunken coffer or a giant comes up.' },
   { id: 'alchemy', name: 'Alchemy', kind: 'craft', icon: 'drop', desc: 'Brew draughts and elixirs from herbs.' },
   { id: 'blacksmithing', name: 'Blacksmithing', kind: 'craft', icon: 'sword', desc: 'Forge sharpening stones, armor kits and gear from ore and monster materials.' },
   { id: 'cooking', name: 'Cooking', kind: 'craft', icon: 'pelt', desc: 'Cook hearty meals from monster materials, and fish dishes that feed your mana.' },
 ];
-const PROF_TIER_REQ = [1, 25, 50, 75];       // skill needed for tier 1..4
+const PROF_TIER_REQ = [1, 75, 150, 225];     // skill needed for tier 1..4 (the rank caps: each rank opens a new tier)
+const PROF_MAX = 300;
+const PROF_RANKS = [
+  { name: 'Apprentice', cap: 75 },
+  { name: 'Journeyman', cap: 150, lvl: 10, skill: 50, cost: 250 },
+  { name: 'Expert', cap: 225, lvl: 20, skill: 125, cost: 2500 },
+  { name: 'Artisan', cap: 300, lvl: 35, skill: 200, cost: 15000 },
+];
+// skill-up colours: [orange, yellow, green, grey] — the chance of a point, and how they look
+const SKILL_CH = [1, 0.5, 0.2, 0], SKILL_COL = ['#ff8a3a', '#f0d040', '#48c048', '#8a8a8a'], SKILL_COLN = ['orange', 'yellow', 'green', 'grey'];
 const PROF_TIER_LVL = [25, 50, 75, 95];      // highest item level of crafted gear per tier
 const ORE_NAMES = ['Copper', 'Iron', 'Mithril', 'Adamantite'], ORE_COL = ['#c87a40', '#8a8a92', '#7ad0e0', '#b060d0'];
 const HERB_NAMES = ['Sunleaf', 'Bogroot', 'Frostbloom', 'Voidpetal'], HERB_COL = ['#d8d040', '#7a9a40', '#a8e8ff', '#c070ff'];
@@ -13217,16 +13272,17 @@ for (let t = 1; t <= 4; t++) {
   const r = PROF_TIER_REQ[t - 1];
   if (t === 1) {
     RECIPES.push({ id: 'pothp', prof: 'alchemy', tier: 1, req: 1, name: 'Healing Draught ×3', needs: [['herb1', 2]], out: ['potion:hp', 3] });
-    RECIPES.push({ id: 'potmp', prof: 'alchemy', tier: 1, req: 10, name: 'Mana Draught ×3', needs: [['herb1', 2]], out: ['potion:mp', 3] });
+    RECIPES.push({ id: 'potmp', prof: 'alchemy', tier: 1, req: 30, name: 'Mana Draught ×3', needs: [['herb1', 2]], out: ['potion:mp', 3] });
   }
-  RECIPES.push({ id: 'elixir' + t, prof: 'alchemy', tier: t, req: r + 5, needs: [['herb' + t, 3]].concat(t > 1 ? [['herb' + (t - 1), 2]] : []), out: ['elixir' + t, 1] });
+  RECIPES.push({ id: 'elixir' + t, prof: 'alchemy', tier: t, req: r + 15, needs: [['herb' + t, 3]].concat(t > 1 ? [['herb' + (t - 1), 2]] : []), out: ['elixir' + t, 1] });
   RECIPES.push({ id: 'whet' + t, prof: 'blacksmithing', tier: t, req: r, needs: [['ore' + t, 2]], out: ['whet' + t, 1] });
-  RECIPES.push({ id: 'akit' + t, prof: 'blacksmithing', tier: t, req: r + 5, needs: [['ore' + t, 3]], out: ['akit' + t, 1] });
+  RECIPES.push({ id: 'akit' + t, prof: 'blacksmithing', tier: t, req: r + 15, needs: [['ore' + t, 3]], out: ['akit' + t, 1] });
   RECIPES.push({ id: 'meal' + t, prof: 'cooking', tier: t, req: r, needs: [['mat:' + t, 3]], out: ['meal' + t, 1] });
-  RECIPES.push({ id: 'dish' + t, prof: 'cooking', tier: t, req: r + 3, needs: [['fish:' + t, 2]], out: ['dish' + t, 1] });
+  RECIPES.push({ id: 'dish' + t, prof: 'cooking', tier: t, req: r + 10, needs: [['fish:' + t, 2]], out: ['dish' + t, 1] });
 }
 // Blacksmithing forges the tier gear: one recipe per gear tier, and you choose which item of it to make
-GEAR_TIERS.forEach((T, g) => { const ot = (g >> 1) + 1; RECIPES.push({ id: 'forge' + (g + 1), prof: 'blacksmithing', tier: ot, req: T.req, gt: g, name: `Forge ${T.word} gear`, needs: [['ore' + ot, 4 + (g & 1) * 2], ['mat:' + ot, 3 + (g & 1)]], out: 'gear' }); });
+const FORGE_REQ = [1, 40, 75, 115, 150, 190, 225, 265]; // (two gear tiers per ore tier)
+GEAR_TIERS.forEach((T, g) => { const ot = (g >> 1) + 1; RECIPES.push({ id: 'forge' + (g + 1), prof: 'blacksmithing', tier: ot, req: FORGE_REQ[g], gt: g, name: `Forge ${T.word} gear`, needs: [['ore' + ot, 4 + (g & 1) * 2], ['mat:' + ot, 3 + (g & 1)]], out: 'gear' }); });
 // a recipe by id; a forge recipe with the item chosen: "forge5|t5_plate_chest"
 function recipeOf(id) {
   id = String(id || ''); const [rid, gid] = id.split('|'), r = RECIPES.find(x => x.id === rid); if (!r) return null;
@@ -13235,12 +13291,32 @@ function recipeOf(id) {
   return Object.assign({}, r, { id: rid + '|' + gid, gid, name: d.name });
 }
 function recipeName(r) { return r.name || PROF_ITEMS[r.out[0]].name; }
-function profSkill(p, id) { return Math.max(1, Math.min(100, ((p.prof || {})[id]) || 0)); } // every profession starts at 1, so the first recipes and nodes work right away
-function profGain(p, id, req) {
-  p.prof = p.prof || {}; const v = profSkill(p, id); if (v >= 100) return;
-  const gap = v - req, ch = gap < 15 ? 1 : gap < 30 ? 0.5 : gap < 45 ? 0.2 : 0.05; // easy things stop teaching you
-  if (Math.random() < ch) { p.prof[id] = v + 1; ftext(p.x, p.y, `${PROFS.find(x => x.id === id).name} ${v + 1}`, '#80d0ff', 12, 92); if (UI.open_.prof) UI.refreshProf(); }
+function profSkill(p, id) { return Math.max(1, Math.min(PROF_MAX, ((p.prof || {})[id]) || 0)); } // every profession starts at 1, so the first recipes and nodes work right away
+function profRank(p, id) { return clamp(((p.profR || {})[id]) | 0, 0, PROF_RANKS.length - 1); }
+function profCap(p, id) { return PROF_RANKS[profRank(p, id)].cap; }
+// skill-up bands [orange from, yellow from, green from, grey from]: a number is a node's (or disenchant's) requirement
+function nodeBands(req) { return [req, req + 20, req + 48, req + 75]; }
+// a crafting profession's own bands (wider where recipes are far apart, so there is always something to learn from):
+// calibrated so that 1 → 300 takes about 850 crafts when you always make what teaches you most
+const RECIPE_BANDS = { alchemy: [25, 35, 81], blacksmithing: [10, 15, 62], cooking: [20, 35, 77] };
+function bandsOf(x) { if (Array.isArray(x)) return x; if (typeof x === 'number') return nodeBands(x); if (x.bands) return x.bands; const w = x.prof && RECIPE_BANDS[x.prof]; return w ? [x.req, x.req + w[0], x.req + w[1], x.req + w[2]] : nodeBands(x.req); }
+function skillColor(v, b) { b = bandsOf(b); return v < b[1] ? 0 : v < b[2] ? 1 : v < b[3] ? 2 : 3; }
+function profGain(p, id, src) {
+  p.prof = p.prof || {}; const v = profSkill(p, id), cap = profCap(p, id), nm = PROFS.find(x => x.id === id).name;
+  if (v >= cap) { // the rank's cap: nothing more until you train the next rank
+    if (cap < PROF_MAX && !(p._capTold && p._capTold[id])) { (p._capTold || (p._capTold = {}))[id] = 1; log(`${nm} has reached ${cap}, the most an ${PROF_RANKS[profRank(p, id)].name} can learn. Train the next rank with Hadrik, the Profession Trainer in Cinderhallow.`, '#ffb060'); }
+    return;
+  }
+  if (Math.random() < SKILL_CH[skillColor(v, src)]) { p.prof[id] = v + 1; ftext(p.x, p.y, `${nm} ${v + 1}`, '#80d0ff', 12, 92); if (UI.open_.prof) UI.refreshProf(); }
 }
+// once: skill from the 1–100 days ×3, with the rank that holds it
+function profSwitch(p) {
+  if ((p.profV | 0) >= 1) return false;
+  p.prof = p.prof || {}; p.profR = p.profR || {}; let any = false;
+  for (const id in p.prof) { const v = Math.min(PROF_MAX, Math.max(1, Math.round((+p.prof[id] || 0) * 3))); if (!(p.prof[id] > 0)) continue; p.prof[id] = v; p.profR[id] = Math.max(p.profR[id] | 0, v > 225 ? 3 : v > 150 ? 2 : v > 75 ? 1 : 0); any = true; }
+  p.profV = 1; return any;
+}
+const PROF_SWITCH_MSG = 'Professions now go up to 300, with ranks you train with Hadrik, the Profession Trainer in Cinderhallow. Your skill has been multiplied by 3, and you keep the rank it needs.';
 function profItem(id, qty) { return { uid: uid(), kind: 'prof', id, qty }; }
 // crafting materials come from your bags first, then from your stash (bank): crafting at a station can use both
 function craftBins(p) { return [p.bag, (G.save && G.save.stash) || []]; }
@@ -13297,7 +13373,11 @@ function placeStations(map) {
   });
   map.stations = out;
 }
-function nearStation(prof) { return G.map === G.world && (G.world.stations || []).find(o => o.prof === prof && dist(P_, o) <= STATION_R); }
+function nearStation(prof) {
+  if (prof === 'enchanting') return typeof nearEnchanter === 'function' ? nearEnchanter() : null; // (enchanting is done next to Ysolde the Enchanter)
+  return G.map === G.world && (G.world.stations || []).find(o => o.prof === prof && dist(P_, o) <= STATION_R);
+}
+function stationInfo(prof) { return STATIONS[prof] || (prof === 'enchanting' ? { name: 'Enchanter (Ysolde)', short: 'Enchanter' } : { name: 'work place', short: 'work place' }); }
 function stationOf(prof) { return (G.world.stations || []).find(o => o.prof === prof); }
 function placeProfNodes(map) {
   if (map.profNodes) return;
@@ -13412,9 +13492,9 @@ function tickFishSpots(dt) {
   if (changed) W.fishV = (W.fishV || 0) + 1;
 }
 // gems from mining: the chance grows with the ore's tier; better gems unlock with Mining skill and richer ore.
-// [gem tier, weight, Mining skill needed, ore tier needed] — Draconic only from Adamantite at Mining 95+, and very rare
+// [gem tier, weight, Mining skill needed, ore tier needed] — Draconic only from Adamantite at Mining 285+, and very rare
 const MINE_GEM_CHANCE = [0.06, 0.07, 0.08, 0.10];
-const MINE_GEMS = [[0, 55, 1, 1], [1, 28, 20, 1], [2, 12, 45, 2], [3, 4, 70, 3], [4, 1, 95, 4]];
+const MINE_GEMS = [[0, 55, 1, 1], [1, 28, 60, 1], [2, 12, 135, 2], [3, 4, 210, 3], [4, 1, 285, 4]]; // [gem tier, weight, Mining needed, ore tier]
 function mineGemTier(skill, ore) {
   const ok = MINE_GEMS.filter(([, , s, t]) => skill >= s && ore >= t);
   let r = Math.random() * ok.reduce((a, e) => a + e[1], 0);
@@ -13451,7 +13531,7 @@ function gatherNode(o) {
 }
 // ----- a cast at a fishing spot (automatic: the higher your Fishing, the more often something bites) -----
 const FISH_CAST = 4.0;
-function fishChance(p, o) { return clamp(0.6 + (profSkill(p, 'fishing') - nodeReq(o)) * 0.012, 0.6, 0.95); }
+function fishChance(p, o) { return clamp(0.6 + (profSkill(p, 'fishing') - nodeReq(o)) * 0.004, 0.6, 0.95); }
 function catchFish(o) {
   const p = P_, D = PROF_ITEMS[o.item], req = nodeReq(o);
   if (Math.random() > fishChance(p, o)) { ftext(p.x, p.y, 'It got away', '#a0b8c8', 12, 60); sfx('click', 0.25); return fishOn(o); }
@@ -13464,7 +13544,7 @@ function catchFish(o) {
     profGain(p, 'fishing', req); UI.refreshBag(); saveGame(); return fishOn(o, 1);
   }
   const giant = Math.random() < 0.004, [lo, hi] = D.wt, w = +(giant ? hi * (2 + Math.random()) : lo + (hi - lo) * Math.pow(Math.random(), 1.6)).toFixed(1);
-  const n = Math.random() < clamp((profSkill(p, 'fishing') - req) / 200, 0, 0.35) ? 2 : 1;
+  const n = Math.random() < clamp((profSkill(p, 'fishing') - req) / 600, 0, 0.35) ? 2 : 1;
   give(profItem(giant ? 'giant' + D.zone : o.item, giant ? 1 : n));
   // the Angler's Log: how many of each, and the heaviest
   const L = p.fish || (p.fish = {}), e = L[o.item] || (L[o.item] = [0, 0, 0]); e[0] += giant ? 1 : n; if (giant) e[2] = (e[2] | 0) + 1;
@@ -13494,12 +13574,13 @@ function craftRecipe(r, count, next) {
   const stop = msg => { p.craftQ = null; if (msg) log(msg, '#ff8060'); if (UI.open_.prof) UI.refreshProf(); };
   if (!next && (p.picking || p.casting)) { if (p.craftQ) log('You are already crafting — press Stop first.', '#ff8060'); return; }
   if (profSkill(p, r.prof) < r.req) return stop(`Requires ${PROFS.find(x => x.id === r.prof).name} ${r.req}.`);
+  { const lk = typeof recipeLocked === 'function' && recipeLocked(p, r); if (lk) return stop(lk + '.'); }
   if (!haveFor(p, r)) return stop(next ? 'You ran out of materials.' : 'You do not have the materials in your bags or stash.');
   if (p.bag.indexOf(null) < 0 && r.out === 'gear') return stop('Your bags are full.');
   const fresh = !next;
   if (!next) { const n = Math.max(1, Math.min(999, Math.floor(+count || 1), maxCraft(p, r))); p.craftQ = { id: r.id, total: n, done: 0 }; }
   const at = nearStation(r.prof);
-  if (!at) { p.craftQ = null; const S = STATIONS[r.prof]; log(`${PROFS.find(x => x.id === r.prof).name} is done at the ${S.name} in Cinderhallow — it is marked on your map (M) and mini-map.`, '#ff8060'); ftext(p.x, p.y, `Go to the ${S.short} in Cinderhallow`, '#ff8060', 13, 60); sfx('upfail', 0.4); return; }
+  if (!at) { p.craftQ = null; const S = stationInfo(r.prof); log(`${PROFS.find(x => x.id === r.prof).name} is done at the ${S.name} in Cinderhallow — it is marked on your map (M) and mini-map.`, '#ff8060'); ftext(p.x, p.y, `Go to the ${S.short} in Cinderhallow`, '#ff8060', 13, 60); sfx('upfail', 0.4); return; }
   const station = { x: at.x, y: at.y, kind: r.prof, fixed: true };
   const Q = p.craftQ, series = Q && Q.total > 1 ? ` (${Q.done + 1}/${Q.total})` : '';
   p.picking = { o: { x: at.x, y: at.y, r: 99, name: recipeName(r) + series }, open: () => finishCraft(r), t: 0, dur: 2.0, x: p.x, y: p.y, label: 'Crafting', kind: r.prof, station, tool: r.prof === 'blacksmithing' ? 'war_hammer' : r.prof === 'alchemy' ? 'wand' : r.prof === 'cooking' ? 'dagger' : null };
@@ -13521,7 +13602,7 @@ function finishCraft(r) {
   if (!addToContainer(p.bag, made)) dropAt(p.x, p.y, { item: made });
   log(`You craft ${itemName(made)}${made.qty > 1 ? ' ×' + made.qty : ''}.`, itemColor(made));
   sfx('equip', 0.5);
-  profGain(p, r.prof, r.req);
+  profGain(p, r.prof, r);
   const Q = p.craftQ;
   if (Q && Q.id === r.id) {
     Q.done++;
@@ -13532,7 +13613,10 @@ function finishCraft(r) {
 }
 // using a consumable from the bag
 function useProfItem(i) {
-  const p = P_, it = p.bag[i], D = it && PROF_ITEMS[it.id]; if (!D || D.type !== 'cons') return false;
+  const p = P_, it = p.bag[i], D = it && PROF_ITEMS[it.id]; if (!D) return false;
+  if (D.type === 'scroll') { if (typeof UI.openEnScroll === 'function' && typeof document !== 'undefined') UI.openEnScroll(it.uid); return true; } // choose the gear piece to enchant (in the player's own window)
+  if (D.type === 'formula') return learnFormula(i);
+  if (D.type !== 'cons') return false;
   p.buffs = p.buffs.filter(b => b.id !== D.buff.id); // one of each kind: the new one replaces the old
   addBuff({ id: D.buff.id, name: D.buff.name, dur: PROF_BUFF_DUR, mods: Object.assign({}, D.buff.mods), prof: it.id, icon: { icon: [D.buff.id === 'elixir' ? 'drop' : D.buff.id === 'food' ? 'pelt' : D.buff.id === 'wkit' ? 'sword' : 'shield', D.col], name: D.name } });
   calcStats(p);
@@ -13562,19 +13646,27 @@ function forgeSelect(p, r) {
 UI.refreshProf = function () {
   if (!UI.open_.prof || !P_) return;
   const p = P_, tab = UI.profTab || 'alchemy';
-  const bar = v => `<div class="pfbar"><i style="width:${v}%"></i><b>${v} / 100</b></div>`;
-  let h = `<div class="pfgrid">${PROFS.map(pr => `<div class="pfrow ${pr.kind === 'craft' ? 'tab' : ''} ${tab === pr.id ? 'on' : ''}" ${pr.kind === 'craft' ? `data-ptab="${pr.id}"` : ''}><div><b>${pr.name}</b><small>${pr.desc}</small></div>${bar(profSkill(p, pr.id))}</div>`).join('')}</div>`;
+  const bar = id => { const v = profSkill(p, id), cap = profCap(p, id); return `<div class="pfbar" title="${PROF_RANKS[profRank(p, id)].name}: up to ${cap}"><i style="width:${v / PROF_MAX * 100}%"></i><b>${v} / ${cap}</b></div>`; };
+  let h = `<div class="pfgrid">${PROFS.map(pr => `<div class="pfrow ${pr.kind === 'craft' ? 'tab' : ''} ${tab === pr.id ? 'on' : ''}" ${pr.kind === 'craft' ? `data-ptab="${pr.id}"` : ''}><div><b>${pr.name}</b> <small class="rq" style="color:#c8b890">${PROF_RANKS[profRank(p, pr.id)].name}</small><small>${pr.desc}</small></div>${bar(pr.id)}</div>`).join('')}</div>`;
+  h += `<div class="hint">Every profession goes up to 300. Train Journeyman (150), Expert (225) and Artisan (300) with Hadrik, the Profession Trainer in Cinderhallow. Recipe and node names show your chance to learn from them: <b style="color:${SKILL_COL[0]}">orange</b> always, <b style="color:${SKILL_COL[1]}">yellow</b> often, <b style="color:${SKILL_COL[2]}">green</b> now and then, <b style="color:${SKILL_COL[3]}">grey</b> never.</div>`;
   h += `<div class="hint">Gather ore veins and herbs in every zone (tier 1 near Cinderhallow, tier 4 in the Hellscape and Voidscar; left- or right-click them). A gathered node comes back after 2.5 min. Crafting takes 2 sec. Elixirs, stones, kits and meals last 30 min — one of each kind at a time.</div>`;
-  { const S = STATIONS[tab], here = nearStation(tab);
+  { const S = stationInfo(tab), here = nearStation(tab);
     h += `<div class="pfwhere">📍 ${PROFS.find(x => x.id === tab).name} recipes are crafted at the <b>${S.name}</b> in Cinderhallow (marked on your map and mini-map). Materials in your bags and your stash both count. ${here ? '<span class="ok">You are at it — you can craft now.</span>' : '<span class="no">You are not at it.</span>'}</div>`; }
   h += `<div class="pfwhere">⛏ Ore veins, 🌿 herbs and 🐟 fishing spots (bubbling water along lakes, rivers and ponds) are marked on the map (M) and mini-map. Click a spot once and you keep fishing until your bags are full; every few minutes the fish move to another place nearby.</div>`;
-  const rs = RECIPES.filter(r => r.prof === tab), sk = profSkill(p, tab);
+  const sk = profSkill(p, tab);
+  let rs = RECIPES.filter(r => r.prof === tab);
+  if (tab === 'enchanting') { // the long list by slot; Superior only once its Formula is learned
+    const SL = Object.keys(ENCH_SLOT_NAME), cur = UI.enchSlot && SL.includes(UI.enchSlot) ? UI.enchSlot : 'weapon'; UI.enchSlot = cur;
+    const known = (p.formulas || []).length;
+    h += `<div class="pfwhere">Slot: <select class="fpick" id="enSlot">${SL.map(k => `<option value="${k}" ${k === cur ? 'selected' : ''}>${ENCH_SLOT_NAME[k]}</option>`).join('')}</select> · Superior formulas learned: ${known} of ${ENCHANTS.length}</div>`;
+    rs = rs.filter(r => !r.slotG ? true : r.slotG === cur && (!r.formula || (p.formulas || []).includes(r.id)));
+  }
   h += `<h4>${PROFS.find(x => x.id === tab).name} recipes</h4><div class="rlist">` + rs.map(r => {
-    const ok = sk >= r.req, can = ok && haveFor(p, r);
+    const lk = typeof recipeLocked === 'function' ? recipeLocked(p, r) : null, ok = sk >= r.req, can = ok && !lk && haveFor(p, r), col = ok ? SKILL_COL[skillColor(sk, r)] : '#ff5040';
     const needs = r.needs.map(([k, q]) => { const have = needCount(p, k); const nm = needName(k); return `<span class="${have >= q ? 'ok' : 'no'}">${q}× ${nm} (${have})</span>`; }).join(' · ');
     const what = r.out === 'gear' ? `Forge any Radiant ${GEAR_TIERS[r.gt].word} tier item (level ${GEAR_TIERS[r.gt].req}): ${forgeSelect(p, r)}` : r.out[0].startsWith('potion:') ? (r.out[0] === 'potion:hp' ? 'Restores 45% health.' : 'Restores 50% mana.') : PROF_ITEMS[r.out[0]].desc;
     const mx = ok ? maxCraft(p, r) : 0, qv = Math.max(1, Math.min(999, UI.craftQty[r.id] || 1));
-    return `<div class="rrow ${ok ? '' : 'locked'}"><div><b>${recipeName(r)}</b> <small class="rq">${ok ? '' : `requires ${r.req}`}</small><small>${what}</small><small>${needs}${ok ? ` · <span class="${mx ? 'ok' : 'no'}">you can make ${mx}</span>` : ''}</small></div>
+    return `<div class="rrow ${ok && !lk ? '' : 'locked'}"><div><b style="color:${col}">${recipeName(r)}</b> <small class="rq" style="color:${col}">${ok ? r.req : `requires ${r.req}`}</small>${lk && ok ? `<small class="no">${lk}.</small>` : ''}<small>${what}</small><small>${needs}${ok ? ` · <span class="${mx ? 'ok' : 'no'}">you can make ${mx}</span>` : ''}</small></div>
       <div class="craftctl"><input type="number" class="cqty" min="1" max="999" step="1" value="${qv}" data-cq="${r.id}" ${can ? '' : 'disabled'} title="How many to craft"><button class="btn small" data-craft="${r.id}" ${can ? '' : 'disabled'}>Craft</button><button class="btn small" data-craftall="${r.id}" ${can ? '' : 'disabled'} title="Craft as many as your materials allow">All${mx ? ' (' + mx + ')' : ''}</button></div></div>`;
   }).join('') + '</div>';
   { // the Angler's Log: how many of each fish, and the heaviest
@@ -13594,6 +13686,7 @@ UI.refreshProf = function () {
   B.querySelectorAll('[data-craft]').forEach(el => el.onclick = () => { const r = forgeRecipe(el.dataset.craft); if (r) craftRecipe(r, qOf(el.dataset.craft)); });
   B.querySelectorAll('[data-craftall]').forEach(el => el.onclick = () => { const r = forgeRecipe(el.dataset.craftall); if (r) craftRecipe(r, maxCraft(P_, r)); });
   B.querySelectorAll('[data-fp]').forEach(el => { el.onchange = () => { UI.forgePick[el.dataset.fp] = el.value; }; el.onkeydown = e => e.stopPropagation(); });
+  if ($('enSlot')) { $('enSlot').onchange = () => { UI.enchSlot = $('enSlot').value; UI.refreshProf(); }; $('enSlot').onkeydown = e => e.stopPropagation(); }
   if ($('craftStop')) $('craftStop').onclick = () => stopCraft();
 };
 
@@ -13622,6 +13715,11 @@ function profAnim(p, k, dt) {
   } else if (kind === 'herbalism') {
     if (k.fxT <= 0) { k.fxT = 0.7; setAct(p, 'swing', 0.55); sfx('click', 0.25, o.x, o.y); }
     if (k.pt <= 0) { k.pt = 0.12; G.parts.push({ x: o.x + rr(-0.3, 0.3), y: o.y + rr(-0.3, 0.3), z: rr(4, 12), vx: rr(-0.6, 0.6), vy: rr(-0.6, 0.6), vz: rr(15, 35), life: rr(0.7, 1.1), t: 0, col: Math.random() < 0.5 ? '#6aa040' : (o.col || '#d8d040'), size: rr(2, 3.5), float: true }); }
+  } else if (kind === 'enchanting') {
+    // weaving the enchantment: hands raised, motes of light gathering and rising
+    if (!p.act || p.act.kind !== 'cast') setAct(p, 'cast', 0.6); p.act.t = Math.min(p.act.t, 0.35);
+    if (k.pt <= 0) { k.pt = 0.07; const a = Math.random() * 6.283, r = rr(0.5, 1.1); G.parts.push({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r, z: rr(10, 30), vx: -Math.cos(a) * 0.6, vy: -Math.sin(a) * 0.6, vz: rr(12, 30), life: rr(0.6, 1.0), t: 0, col: Math.random() < 0.6 ? '#c890ff' : '#a8d0ff', size: rr(1.5, 2.8), add: true, float: true }); }
+    if (k.fxT <= 0) { k.fxT = 1.0; sfx('heal' in SOUNDS ? 'heal' : 'click', 0.15, p.x, p.y); }
   } else if (kind === 'alchemy') {
     // stirring the flask with a rod in small circles; every couple of seconds the hands lift to pour in a reagent
     k.at = (k.at || 0) + dt;
@@ -14070,6 +14168,18 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-14a', date: '14 December 2026', title: 'Enchanting, and every profession up to 300',
+    items: [
+      'New profession: Enchanting. Visit Ysolde the Enchanter in Cinderhallow to disenchant Radiant or better gear into dust, essences, shards and crystals (gems in the item come back to your bags). Better and higher gear gives rarer materials.',
+      'Enchanters turn those materials into Enchant Scrolls, made beside Ysolde. A scroll adds one stat to a piece of gear: every slot can be enchanted, each with its own choices (Strength on a weapon, Fire Resistance on a helm, Melee Critical on a ring, and many more). A new enchant replaces the old one.',
+      'Anyone can use a scroll: click it in your bags, then click the piece of gear (worn or in your bags), or drag the scroll onto it, and confirm. You are always asked before an enchant is applied or replaced. Scrolls can be traded and sold on the Trading Post, which has a new Enchanting section.',
+      'Each strength of enchant (Minor, Lesser, Greater and Superior) needs its Runed Rod in your bags, made by enchanters from ore and dust. Superior enchants are learned from rare Formulas found on dungeon and world bosses.',
+      'Every profession now goes up to 300, and learning takes longer: about 850 gathers or crafts from 1 to 300. Your skill so far has been multiplied by 3, so you keep all your progress.',
+      'Professions now have ranks: Apprentice (up to 75), Journeyman (150), Expert (225) and Artisan (300). Train the next rank with Hadrik, the Profession Trainer near the forge in Cinderhallow, for a character level and some gold.',
+      'Recipe and node names are coloured by how likely you are to learn from them: orange always, yellow often, green now and then, grey no more.',
+    ],
+  },
   {
     id: '2026-12-13d', date: '13 December 2026', title: 'Critical strikes, shields, Rangers, solo dungeon bosses and quest rewards',
     items: [
@@ -14692,7 +14802,7 @@ const PLAY = {
     let d; try { d = JSON.parse(text); } catch (e) { return; }
     const p = P_, uidOf = it => it && it.uid;
     const gsU = G.gs && uidOf(G.gs.item), enU = G.ench && uidOf(G.ench.item), q0 = JSON.stringify(p.quests) + '|' + p.level;
-    for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog', 'gearV']) if (d[k] !== undefined) p[k] = d[k];
+    for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'formulas', 'profV']) if (d[k] !== undefined) p[k] = d[k];
     PLAY.faireMarkChests();
     if (Array.isArray(d.stash)) G.save.stash = d.stash;
     calcStats(p);
@@ -14765,7 +14875,7 @@ function sellJunk() {
 }
 function sellMats() {
   const p = P_; if (!nearMerchant(SELLERS)) return;
-  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && PROF_ITEMS[it.id].type !== 'cons' && PROF_ITEMS[it.id].type !== 'trophy') { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; p.bag[i] = null; } });
+  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && !['cons', 'trophy', 'ench', 'tool', 'scroll', 'formula'].includes(PROF_ITEMS[it.id].type)) { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; p.bag[i] = null; } });
   g = Math.round(g * (1 + barterBonus(p))); p.gold += g; barterGain(p, Math.ceil(n / 5)); log(`Sold ${n} materials for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
 function stashTake(i) {
@@ -16046,6 +16156,241 @@ UI.refreshGearGuide = function () {
   if (G2.tab === 'boss' && G2.src) { const el = B.querySelector(`[data-ggb="${G2.src}"]`); if (el) el.scrollIntoView({ block: 'center' }); G2.src = null; }
 };
 
+// ===== Enchanting (and the Profession Trainer) =====
+// The WoW way, in our own words: an enchanter breaks Radiant or better gear into dust, essences, shards and (from Godly
+// items) the Ascendant Crystal, and turns them into Enchant Scrolls. Anyone can use a scroll on a piece of gear of the
+// right slot: the enchant adds one stat line (a new one replaces the old). Four strengths per enchant (Minor, Lesser,
+// Greater, Superior) for the four ranks; Superior is only learned from a Formula found in dungeons and on world bosses.
+// Every strength needs the Runed Rod of its rank (or a better one) in your bag, which enchanters make from ore and dust.
+// Enchanting and disenchanting are done next to Ysolde the Enchanter in Cinderhallow.
+PROFS.push({ id: 'enchanting', name: 'Enchanting', kind: 'craft', icon: 'shard', desc: 'Disenchant Radiant or better gear into dust, essences, shards and crystals, and turn them into Enchant Scrolls that add a stat to a piece of gear. Done next to Ysolde the Enchanter.' });
+const ENCH_STR = ['Minor', 'Lesser', 'Greater', 'Superior'];
+const ENCH_MAT_COL = ['#c8c0e0', '#a8d0ff', '#e0b0ff', '#b070ff'];
+for (let t = 1; t <= 4; t++) {
+  const c = ENCH_MAT_COL[t - 1], R = PROF_TIER_REQ[t - 1];
+  PROF_ITEMS['dust' + t] = { name: ['Dim Dust', 'Glimmering Dust', 'Shining Dust', 'Abyssal Dust'][t - 1], type: 'ench', tier: t, col: c, value: [6, 15, 32, 60][t - 1], desc: `Enchanting material, tier ${t}. Disenchanted from Radiant gear.` };
+  PROF_ITEMS['ess' + t] = { name: ['Lesser Arcane Essence', 'Greater Arcane Essence', 'Mystic Essence', 'Eternal Essence'][t - 1], type: 'ench', tier: t, col: c, value: [14, 35, 75, 140][t - 1], desc: `Enchanting material, tier ${t}. Disenchanted from Blessed gear.` };
+  PROF_ITEMS['shard' + t] = { name: ['Small Glimmer Shard', 'Bright Shard', 'Brilliant Shard', 'Void Shard'][t - 1], type: 'ench', tier: t, col: c, value: [60, 150, 320, 600][t - 1], desc: `Enchanting material, tier ${t}. Disenchanted from Holy and Godly gear.` };
+  PROF_ITEMS['rod' + t] = { name: ['Runed Copper Rod', 'Runed Iron Rod', 'Runed Mithril Rod', 'Runed Adamantite Rod'][t - 1], type: 'tool', tier: t, col: ORE_COL[t - 1], value: [20, 60, 150, 300][t - 1], desc: `An enchanter's rod. Keep it in your bag to make ${ENCH_STR[t - 1]} enchants${t > 1 ? ' and weaker ones' : ''} (Enchanting ${R}).` };
+}
+PROF_ITEMS.xcrystal = { name: 'Ascendant Crystal', type: 'ench', tier: 4, col: '#ff80ff', value: 2500, desc: 'A rare enchanting crystal, disenchanted only from Godly items. Superior weapon enchants need one.' };
+// the enchants: [key, name, slot group, stat, values for the 4 strengths, req offset]
+// slot groups: weapon, offhand (any off-hand), shield (shields only), head, chest, hands, feet, belt, neck, ring
+const ENCH_ATTR = [4, 8, 13, 20], ENCH_ATTR2 = [3, 6, 10, 15], ENCH_RATE = [15, 40, 80, 130], ENCH_HP = [25, 60, 120, 200];
+const ENCHANTS = [
+  ['might', 'Might', 'weapon', 'str', ENCH_ATTR], ['precision', 'Precision', 'weapon', 'agi', ENCH_ATTR], ['sorcery', 'Sorcery', 'weapon', 'int', ENCH_ATTR],
+  ['crusher', 'Crusher', 'weapon', 'mcrit', ENCH_RATE], ['marksman', 'Marksman', 'weapon', 'rcrit', ENCH_RATE], ['arcana', 'Arcana', 'weapon', 'scrit', ENCH_RATE],
+  ['bulwark', 'Bulwark', 'offhand', 'vit', ENCH_ATTR], ['focus', 'Focus', 'offhand', 'wil', ENCH_ATTR], ['warding', 'Warding', 'shield', 'sskill', [6, 14, 25, 40]],
+  ['vitality', 'Vitality', 'head', 'hp', ENCH_HP], ['fireward', 'Fire Ward', 'head', 'rfire', ENCH_RATE], ['frostward', 'Frost Ward', 'head', 'rfrost', ENCH_RATE],
+  ['shadowward', 'Shadow Ward', 'head', 'rshadow', ENCH_RATE], ['holyward', 'Holy Ward', 'head', 'rholy', ENCH_RATE],
+  ['health', 'Health', 'chest', 'hp', ENCH_HP], ['mana', 'Mana', 'chest', 'mp', [20, 45, 90, 150]], ['stats', 'Stats', 'chest', 'all', [1, 2, 4, 6]],
+  ['power', 'Power', 'hands', 'str', ENCH_ATTR2], ['dexterity', 'Dexterity', 'hands', 'agi', ENCH_ATTR2], ['insight', 'Insight', 'hands', 'int', ENCH_ATTR2],
+  ['nimble', 'Nimble', 'feet', 'agi', ENCH_ATTR2], ['steadfast', 'Steadfast', 'feet', 'vit', ENCH_ATTR2], ['evasion', 'Evasion', 'feet', 'dodge', ENCH_RATE],
+  ['mending', 'Mending', 'belt', 'regen', [2, 5, 9, 14]], ['clarity', 'Clarity', 'belt', 'med', [2, 5, 9, 14]],
+  ['willpower', 'Willpower', 'neck', 'wil', ENCH_ATTR2], ['courage', 'Courage', 'neck', 'vit', ENCH_ATTR2],
+  ['brutality', 'Brutality', 'ring', 'mcrit', [10, 25, 50, 80]], ['deadeye', 'Deadeye', 'ring', 'rcrit', [10, 25, 50, 80]], ['spellfire', 'Spellfire', 'ring', 'scrit', [10, 25, 50, 80]],
+].map(([k, name, slot, stat, vals]) => ({ k, name, slot, stat, vals }));
+const ENCH_BY_K = Object.fromEntries(ENCHANTS.map(E => [E.k, E]));
+const ENCH_SLOT_NAME = { weapon: 'Weapon', offhand: 'Off-hand', shield: 'Shield', head: 'Helm', chest: 'Chest', hands: 'Gloves', feet: 'Boots', belt: 'Belt', neck: 'Amulet', ring: 'Ring' };
+const ENCH_SLOT_OFF = { belt: 0, neck: 5, feet: 10, hands: 15, head: 20, chest: 25, ring: 30, offhand: 35, shield: 35, weapon: 45 }; // (where in each rank a slot's enchants open)
+const ENCH_STAT_NAME = { str: 'Strength', agi: 'Agility', int: 'Intelligence', wil: 'Willpower', vit: 'Courage', hp: 'Health', mp: 'Mana', all: 'all attributes',
+  mcrit: 'Melee Critical', rcrit: 'Ranged Critical', scrit: 'Spell Critical', dodge: 'Dodge Rating', sskill: 'Shield Skill', regen: 'Regeneration', med: 'Meditation',
+  rfire: 'Fire Resistance', rfrost: 'Frost Resistance', rshadow: 'Shadow Resistance', rholy: 'Holy Resistance' };
+function enchName(E, t) { return `${ENCH_STR[t - 1]} ${E.name}`; }
+function enchEffect(E, t) { return `+${E.vals[t - 1]} ${ENCH_STAT_NAME[E.stat]}`; }
+// does an enchant go on this item?
+function enchFits(it, E) {
+  if (!it || it.kind !== 'gear' || !E) return false;
+  if (E.slot === 'shield') return it.slot === 'offhand' && it.base === 'shield';
+  return it.slot === E.slot;
+}
+// the stats an item's enchant gives (never stored on the item: always from the table)
+function enchStats(it) {
+  const e = it && it.ench, E = e && ENCH_BY_K[e.k]; if (!E || !(e.t >= 1 && e.t <= 4) || !enchFits(it, E)) return null;
+  const v = E.vals[e.t - 1];
+  return E.stat === 'all' ? { str: v, agi: v, int: v, wil: v, vit: v } : { [E.stat]: v };
+}
+function enchValid(it) { const e = it && it.ench; return !e || (!!ENCH_BY_K[e.k] && Number.isInteger(e.t) && e.t >= 1 && e.t <= 4 && enchFits(it, ENCH_BY_K[e.k])); }
+for (const E of ENCHANTS) for (let t = 1; t <= 4; t++) {
+  PROF_ITEMS[`scroll_${E.k}_${t}`] = { name: `Scroll of ${enchName(E, t)}`, type: 'scroll', tier: t, ench: E.k, t, col: ENCH_MAT_COL[t - 1], value: [12, 40, 110, 280][t - 1],
+    desc: `Enchant ${ENCH_SLOT_NAME[E.slot]}: ${enchEffect(E, t)}. Use it on a piece of gear of that slot (it replaces an enchant already there).` };
+}
+for (const E of ENCHANTS) PROF_ITEMS['formula_' + E.k] = { name: `Formula: ${enchName(E, 4)}`, type: 'formula', tier: 4, recipe: `en_${E.k}_4`, col: '#c890ff', value: 400,
+  desc: `Teaches Enchanting the ${enchName(E, 4)} scroll (Enchant ${ENCH_SLOT_NAME[E.slot]}: ${enchEffect(E, 4)}). Needs Enchanting ${PROF_TIER_REQ[3] + ENCH_SLOT_OFF[E.slot]}.` };
+// recipes: the rods, then every enchant in four strengths
+[[1, [['ore1', 2]]], [2, [['ore2', 2], ['dust1', 2]]], [3, [['ore3', 2], ['ess2', 1]]], [4, [['ore4', 2], ['shard3', 1]]]].forEach(([t, needs]) =>
+  RECIPES.push({ id: 'rod' + t, prof: 'enchanting', tier: t, req: PROF_TIER_REQ[t - 1], needs, out: ['rod' + t, 1] }));
+for (const E of ENCHANTS) for (let t = 1; t <= 4; t++) {
+  const big = E.slot === 'weapon' || E.slot === 'chest';
+  const needs = t === 1 ? [['dust1', 2]].concat(big ? [['ess1', 1]] : [])
+    : t === 2 ? [['dust2', 3], ['ess2', 1]]
+    : t === 3 ? [['dust3', 3], ['ess3', 2]].concat(E.slot === 'weapon' ? [['shard3', 1]] : [])
+    : [['dust4', 4], ['ess4', 2], ['shard4', 1]].concat(E.slot === 'weapon' ? [['xcrystal', 1]] : []);
+  RECIPES.push({ id: `en_${E.k}_${t}`, prof: 'enchanting', tier: t, req: PROF_TIER_REQ[t - 1] + ENCH_SLOT_OFF[E.slot], needs, out: [`scroll_${E.k}_${t}`, 1], rod: t, formula: t === 4, ench: E.k, slotG: E.slot });
+}
+RECIPE_BANDS.enchanting = [1, 2, 74]; // (many recipes close together: orange and yellow are short, green is long — about 850 actions to 300)
+// ---------- disenchanting ----------
+function enchTierOf(it) { const d = gearDef(it); const g = d && !d.boss && d.tier !== undefined ? d.tier : gearTierFor(clamp(it.ilvl || 1, 1, 100)); return Math.min(4, (g >> 1) + 1); }
+function canDisenchant(it) { const d = it && it.kind === 'gear' && gearDef(it); return !!(d && !d.tower && !d.novice && (it.rarity | 0) >= 1); }
+// what an item breaks into (random amounts; the kinds are fixed by its quality and tier)
+function disenchantOut(it) {
+  const t = enchTierOf(it), q = it.rarity | 0, out = [];
+  if (q === 1) out.push(['dust' + t, ri(1, 3)]);
+  else if (q === 2) { out.push(['ess' + t, ri(1, 2)]); if (Math.random() < 0.25) out.push(['dust' + t, 1]); }
+  else if (q === 3) { out.push(['shard' + t, 1]); if (Math.random() < 0.5) out.push(['ess' + t, 1]); }
+  else { out.push(['xcrystal', 1], ['shard' + t, ri(1, 2)]); }
+  return out;
+}
+function disenchantHint(it) { const t = enchTierOf(it), q = it.rarity | 0; return q === 1 ? `1–3 ${PROF_ITEMS['dust' + t].name}` : q === 2 ? `1–2 ${PROF_ITEMS['ess' + t].name} (sometimes a ${PROF_ITEMS['dust' + t].name})` : q === 3 ? `1 ${PROF_ITEMS['shard' + t].name} (often a ${PROF_ITEMS['ess' + t].name})` : `1 Ascendant Crystal and 1–2 ${PROF_ITEMS['shard' + t].name}`; }
+function nearEnchanter() { const p = P_; return G.map === G.world && G.world.objects.find(o => o.type === 'npc' && o.role === 'enchanter' && dist(p, o) <= 6); }
+function disenchantByUid(u) {
+  const p = P_, i = p.bag.findIndex(x => x && x.uid === u), it = i >= 0 ? p.bag[i] : null;
+  if (!it) return false;
+  if (!nearEnchanter()) { log('Disenchanting is done next to Ysolde the Enchanter in Cinderhallow.', '#ff8060'); return false; }
+  if (!canDisenchant(it)) { log(it.kind === 'gear' ? 'Only Radiant or better gear can be disenchanted (not Novice or Trial items).' : 'Only gear can be disenchanted.', '#ff8060'); return false; }
+  const t = enchTierOf(it), req = PROF_TIER_REQ[t - 1];
+  if (profSkill(p, 'enchanting') < req) { log(`Disenchanting tier ${t} gear needs Enchanting ${req}.`, '#ff8060'); return false; }
+  // everything must fit in the bag (the materials and the gems in its sockets): try it on a copy first
+  const out = disenchantOut(it), gems = (it.sockets || []).filter(Boolean).map(g => ({ uid: uid(), kind: 'gem', gem: g.gem, tier: g.tier, qty: 1 }));
+  const test = p.bag.map(x => x && Object.assign({}, x)); test[i] = null;
+  const give = [...out.map(([id, n]) => profItem(id, n)), ...gems];
+  if (!give.every(g => addToContainer(test, Object.assign({}, g)))) { log('Make room in your bags first (for the materials and the gems in it).', '#ff8060'); return false; }
+  p.bag[i] = null; for (const g of give) addToContainer(p.bag, g);
+  log(`You disenchant ${itemName(it)}: ${out.map(([id, n]) => `${PROF_ITEMS[id].name} ×${n}`).join(', ')}${gems.length ? `, and ${gems.length} gem${gems.length > 1 ? 's' : ''} back` : ''}.`, ENCH_MAT_COL[t - 1]);
+  sfx('orbuse' in SOUNDS ? 'orbuse' : 'click', 0.4);
+  profGain(p, 'enchanting', req);
+  UI.refreshBag(); if (UI.open_.enchanter) UI.refreshEnchanter(); if (UI.open_.prof) UI.refreshProf(); saveGame();
+  return true;
+}
+// ---------- scrolls and formulas ----------
+function enchantByUid(itemUid, scrollUid) {
+  const p = P_, si = p.bag.findIndex(x => x && x.uid === scrollUid), sc = si >= 0 ? p.bag[si] : null, D = sc && sc.kind === 'prof' && PROF_ITEMS[sc.id];
+  if (!D || D.type !== 'scroll') return false;
+  const it = itemByUid(itemUid), E = ENCH_BY_K[D.ench];
+  if (!it || !enchFits(it, E)) { log(`That scroll is for a ${ENCH_SLOT_NAME[E.slot].toLowerCase()}.`, '#ff8060'); return false; }
+  const old = it.ench && ENCH_BY_K[it.ench.k] ? enchName(ENCH_BY_K[it.ench.k], it.ench.t) : null;
+  it.ench = { k: E.k, t: D.t };
+  sc.qty--; if (sc.qty <= 0) p.bag[si] = null;
+  calcStats(p);
+  log(`${itemName(it)} is enchanted with ${enchName(E, D.t)} (${enchEffect(E, D.t)})${old ? `, replacing ${old}` : ''}.`, '#a0ff90');
+  sfx('orbuse' in SOUNDS ? 'orbuse' : 'click', 0.5);
+  UI.refreshBag(); UI.refreshChar(); saveGame();
+  return true;
+}
+function learnFormula(i) {
+  const p = P_, it = p.bag[i], D = it && it.kind === 'prof' && PROF_ITEMS[it.id]; if (!D || D.type !== 'formula') return false;
+  const r = RECIPES.find(x => x.id === D.recipe); if (!r) return false;
+  p.formulas = Array.isArray(p.formulas) ? p.formulas : [];
+  if (p.formulas.includes(r.id)) { log(`You already know ${recipeName(r)}.`, '#ff8060'); return false; }
+  if (profSkill(p, 'enchanting') < r.req) { log(`${D.name} needs Enchanting ${r.req}.`, '#ff8060'); return false; }
+  p.formulas.push(r.id); it.qty--; if (it.qty <= 0) p.bag[i] = null;
+  log(`You learn ${recipeName(r)}.`, '#c890ff'); sfx('levelup' in SOUNDS ? 'levelup' : 'click', 0.4);
+  UI.refreshBag(); if (UI.open_.prof) UI.refreshProf(); saveGame();
+  return true;
+}
+// can this character make this recipe (formula learned, rod in the bag)?
+function recipeLocked(p, r) {
+  if (r.formula && !(p.formulas || []).includes(r.id)) return 'Learned from a Formula found in dungeons and on world bosses';
+  if (r.rod && !p.bag.some(x => x && x.kind === 'prof' && PROF_ITEMS[x.id] && PROF_ITEMS[x.id].type === 'tool' && PROF_ITEMS[x.id].tier >= r.rod)) return `Needs a ${PROF_ITEMS['rod' + r.rod].name} (or better) in your bag`;
+  return null;
+}
+// formulas from the dungeon bosses, their hoards and vaults, and the world bosses (any enchant, at random)
+const FORMULA_ODDS = { group: 0.04, groupHoard: 0.03, solo: 0.025, soloVault: 0.02, wboss: 0.03 };
+function rollFormula(odds) { const ch = FORMULA_ODDS[odds] || 0; return Math.random() < ch ? profItem('formula_' + pick(ENCHANTS).k, 1) : null; }
+// ---------- the Profession Trainer ----------
+function profTrainInfo(p, id) {
+  const r = profRank(p, id), nx = PROF_RANKS[r + 1]; if (!nx) return null;
+  return { rank: r + 1, next: nx, okLvl: p.level >= nx.lvl, okSkill: profSkill(p, id) >= nx.skill, okGold: p.gold >= nx.cost };
+}
+function nearTrainer() { const p = P_; return G.map === G.world && G.world.objects.find(o => o.type === 'npc' && o.role === 'proftrainer' && dist(p, o) <= 6); }
+function trainProf(id) {
+  const p = P_, P = PROFS.find(x => x.id === id); if (!P) return false;
+  if (!nearTrainer()) { log('Ranks are trained with Hadrik, the Profession Trainer in Cinderhallow.', '#ff8060'); return false; }
+  const I = profTrainInfo(p, id); if (!I) { log(`You are already an Artisan of ${P.name}.`, '#ff8060'); return false; }
+  if (!I.okLvl) { log(`${I.next.name} ${P.name} needs character level ${I.next.lvl}.`, '#ff8060'); return false; }
+  if (!I.okSkill) { log(`${I.next.name} ${P.name} needs ${P.name} ${I.next.skill} first.`, '#ff8060'); return false; }
+  if (!I.okGold) { log(`${I.next.name} ${P.name} costs ${fmt(I.next.cost)} gold.`, '#ff8060'); return false; }
+  p.gold -= I.next.cost; p.profR = p.profR || {}; p.profR[id] = I.rank; if (p._capTold) delete p._capTold[id];
+  log(`You are now a ${I.next.name} of ${P.name}: you can learn up to ${I.next.cap}.`, '#a8e070'); sfx('levelup' in SOUNDS ? 'levelup' : 'coin', 0.5);
+  UI.refreshBag(); if (UI.open_.dialog && G.trainerNpc) UI.openNpc(G.trainerNpc); if (UI.open_.prof) UI.refreshProf(); saveGame();
+  return true;
+}
+// actions the server runs in server play
+ACT_ARGS.disenchantByUid = ['uid']; ACT_ARGS.enchantByUid = ['uid', 'uid']; ACT_ARGS.learnFormula = ['bag']; ACT_ARGS.trainProf = ['id'];
+ACT.disenchantByUid = disenchantByUid; disenchantByUid = makeRemote('disenchantByUid');
+ACT.enchantByUid = enchantByUid; enchantByUid = makeRemote('enchantByUid');
+ACT.learnFormula = learnFormula; learnFormula = makeRemote('learnFormula');
+ACT.trainProf = trainProf; trainProf = makeRemote('trainProf');
+
+// ===== Enchanting windows: Ysolde the Enchanter (disenchanting), using a scroll, and Hadrik's ranks =====
+UI.panels.push('enchanter');
+// --- Ysolde: disenchant your gear, and the way to the Enchanting recipes ---
+UI.refreshEnchanter = function () {
+  if (!UI.open_.enchanter || !P_) return;
+  const p = P_, sk = profSkill(p, 'enchanting'), cap = profCap(p, 'enchanting');
+  let h = `<p class="npctext">"Every blade and buckle holds a little magic. Bring me what you no longer need, and I will show you how to set it free."</p>`;
+  h += `<div class="hint">Enchanting ${sk} / ${cap} · ${PROF_RANKS[profRank(p, 'enchanting')].name}${cap < PROF_MAX ? ' (train the next rank with Hadrik, the Profession Trainer)' : ''}</div>`;
+  h += `<h4 class="sub">Disenchant</h4><div class="hint">Breaks a Radiant or better item into enchanting materials (gems in it come back to your bag). Tier 1 gear needs Enchanting 1, tier 3–4 gear 75, tier 5–6 gear 150, tier 7–8 gear 225.</div>`;
+  const list = p.bag.map((it, i) => [it, i]).filter(([it]) => it && it.kind === 'gear' && canDisenchant(it));
+  h += list.length ? `<div class="rlist">` + list.map(([it]) => {
+    const t = enchTierOf(it), req = PROF_TIER_REQ[t - 1], ok = sk >= req, col = ok ? SKILL_COL[skillColor(sk, req)] : '#ff5040';
+    return `<div class="rrow ${ok ? '' : 'locked'}"><div><b style="color:${RARITY[it.rarity].color}">${esc(itemName(it))}</b> <small class="rq" style="color:${col}">${ok ? `Enchanting ${req}` : `needs Enchanting ${req}`}</small><small>${disenchantHint(it)}${(it.sockets || []).some(Boolean) ? ' · its gems come back' : ''}${it.ench ? ' · its enchant is lost' : ''}</small></div>
+      <div class="craftctl"><button class="btn small" data-de="${it.uid}" ${ok ? '' : 'disabled'}>Disenchant</button></div></div>`;
+  }).join('') + '</div>' : `<div class="hint">No Radiant or better gear in your bag to disenchant.</div>`;
+  h += `<h4 class="sub">Enchant scrolls</h4><div class="hint">Scrolls are made in the Professions window (Enchanting), here beside me. Anyone can use a scroll: click it in your bag, then click the piece of gear (worn or in the bag) and confirm. Each strength needs its Runed Rod in your bag; Superior enchants are learned from Formulas found in dungeons and on world bosses.</div>`;
+  h += `<button class="btn" id="enRecipes">Enchanting recipes</button>`;
+  const B = $('enchanterBody'); B.innerHTML = h;
+  B.querySelectorAll('[data-de]').forEach(b => b.onclick = () => {
+    const it = p.bag.find(x => x && x.uid === b.dataset.de); if (!it) return;
+    const go = () => { disenchantByUid(it.uid); setTimeout(() => UI.refreshEnchanter(), 300); };
+    if ((it.rarity | 0) >= 3 || it.ench) askConfirm(`Disenchant ${esc(itemName(it))}? The item is destroyed.`, go); else go();
+  });
+  $('enRecipes').onclick = () => { UI.profTab = 'enchanting'; UI.open('prof'); };
+};
+// --- using a scroll: click it, then click a piece of gear (worn in the character window, or in the bag), then confirm ---
+function enchModeOff() { if (G.enchMode) { G.enchMode = null; if (!G.socketMode) document.body.classList.remove('socketing'); } }
+UI.openEnScroll = function (scrollUid) {
+  const sc = P_.bag.find(x => x && x.uid === scrollUid); if (!sc) return;
+  const D = PROF_ITEMS[sc.id], E = ENCH_BY_K[D.ench];
+  G.socketMode = null; G.extractMode = false; G.enchMode = { uid: scrollUid }; document.body.classList.add('socketing');
+  UI.open('char'); UI.open('bag');
+  log(`Click a ${ENCH_SLOT_NAME[E.slot].toLowerCase()} — worn or in your bag — to enchant it with ${enchName(E, D.t)} (${enchEffect(E, D.t)}). Esc to cancel.`, '#60e060');
+};
+// the piece of gear clicked (or the scroll dropped on it): checks, then "are you sure?"
+function enchInto(target) {
+  const p = P_, sc = G.enchMode && p.bag.find(x => x && x.uid === G.enchMode.uid);
+  if (!sc) { enchModeOff(); return; }
+  if (target && target.kind === 'prof' && PROF_ITEMS[target.id] && PROF_ITEMS[target.id].type === 'scroll') { UI.openEnScroll(target.uid); return; } // another scroll: use that one instead
+  const D = PROF_ITEMS[sc.id], E = ENCH_BY_K[D.ench];
+  if (!target || target.kind !== 'gear') { log(`Choose a piece of gear: ${enchName(E, D.t)} goes on a ${ENCH_SLOT_NAME[E.slot].toLowerCase()} (Esc to cancel).`, '#ff8060'); return; }
+  if (!enchFits(target, E)) { log(`${enchName(E, D.t)} can only go on a ${ENCH_SLOT_NAME[E.slot].toLowerCase()}, not on ${itemName(target)} (Esc to cancel).`, '#ff8060'); return; }
+  enchModeOff();
+  const cur = target.ench && ENCH_BY_K[target.ench.k], nw = `<b style="color:#60e060">${enchName(E, D.t)}</b> (${enchEffect(E, D.t)})`, nm = `<b style="color:${RARITY[target.rarity].color}">${esc(itemName(target))}</b>`;
+  const q = cur ? `${nm} is already enchanted with <b>${enchName(cur, target.ench.t)}</b> (${enchEffect(cur, target.ench.t)}).<br><br>Are you sure you want to replace it with ${nw}? The old enchant is lost.`
+    : `Are you sure you want to apply ${nw} to ${nm}?`;
+  askConfirm(q, () => enchantByUid(target.uid, sc.uid), 'Yes');
+}
+// --- Hadrik: the ranks of every profession ---
+UI.openTrainer = function (o) {
+  const p = P_; G.trainerNpc = o; G.vendor = o;
+  $('dlgTitle').textContent = o.name; $('p_dialog').style.width = '430px';
+  let h = `<p class="npctext">"Skill comes from doing. But there is only so much a beginner can learn alone — come to me when you are ready for more."</p><div class="rlist" style="max-height:46vh;overflow-y:auto">`;
+  for (const P of PROFS) {
+    const v = profSkill(p, P.id), cap = profCap(p, P.id), I = profTrainInfo(p, P.id);
+    h += `<div class="rrow"><div><b>${P.name}</b> <small class="rq">${PROF_RANKS[profRank(p, P.id)].name} · ${v} / ${cap}</small>`;
+    if (!I) h += `<small>You have mastered every rank.</small></div></div>`;
+    else {
+      const c = ok => ok ? 'ok' : 'no';
+      h += `<small>${I.next.name} (up to ${I.next.cap}): <span class="${c(I.okLvl)}">level ${I.next.lvl}</span> · <span class="${c(I.okSkill)}">${P.name} ${I.next.skill}</span> · <span class="${c(I.okGold)}">${fmt(I.next.cost)} gold</span></small></div>
+        <div class="craftctl"><button class="btn small" data-train="${P.id}" ${I.okLvl && I.okSkill && I.okGold ? '' : 'disabled'}>Train</button></div></div>`;
+    }
+  }
+  h += `</div><div class="hint">Every profession goes up to 300: Apprentice to 75, Journeyman to 150, Expert to 225 and Artisan to 300. At a rank's limit you learn nothing more until you train the next one.</div>`;
+  $('dlgBody').innerHTML = h;
+  $('dlgBody').querySelectorAll('[data-train]').forEach(b => b.onclick = () => { trainProf(b.dataset.train); setTimeout(() => { if (UI.open_.dialog && G.trainerNpc === o) UI.openTrainer(o); }, 300); });
+  UI.open('dialog');
+};
+
 // ===== Input, title screen, main loop =====
 function initInput() {
   const c = cv;
@@ -16057,7 +16402,7 @@ function initInput() {
     if (G.mode !== 'play' || P_.dead) return;
     G.mouse.x = e.clientX; G.mouse.y = e.clientY; updateHover();
     const p = P_, h = G.hover;
-    if (G.socketMode) { G.socketMode = null; document.body.classList.remove('socketing'); }
+    if (G.socketMode || G.enchMode) { G.socketMode = null; G.enchMode = null; document.body.classList.remove('socketing'); }
     const wasd = SETTINGS.moveMode === 'wasd'; // movement setting: WASD/arrow keys only, or left-click only (clicking a thing always walks to it)
     if (h && h.kind === 'corpse') { const m = h.o; p.attacking = false; if (dist(p, m) <= 2.2) openLoot(m); else { p.interact = { corpse: m, x: m.x, y: m.y, r: 1.7 }; p.path = G.map.findPath(p.x, p.y, m.x, m.y); } return; }
     if (h && h.kind === 'drop') { p.path = G.map.findPath(p.x, p.y, h.o.x, h.o.y); p.attacking = false; p.interact = null; return; }
@@ -16085,7 +16430,7 @@ function initInput() {
     if (e.code === 'Escape') {
       e.preventDefault();
       if (cancelRecall()) return;
-      if (G.socketMode || G.extractMode) { G.socketMode = null; G.extractMode = false; document.body.classList.remove('socketing'); UI.refreshJeweler(); }
+      if (G.socketMode || G.extractMode || G.enchMode) { if (G.enchMode) log('Enchanting cancelled.', '#a0a0a0'); G.socketMode = null; G.extractMode = false; G.enchMode = null; document.body.classList.remove('socketing'); UI.refreshJeweler(); }
       else if (UI.anyOpen()) UI.closeAll();
       else if (P_.target || friendTarget()) { P_.target = null; P_.attacking = false; P_.queued = null; G.ftarget = null; } // first Esc drops the target (a monster, a player or a bot)
       else { UI.open('escmenu'); fitEscMenu(); }
@@ -16422,7 +16767,8 @@ function startGame(i, fresh, swap) {
     log(`Welcome to Cinderhallow, ${P_.name}. Speak with Warden Halvic (!) to begin.`, '#ffd060');
     log(`${SETTINGS.moveMode === 'wasd' ? 'WASD / arrows: move' : 'Left-click: move'} (change in Options → General) · Click an enemy or Tab: target · Left- or right-click NPCs and chests · Esc: clear target, then menu`, '#a8c8e8');
   } else log(`Welcome back, ${P_.name}.`, '#ffd060');
-  if (P_._gearMsg) { const [was, g] = P_._gearMsg; delete P_._gearMsg; if (!PLAY.wanted()) log(gearSwitchMsg(was, g), '#e8c470'); } // (in server play the game server says it)
+  if (P_._gearMsg) { const [was, g] = P_._gearMsg; delete P_._gearMsg; if (!PLAY.wanted()) log(gearSwitchMsg(was, g), '#e8c470'); }
+  if (P_._profMsg) { delete P_._profMsg; if (!PLAY.wanted()) log(PROF_SWITCH_MSG, '#e8c470'); } // (in server play the game server says it)
   if (P_._expMsg) { const b = P_._expMsg; delete P_._expMsg; log(`Sorry — a bug kept resetting your spent EXP at every login. It is fixed, and ${fmt(b)} EXP you lost has been given back. Open your character (C) → Spend EXP.`, '#c080ff'); banner('EXP restored', '+' + fmt(b) + ' EXP', '#c080ff'); saveGame(); }
   if (P_._trainMsg) { const b = P_._trainMsg; delete P_._trainMsg; log(`EXP spending was rebalanced: each point now costs more the more you have in it. Your training was reset for free and all ${fmt(b)} EXP you had spent is back — open your character (C) and press Spend EXP to rebuild.`, '#c080ff'); banner('Training refunded', fmt(b) + ' EXP returned', '#c080ff'); saveGame(); }
   if (G.world.zone[G.world.idx(Math.floor(P_.x), Math.floor(P_.y))] < 0) banner('Cinderhallow', 'Sanctuary', '#d9a441');
