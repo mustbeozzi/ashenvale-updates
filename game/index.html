@@ -778,6 +778,22 @@ body:not(.playing) #announce.below{top:200px}
 #charBody .wk-tabs{margin:0 0 8px}#charBody .ctab.wk-tab{flex:none;padding:4px 10px 4px 5px;letter-spacing:.3px}#charBody .ctab.wk-tab::after{display:none}#charBody .wk-tabs.ctabs{justify-content:flex-start;border:0;background:none}
 #charBody .crow.wk-row{border:0;margin:0;padding:2px 10px}#charBody .cgrp.wk-sec::before{padding:5px 9px 3px}
 #p_bag .bslot{width:30px;height:30px}
+#vendorBody .vno{margin-left:6px;font:600 10.5px var(--sans);font-style:normal;color:#e06050}#vendorBody .vrow small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#vendorBody .vrow>div{min-width:0}#vendorBody .wk-sec .vrow{padding:5px 9px;border-bottom:1px solid rgba(58,46,34,.45)}#vendorBody .wk-sec .vrow:last-child{border-bottom:0}#vendorBody .vrow img{width:34px;height:34px}
+#vendorBody .vsh{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 4px 9px}#vendorBody .vpg{display:flex;align-items:center;gap:8px;font:600 11px var(--sans);letter-spacing:0;text-transform:none;color:#d8c8a8}#vendorBody .vpg i{font-style:normal}#vendorBody .vpg .btn{min-width:26px;padding:1px 6px}#vendorBody .vpg .btn[disabled]{opacity:.35}
+#vendorBody .vbuy{display:flex;align-items:center;gap:4px;min-width:74px;justify-content:center;color:#f0d060}#vendorBody .vbuy .coin{transform:scale(.8)}
+#vendorBody .vbar .vbtns{display:flex;gap:6px}#vendorBody .vtabs{margin:0 0 8px}#vendorBody .vtabs .wk-tab{padding:4px 12px}#vendorBody .wk-foot{margin-top:6px}
+.tpwin .tptabs{align-items:center;margin:6px 0 8px}.tpwin .tpgold{margin-left:auto}
+.tpwin .qrow{border:1px solid #3a2e22;background:rgba(0,0,0,.22);padding:8px 10px;margin:0 0 8px}.tpwin .qrow>b:first-child{display:block;margin:-2px 0 4px;font:600 12.5px var(--serif);color:var(--gold);letter-spacing:.3px}
+.tpwin .qrow.tpf[style*="border:1px solid #6a5030"]{border-color:#6a5030!important;background:rgba(217,164,65,.05)}
+.tpwin .tprow:hover,.tpwin [data-tpbuy]{transition:background .12s}.tpwin .tprow:hover{background:rgba(255,220,160,.06)!important;box-shadow:inset 2px 0 0 var(--gold)}
+.tpwin select,.tpwin input{background:#0c0b0a;border:1px solid #4a3a28;color:#e8e0d0;padding:3px 6px;font:12px var(--sans)}.tpwin select:focus,.tpwin input:focus{border-color:var(--gold);outline:none}
+.tpwin .wk-foot{margin-top:4px}
+.wk-ways .wsrow{display:flex;align-items:center;gap:8px;padding:4px 6px;border-bottom:1px solid rgba(160,124,64,.18)}.wk-ways .wsrow:last-child{border-bottom:0}
+.wk-ways .wsrow>span:first-child{flex:1;min-width:0}.wk-ways .wsrow b{font:600 12.5px var(--serif);color:var(--gold)}.wk-ways .wsrow small{margin-left:6px;color:var(--dim);font-size:11px}
+.wk-ways .wsbs{display:flex;gap:4px}.wk-ways .wsb{min-width:34px;padding:3px 6px}
+#bagGrid .bsec{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;height:18px;margin:2px 0 -1px;padding:0 2px;border-bottom:1px solid rgba(160,124,64,.35);font:600 11px var(--serif);letter-spacing:.4px;color:var(--gold)}
+#bagGrid .bsec b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#bagGrid .bsec small{margin-left:auto;font:500 10px var(--sans);color:var(--dim)}
+#bagGrid.split .islot[data-bg]{box-shadow:none}
 #charBody .wk-nm{font:600 15px var(--serif);color:var(--gold2);text-align:center;line-height:1.2}#charBody .wk-lv{font-size:11.5px;color:var(--dim);margin-bottom:8px;text-align:center}
 #charBody .wk-xp{width:100%;margin-top:10px;height:15px}#charBody .wk-xp b{line-height:15px;font-size:9.5px}
 
@@ -816,7 +832,7 @@ body:not(.playing) #announce.below{top:200px}
 #p_stash .pfoot{align-items:center;padding:6px 8px;border:1px solid #3a2e22;background:rgba(0,0,0,.25)}
 /* footnotes */
 .hint{font:11px/1.45 var(--sans);color:var(--dim)}
-#p_ways{width:340px!important}.wk-ways{padding:3px 0}
+#p_ways{width:410px!important}.wk-ways{padding:3px 0}
 .wk-ways .wbtn{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:6px 10px;background:none;border:0;border-radius:0;box-shadow:none;text-shadow:none;font:600 13px var(--serif);color:#f0e0c0;text-align:left;letter-spacing:0}
 .wk-ways .wbtn+.wbtn{border-top:1px solid rgba(58,46,34,.6)}.wk-ways .wbtn:hover:not([disabled]){background:rgba(255,220,160,.06);box-shadow:inset 2px 0 0 var(--gold);color:var(--gold2)}
 .wk-ways .wbtn[disabled]{color:#6a5e50;cursor:default;font-style:italic}.wk-ways .wbtn small{font:11px var(--sans);color:var(--dim);font-style:normal}
@@ -895,10 +911,10 @@ body:not(.playing) #announce.below{top:200px}
   <div id="godTag" class="hidden">GOD MODE</div>
 </div>
 <div id="p_loot" class="panel frame hidden" style="width:300px"><div class="ph"><h3 id="lootTitle">Loot</h3><span class="x" onclick="UI.close('loot')">✕</span></div><div class="pb"><div class="wk-head" id="lootHead"></div><div id="lootList" class="wk-sec"></div><div class="lfoot wk-bar"><small>Click an item to take it · F takes all</small><button class="btn small" id="lootAllBtn">Loot All</button></div></div></div>
-<div id="p_bag" class="panel frame hidden"><div class="ph"><h3>Inventory</h3><span class="x" onclick="UI.close('bag')">✕</span></div><div class="pb"><div class="wk-head"><img id="bagHeadIcon" alt=""><div class="wk-ht"><b>Inventory</b><small id="bagSub"></small></div><div class="wk-hb"><div class="pfbar"><i id="bagFill"></i><b id="bagCount"></b></div></div></div><div class="wk-sec" style="margin-top:8px"><div class="wk-pad"><div id="bagGrid" class="grid"></div></div></div><div class="wk-bar"><span class="wk-bl">Bags</span><div id="bagSlots" class="bagslots"></div><span id="bagGold" class="wk-gold"></span><button class="btn small" id="sortBag">Sort</button></div></div></div>
+<div id="p_bag" class="panel frame hidden"><div class="ph"><h3>Inventory</h3><span class="x" onclick="UI.close('bag')">✕</span></div><div class="pb"><div class="wk-head"><img id="bagHeadIcon" alt=""><div class="wk-ht"><b>Inventory</b><small id="bagSub"></small></div><div class="wk-hb"><div class="pfbar"><i id="bagFill"></i><b id="bagCount"></b></div></div></div><div class="wk-sec" style="margin-top:8px"><div class="wk-pad"><div id="bagGrid" class="grid"></div></div></div><div class="wk-bar"><span class="wk-bl">Bags</span><div id="bagSlots" class="bagslots"></div><span id="bagGold" class="wk-gold"></span><button class="btn small" id="bagView">Split Bags</button><button class="btn small" id="sortBag">Sort</button></div></div></div>
 <div id="p_char" class="panel frame hidden" style="width:600px"><div class="ph"><h3>Character</h3><span class="x" onclick="UI.close('char')">✕</span></div><div class="pb" id="charBody"></div></div>
 <div id="p_stash" class="panel frame hidden"><div class="ph"><h3>Stash</h3><span class="x" onclick="UI.close('stash')">✕</span></div><div class="pb"><div class="wk-head" style="margin-bottom:8px"><div class="wk-ht"><b>Stash</b><small>Shared by all your characters</small></div><div class="wk-hb"><div class="pfbar"><i id="stashFill"></i><b id="stashFillT"></b></div></div></div><div id="stashTabs"></div><div id="stashGrid" class="grid"></div><div class="pfoot"><button class="btn small" id="sortStash">Sort</button><span id="stashCount"></span></div><div class="hint">Drag items between your bag and stash, or click to move them.</div></div></div>
-<div id="p_vendor" class="panel frame hidden" style="width:360px"><div class="ph"><h3 id="vendorTitle">Merchant</h3><span class="x" onclick="UI.close('vendor')">✕</span></div><div class="wk-head npc-head hidden" data-nh></div><div class="pb" id="vendorBody"></div></div>
+<div id="p_vendor" class="panel frame hidden" style="width:430px"><div class="ph"><h3 id="vendorTitle">Merchant</h3><span class="x" onclick="UI.close('vendor')">✕</span></div><div class="wk-head npc-head hidden" data-nh></div><div class="pb" id="vendorBody"></div></div>
 <div id="p_gearguide" class="panel frame hidden" style="width:560px"><div class="ph"><h3>Gear Guide</h3><span class="x" onclick="UI.close('gearguide')">✕</span></div><div class="pb" id="ggBody"></div></div>
 <div id="p_enchanter" class="panel frame hidden" style="width:440px"><div class="ph"><h3>Ysolde — Enchanter</h3><span class="x" onclick="UI.close('enchanter')">✕</span></div><div class="wk-head npc-head hidden" data-nh></div><div class="pb" id="enchanterBody" style="max-height:520px;overflow-y:auto"></div></div>
 <div id="p_jeweler" class="panel frame hidden" style="width:330px"><div class="ph"><h3>Calder — Gems</h3><span class="x" onclick="UI.close('jeweler')">✕</span></div><div class="wk-head npc-head hidden" data-nh></div><div class="pb" id="jewelBody"></div></div>
@@ -1504,7 +1520,7 @@ function buildQuests() {
     const ma = MONSTERS[a], mb = MONSTERS[b];
     q.push({ id: `z${i}a`, zone: i, type: 'kill', target: a, count: 10 + i, req: z.min, name: `${z.name}: Thin the Ranks`, text: `${intro[i]} Slay ${10 + i} ${ma.name}s.` });
     q.push({ id: `z${i}b`, zone: i, type: 'collect', target: mb.mats[0], from: b, count: 6 + i, req: z.min + 3, name: `${z.name}: Proof of Deeds`, text: `Bring back ${6 + i} ${MATS[mb.mats[0]].name} from the ${mb.name}s of ${z.name}.` });
-    q.push({ id: `z${i}c`, zone: i, type: 'elite', target: z.elite.id, count: 1, req: Math.min(100, z.max - 3), name: `${z.name}: ${z.elite.name}`, text: `${z.elite.name} holds the stronghold of ${z.name}. Fight through the courtyard and its patrols, then slay the champion before the keep (the gold ★ name, marked on your map).`, big: true });
+    q.push({ id: `z${i}c`, zone: i, type: 'elite', target: z.elite.id, count: 1, req: Math.min(100, z.max), name: `${z.name}: ${z.elite.name}`, text: `${z.elite.name} holds the stronghold of ${z.name}. Fight through the courtyard and its patrols, then slay the champion before the keep (the gold ★ name, marked on your map).`, big: true });
   });
   return q;
 }
@@ -1555,8 +1571,9 @@ const ABIL_BY_ID = {};
 for (const c of CLASS_IDS) for (const ab of classAbilities(c)) ABIL_BY_ID[ab.id] = ab;
 const BAR_SIZE = 41; // bar 1: 8 slots · bars 2, 3 and 4: 11 slots each
 function barAb(p, i) { const id = p.bar && p.bar[i]; return id ? ABIL_BY_ID[id] || null : null; }
-function defaultBar(cls) {
-  const m = mainAbility(cls), rest = classAbilities(cls).filter(a => a !== m && a.type !== 'rez').slice().sort((x, y) => x.lvl - y.lvl);
+// the bar a character starts with: only the abilities already learned at that level (new ones are dragged from Abilities, K)
+function defaultBar(cls, spec, lvl = 1) {
+  const m = mainAbility(cls), rest = classAbilities(cls).filter(a => a !== m && a.type !== 'rez' && a.lvl <= lvl).slice().sort((x, y) => x.lvl - y.lvl);
   const b = [m.id, ...rest.map(a => a.id)].slice(0, BAR_SIZE);
   while (b.length < BAR_SIZE) b.push(null); return b;
 }
@@ -3119,7 +3136,7 @@ function drawCutGem(x, S, gem, tier, bare) {
   if (tier >= 5) { x.save(); x.globalCompositeOperation = 'lighter'; x.strokeStyle = rgb(col, 1, 0.5); x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, R * 1.25, 0, Math.PI * 2); x.stroke(); x.restore(); }
 }
 // Enchanting items: existing textured icon cells, recoloured in muted tones the way the off-hand tomes are (nothing new drawn)
-const ENCH_TIER_COL = ['#8a8a92', '#6a84a8', '#86689e', '#4e3a6a'], ROD_COL = ['#9a6038', '#82868e', '#94a8bc', '#584866'];
+const ENCH_TIER_COL = ['#8a8a92', '#6a84a8', '#86689e', '#4e3a6a', '#4e6a58'], ROD_COL = ['#9a6038', '#82868e', '#94a8bc', '#584866'];
 const ENCH_SCROLL_CELL = { weapon: 76, offhand: 73, shield: 73, head: 74, chest: 75, hands: 77, feet: 78, belt: 79, neck: 72, ring: 75 };
 function recolCell(i, col, S) {
   const t = makeCanvas(S, S), tx = t.getContext('2d'); tx.drawImage(iconCell(i), 0, 0);
@@ -3136,7 +3153,7 @@ function enchIcon(x, S, it, bare) {
   else if (/^ess\d/.test(it.id)) { halo(ENCH_TIER_COL[t], 0.12 + t * 0.05); cell = 87; col = ENCH_TIER_COL[t]; }
   else if (/^shard\d/.test(it.id)) { halo(ENCH_TIER_COL[t], 0.1 + t * 0.05); cell = 71; col = ENCH_TIER_COL[t]; }
   else if (D.type === 'tool') { cell = 104; col = ROD_COL[t]; }
-  else if (D.type === 'scroll') { const E = ENCH_BY_K[D.ench]; halo(ENCH_TIER_COL[(D.t || 1) - 1], 0.1 + (D.t || 1) * 0.05); cell = ENCH_SCROLL_CELL[E ? E.slot : 'weapon'] || 76; col = null; }
+  else if (D.type === 'scroll') { const E = ENCH_BY_K[D.ench]; halo(ENCH_TIER_COL[Math.min(ENCH_TIER_COL.length, D.t || 1) - 1], 0.1 + (D.t || 1) * 0.05); cell = ENCH_SCROLL_CELL[E ? E.slot : 'weapon'] || 76; col = null; }
   else { halo(D.type === 'draft' ? '#d0a040' : '#b89a50', D.type === 'draft' ? 0.3 : 0.22); cell = 224; col = null; } // a Runic Script or a Master's Draft: the parchment on a faint gold glow
   x.drawImage(recolCell(cell, col, S), 0, 0); return true;
 }
@@ -3570,6 +3587,37 @@ const WORLD_N = Math.round(300 * WS), TOWN = { x: Math.round(205.33 * WS), y: Ma
 const ZONE_C = [[185, 170], [250, 70], [125, 88], [112, 182], [238, 248], [45, 42], [128, 266], [36, 246]].map(([x, y]) => [Math.round(x * WS), Math.round(y * WS)]);
 const ZONE_W = [1.0, 1, 1, 1, 1, 1.05, 1.1, 1.05];
 const DUNGEON_ZONE = [3, 4, 6, 7];
+// more waystones (December 2026): after everything else is built, extra waystones go where the walk to the nearest one is
+// longest, until no open ground in the leveling zones is more than WS_REACH tiles from a waystone. No random numbers: the
+// same spots for everyone, and nothing else in the world moves. Each needs open ground the town can be walked to from,
+// off the roads and clear of other things.
+const WS_REACH = 60, WS_PER_ZONE = 4; // (with the zone's own: at most 4 in a zone)
+function addMoreWaystones(map, reserved) {
+  const N = map.w, open = i => !map.block[i] && map.zone[i] >= 0 && map.zone[i] < OW_ZONES;
+  // the ground that can be walked to from the town
+  const reach = new Uint8Array(N * map.h), q = [map.idx(TOWN.x, TOWN.y + 6)]; reach[q[0]] = 1;
+  while (q.length) { const i = q.pop(), x = i % N, y = (i / N) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const tx = x + dx, ty = y + dy; if (!map.inb(tx, ty)) continue; const j = ty * N + tx; if (!reach[j] && !map.block[j]) { reach[j] = 1; q.push(j); } } }
+  const near = (x, y, r) => map.objects.some(o => Math.abs(o.x - x) < r && Math.abs(o.y - y) < r);
+  const spotOk = (x, y) => { for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const tx = x + dx, ty = y + dy; if (!map.inb(tx, ty)) return false; const j = ty * N + tx; if (!open(j) || !reach[j] || reserved[j] || map.zone[j] !== map.zone[y * N + x]) return false; } return !near(x + 0.5, y + 0.5, 5); };
+  // each zone gets up to WS_PER_ZONE - 1 more, each placed where it shortens the walks in that zone the most
+  const pts = []; for (let y = 0; y < map.h; y += 8) for (let x = 0; x < N; x += 8) { const i = y * N + x; if (open(i) && reach[i]) pts.push([x, y, 1e9, map.zone[i]]); }
+  const upd = (wx, wy) => { for (const p of pts) { const d = Math.hypot(p[0] - wx, p[1] - wy); if (d < p[2]) p[2] = d; } };
+  for (const w of map.waystones) upd(w.x, w.y);
+  const cands = []; for (let y = 4; y < map.h; y += 12) for (let x = 4; x < N; x += 12) if (spotOk(x, y)) cands.push([x, y, map.zone[y * N + x]]);
+  for (let z = 0; z < OW_ZONES; z++) {
+    const P = pts.filter(p => p[3] === z), C = cands.filter(c => c[2] === z);
+    for (let k = 2; k <= WS_PER_ZONE; k++) {
+      if (!P.some(p => p[2] > WS_REACH)) break; // (every spot of the zone is near enough already)
+      let best = null, bg = 0;
+      for (const c of C) { let g = 0; for (const p of P) { const d = Math.hypot(p[0] - c[0], p[1] - c[1]); if (d < p[2]) g += p[2] - d; } if (g > bg) { bg = g; best = c; } }
+      if (!best || !spotOk(best[0], best[1])) break;
+      const ws = { type: 'waystone', x: best[0] + 0.5, y: best[1] + 0.5, zone: z, name: ZONES[z].name + ' Waystone ' + ['', 'I', 'II', 'III', 'IV', 'V'][k], id: 'w' + z + '_' + k, r: 1.6 };
+      map.objects.push(ws); map.waystones.push(ws); map.block[map.idx(best[0], best[1])] = 1;
+      for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (map.inb(best[0] + dx, best[1] + dy)) reserved[(best[1] + dy) * N + best[0] + dx] = 1;
+      upd(ws.x, ws.y);
+    }
+  }
+}
 function genOverworld() {
   const N = WORLD_N, map = new GameMap(N, N, 'world');
   const reserved = new Uint8Array(N * N), roadMask = new Uint8Array(N * N);
@@ -4121,6 +4169,7 @@ function genOverworld() {
   buildGuildQuarter(map, reserved);
   buildHollow(map, reserved); // Emberwright Hollow, the profession town east of the town
   buildTradePost(map);
+  addMoreWaystones(map, reserved);
   map.spawnPoint = { x: TOWN.x + 0.5, y: TOWN.y + 5.5 };
   map.reserved = reserved;
   return map;
@@ -4202,7 +4251,7 @@ function buildTown(map, reserved) {
   map.villagers = [];
   const vn = ['Elsa', 'Tomas', 'Bram', 'Wynn', 'Hollis', 'Greta', 'Pell', 'Ida', 'Corwin', 'Nell', 'Osric', 'Maude', 'Ansel', 'Brielle', 'Doran', 'Fenna', 'Garrick', 'Hilde'];
   const VR = new RNG(90210); // the same starting spots for everyone
-  for (let k = 0; k < 18; k++) {
+  for (let k = 0; k < 0; k++) { // (none any more: they only stood about; the code stays for later)
     let x, y; do { x = TX + VR.range(-24, 24); y = TY + VR.range(-24, 24); } while (map.blocked(x, y));
     const fem = k % 2 === 1;
     const lk = look(pick(['#6a4a2a', '#4a5a6a', '#6a3a3a', '#5a5a3a', '#3a3a4a']), pick(['#7a5a2a', '#3a4a5a', '#6a2a2a', '#4a5a2a', '#5a3a5a']), { helm: fem ? 'hair_long' : 'hair_short', female: fem, beard: !fem && k % 3 === 0, robe: k % 4 === 1 });
@@ -5031,7 +5080,7 @@ function buildMinimap(map) {
 // ===== Items, gems, inventory, stats =====
 // armor values are on the Dreadmyst scale: 300 Armor Value halves physical damage
 const ARMOR_SCALE = 0.3;
-const BAG_SIZE = 40, STASH_PAGE = 50, STASH_PAGES = 10, STASH_SIZE = STASH_PAGE * STASH_PAGES;
+const BAG_SIZE = 20, STASH_PAGE = 50, STASH_PAGES = 10, STASH_SIZE = STASH_PAGE * STASH_PAGES;
 
 function rollRarity(bonus = 0, minR = 0) {
   const w = [60, 28, 9, 2.5, 0.5].map((v, i) => i >= 2 ? v * (1 + bonus) : i === 1 ? v * (1 + bonus * 0.5) : v);
@@ -5736,7 +5785,7 @@ function gearSwitchMsg(was, gold) {
 // ===== Sound effects (synthesized with WebAudio, no files needed) =====
 const SFX = { ctx: null, master: null, bus: null, musicBus: null, last: {}, noiseBuf: null };
 // persistent settings (audio + display)
-function SETTINGS_DEFAULTS() { return { master: 0.8, sfx: 0.7, music: 0.45, sfxOn: true, musicOn: true, off: {}, plates: true, dmgNums: true, fps: true, gfx: 'high', shadows: true, rscale: 'auto', particles: 'auto', fpsCap: '300', uiScale: '1', tracker: true, confirmDestroy: true, keys: {} }; }
+function SETTINGS_DEFAULTS() { return { master: 0.8, sfx: 0.7, music: 0.45, sfxOn: true, musicOn: true, off: {}, plates: true, dmgNums: true, bagSplit: false, fps: true, gfx: 'high', shadows: true, rscale: 'auto', particles: 'auto', fpsCap: '300', uiScale: '1', tracker: true, confirmDestroy: true, keys: {} }; }
 const SETTINGS = Object.assign(SETTINGS_DEFAULTS(),
   (() => { try { return JSON.parse(localStorage.getItem('ashenveil_settings')) || {}; } catch (e) { return {}; } })());
 function saveSettings() { try { localStorage.setItem('ashenveil_settings', JSON.stringify(SETTINGS)); } catch (e) { } applyAudioSettings(); }
@@ -6074,7 +6123,7 @@ let P_ = null; // player
 // ---------- Player ----------
 function newCharacter(name, cls, gender, spec) {
   const c = { name, rank: (typeof srvRankFor === 'function' && srvRankFor(name)) || undefined, muted: !!G.srvMuted, cls, gender, bar: defaultBar(cls, spec), level: 1, xp: 0, alloc: { str: 0, agi: 0, int: 0, wil: 0, vit: 0 }, statPts: 0, gold: 25,
-    equip: {}, bag: new Array(BAG_SIZE).fill(null), quests: { main: 0, active: [], done: [] }, ws: ['town'], pos: null, created: Date.now() };
+    equip: {}, bag: new Array(BAG_SIZE).fill(null), bagV: 2, quests: { main: 0, active: [], done: [] }, ws: ['town'], pos: null, created: Date.now() };
   SLOTS.forEach(s => c.equip[s] = null);
   const C = CLASSES[cls];
   c.equip.weapon = makeGear(`n_${cls}_weapon`);
@@ -6097,6 +6146,7 @@ function giveStarterGem(save, c) {
 function makePlayer(c) {
   const p = Object.assign({}, c);
   p.skills = Object.assign({}, p.skills || {});
+  if (!((p.skills.lockpicking | 0) >= 1)) p.skills.lockpicking = 1; // everyone starts with Lockpicking 1 (the easiest chests need 1)
   p.bought = Object.assign({ hp: 0, mp: 0 }, p.bought || {});
   if (p.expBank === undefined) { let t = p.xp || 0; for (let L = 1; L < p.level; L++) t += xpToNext(L); p.expBank = Math.round(t * 0.25); } // one-time grant for older characters
   SLOTS.forEach(sl => migrateItem3(p.equip[sl])); p.bag.forEach(migrateItem3);
@@ -6111,14 +6161,16 @@ function makePlayer(c) {
   p.alloc = Object.assign({ str: 0, agi: 0, int: 0, wil: 0, vit: 0 }, p.alloc || {});
   if (p.statPts > 0) { const t = attrTotal(p); let x = 0; for (let i = 0; i < p.statPts; i++) x += attrCost(t + i); p.expBank = (p.expBank || 0) + x; } // old free points → EXP
   p.statPts = 0;
-  if (!Array.isArray(p.bar) || !p.bar.length) p.bar = defaultBar(p.cls, p.spec || 'arcane');
+  if (!Array.isArray(p.bar) || !p.bar.length) p.bar = defaultBar(p.cls, p.spec || 'arcane', p.level || 1);
   if (p.bar.length > BAR_SIZE) p.bar.length = BAR_SIZE;
   while (p.bar.length < BAR_SIZE) p.bar.push(null);
   // drop spells that no longer exist (e.g. the old Arcanist spell set)
   // class kits changed: any ability that is not part of this class's kit resets the bars to the new layout
-  { const own = new Set(classAbilities(p.cls).map(a => a.id)); if (p.bar.some(id => id && !own.has(id))) p.bar = defaultBar(p.cls); }
+  { const own = new Set(classAbilities(p.cls).map(a => a.id)); if (p.bar.some(id => id && !own.has(id))) p.bar = defaultBar(p.cls, null, p.level || 1); }
   // more bars (41 slots): unlocked abilities that did not fit before go into the free slots, once; your own layout is kept
   if ((p.barV || 1) < 2) { for (const ab of classAbilities(p.cls)) if ((p.level || 1) >= ab.lvl && !p.bar.includes(ab.id)) { const e = p.bar.indexOf(null); if (e >= 0) p.bar[e] = ab.id; } p.barV = 2; }
+  // abilities not learned yet never sit on the bars (their slots are left empty; learned ones are dragged on from Abilities, K)
+  { const L = p.level || 1; p.bar = p.bar.map(id => { const ab = id && ABIL_BY_ID[id]; return ab && ab.lvl > L ? null : id; }); }
   if (p.quests) { p.quests.active = (p.quests.active || []).filter(a => questDef(a.id)); p.quests.main = Math.min(p.quests.main | 0, QUESTS.length); }
   // repair (once): the refund marker was not saved, so the price-change refund ran on every login and paid back less than
   // was spent. Make unspent EXP at least everything earned minus what is spent now; keep what is spent as it is.
@@ -6137,7 +6189,7 @@ function makePlayer(c) {
   return p;
 }
 function playerToSave(p) {
-  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags'];
+  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags', 'bagV', 'bagX', 'pk'];
   const o = {}; keys.forEach(k => o[k] = p[k]);
   // log out where you stand; inside a dungeon you return to its entrance in the world
   o.pos = G.map && G.map.vd ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER, m: 'vd' } : G.map && G.map.kind === 'world' ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER } : (G.returnPos ? Object.assign({ x: G.returnPos.x, y: G.returnPos.y, wv: WORLD_VER }, G.returnPos.m ? { m: G.returnPos.m } : {}) : null);
@@ -6805,7 +6857,7 @@ function gainXp(x) {
     banner('Level ' + p.level, 'You feel stronger', '#ffd060'); sfx('levelup');
     log(`You have reached level ${p.level}! Your attributes, Health and Mana have grown.`, '#ffd060');
     for (let i = 0; i < 40; i++) G.parts.push({ x: p.x + rr(-0.6, 0.6), y: p.y + rr(-0.6, 0.6), z: rr(0, 20), vx: 0, vy: 0, vz: rr(60, 160), life: rr(0.8, 1.4), t: 0, col: '#ffd060', size: rr(2, 4), add: true });
-    for (const ab of classAbilities(p.cls)) if (ab.lvl === p.level) { log(`New ability unlocked: ${ab.name}! Drag it from your Abilities (K) onto the action bar.`, '#80d0ff'); banner('New Ability', ab.name, '#80d0ff'); if (!p.bar.includes(ab.id)) { const e = p.bar.indexOf(null); if (e >= 0) p.bar[e] = ab.id; } }
+    for (const ab of classAbilities(p.cls)) if (ab.lvl === p.level) { log(`New ability unlocked: ${ab.name}! Drag it from your Abilities (K) onto the action bar.`, '#80d0ff'); banner('New Ability', ab.name, '#80d0ff'); }
     if (p.level >= MAX_LEVEL) p.xp = 0;
     UI.refreshAll();
     saveGame();
@@ -6855,7 +6907,7 @@ function bossLoot(src, odds, dm, L, x, y) {
   if (Math.random() < O[0] * dm) dropAt(x, y, { item: rollTierGear(L, 3, P_.cls) });
   if (src && BOSS_SRC[src] && BOSS_SRC[src].items.length && Math.random() < O[1] * dm) { const it = rollBossItem(src, P_.cls); dropAt(x, y, { item: it }); }
   { const f = typeof rollFormula === 'function' && rollFormula(odds, L); if (f) dropAt(x, y, { item: f }); } // a Superior enchanting Runic Script, now and then
-  { const d = typeof rollDraft === 'function' && rollDraft(odds, L); if (d) dropAt(x, y, { item: d }); } // a Master's Draft (a Holy recipe), now and then
+  { const d = typeof rollDraft === 'function' && rollDraft(odds, L, src); if (d) dropAt(x, y, { item: d }); } // a Master's Draft (a Holy recipe), now and then
 }
 // chests and bosses share one loot roller
 function rollLoot(C, L, x, y, src) {
@@ -7074,7 +7126,7 @@ function questEvent(kind, x) {
   if (changed) UI.refreshQuests();
 }
 function questReward(q) {
-  const big = q.type === 'dungeon' || q.type === 'wboss', base = big ? 1.0 : q.type === 'elite' ? 0.8 : 0.45;
+  const big = q.type === 'dungeon' || q.type === 'wboss', base = big ? 1.0 : q.type === 'elite' ? 1.5 : 0.75; // (a hunt or gathering quest: 75% of a level; a zone champion: 1½ levels)
   // every quest pays a gear upgrade, never a jackpot: Radiant for hunts and gathering, Blessed for elites and dungeon bosses
   return { xp: Math.round(xpToNext(Math.max(q.req, 1)) * base), gold: Math.round(10 + q.req * (big ? 60 : q.type === 'elite' ? 25 : 12)), item: big || q.type === 'elite' ? 2 : 1 };
 }
@@ -10663,7 +10715,10 @@ const UI = {
     $('mmOut').onclick = () => { UI.mmZoom = Math.max(1.0, UI.mmZoom / 1.25); UI.drawMinimap(); };
     document.querySelectorAll('.chatside button').forEach(b => b.onclick = () => { const l = $('chatlog'); l.scrollTop = b.dataset.cs === 'up' ? l.scrollTop - 60 : b.dataset.cs === 'down' ? l.scrollTop + 60 : l.scrollHeight; });
     $('lootAllBtn').onclick = () => lootAll();
-    $('sortBag').onclick = () => { sortBagNow(); sfx('click'); };
+    $('sortBag').onclick = () => { sortBagNow(!!SETTINGS.bagSplit); sfx('click'); };
+    $('bagView').onclick = () => { SETTINGS.bagSplit = !SETTINGS.bagSplit; saveSettings(); UI.tip(null); UI.refreshBag(); if (UI.open_.settings) UI.refreshSettings(); sfx('click'); };
+    $('bagView').onmouseenter = e => UI.tip(`<div class="tt-name">${SETTINGS.bagSplit ? 'One Bag' : 'Split Bags'}</div><div class="tt-desc">${SETTINGS.bagSplit ? 'Show your inventory and all your bags as one big bag.' : 'Show each bag on its own, so you can keep them organized (Sort then sorts each bag by itself).'} Also in Settings → Interface.</div>`, e);
+    $('bagView').onmouseleave = () => UI.tip(null);
     $('sortStash').onclick = () => stashSortPage(UI.stashPage | 0);
   },
   // ---------- loot window ----------
@@ -10872,12 +10927,15 @@ const UI = {
     if (!UI._fbRes) { UI._fbRes = 1; addEventListener('resize', () => UI.fitBag()); }
     const P = $('p_bag'), el = $('bagGrid'); if (!P || !el || !P_ || P.classList.contains('hidden')) return;
     const n = P_.bag.length, z = typeof LAYOUT !== 'undefined' ? LAYOUT.zoomOf(P) : 1, cell = 43;
+    // Split Bags: every bag starts on a new row under its own name line, so count the rows that way
+    const segs = SETTINGS.bagSplit && typeof bagSegments === 'function' ? bagSegments(P_).map(x => x[1]) : null;
+    const rowsFor = c => segs ? segs.reduce((t, k) => t + Math.ceil(k / c) + 0.5, 0) : Math.ceil(n / c);
     const chrome = P.offsetHeight - el.offsetHeight; // (the header, frames and bottom bar around the grid)
     // first: as wide as needed to fit below where the window stands now (it keeps clear of the minimap); only when even
     // 16 columns would not fit there does it move up
     const top = Math.max(8, P.getBoundingClientRect().top), rowsHere = Math.floor(((innerHeight - 8 - top) / z - chrome + 3) / cell), rowsAll = Math.floor(((innerHeight - 16) / z - chrome + 3) / cell);
-    const rowsMax = Math.max(5, Math.ceil(n / 16) <= rowsHere ? rowsHere : rowsAll);
-    const cols = Math.max(8, Math.min(16, Math.ceil(n / rowsMax)));
+    const rowsMax = Math.max(5, rowsFor(16) <= rowsHere ? rowsHere : rowsAll);
+    let cols = 8; while (cols < 16 && rowsFor(cols) > rowsMax) cols++;
     if (el.dataset.cols !== String(cols)) { el.dataset.cols = cols; el.style.gridTemplateColumns = `repeat(${cols},40px)`; }
     const r = P.getBoundingClientRect();
     if (r.bottom > innerHeight - 8) { P.style.transform = 'none'; P.style.bottom = 'auto'; P.style.top = Math.max(8, Math.round((innerHeight - 8 - r.height) / z)) + 'px'; }
@@ -10891,7 +10949,16 @@ const UI = {
 
     if (!UI.open_.bag) return;
     const bagOf = i => { let s = BAG_SIZE; for (let k = 0; k < (p.bags || []).length; k++) { const n = typeof bagSize === 'function' ? bagSize(p.bags[k]) : 0; if (i < s + n) return k; s += n; } return -1; };
-    el.innerHTML = p.bag.map((it, i) => UI.slotHTML(it, `data-i="${i}" data-drop="bag"${i >= BAG_SIZE ? ` data-bg="${bagOf(i)}"` : ''}`)).join('');
+    const slot = i => UI.slotHTML(p.bag[i], `data-i="${i}" data-drop="bag"${i >= BAG_SIZE ? ` data-bg="${bagOf(i)}"` : ''}`);
+    const split = !!SETTINGS.bagSplit && typeof bagSegments === 'function';
+    el.classList.toggle('split', split);
+    $('bagView').textContent = split ? 'One Bag' : 'Split Bags';
+    if (!split) el.innerHTML = p.bag.map((it, i) => slot(i)).join('');
+    else el.innerHTML = bagSegments(p).map(([s, n, k]) => {
+      const b = k >= 0 && p.bags[k], D = b && PROF_ITEMS[b.id], used = p.bag.slice(s, s + n).filter(Boolean).length;
+      const name = k === -1 ? 'Inventory' : k === -2 ? 'Extra slots (they go away once emptied)' : D.name;
+      return `<div class="bsec"${D ? ` style="color:${D.col}"` : ''}><b>${esc(name)}</b><small>${used} / ${n}</small></div>` + Array.from({ length: n }, (_, j) => slot(s + j)).join('');
+    }).join('');
     { // the 4 bag slots: a bag adds its slots to the end of the inventory; click a worn bag to take it off (it must be empty)
       const S = $('bagSlots');
       if (S && Array.isArray(p.bags)) {
@@ -10968,10 +11035,12 @@ const UI = {
       right = `<div class="cgrp wk-sec" data-t="Vitals">${row('Health', `<i class="cv" style="color:#ff6a50">${fmt(st.maxHp + pend('b', 'hp'))}</i>`, '', 'b', 'hp')}${row('Mana', `<i class="cv" style="color:#5aa8ff">${fmt(st.maxMp + pend('b', 'mp'))}</i>`, '', 'b', 'mp')}${row('Armor Value', fmt(st.armor))}</div>
         <div class="cgrp wk-sec" data-t="Attributes">${['str', 'agi', 'wil', 'int', 'vit'].map(k => row(STAT_NAMES[k], st[k] + pend('a', k), '', 'a', k)).join('')}</div>
         <div class="cgrp wk-sec" data-t="Recovery">${row('Regeneration', st.regenR + pend('b', 'regen'), '', 'b', 'regen')}${row('Meditate', st.medR + pend('b', 'med'), '', 'b', 'med')}</div>
-        <div class="cgrp wk-sec" data-t="Player vs Player">${row('Player Kills', fmt(p.pk || 0))}${row('Arena Rating', fmt(p.arena || 0))}</div>`;
+        <div class="cgrp wk-sec" data-t="Player vs Player">${row('Player Kills', fmt(p.pk || 0))}${row('Arena Rating', p.arena ? fmt(p.arena) : '—')}</div>`;
     } else if (tab === 'combat') {
-      const w = p.equip.weapon, ranged = w && w.base === 'bow', wv = w ? (st.wdmg[0] + st.wdmg[1]) / 2 : 0, mVal = Math.round((w && !ranged ? wv : 0) + st.str / 2), rVal = Math.round((ranged ? wv : 0) + st.agi / 2);
-      right = `<div class="cgrp wk-sec" data-t="Weapon">${row('Melee Value', fmt(mVal))}${row('Melee Speed', (w && !ranged ? st.wspd : 2).toFixed(2))}${row('Ranged Value', fmt(rVal))}${row('Ranged Speed', (ranged ? st.wspd : 4).toFixed(2))}</div>
+      // the base of a hit, exactly as playerHit builds it (before the ability's %, Courage, buffs and weapon skill)
+      const w = p.equip.weapon, ranged = w && w.base === 'bow', md = st.mdmg || st.wdmg, base = 3 + p.level * 0.6, e = st.eff || st;
+      const mVal = Math.round((md[0] + md[1]) / 2 + e.str / 2 + base), rVal = Math.round((st.wdmg[0] + st.wdmg[1]) / 2 + e.agi / 2 + base);
+      right = `<div class="cgrp wk-sec" data-t="Weapon">${row('Melee Value', fmt(mVal))}${row('Melee Speed', (st.mspd || st.wspd).toFixed(2))}${row('Ranged Value', fmt(rVal))}${row('Ranged Speed', ranged ? st.wspd.toFixed(2) : '—')}</div>
         <div class="cgrp wk-sec" data-t="Critical strikes">${row('Melee Critical', st.mcritR + pend('b', 'mcrit'), '', 'b', 'mcrit')}${row('Ranged Critical', st.rcritR + pend('b', 'rcrit'), '', 'b', 'rcrit')}${row('Spell Critical', st.scritR + pend('b', 'scrit'), '', 'b', 'scrit')}</div>
         <div class="cgrp wk-sec" data-t="Defense">${row('Dodge Rating', st.dodgeR + pend('b', 'dodge'), '', 'b', 'dodge')}${row('Block Rating', st.blockR + pend('b', 'block'), C.offhands.includes('shield') ? '' : 'dim', 'b', 'block', C.offhands.includes('shield'))}</div>
         <div class="cgrp wk-sec" data-t="Resistances">${row('Resist Frost', `<i class="cv" style="color:#7fd8ff">${st.resistR.frost + pend('b', 'rfrost')}</i>`, '', 'b', 'rfrost')}${row('Resist Fire', `<i class="cv" style="color:#ff9a40">${st.resistR.fire + pend('b', 'rfire')}</i>`, '', 'b', 'rfire')}${row('Resist Shadow', `<i class="cv" style="color:#a070ff">${st.resistR.shadow + pend('b', 'rshadow')}</i>`, '', 'b', 'rshadow')}${row('Resist Holy', `<i class="cv" style="color:#ff70d0">${st.resistR.holy + pend('b', 'rholy')}</i>`, '', 'b', 'rholy')}</div>
@@ -10980,7 +11049,7 @@ const UI = {
       const srow = ([k, n]) => { const ok = classSkillOk(p.cls, k), v = skillVal(p, k); return row(n, `<i class="cv" style="color:${!ok ? '#e04a3a' : v ? '#9fe07a' : '#e8e0d0'}">${ok ? v + pend('s', k) : 0}</i>`, ok ? '' : 'dim', 's', k, ok && skillTrained(p, k) + pend('s', k) < skillCap(p, k)); };
       right = `<div class="cgrp wk-sec" data-t="Weapon skills">${SKILL_DEFS.slice(0, 8).map(srow).join('')}</div>
         <div class="cgrp wk-sec" data-t="Other skills">${SKILL_DEFS.slice(8).map(srow).join('')}</div>
-        <div class="chint wk-foot">Weapon skills grow by themselves from your attributes (STR/AGI/CUR for weapons and bows, INT/CUR for staves and wands, CUR for shields) and from gear. Lockpicking rises each time you pick a lock, Bartering each time you sell to a merchant. A red 0 means your class cannot use that weapon type. The total of each weapon skill goes up to <b>${skillCap(p, 'staves')}</b> at your level (5 per level, max 500); Bartering and Lockpicking max out at 100.</div>`;
+        <div class="chint wk-foot">Weapon skills grow by themselves from your attributes and gear (hover one to see how). A red 0: your class cannot use that weapon. Every skill goes up to <b>${skillCap(p, 'staves')}</b> at your level (5 per level; weapon skills max 500, Bartering and Lockpicking 100).</div>`;
     }
     const tabIcon = { general: silURL('chest'), combat: silURL('weapon'), skills: silURL('offhand') };
     const cr = combatRating(p);
@@ -11002,56 +11071,44 @@ const UI = {
     $('charBody').querySelectorAll('[data-sp]').forEach(b => { const [kind, k] = b.dataset.sp.split(':'); b.onclick = e => UI.pendAdd(kind, k, e.shiftKey ? 10 : 1); b.oncontextmenu = e => { e.preventDefault(); UI.pendRemove(kind, k); }; });
     const mainOf = k => Object.keys(CLASSES).filter(c => CLASSES[c].main === k).map(c => CLASSES[c].name)[0];
     const prim = k => k === C.main ? `<div class="tt-upg">Your primary attribute: raises all your damage (power +${Math.round((st.powerMul - 1) * 100)}% now).</div>` : `<div class="tt-sub">Primary attribute for the ${mainOf(k)}.</div>`;
+    const e = st.eff || st, cm = typeof courageMul === 'function' ? courageMul(p) : 1, cd = 1 + e.vit / (200 + 20 * L);
+    const per5 = v => fmt(Math.round(v * 5 * 10) / 10);
+    const catLine = '<div class="tt-sub">Melee: strikes and charges · Ranged: arrows and physical shots · Spell: every other ability</div>';
     const TIPS = {
-      'Health': `Represents the amount of damage you can take before dying.`,
-      'Mana': `A spiritual life force of energy and power that indicates longevity to cast spells and use abilities.`,
-      'Armor Value': `Reduces the damage taken by physical attacks up to half for 300 AV.`,
-      'Strength': `Increases the value of Combat/Skill stats and improves the damage you deal with Melee Weapons. Half of your total strength is applied to total Weapon Value.`,
-      'Agility': `Increases the value of Combat/Skill stats and improves the damage you deal with Ranged Weapons. Half of your total agility is applied to total Ranged Value.`,
-      'Intelligence': `Improves the effectiveness of certain magical abilities and skills.`,
-      'Willpower': `Improves the effectiveness of certain magical abilities, typically defensive spells.`,
-      'Courage': `Increases the value of Combat/Skill stats and the effectiveness of certain abilities.`,
-      'Ranged Speed': `Represents how often you can perform a ranged attack.`,
-      'Movement Speed': `How much faster you move than normal. Comes from gear (max +40%).`,
-      'Gold Find': `Extra gold from monsters and chests. Comes from gear.`,
-      'Magic Find': `Raises your chance of item drops.`,
-      'Weapon Damage': `Damage range of your equipped weapon. Abilities use it as their base damage.`,
-      'Weapon Speed': `Seconds per swing of your weapon. Abilities are balanced to a 1.5 sec weapon, so slow weapons don't make spells stronger.`,
-      'Attack Interval': `Time between basic weapon swings after Haste.`,
-      'Main Attack DPS': `Estimated damage per second of your ability in slot 1, including crits.`,
-      'Main Attack Hit': `Lowest and highest damage of one main attack with your current gear and buffs, before the enemy's armor.`,
-      'Main Attack Crit': `The most a critical main attack can hit for (150% of the highest normal hit).`,
-      'Ability Hit (100%)': `One hit of an ability with 100% damage. Hover any ability on your action bar or in the spellbook to see its own lowest–highest damage.`,
-      'Ability Power': `Bonus to all your damage from your primary attribute, measured against your level.`,
-      'Weapon Skill Bonus': `Extra damage from your skill with the weapon type you hold (Skills tab, up to +10%).`,
-      'Critical Damage': `Critical hits deal 150% damage.`,
-      'Damage Reduction': `Share of damage your Armor stops from an enemy of your level (max 75%). Higher-level enemies hit harder.`,
-      'Block (Shield Skill)': `Less damage taken from your Shields skill while a shield is equipped.`,
-      'Haste': `Faster weapon swings, from gear (max +50%).`,
-      'Regeneration': `From your Strength and Agility, plus gear. Each point heals ${(0.05 + p.level * 0.005).toFixed(2)} health per 5 sec at your level, on top of 1% of your max health.`,
-      'Meditate': `From your Willpower and Intelligence, plus gear. Each point restores ${(0.05 + p.level * 0.004).toFixed(2)} mana per 5 sec at your level, on top of your base mana regeneration.`,
-      'Melee Critical': `Your chance to deal 150% melee damage. More rating always helps, a little less with each point. Against a monster of your level: ${(critPct(st.mcritR, p.level) * 100).toFixed(1)}% (at most 50%).<div class="tt-mod">Modified By: STR/AGI/CUR, gear</div>`,
-      'Ranged Critical': `Your chance to deal 150% ranged damage. More rating always helps, a little less with each point. Against a monster of your level: ${(critPct(st.rcritR, p.level) * 100).toFixed(1)}% (at most 50%).<div class="tt-mod">Modified By: AGI/STR/CUR, gear</div>`,
-      'Spell Critical': `Your chance to deal 150% spell damage. More rating always helps, a little less with each point. Against a monster of your level: ${(critPct(st.scritR, p.level) * 100).toFixed(1)}% (at most 50%).<div class="tt-mod">Modified By: INT/CUR, gear</div>`,
-      'Dodge Rating': `Your chance to Dodge melee and ranged attacks and abilities. More rating always helps, a little less with each point. Against a monster of your level: ${(dodgePct(st.dodgeR, p.level) * 100).toFixed(1)}% (at most 30%).<div class="tt-mod">Modified By: AGI, gear</div>`,
-      'Block Rating': `Your chance to Block melee and ranged attacks and abilities while you hold a Shield: a blocked hit loses two thirds of its damage. It is your Shields skill. Against a monster of your level: ${(blockPct(st.blockR, p.level) * 100).toFixed(1)}% (at most 30%).<div class="tt-mod">Modified By: CUR, Shield Skill on shields</div>`,
-      'Resist Frost': `Lowers every Frost hit you take (like Armor Value does for physical hits), up to half. Against a monster of your level: ${Math.round(resistPct(st.resistR.frost, p.level) * 100)}% less.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
-      'Resist Fire': `Lowers every Fire hit you take (like Armor Value does for physical hits), up to half. Against a monster of your level: ${Math.round(resistPct(st.resistR.fire, p.level) * 100)}% less.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
-      'Resist Shadow': `Lowers every Shadow hit you take (like Armor Value does for physical hits), up to half. Against a monster of your level: ${Math.round(resistPct(st.resistR.shadow, p.level) * 100)}% less.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
-      'Resist Holy': `Lowers every Holy hit you take (like Armor Value does for physical hits), up to half. Against a monster of your level: ${Math.round(resistPct(st.resistR.holy, p.level) * 100)}% less.<div class="tt-mod">Modified By: CUR/WIL/INT</div>`,
-      'Melee Value': `The amount of damage that you deal with a basic melee attack.`,
-      'Ranged Value': `The amount of damage that you deal with a basic ranged attack.`,
-      'Melee Speed': `Represents how often you can perform a melee attack.`,
-      'Critical Chance': `Melee / ranged / spell critical chance. Critical hits deal 150% damage.`,
-      'Combat Rating': `Overall power of your gear (item level, quality and gems) plus your level. 10,000 is a full set of level 100 Godly items with their gems at level 100.`,
+      'Health': `How much damage you can take before you die: 80 + 55 per level, plus Health from gear and buffs (food).`,
+      'Mana': `What your abilities cost: 60 + 14 per level, plus Mana from gear and buffs (fish dishes).`,
+      'Armor Value': `From gear (and buffs). Lowers the physical damage you take by 1% per 6 points, up to half at 300. Now: ${Math.round(armorReduction(st.armor) * 100)}% less. Spells and fire, frost, shadow or holy hits are lowered by your Resistances instead. Enemies above your level hit 6% harder per level.`,
+      'Strength': `+½ per point to the base of every melee hit (above 6 points per level each point counts a little less).<br>Melee and Ranged Critical +0.3 · Regeneration +0.15 · sword, axe, mace, dagger and bow skills +0.3 per point.`,
+      'Agility': `+½ per point to the base of every ranged hit (above 6 points per level each point counts a little less).<br>Melee and Ranged Critical +0.3 · Dodge +0.15 · Regeneration +0.15 · sword, axe, mace, dagger and bow skills +0.3 per point.`,
+      'Intelligence': `Spell damage: now +${Math.round((st.powerMul - 1) * 100)}% (more Intelligence for your level, more power). Healing and shields: half as much as Willpower.<br>Spell Critical +0.3 · every Resistance +0.3 · Meditate +0.3 · staff and wand skills +0.3 per point.`,
+      'Willpower': `Healing, heals over time and absorb shields you cast: now +${Math.round((cm - 1) * 100)}% (Intelligence counts half here).<br>Every Resistance +0.3 · Meditate +0.3 per point.`,
+      'Courage': `Melee and ranged damage: now +${Math.round((cd - 1) * 100)}%.<br>Melee Critical +0.3 · Ranged Critical +0.5 · Spell Critical +0.3 · every Resistance +0.3 · every weapon skill +0.3 · Shields skill (Block) +0.45 per point.`,
+      'Regeneration': `Health back while you fight: 1% of your max health plus 0.2 per point every 5 sec (now ${per5(st.regen)}). Out of combat (5 sec after you last hit or were hit) another 15% of your max health every 5 sec. From Strength and Agility (0.15 per point), gear and food.`,
+      'Meditate': `Mana back while you fight: 6% of your max mana plus 0.15 per point every 5 sec (now ${per5(st.mpRegen)}). Out of combat (5 sec after you last hit or were hit) another 10% of your max mana every 5 sec. From Willpower and Intelligence (0.3 per point), gear and buffs.`,
+      'Melee Critical': `Chance for a melee hit to deal 150% damage. Each point helps a little less than the one before. Against a monster of your level: ${(Math.min(0.75, critPct(st.mcritR, L) + st.crit) * 100).toFixed(1)}% (rating gives at most 50%; with gear and buffs at most 75%).${catLine}<div class="tt-mod">From: Strength, Agility and Courage (0.3 per point), gear</div>`,
+      'Ranged Critical': `Chance for a ranged hit to deal 150% damage. Each point helps a little less than the one before. Against a monster of your level: ${(Math.min(0.75, critPct(st.rcritR, L) + st.crit) * 100).toFixed(1)}% (rating gives at most 50%; with gear and buffs at most 75%).${catLine}<div class="tt-mod">From: Strength and Agility (0.3 per point), Courage (0.5 per point), gear</div>`,
+      'Spell Critical': `Chance for a spell to deal 150% damage (damage over time never crits). Each point helps a little less than the one before. Against a monster of your level: ${(Math.min(0.75, critPct(st.scritR, L) + st.crit) * 100).toFixed(1)}% (rating gives at most 50%; with gear and buffs at most 75%).${catLine}<div class="tt-mod">From: Intelligence and Courage (0.3 per point), gear</div>`,
+      'Dodge Rating': `Chance to dodge a physical attack (melee or ranged) completely; spells and fire, frost, shadow or holy hits cannot be dodged. Each point helps a little less than the one before. Against a monster of your level: ${(dodgePct(st.dodgeR, L) * 100).toFixed(1)}% (at most 30%).<div class="tt-mod">From: Agility (0.15 per point), gear</div>`,
+      'Block Rating': `Only while you hold a shield: chance to block a physical attack (melee or ranged), which then does a third of its damage. It is your Shields skill. Against a monster of your level: ${(blockPct(st.blockR, L) * 100).toFixed(1)}% (at most 30%).<div class="tt-mod">From: Courage (0.45 per point), Shield Skill on Holy and Godly shields</div>`,
+      'Resist Frost': `Lowers every Frost hit you take, up to half. Each point helps a little less than the one before. Against a monster of your level: ${Math.round(resistPct(st.resistR.frost, L) * 100)}% less.<div class="tt-mod">From: Courage, Willpower and Intelligence (0.3 per point), gear</div>`,
+      'Resist Fire': `Lowers every Fire hit you take, up to half. Each point helps a little less than the one before. Against a monster of your level: ${Math.round(resistPct(st.resistR.fire, L) * 100)}% less.<div class="tt-mod">From: Courage, Willpower and Intelligence (0.3 per point), gear</div>`,
+      'Resist Shadow': `Lowers every Shadow hit you take, up to half. Each point helps a little less than the one before. Against a monster of your level: ${Math.round(resistPct(st.resistR.shadow, L) * 100)}% less.<div class="tt-mod">From: Courage, Willpower and Intelligence (0.3 per point), gear</div>`,
+      'Resist Holy': `Lowers every Holy hit you take, up to half. Each point helps a little less than the one before. Against a monster of your level: ${Math.round(resistPct(st.resistR.holy, L) * 100)}% less.<div class="tt-mod">From: Courage, Willpower and Intelligence (0.3 per point), gear</div>`,
+      'Melee Value': `The base of every melee hit: your melee weapon's average damage + half your Strength + 3 + 0.6 per level. An ability deals its own % of this, and Courage, buffs and your weapon skill add on top. Your main attack uses the weapon's full hit; other abilities count the weapon as a 1.5 sec weapon, so a slow weapon does not make them stronger.`,
+      'Ranged Value': `The base of every ranged hit: your weapon's average damage + half your Agility + 3 + 0.6 per level. An ability deals its own % of this, and Courage, buffs and your weapon skill add on top. Ranged abilities count the weapon as a 1.5 sec weapon, so a slow bow does not make them stronger.`,
+      'Melee Speed': `Your melee weapon's speed in seconds. It does not change how often you attack (every ability, your main attack too, waits for the global cooldown of about 1 sec), so a slower weapon makes your main attack (slot 1) hit harder. Other abilities count every weapon as a 1.5 sec weapon.`,
+      'Ranged Speed': `Your bow's speed in seconds (— without a bow). Ranged abilities count every bow as a 1.5 sec weapon, so it changes neither their damage nor how often you can use them (the global cooldown of about 1 sec).`,
+      'Player Kills': `Players you have knocked out in Arena matches (the hit that took them down).`,
+      'Arena Rating': `Your best Arena rating this week, over every match type and level bracket you played (everyone starts each week at ${typeof ARENA_START !== 'undefined' ? ARENA_START : 1000}; the ladders start over every Monday). — when you have not played this week.`,
+      'Combat Rating': `Overall power of your gear plus your level: every worn item counts its item level × its quality (Normal 1.0 up to Godly 1.38) and its gems, and every level adds 15. 10,000 is the most: a full set of level 100 Godly items with four Exalted Draconic gems each, at level 100.`,
       'Progression': `Your EXP towards the next level.`,
       'Rank': `Combat Rating ranks: Unproven, Novice (500), Seasoned (1,500), Veteran (3,000), Renowned (4,200), Heroic (6,000), Legendary (7,500), Mythic (9,000).`,
     };
     $('charBody').querySelectorAll('[data-tipk]').forEach(r => { const t = TIPS[r.dataset.tipk]; if (!t || r.dataset.skill) return; r.onmouseenter = e => UI.tip(`<div class="tt-desc stattip">${t}</div>`, e); r.onmouseleave = () => UI.tip(null); });
     const CTIPS = { 'Progression': 'Progress to your next level.', 'Cost': 'EXP the points you picked will cost. Confirm to buy them, Cancel to drop them.' };
     $('charBody').querySelectorAll('.clbl').forEach(l => { const t = CTIPS[l.textContent]; if (!t) return; const v = l.nextElementSibling; [l, v].forEach(el => { el.onmouseenter = e => UI.tip(`<div class="tt-name">${l.textContent}</div><div class="tt-desc">${t}</div>`, e); el.onmouseleave = () => UI.tip(null); }); });
-    const SK_TIP = { bartering: `Sell items to merchants for more gold (+0.5% per point, +50% at 100) and buy for less (−0.2% per point). Rises as you sell to merchants. Now: +${Math.round(barterBonus(p) * 100)}% sell, −${Math.round(barterDiscount(p) * 100)}% buy.`, lockpicking: `Open locked chests: each chest shows the Lockpicking it needs (dungeon chests need the dungeon level, up to 100). Rises each time you pick a lock, fastest on locks close to your skill. Also +0.5% chest gold per point. Now: +${Math.round(lockBonus(p) * 100)}% chest gold.`, shields: `Reduces damage taken while you carry a shield (0.02% per point, 10% at 500). Now: ${(shieldBonus(p) * 100).toFixed(1)}%.` };
-    $('charBody').querySelectorAll('[data-skill]').forEach(r => { const k = r.dataset.skill; r.onmouseenter = e => UI.tip(`<div class="tt-name">${SKILL_DEFS.find(d => d[0] === k)[1]}</div><div class="tt-desc">${SK_TIP[k] || `Improves your accuracy and damage with this weapon type. Trained: ${skillTrained(p, k)} · from attributes and gear: ${skillPassive(p, k)}.`}</div><div class="tt-sub">${skillVal(p, k) >= skillCap(p, k) ? 'At cap' : 'Next point: ' + fmt(skillCost(skillVal(p, k))) + ' EXP'} · cap ${skillCap(p, k)}${SKILL_MAX[k] ? ' (max ' + SKILL_MAX[k] + ')' : ''}</div>`, e); r.onmouseleave = () => UI.tip(null); });
+    const SK_TIP = { bartering: `Sell items to merchants for more gold (+0.5% per point, +50% at 100) and buy for less (−0.2% per point). Rises as you sell to merchants. Now: +${Math.round(barterBonus(p) * 100)}% sell, −${Math.round(barterDiscount(p) * 100)}% buy.`, lockpicking: `Everyone starts with 1. Opens locked chests: each chest shows the Lockpicking it needs (chests in the world: their level; in dungeons: about the dungeon's level; never more than 100). Picking a lock raises it: +2 for a lock at most 5 below your skill, +1 for one 6–15 below, and now and then +1 for an easier one. Also +0.5% gold from chests per point. Now: +${Math.round(lockBonus(p) * 100)}% chest gold.`, shields: `While you hold a shield: 0.02% less damage taken per point (10% at 500), and it is your Block Rating. Now: ${(shieldBonus(p) * 100).toFixed(1)}% less damage. From Courage (0.45 per point) and the Shield Skill on Holy and Godly shields.` };
+    $('charBody').querySelectorAll('[data-skill]').forEach(r => { const k = r.dataset.skill; r.onmouseenter = e => UI.tip(`<div class="tt-name">${SKILL_DEFS.find(d => d[0] === k)[1]}</div><div class="tt-desc">${SK_TIP[k] || `While you hold a weapon of this type: +0.02% damage per point (+10% at 500). Now: +${(skillVal(p, k) * 0.02).toFixed(1)}%. From attributes and gear: ${skillPassive(p, k)}${skillTrained(p, k) ? ` · kept from earlier training: ${skillTrained(p, k)}` : ''}.<div class="tt-mod">From: ${k === 'staves' || k === 'wands' ? 'Intelligence and Courage (0.3 per point)' : 'Strength, Agility and Courage (0.3 per point)'}, Weapon Skill on gear (while you hold one)</div>`}</div><div class="tt-sub">${skillVal(p, k) >= skillCap(p, k) ? 'At the cap for your level' : 'Cap at your level'}: ${skillCap(p, k)} (5 per level, max ${SKILL_MAX[k] || 500})</div>`, e); r.onmouseleave = () => UI.tip(null); });
     $('charBody').querySelectorAll('.ctab').forEach(b => b.onclick = () => { UI.charTab = b.dataset.ct; sfx('click', 0.5); UI.refreshChar(); });
   },
   refreshStash() {
@@ -11069,22 +11126,34 @@ const UI = {
     if (!UI.open_.vendor) return;
     const p = P_, v = G.vendor; if (!v) return;
     $('vendorTitle').textContent = `${v.name} — ${v.title}`;
+    const price = n => `<span class="coin"></span>${fmt(n)}`;
     let h = '';
-    if (v.role === 'provisioner') {
+    const bb = Array.isArray(p.bb) ? p.bb : [], tab = UI.vTab === 'bb' ? 'bb' : 'sale';
+    const tabs = `<div class="wk-tabs vtabs"><button class="wk-tab ${tab === 'sale' ? 'on' : ''}" data-vt="sale">For sale</button><button class="wk-tab ${tab === 'bb' ? 'on' : ''}" data-vt="bb">Buy back (${bb.length})</button></div>`;
+    if (tab === 'bb') {
+      h += `<p class="npctext">"Changed your mind? I still have what you sold me. Same price you got."</p>` + tabs;
+      h += `<div class="wk-sec"><div class="wk-sh">Buy back</div>` + (bb.length ? bb.map((e, k) => `<div class="vrow" data-bbi="${k}"><img src="${itemIcon(e.it)}" style="border-color:${itemColor(e.it)}"><div><b style="color:${itemColor(e.it)}">${esc(itemName(e.it))}${e.it.qty > 1 ? ' x' + e.it.qty : ''}</b><small>Sold to a merchant</small></div><button class="btn small vbuy" data-bb="${k}" ${p.gold >= e.g ? '' : 'disabled'}>${price(e.g)}</button></div>`).join('') : '<div class="qnote">Nothing to buy back. The last 12 things you sell to merchants wait here until you log out.</div>') + `</div>`;
+    } else if (v.role === 'provisioner') {
       const pp = potionPrice();
-      h += `<p class="npctext">"Draughts and rations from the caravans. Coin first."</p>
-      <div class="vrow"><img src="${itemIcon({ kind: 'potion', id: 'hp' })}"><div><b>Healing Draught</b><small>Restores 45% health · 1 min cooldown</small></div><button class="btn small" data-buy="hp">${pp}g</button><button class="btn small" data-buy="hp5">x5</button></div>
-      <div class="vrow"><img src="${itemIcon({ kind: 'potion', id: 'mp' })}"><div><b>Mana Draught</b><small>Restores 50% mana · 1 min cooldown</small></div><button class="btn small" data-buy="mp">${pp}g</button><button class="btn small" data-buy="mp5">x5</button></div>`;
+      h += `<p class="npctext">"Draughts and rations from the caravans. Coin first."</p>${tabs}
+      <div class="wk-sec"><div class="wk-sh">For sale</div>
+      <div class="vrow"><img src="${itemIcon({ kind: 'potion', id: 'hp' })}"><div><b>Healing Draught</b><small>Restores 45% health · 1 min cooldown</small></div><button class="btn small vbuy" data-buy="hp">${price(pp)}</button><button class="btn small" data-buy="hp5">x5</button></div>
+      <div class="vrow"><img src="${itemIcon({ kind: 'potion', id: 'mp' })}"><div><b>Mana Draught</b><small>Restores 50% mana · 1 min cooldown</small></div><button class="btn small vbuy" data-buy="mp">${price(pp)}</button><button class="btn small" data-buy="mp5">x5</button></div></div>`;
     } else {
       refreshStock(v);
       const NP = Math.max(1, Math.ceil(v.stock.length / SHOP_PER_PAGE));
-      h += `<p class="npctext">"The tier gear of your level and the two tiers below it. Buy as many as you like."</p>`;
+      h += `<p class="npctext">"The tier gear of your level and the two tiers below it. Buy as many as you like."</p>${tabs}`;
       const pg = clamp(v.page || 0, 0, NP - 1); v.page = pg;
-      h += `<div class="shop-pager"><button class="btn small" id="shopPrev" ${pg ? '' : 'disabled'}>&#9664;</button><span>Page ${pg + 1} / ${NP}</span><button class="btn small" id="shopNext" ${pg < NP - 1 ? '' : 'disabled'}>&#9654;</button></div>`;
-      h += v.stock.map((it, i) => (i < pg * SHOP_PER_PAGE || i >= (pg + 1) * SHOP_PER_PAGE) ? '' : it ? `<div class="vrow" data-si="${i}"><img src="${itemIcon(it)}" style="border-color:${itemColor(it)}"><div><b style="color:${itemColor(it)}">${esc(it.name)}</b><small>${RARITY[it.rarity].name} · ${gearLabel(it)} · Lv ${it.req}${canUse(p, it) ? '' : ' · <span style="color:#e06050">unusable</span>'}</small></div><button class="btn small" data-bi="${i}">${fmt(buyPrice(it))}g</button></div>` : '').join('') || '<div class="qnote">Nothing for sale here yet.</div>';
+      h += `<div class="wk-sec"><div class="wk-sh vsh"><span>For sale</span><span class="vpg"><button class="btn small" id="shopPrev" ${pg ? '' : 'disabled'}>&#9664;</button><i>Page ${pg + 1} / ${NP}</i><button class="btn small" id="shopNext" ${pg < NP - 1 ? '' : 'disabled'}>&#9654;</button></span></div>`;
+      h += v.stock.map((it, i) => (i < pg * SHOP_PER_PAGE || i >= (pg + 1) * SHOP_PER_PAGE) ? '' : it ? `<div class="vrow" data-si="${i}"><img src="${itemIcon(it)}" style="border-color:${itemColor(it)}"><div><b style="color:${itemColor(it)}">${esc(it.name)}</b>${canUse(p, it) ? '' : '<em class="vno">unusable</em>'}<small>${RARITY[it.rarity].name} · ${gearLabel(it)} · Lv ${it.req}</small></div><button class="btn small vbuy" data-bi="${i}">${price(buyPrice(it))}</button></div>` : '').join('') || '<div class="qnote">Nothing for sale here yet.</div>';
+      h += `</div>`;
     }
-    h += `<div class="vsep"></div><button class="btn" id="sellJunk">Sell Normal &amp; Radiant gear below your tier</button> <button class="btn" id="sellMats">Sell all materials</button><div class="hint">Right-click items in your bag to sell them. Every merchant buys anything.</div>`;
+    h += `<div class="wk-bar vbar"><span class="wk-gold"><span class="coin"></span>${p.gold.toLocaleString()} gold</span><span class="vbtns"><button class="btn small" id="sellJunk" title="Sells every Normal and Radiant gear piece below your tier">Sell old gear</button><button class="btn small" id="sellMats">Sell materials</button></span></div>
+      <div class="wk-foot">Right-click an item in your bag to sell it. Every merchant buys anything. "Sell old gear" sells your Normal and Radiant gear below your tier.</div>`;
     $('vendorBody').innerHTML = h;
+    $('vendorBody').querySelectorAll('[data-vt]').forEach(b => b.onclick = () => { UI.vTab = b.dataset.vt; sfx('click', 0.4); UI.refreshVendor(); });
+    $('vendorBody').querySelectorAll('[data-bb]').forEach(b => b.onclick = () => buyBack(+b.dataset.bb));
+    $('vendorBody').querySelectorAll('[data-bbi]').forEach(el => { el.onmouseenter = e => { const x = bb[+el.dataset.bbi]; if (x) UI.tip(UI.itemTip(x.it, 'bag'), e); }; el.onmouseleave = () => UI.tip(null); });
     $('vendorBody').querySelectorAll('[data-buy]').forEach(b => b.onclick = () => buyFromProvisioner(b.dataset.buy));
     $('vendorBody').querySelectorAll('[data-bi]').forEach(b => b.onclick = () => buyStock(v, +b.dataset.bi));
     if ($('shopPrev')) { $('shopPrev').onclick = () => { v.page = Math.max(0, (v.page || 0) - 1); UI.refreshVendor(); }; $('shopNext').onclick = () => { v.page = Math.min(Math.ceil(v.stock.length / SHOP_PER_PAGE) - 1, (v.page || 0) + 1); UI.refreshVendor(); }; }
@@ -11125,7 +11194,7 @@ const UI = {
     if (o.role === 'tradepost') { UI.openTradePost(o); return; }
     if (FAIRE_ROLES.includes(o.role)) { UI.openFaire(o); return; }
     G.towerNpc = null; G.questNpc = o.role === 'quest' || o.role === 'dquest' || o.role === 'vquest' ? o : null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
-    if (o.role === 'shop' || o.role === 'provisioner') { G.vendor = o; UI.close('dialog'); UI.open('vendor'); UI.open('bag'); return; }
+    if (o.role === 'shop' || o.role === 'provisioner') { G.vendor = o; UI.vTab = 'sale'; UI.close('dialog'); UI.open('vendor'); UI.open('bag'); return; }
     if (o.role === 'jeweler') { G.vendor = o; UI.open('jeweler'); UI.open('bag'); return; }
     if (o.role === 'enchanter') { G.vendor = o; UI.close('dialog'); UI.open('enchanter'); UI.open('bag'); return; }
     if (o.role === 'proftrainer') { UI.openTrainer(o); return; }
@@ -11210,11 +11279,16 @@ const UI = {
     const p = P_;
     const all = G.world.waystones.concat(p.level >= VD_GATE_LVL || p.ws.some(id => /^v\d$/.test(id)) ? vdMap().waystones : []); // (Verdrath's rune circles from level 100)
     const nK = all.filter(w => p.ws.includes(w.id)).length;
-    $('waysBody').innerHTML = `<div class="wk-head" style="margin-bottom:8px"><div class="wk-ht"><b>Waystones</b><small>Travel instantly to any you have found</small></div><div class="wk-hb"><div class="pfbar"><i style="width:${nK / all.length * 100}%"></i><b>${nK} / ${all.length} found</b></div></div></div><div class="wk-sec wk-ways">` + all.map(w => {
-      const known = p.ws.includes(w.id), z = w.zone >= 0 ? ZONES[w.zone] : null;
-      return `<button class="btn wbtn" ${known ? '' : 'disabled'} data-w="${w.id}">${known ? w.name : 'Undiscovered'}${z ? ` <small>Lv ${z.min}-${z.max}</small>` : ''}</button>`;
-    }).join('') + '</div>';
-    $('waysBody').querySelectorAll('[data-w]').forEach(b => b.onclick = () => travelTo(b.dataset.w));
+    $('waysBody').innerHTML = `<div class="wk-head" style="margin-bottom:8px"><div class="wk-ht"><b>Waystones</b><small>Travel instantly to any you have found</small></div><div class="wk-hb"><div class="pfbar"><i style="width:${nK / all.length * 100}%"></i><b>${nK} / ${all.length} found</b></div></div></div><div class="wk-sec wk-ways">` + (() => {
+      // one line per place: the towns, then every zone with its waystones side by side (I is the zone's first)
+      const btn = (w, label) => { const known = p.ws.includes(w.id); return `<button class="btn small wsb" ${known ? '' : 'disabled'} data-w="${w.id}" data-wn="${esc(known ? w.name : 'Undiscovered waystone')}">${label}</button>`; };
+      const groups = []; const byZ = new Map();
+      for (const w of all) { const k = w.zone >= 0 ? 'z' + w.zone : w.id; if (!byZ.has(k)) { const g = { k, z: w.zone, list: [] }; byZ.set(k, g); groups.push(g); } byZ.get(k).list.push(w); }
+      groups.sort((a, b) => (a.z >= 0 ? a.z : -1) - (b.z >= 0 ? b.z : -1));
+      return groups.map(g => { const z = g.z >= 0 ? ZONES[g.z] : null, nm = z ? z.name : g.list[0].name.replace(/ Waystone$/, '');
+        return `<div class="wsrow"><span><b>${esc(nm)}</b>${z ? `<small>Lv ${z.min}-${z.max}</small>` : ''}</span><span class="wsbs">${g.list.map((w, i) => btn(w, g.list.length > 1 ? ['I', 'II', 'III', 'IV', 'V', 'VI'][i] || String(i + 1) : 'Travel')).join('')}</span></div>`; }).join('');
+    })() + '</div>';
+    $('waysBody').querySelectorAll('[data-w]').forEach(b => { b.onclick = () => travelTo(b.dataset.w); b.onmouseenter = e => UI.tip(`<div class="tt-name">${b.dataset.wn}</div>`, e); b.onmouseleave = () => UI.tip(null); });
     UI.open('ways');
   },
   refreshSpells() {
@@ -11278,6 +11352,8 @@ const UI = {
         <h4>In the world</h4>
         ${tog('plates', S.plates, 'Monster names & health bars')}
         ${tog('dmgNums', S.dmgNums, 'Floating damage numbers')}
+        <h4>Inventory</h4>
+        ${tog('bagSplit', !!S.bagSplit, 'Split Bags', 'Off: One Bag (your inventory and all bags as one big bag). On: each bag shown on its own. Also a button in the inventory')}
         <h4>Screen</h4>
         ${tog('fps', S.fps, 'FPS counter')}
         ${tog('tracker', S.tracker !== false, 'Quest tracker', 'Objectives under the minimap')}
@@ -11301,7 +11377,7 @@ const UI = {
     // Interface size: the number follows while dragging, the size changes when you let go (the window itself resizes)
     const us = B.querySelector('#setUiScale'); if (us) { us.oninput = () => { us.nextElementSibling.textContent = us.value + '%'; }; us.onchange = () => { SETTINGS.uiScale = String(us.value / 100); saveSettings(); UI.applyVisualSettings(); }; }
     B.querySelectorAll('[data-vol="sfx"]').forEach(el => el.onchange = () => sfx('loot', 1, undefined, undefined, true));
-    B.querySelectorAll('[data-tog]').forEach(el => el.onclick = () => { const k = el.dataset.tog; const cur = k === 'shadows' || k === 'confirmDestroy' || k === 'tracker' || k === 'bars34' ? SETTINGS[k] !== false : !!SETTINGS[k]; SETTINGS[k] = !cur; saveSettings(); UI.applyVisualSettings(); UI.refreshSettings(); });
+    B.querySelectorAll('[data-tog]').forEach(el => el.onclick = () => { const k = el.dataset.tog; const cur = k === 'shadows' || k === 'confirmDestroy' || k === 'tracker' || k === 'bars34' ? SETTINGS[k] !== false : !!SETTINGS[k]; SETTINGS[k] = !cur; saveSettings(); UI.applyVisualSettings(); if (k === 'bagSplit') UI.refreshBag(); UI.refreshSettings(); });
     B.querySelectorAll('[data-set]').forEach(el => el.onclick = () => { const k = el.dataset.set; let v = el.dataset.v;
       if (k === 'renderer') { if ((SETTINGS.renderer || 'auto') === v) return; SETTINGS[k] = v; saveSettings(); saveGame(); location.reload(); return; }
       SETTINGS[k] = v; if (k === 'gfx') { SETTINGS.rscale = 'auto'; SETTINGS.particles = 'auto'; } if (k === 'moveMode') { G.move = {}; if (P_) P_.path = null; G.mouse.down = false; G.mouse.holdMove = false; } saveSettings(); UI.applyVisualSettings(); UI.refreshSettings(); });
@@ -12137,7 +12213,7 @@ function refreshStock(v) {
     v.stock.push(makeGear(id, null, gearMinQ(d)));
   }
 }
-const SHOP_PAGES = 5, SHOP_PER_PAGE = 8;
+const SHOP_PAGES = 5, SHOP_PER_PAGE = 6; // (6 a page: the window fits on screen without scrolling)
 function buyStock(v, i) {
   const p = P_, it0 = v.stock[i]; if (!it0) return;
   const it = it0.gid ? makeGear(it0.gid) : it0, c = buyPrice(it);
@@ -12376,6 +12452,8 @@ function _abWith(test, fallbackCol) {
 }
 const _debImg = {};
 function debImg(k, test, col) { return _debImg[k] || (_debImg[k] = _abWith(test, col)); }
+// the monster fields monDebuffs reads (the game server sends these for a player's target)
+const DEB_KEYS = ['stun', 'sleepT', 'fearT', 'banishT', 'frozenT', 'slowT', 'slowF', 'chainedT', 'silenceT', 'pacifyT', 'fireVulnT', 'fireVulnPct', 'ignitedT', 'vulnT', 'vulnPct', 'stackT', 'stacks', 'stackPct', 'weakT', 'weakPct', 'healRedT', 'healRedPct'];
 function monDebuffs(m) {
   const out = [], add = (id, name, desc, t, img) => out.push({ id, name, desc, t, img });
   if (m.banishT > 0 && m.frozenT > 0) add('dfreeze', 'Deep Freeze', 'Frozen in a block of ice: cannot act or be harmed.', m.banishT, debImg('ice', a => a.iceblock, '#a0e0ff'));
@@ -13126,7 +13204,7 @@ const NET = {
   tick(dt) {
     if (!P_) return;
     // bots live in this browser only, so there are none when the game server runs the world (server play)
-    const noBots = typeof PLAY !== 'undefined' && PLAY.on;
+    const noBots = true; // (bots are turned off for now, everywhere; to bring them back: typeof PLAY !== 'undefined' && PLAY.on)
     if (!noBots && SETTINGS.bots !== false && !NET.bots.length && G.world) NET.startBots();
     if (NET.bots.length) { if (noBots) NET.stopBots(); else NET.botTick(dt); }
     if (!NET.on && !NET.bots.length) return;
@@ -13570,7 +13648,7 @@ function netCommand(cmd, args, raw) {
     case 'ginvite': if (!args[0]) log('Usage: /ginvite <name>', '#ff8060'); else NET.guildInvite(args[0]); return true;
     case 'gkick': if (!args[0]) log('Usage: /gkick <name>', '#ff8060'); else NET.guildKick(NET.key(args[0])); return true;
     case 'gleave': NET.leaveGuild(); return true;
-    case 'bots': if (typeof PLAY !== 'undefined' && PLAY.on) { log('There are no bots on the game server.', '#a8c8e8'); return true; } { const on = args[0] ? args[0] === 'on' : !NET.bots.length; SETTINGS.bots = on; saveSettings(); on ? NET.startBots() : NET.stopBots(); log(on ? 'Test bots added.' : 'Test bots removed.', '#a8c8e8'); return true; }
+    case 'bots': if (true) { log('There are no bots in the game right now.', '#a8c8e8'); return true; } { const on = args[0] ? args[0] === 'on' : !NET.bots.length; SETTINGS.bots = on; saveSettings(); on ? NET.startBots() : NET.stopBots(); log(on ? 'Test bots added.' : 'Test bots removed.', '#a8c8e8'); return true; }
     case 'players': {
       if (!NET.on) { log('You are not connected to the game server.', '#a8c8e8'); return true; }
       const n = [...NET.peers.values()].filter(r => r && r.name && !r.bot).length + 1;
@@ -13610,7 +13688,7 @@ UI.refreshSocial = function () {
     }
   } else {
     const l = [...NET.peers.values()].sort((a, b2) => b2.lvl - a.lvl);
-    if (!(typeof PLAY !== 'undefined' && PLAY.on)) h += `<div class="addrow"><small style="flex:1;color:#a89880">Test bots (fake players for trying party, trade and guild): <b>${NET.bots.length ? 'on' : 'off'}</b></small><button class="btn small" id="botsTog">${NET.bots.length ? 'Remove bots' : 'Add bots'}</button></div>`;
+    if (false) h += `<div class="addrow"><small style="flex:1;color:#a89880">Test bots (fake players for trying party, trade and guild): <b>${NET.bots.length ? 'on' : 'off'}</b></small><button class="btn small" id="botsTog">${NET.bots.length ? 'Remove bots' : 'Add bots'}</button></div>`;
     h += l.length ? l.map(r => `<div class="nrow"><i class="dot on"></i><div class="nname">${esc(r.name)}${r.bot ? ' <small style="display:inline;color:#8a7a68">(bot)</small>' : ''}<small>Level ${r.lvl} ${classTag(r.cls)} · ${esc(zoneName(r))}${r.gn ? ` · &lt;${esc(r.gn)}&gt;` : ''}</small></div><span class="nbtns"><button class="btn small" data-menu="${esc(r.peer)}">…</button></span></div>`).join('') : `<div class="hint">${on ? 'Nobody else is online right now.' : ''}</div>`;
   }
   b.innerHTML = h;
@@ -13824,6 +13902,7 @@ const BOT_SAY = ['Anyone up for the Crypt later?', 'LF healer for Frostbound Hal
 const BOT_W = ['Hey! What is up?', 'Sure, what do you need?', 'Ha, nice. I am farming the camps outside town.', 'Give me a sec, I am fighting.', 'Want to group up? Send me an invite.', 'Thanks for the whisper :)'];
 NET.bots = [];
 NET.startBots = function () {
+  if (true) return; // (bots are turned off for now)
   if (NET.bots.length || !P_ || !G.world) return;
   BOT_DEFS.forEach(([name, cls, g, guild], i) => {
     if (NET.key(name) === NET.key(P_.name)) return;
@@ -15022,6 +15101,24 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-15i', date: '15 December 2026', title: 'Bags, damage numbers and more',
+    items: [
+      'Damage numbers now show when you play online: the damage you deal, and the damage you take. Only you see your own numbers (Settings → Interface turns them off).',
+      'Your inventory now has 20 slots of its own; bags add the rest. Anything that no longer fitted has been moved into free slots or your Stash, so nothing is lost.',
+      "New bags: 16, 18 and 20 slots, made by Tailors and Leatherworkers from Master's Drafts. The 16-slot drafts drop from bosses of levels 87–100, the 18-slot ones from bosses above level 100, and the 20-slot ones only from Crownfall Palace.",
+      'One Bag or Split Bags: a new button in the inventory (also in Settings → Interface) shows every bag on its own, and Sort then keeps each bag tidy by itself.',
+      'Your target\'s debuffs (stuns, slows, damage over time and more) show under its frame with their time left, and other players\' buffs show when you select them.',
+      'Abilities you have not learned yet no longer sit on your action bars. A new ability waits in Abilities (K) for you to drag onto a bar.',
+      'All guilds have been disbanded. Each guild\'s stash and hall gold went to its leader. New guilds can be founded again.',
+      'More waystones: every leveling zone now has up to four, so the walk to the nearest one is much shorter. The Waystones window shows each zone on one line.',
+      'Quests: the zone champion quests now open at the champion\'s own level, and quests give more EXP (hunts and gathering 75% of a level, champions 1½ levels).',
+      'Everyone starts with Lockpicking 1, so the easiest chests can be picked from the start.',
+      'Merchants have a new look, and a Buy back tab: the last 12 things you sold can be bought back for what you got, until you log out. The Trading Post has the new look too.',
+      'Character screen: every hover text now says exactly how that stat works, and Player Kills and Arena Rating show your real numbers.',
+      'The townsfolk who only stood around in Cinderhallow are gone.',
+    ],
+  },
+  {
     id: '2026-12-15h', date: '15 December 2026', title: 'A map everywhere',
     items: [
       'The map (M) now works wherever you are: Verdrath has its own map with Thornwatch Camp, the rune circles, the spiked chests, the war camp and the palace doors.',
@@ -15647,6 +15744,11 @@ const PLAY = {
       if (f & (65536 | 131072)) { if (!m.loot || !m.loot.length) m.loot = [{ gold: 0, wait: true }]; m.lootLocked = !(f & 65536); } else { m.lootLocked = false; if (G.lootSrc !== m) m.loot = []; } // loot on it: mine to take (the list comes when opened), or someone else's for now
       if (act && (!m.act || m.act.kind !== act)) setAct(m, act, act === 'swing' ? 0.4 : 0.45);
     }
+    // the debuffs on my target, with their time left (sent when they change; counted down here in between)
+    if (s.td) PLAY.td = { nid: s.td[0], d: s.td[1] || {}, at: performance.now() };
+    if (PLAY.td && PLAY.td.nid) { const m = PLAY.mons.get(PLAY.td.nid), d = PLAY.td.d, el = (performance.now() - PLAY.td.at) / 1000;
+      if (m) { for (const k of DEB_KEYS) { const v = d[k]; m[k] = v === undefined ? (k === 'slowF' ? 1 : 0) : /T$|^stun$/.test(k) ? Math.max(0, v - el) : v; }
+        m.dots = (d.dots || []).map(x => ({ dps: x.dps, t: Math.max(0, x.t - el), col: x.col || undefined, explode: !!x.explode })).filter(x => x.t > 0); } }
     for (const [id, m] of PLAY.mons) if (!seen.has(id)) { PLAY.mons.delete(id); if (P_.target === m) { P_.target = null; P_.attacking = false; } }
     G.monsters = list;
     if (s.gh && G.map && G.map.kind === 'ghall') ghRecolour(G.map, s.gh[1]); // (new guild colours)
@@ -15664,6 +15766,7 @@ const PLAY = {
       if (outfit) { try { const o = JSON.parse(outfit); r.rig = { outfit: o, key: outfit, k: 1 }; rigReady(r.rig); if (PLAY.rigs) PLAY.rigs.set(name, r.rig); } catch (x2) { } }
       // party, guild, rank and chat bubbles still come with the player's presence
       const info = NET.byName(name); if (info) for (const k of ['rank', 'gi', 'gn', 'gr', 'pid', 'pt', 'bubble', 'bf', 'mp']) r[k] = info[k];
+      if (s.pb && s.pb[name]) r.sbf = s.pb[name]; if (r.sbf) r.bf = r.sbf; // (their buffs as the game server has them)
     }
     for (const n of [...PLAY.peers.keys()]) if (!seenP.has(n)) PLAY.peers.delete(n);
     // shots, telegraphs, ground zones: shown as the server has them
@@ -15674,7 +15777,7 @@ const PLAY = {
     const ref = v => { if (!v || v.ref === undefined) return v; if (typeof v.ref === 'number') return PLAY.mons.get(v.ref) || null; const n = String(v.ref).slice(2); return n === P_.name ? P_ : PLAY.peers.get(n) || null; };
     for (const e of s.fx || []) { const o = {}; for (const k in e) o[k] = ref(e[k]); if (o.follow === null) delete o.follow; G.effects.push(o); }
     for (const e of s.pa || []) if (G.parts.length < GFX.parts) G.parts.push({ x: e[0], y: e[1], z: e[2], vx: e[3], vy: e[4], vz: e[5], life: e[6], t: 0, col: e[7], size: e[8], add: !!(e[9] & 1), float: !!(e[9] & 2), streak: !!(e[9] & 4) });
-    for (const e of s.tx || []) G.texts.push({ x: e[0], y: e[1], z: e[2], text: e[3], col: e[4], size: e[5], t: 0, vx: rr(-0.3, 0.3) });
+    for (const e of s.tx || []) if (SETTINGS.dmgNums || !/^-?\d+!?$/.test(String(e[3]))) G.texts.push({ x: e[0], y: e[1], z: e[2], text: e[3], col: e[4], size: e[5], t: 0, vx: rr(-0.3, 0.3) });
     for (const e of s.so || []) sfx(e[0], e[1], e[2] === null ? undefined : e[2], e[3] === null ? undefined : e[3]);
     for (const e of s.ev || []) { if (e[0] === 'log') log(e[1], e[2] || undefined); else if (e[0] === 'banner') banner(e[1], e[2], e[3] || undefined); }
     if (s.ch) PLAY.applyChar(s.ch);
@@ -15738,7 +15841,7 @@ const PLAY = {
     let d; try { d = JSON.parse(text); } catch (e) { return; }
     const p = P_, uidOf = it => it && it.uid;
     const gsU = G.gs && uidOf(G.gs.item), enU = G.ench && uidOf(G.ench.item), q0 = JSON.stringify(p.quests) + '|' + p.level;
-    for (const k of ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags']) if (d[k] !== undefined) p[k] = d[k];
+    for (const k of ['pk', 'arena', 'bb', 'bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags']) if (d[k] !== undefined) p[k] = d[k];
     PLAY.faireMarkChests();
     if (typeof profMainsInit === 'function') { profMainsInit(p); if (p.mainsPick && !UI.chooseAsked) { UI.chooseAsked = true; setTimeout(() => { if (P_.mainsPick) UI.openChooseMains(); }, 1500); } } // (two main professions: an old character may have to choose)
     if (Array.isArray(d.stash)) G.save.stash = d.stash;
@@ -15798,22 +15901,33 @@ const SELLERS = ['shop', 'provisioner', 'jeweler']; // who buys your things
 function sellValue(it) {
   return Math.round((it.kind === 'gear' ? itemValue(it) : it.kind === 'mat' ? matValue(it) * it.qty : it.kind === 'gem' ? gemPrice(it.tier) * it.qty : it.kind === 'key' ? (KEYS[it.id] || KEYS.barracks).price * it.qty : it.kind === 'prof' ? (PROF_ITEMS[it.id] ? PROF_ITEMS[it.id].value : 1) * it.qty : 2 * it.qty) * (1 + barterBonus(P_)));
 }
+// buy back: the last BUYBACK_N things you sold to merchants can be bought back for what you got for them, at any merchant,
+// until you log out (newest first)
+const BUYBACK_N = 12;
+function soldToMerchant(p, it, g) { p.bb = Array.isArray(p.bb) ? p.bb : []; p.bb.unshift({ it, g: Math.max(0, Math.round(g)) }); if (p.bb.length > BUYBACK_N) p.bb.length = BUYBACK_N; }
+function buyBack(k) {
+  const p = P_, L = Array.isArray(p.bb) ? p.bb : [], e = L[k]; if (!e || !e.it) return;
+  if (!nearMerchant(['shop', 'provisioner'])) { log('You need to be at a merchant to buy back.', '#ff6040'); return; }
+  if (p.gold < e.g) { log(`Not enough gold (${fmt(e.g)} needed).`, '#ff6040'); return; }
+  if (!addToContainer(p.bag, e.it)) { log('Your bags are full.', '#ff6040'); return; }
+  p.gold -= e.g; L.splice(k, 1); log(`Bought back ${itemName(e.it)}${e.it.qty > 1 ? ' x' + e.it.qty : ''} for ${fmt(e.g)} gold.`, '#f0d060'); sfx('coin'); UI.refreshBag(); if (UI.open_.vendor) UI.refreshVendor(); saveGame();
+}
 function sellBagItem(i) {
   const p = P_, it = p.bag[i]; if (!it) return;
   if (!nearMerchant(SELLERS)) { log('You need to be at a merchant to sell.', '#ff6040'); return; }
   if (it.trial) { log('Trial Tower rewards cannot be sold.', '#ff8060'); return; }
   const v = sellValue(it);
-  p.gold += v; p.bag[i] = null; barterGain(p, 1); log(`Sold ${itemName(it)}${it.qty > 1 ? ' x' + it.qty : ''} for ${v} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
+  p.gold += v; p.bag[i] = null; soldToMerchant(p, it, v); barterGain(p, 1); if (UI.open_.vendor) UI.refreshVendor(); log(`Sold ${itemName(it)}${it.qty > 1 ? ' x' + it.qty : ''} for ${v} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
 function sellJunk() {
   const p = P_; if (!nearMerchant(SELLERS)) return;
-  const t = gearTierFor(p.level); let g = 0, n = 0; p.bag.forEach((it, i) => { const d = gearDef(it); if (it && it.kind === 'gear' && !it.bound && d && !d.boss && !d.tower && (it.rarity | 0) <= 1 && !(it.sockets || []).some(Boolean) && (d.novice || d.tier < t)) { g += itemValue(it); n++; p.bag[i] = null; } });
-  g = Math.round(g * (1 + barterBonus(p))); p.gold += g; barterGain(p, n); log(`Sold ${n} items for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
+  const t = gearTierFor(p.level); let g = 0, n = 0; p.bag.forEach((it, i) => { const d = gearDef(it); if (it && it.kind === 'gear' && !it.bound && d && !d.boss && !d.tower && (it.rarity | 0) <= 1 && !(it.sockets || []).some(Boolean) && (d.novice || d.tier < t)) { g += itemValue(it); n++; soldToMerchant(p, it, itemValue(it) * (1 + barterBonus(p))); p.bag[i] = null; } });
+  g = Math.round(g * (1 + barterBonus(p))); p.gold += g; barterGain(p, n); if (UI.open_.vendor) UI.refreshVendor(); log(`Sold ${n} items for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
 function sellMats() {
   const p = P_; if (!nearMerchant(SELLERS)) return;
-  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && !['cons', 'trophy', 'ench', 'tool', 'scroll', 'formula', 'draft', 'supply'].includes(PROF_ITEMS[it.id].type)) { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; p.bag[i] = null; } });
-  g = Math.round(g * (1 + barterBonus(p))); p.gold += g; barterGain(p, Math.ceil(n / 5)); log(`Sold ${n} materials for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
+  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; soldToMerchant(p, it, matValue(it) * it.qty * (1 + barterBonus(p))); p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && !['cons', 'trophy', 'ench', 'tool', 'scroll', 'formula', 'draft', 'supply'].includes(PROF_ITEMS[it.id].type)) { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; soldToMerchant(p, it, PROF_ITEMS[it.id].value * it.qty * (1 + barterBonus(p))); p.bag[i] = null; } });
+  g = Math.round(g * (1 + barterBonus(p))); p.gold += g; if (UI.open_.vendor) UI.refreshVendor(); barterGain(p, Math.ceil(n / 5)); log(`Sold ${n} materials for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
 function stashTake(i) {
   const S = G.save.stash, it = S[i]; if (!it) return;
@@ -15951,7 +16065,7 @@ function staffTeleportTo(wx, wy) { if (isOwnerNow() && G.map === G.world) staffT
 // ---------- which functions are actions, and what they take ----------
 const ACT_ARGS = {
   equipFromBag: ['bag'], unequipSlot: ['slot'], moveToStash: ['bag'], stashTake: ['stash'], stashSortPage: ['page'], moveItem: ['from', 'any', 'from', 'any'],
-  destroyItem: ['from', 'any', 'uid'], sellBagItem: ['bag'], sellJunk: [], sellMats: [], buyFromProvisioner: ['id'], combineGemsAtJeweler: [], repairGear: [], restAtInn: [],
+  destroyItem: ['from', 'any', 'uid'], sellBagItem: ['bag'], sellJunk: [], sellMats: [], buyBack: ['int'], buyFromProvisioner: ['id'], combineGemsAtJeweler: [], repairGear: [], restAtInn: [],
   useProfItem: ['bag'], extractAtJeweler: ['uid'], upgradeByUid: ['uid', 'uid'], socketByUid: ['uid', 'uid'],
   takeLoot: ['int'], lootAll: [], acceptQuest: ['id'], completeQuest: ['id'], trainApply: ['pend', 'bool'], resetTrainingPaid: [],
   staffGodToggle: [], staffOhkToggle: [], staffGoldSelf: ['int9'], staffLevelSelf: ['int'], staffEditSelf: ['obj'], staffSpawnSelf: ['obj', 'bool'], staffTeleportTo: ['num', 'num'],
@@ -15963,8 +16077,14 @@ function makeRemote(name) { return function (...a) { if (typeof PLAY !== 'undefi
 ACT.useGate = useGate; useGate = makeRemote('useGate');
 // sorting the bag: on the server too (in server play the server keeps your bag: a sort only in this page would be undone
 // by the next update, and a slot number sent after it would point at another item)
-ACT_ARGS.sortBag = [];
-ACT.sortBag = function () { sortContainer(P_.bag); UI.refreshBag(); saveGame(); };
+ACT_ARGS.sortBag = ['bool'];
+// sorting: the whole inventory as one; with Split Bags each bag is sorted on its own (nothing moves between bags)
+ACT.sortBag = function (split) {
+  const p = P_;
+  if (split && typeof bagSegments === 'function') for (const [s, n] of bagSegments(p)) { const part = p.bag.slice(s, s + n); sortContainer(part); for (let i = 0; i < n; i++) p.bag[s + i] = part[i] || null; }
+  else sortContainer(p.bag);
+  UI.refreshBag(); saveGame();
+};
 const sortBagNow = makeRemote('sortBag');
 // buying an orb from the Jeweler (Minor and Lesser): on the server too, next to the Jeweler
 ACT_ARGS.buyOrbAtJeweler = ['id', 'int'];
@@ -15986,6 +16106,7 @@ ACT.destroyItem = destroyItem; destroyItem = makeRemote('destroyItem');
 ACT.sellBagItem = sellBagItem; sellBagItem = makeRemote('sellBagItem');
 ACT.sellJunk = sellJunk; sellJunk = makeRemote('sellJunk');
 ACT.sellMats = sellMats; sellMats = makeRemote('sellMats');
+ACT.buyBack = buyBack; buyBack = makeRemote('buyBack');
 ACT.buyFromProvisioner = buyFromProvisioner; buyFromProvisioner = makeRemote('buyFromProvisioner');
 ACT.combineGemsAtJeweler = combineGemsAtJeweler; combineGemsAtJeweler = makeRemote('combineGemsAtJeweler');
 ACT.repairGear = repairGear; repairGear = makeRemote('repairGear');
@@ -16707,15 +16828,17 @@ UI.openTradePost = function (o, refresh) {
   else {
     const my = D.my, used = my ? my.my.length : 0, boxN = my ? (my.box.g > 0 ? 1 : 0) + my.box.it.length : 0;
     const tabs = [['mk', 'Market'], ['gear', 'Buy gear'], ['sell', 'Sell gear'], ['my', `My orders (${used}/${TP_SLOTS})${boxN ? ' ●' : ''}`]];
-    h += `<div style="display:flex;gap:4px;margin:4px 0;flex-wrap:wrap">${tabs.map(([k, n]) => `<button class="btn small" data-tptab="${k}" style="${S.tab === k ? 'border-color:var(--gold);color:#fff' : ''}">${n}</button>`).join('')}<span style="flex:1"></span><small style="align-self:center;color:#c8b890">You have <b style="color:#f0d060">${tpG(p.gold)}</b></small></div>`;
+    const tabIc = G._tpIc || (G._tpIc = (() => { const ic = id => { try { return PROF_ITEMS[id] ? itemIcon({ kind: 'prof', id, qty: 1 }) : ''; } catch (e) { return ''; } };
+      return { mk: ic('ore3'), gear: ic('ingot4'), sell: ic('akit3'), my: ic('pouch2') }; })());
+    h += `<div class="wk-tabs tptabs">${tabs.map(([k, n]) => `<button class="wk-tab ${S.tab === k ? 'on' : ''}" data-tptab="${k}"><img src="${tabIc[k]}" alt="">${n}</button>`).join('')}<span class="wk-gold tpgold"><span class="coin"></span>${p.gold.toLocaleString()} gold</span></div>`;
     if (boxN && S.tab !== 'my') h += `<div class="qrow" style="display:flex;align-items:center;gap:8px"><small style="flex:1;margin:0;color:#e8c470">Something is waiting in your collection box.</small><button class="btn small" id="tpCollect2">Collect all</button></div>`;
     if (S.tab === 'mk') h += tpMarketHtml();
     else if (S.tab === 'gear') h += tpGearHtml();
     else if (S.tab === 'sell') h += tpSellHtml();
     else h += tpMyHtml();
-    h += `<div class="qrow"><small>Level ${TP_LEVEL}+ · ${TP_SLOTS} orders and listings at once · ${Math.round(TP_TAX * 100)}% of every sale goes to the Trading Post · unsold orders come back after ${TP_DAYS} days. Everything you sell or buy waits in your collection box here.</small></div>`;
+    h += `<div class="wk-foot">Level ${TP_LEVEL}+ · ${TP_SLOTS} orders and listings at once · ${Math.round(TP_TAX * 100)}% of every sale goes to the Trading Post · unsold orders come back after ${TP_DAYS} days. Everything you sell or buy waits in your collection box here.</div>`;
   }
-  $('dlgTitle').textContent = 'Trading Post'; B.innerHTML = h; B.scrollTop = sc;
+  $('dlgTitle').textContent = 'Trading Post'; B.innerHTML = `<div class="tpwin">${h}</div>`; B.scrollTop = sc;
   if (!refresh || !UI.open_.dialog) UI.open('dialog');
   if (focusId && $(focusId)) { const el = $(focusId); el.focus(); try { if (caret !== null && el.setSelectionRange) el.setSelectionRange(caret, caret); } catch (e) { } }
   tpWire(B);
@@ -17538,7 +17661,9 @@ function learnDraft(i) {
 }
 // a Master's Draft now and then from bosses and the chests behind them: one for the gear tier of their level (tiers 5–8)
 const DRAFT_ODDS = { group: 0.04, groupHoard: 0.03, solo: 0.025, soloVault: 0.02, wboss: 0.03 };
-function rollDraft(odds, L) {
+const DRAFT_PALACE = { group: 0.05, groupHoard: 0.04 }; // (the 20-slot bags: only Crownfall Palace's boss and its hoard)
+function rollDraft(odds, L, src) {
+  if (src === 'group_palace' && Math.random() < (DRAFT_PALACE[odds] || 0)) { const pool = DRAFTS.filter(r => r.gt === 'palace'); if (pool.length) return profItem('draft_' + pick(pool).id, 1); }
   const ch = DRAFT_ODDS[odds] || 0; if (!(Math.random() < ch)) return null;
   const g = gearTierFor(clamp(Math.round(L), 1, MAX_LEVEL)), pool = DRAFTS.filter(r => r.gt === g);
   return pool.length ? profItem('draft_' + pick(pool).id, 1) : null;
@@ -17617,25 +17742,63 @@ const BAG_SLOTS = 4;
 const BAG_DEFS = [ // [id, name, size, tier, profession]
   ['pouch1', 'Hempcloth Pouch', 6, 1, 'tailoring'], ['pouch2', 'Mirewool Satchel', 8, 2, 'tailoring'], ['pouch3', 'Gravesilk Satchel', 10, 3, 'tailoring'], ['pouch4', 'Ashsilk Haversack', 12, 4, 'tailoring'],
   ['lpack1', 'Scrap Hide Pack', 6, 1, 'leatherworking'], ['lpack2', 'Bogtanned Pack', 8, 2, 'leatherworking'], ['lpack3', 'Frostcured Pack', 10, 3, 'leatherworking'], ['lpack4', 'Cinderhide Pack', 12, 4, 'leatherworking'],
-  ['pouch5', 'Ashsilk Grand Haversack', 14, 4, 'tailoring'], ['lpack5', 'Cinderhide Expedition Pack', 14, 4, 'leatherworking']];
+  ['pouch5', 'Ashsilk Grand Haversack', 14, 4, 'tailoring'], ['lpack5', 'Cinderhide Expedition Pack', 14, 4, 'leatherworking'],
+  // the biggest bags, each learned from a Master's Draft: 16 (bosses of levels 87–100), 18 (bosses above 100), 20 (only
+  // Crownfall Palace's boss and the hoard behind it)
+  ['pouch6', "Ashsilk Voyager's Hauler", 16, 4, 'tailoring'], ['lpack6', 'Cinderhide Trekking Pack', 16, 4, 'leatherworking'],
+  ['pouch7', 'Drownsilk Carryall', 18, 5, 'tailoring'], ['lpack7', 'Mosshide Packframe', 18, 5, 'leatherworking'],
+  ['pouch8', 'Drownsilk Crown Coffer', 20, 5, 'tailoring'], ['lpack8', 'Mosshide Vaultpack', 20, 5, 'leatherworking']];
+// what the big bags take: [skill, cloth/leather, twine, shards (tier 4 or 5), the draft's drop group]
+const BAG_BIG = { 14: [280, 10, 4, 1, 7], 16: [290, 14, 6, 2, 7], 18: [330, 12, 5, 1, 8], 20: [360, 16, 8, 2, 'palace'] };
 for (const [id, name, size, t, prof] of BAG_DEFS)
-  PROF_ITEMS[id] = { name, type: 'bag', tier: t, size, col: prof === 'tailoring' ? CLOTH_COL[t - 1] : LEATHER_COL[t - 1], value: [20, 60, 150, 300, 900][size / 2 - 3] || 300,
+  PROF_ITEMS[id] = { name, type: 'bag', tier: t, size, col: prof === 'tailoring' ? CLOTH_COL[t - 1] : LEATHER_COL[t - 1], value: { 6: 20, 8: 60, 10: 150, 12: 300, 14: 900, 16: 1500, 18: 2500, 20: 4000 }[size] || 300,
     desc: `A bag with ${size} slots. Click it to put it in one of your 4 bag slots.` };
 for (const [id, name, size, t, prof] of BAG_DEFS) {
-  const big = size === 14, mat = prof === 'tailoring' ? 'woven' + t : 'leather' + t;
-  const r = { id: 'mk_' + id, prof, cat: 'Bags', tier: t, req: big ? 280 : PROF_TIER_REQ[t - 1] + 30, needs: [[mat, big ? 10 : 3 + t + (prof === 'leatherworking' ? 1 : 0)], ['twine' + t, big ? 4 : 2]].concat(big ? [['shard4', 1]] : []), out: [id, 1] };
-  if (big) { r.draft = true; r.gt = 7; DRAFTS.push(r); PROF_ITEMS['draft_' + r.id] = { name: `Master's Draft: ${name}`, type: 'draft', tier: 4, recipe: r.id, prof, col: '#e8c060', value: 300, desc: `Teaches ${profName(prof)} (${r.req}) to make the ${name} (${size} slots). Click it to learn it.` }; }
+  const B = BAG_BIG[size], big = !!B, mat = prof === 'tailoring' ? 'woven' + t : 'leather' + t;
+  const r = { id: 'mk_' + id, prof, cat: 'Bags', tier: t, req: big ? B[0] : PROF_TIER_REQ[t - 1] + 30, needs: [[mat, big ? B[1] : 3 + t + (prof === 'leatherworking' ? 1 : 0)], ['twine' + t, big ? B[2] : 2]].concat(big ? [['shard' + t, B[3]]] : []), out: [id, 1] };
+  if (big) { r.draft = true; r.gt = B[4]; DRAFTS.push(r); PROF_ITEMS['draft_' + r.id] = { name: `Master's Draft: ${name}`, type: 'draft', tier: 4, recipe: r.id, prof, col: '#e8c060', value: 300, desc: `Teaches ${profName(prof)} (${r.req}) to make the ${name} (${size} slots). Click it to learn it.` }; }
   RECIPES.push(r);
 }
 function bagSize(b) { const D = b && b.kind === 'prof' && PROF_ITEMS[b.id]; return D && D.type === 'bag' ? D.size : 0; }
 function bagExtra(p) { return (p.bags || []).reduce((n, b) => n + bagSize(b), 0); }
+// the inventory's parts in order: its own slots, then each worn bag, then any extra slots: [start, count, bag slot or -1/-2]
+function bagSegments(p) {
+  const out = [[0, Math.min(BAG_SIZE, p.bag.length), -1]]; let s = BAG_SIZE;
+  (p.bags || []).forEach((b, k) => { const n = bagSize(b); if (n) { out.push([s, n, k]); s += n; } });
+  if (p.bag.length > s) out.push([s, p.bag.length - s, -2]);
+  return out;
+}
 function bagStart(p, k) { let s = BAG_SIZE; for (let j = 0; j < k; j++) s += bagSize(p.bags[j]); return s; }
 function bagsInit(p) {
   const B = Array.isArray(p.bags) ? p.bags : [];
   p.bags = Array.from({ length: BAG_SLOTS }, (_, k) => bagSize(B[k]) ? B[k] : null);
   const want = BAG_SIZE + bagExtra(p);
+  // once (December 2026): the inventory's own slots went from 40 to 20. What was in slots 21–40 goes into free slots (the
+  // inventory, then the bags), then into the Stash; if even the Stash is full it stays in extra slots at the end, which
+  // go away once emptied. Nothing is lost.
+  if ((p.bagV | 0) < 2) {
+    p.bagV = 2;
+    if (Array.isArray(p.bag) && p.bag.length >= 40) {
+      const extra = p.bag.slice(BAG_SIZE, 40).filter(Boolean);
+      p.bag = p.bag.slice(0, BAG_SIZE).concat(p.bag.slice(40));
+      while (p.bag.length < want) p.bag.push(null);
+      const stash = typeof SRV !== 'undefined' && SRV.ses && SRV.ses.save ? SRV.ses.save.stash : G.save && G.save.stash;
+      let inBag = 0, inStash = 0, kept = 0;
+      for (const it of extra) {
+        let i = p.bag.findIndex((x, k) => !x && k < want);
+        if (i >= 0) { p.bag[i] = it; inBag++; continue; }
+        i = Array.isArray(stash) ? stash.findIndex(x => !x) : -1;
+        if (i >= 0) { stash[i] = it; inStash++; continue; }
+        p.bag.push(it); kept++;
+      }
+      if (extra.length) p._bagMsg = [inBag, inStash, kept];
+    }
+  }
   while (p.bag.length < want) p.bag.push(null); // (never cut: a longer bag keeps its items)
+  while (p.bag.length > want && !p.bag[p.bag.length - 1]) p.bag.pop(); // (extra slots from the change above: gone once empty)
+  p.bagX = Math.max(0, p.bag.length - want);
 }
+function bagMsg(m) { const [a, b, c] = m; return `Your inventory now has ${BAG_SIZE} slots of its own (bags add more). ` + [a ? `${a} item${a > 1 ? 's' : ''} moved to free slots` : '', b ? `${b} item${b > 1 ? 's' : ''} moved to your Stash` : '', c ? `${c} item${c > 1 ? 's' : ''} kept in extra slots until you move ${c > 1 ? 'them' : 'it'} (your Stash is full)` : ''].filter(Boolean).join(', ') + '.'; }
 function equipBag(i) {
   const p = P_, it = p.bag[i], n = bagSize(it); if (!n) return false;
   const k = p.bags.indexOf(null); if (k < 0) { log('All 4 bag slots are full. Take a bag off first (it must be empty).', '#ff8060'); return false; }
@@ -18293,6 +18456,7 @@ function startGame(i, fresh, swap) {
     log(`${SETTINGS.moveMode === 'wasd' ? 'WASD / arrows: move' : 'Left-click: move'} (change in Options → General) · Click an enemy or Tab: target · Left- or right-click NPCs and chests · Esc: clear target, then menu`, '#a8c8e8');
   } else log(`Welcome back, ${P_.name}.`, '#ffd060');
   if (P_._gearMsg) { const [was, g] = P_._gearMsg; delete P_._gearMsg; if (!PLAY.wanted()) log(gearSwitchMsg(was, g), '#e8c470'); }
+  if (P_._bagMsg) { const m = P_._bagMsg; delete P_._bagMsg; if (!PLAY.wanted()) log(bagMsg(m), '#e8c470'); }
   if (P_._profMsg) { delete P_._profMsg; if (!PLAY.wanted()) log(PROF_SWITCH_MSG, '#e8c470'); } // (in server play the game server says it)
   if (P_.mainsPick && !PLAY.wanted()) setTimeout(() => { if (P_.mainsPick) UI.openChooseMains(); }, 1500); // (an old character with more than two main professions chooses two)
   if (P_._expMsg) { const b = P_._expMsg; delete P_._expMsg; log(`Sorry — a bug kept resetting your spent EXP at every login. It is fixed, and ${fmt(b)} EXP you lost has been given back. Open your character (C) → Spend EXP.`, '#c080ff'); banner('EXP restored', '+' + fmt(b) + ' EXP', '#c080ff'); saveGame(); }

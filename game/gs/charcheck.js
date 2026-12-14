@@ -146,9 +146,10 @@ function makeChecker(core) {
       else { const lim = goldLimit(c.level); if (c.gold > lim) found.push({ id: fid(key, cn, 'gold'), key, account: name, char: cn, where: 'Character', sev: 'suspicious', what: `${fmt(Math.floor(c.gold))} gold at level ${c.level}`, why: [`far more than a level ${c.level} character can realistically have (the check allows up to ${fmt(lim)})`], fix: { t: 'gold', max: lim }, fixText: `Set the gold to ${fmt(lim)}` }); }
       (Array.isArray(c.bag) ? c.bag : []).forEach((it, i) => { if (it) addItem('Bag', cn, it, null, 'bag:' + i); });
       (Array.isArray(c.bags) ? c.bags : []).forEach((it, i) => { if (it) addItem('Bag slot', cn, it, null, 'bags:' + i); });
-      { // the inventory may only be as big as its 40 slots and the bags worn give
-        const B = Array.isArray(c.bags) ? c.bags : [], extra = B.reduce((n, b) => n + (L.bagSize ? L.bagSize(b) : 0), 0), want = (L.BAG_SIZE || 40) + extra, have = Array.isArray(c.bag) ? c.bag.length : 0;
-        if (L.bagSize && (have > want || B.length > 4)) found.push({ id: fid(key, cn, 'bagsize'), key, account: name, char: cn, where: 'Character', sev: 'impossible', what: `${have} inventory slots`, why: [`40 slots and the worn bags give ${want}`], fix: { t: 'bagtrim', max: want }, fixText: 'Remove the extra empty slots' });
+      { // the inventory may only be as big as its own slots and the bags worn give (40 own slots for a character not logged in
+        // since they became 20; plus the extra slots kept for items that fitted nowhere then)
+        const B = Array.isArray(c.bags) ? c.bags : [], extra = B.reduce((n, b) => n + (L.bagSize ? L.bagSize(b) : 0), 0), want = ((c.bagV | 0) >= 2 ? (L.BAG_SIZE || 20) : 40) + extra + Math.max(0, c.bagX | 0), have = Array.isArray(c.bag) ? c.bag.length : 0;
+        if (L.bagSize && (have > want || B.length > 4)) found.push({ id: fid(key, cn, 'bagsize'), key, account: name, char: cn, where: 'Character', sev: 'impossible', what: `${have} inventory slots`, why: [`its own slots and the worn bags give ${want}`], fix: { t: 'bagtrim', max: want }, fixText: 'Remove the extra empty slots' });
       }
       if (c.equip && typeof c.equip === 'object') for (const s of Object.keys(c.equip)) if (c.equip[s]) addItem('Worn', cn, c.equip[s], s, 'equip:' + s);
     }

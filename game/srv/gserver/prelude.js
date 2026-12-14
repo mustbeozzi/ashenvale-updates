@@ -14,7 +14,7 @@ if (typeof Music !== 'undefined') Music.play = function () { };
 saveGame = function () { if (SRV.ses) SRV.ses.dirty = true; };
 log = function (msg, col) { if (SRV.ses) { const q = SRV.ses.out; if (q.length < 200) q.push(['log', String(msg), col || '']); } };
 for (const k of Object.keys(UI)) if (typeof UI[k] === 'function') UI[k] = function () { };
-SETTINGS.moveMode = 'wasd'; SETTINGS.dmgNums = false; SETTINGS.bots = false;
+SETTINGS.moveMode = 'wasd'; SETTINGS.dmgNums = true; SETTINGS.bots = false; // (damage numbers: made here, each sent only to the player it is about; the player's own setting hides them)
 G.mode = 'play';
 SRV.kills = 0; SRV.deaths = 0;
 { const k0 = killMonster; killMonster = function (m) { SRV.kills++; m.lootOwner = P_; return k0(m); }; const d0 = playerDie; playerDie = function () { SRV.deaths++; return d0(); }; }
@@ -112,6 +112,7 @@ SRV.addPlayer = function (key, c, I, x, y, stash) {
   for (const it of [...Object.values(s.p.equip), ...s.p.bag, ...s.save.stash]) fixSockets(it, s.p.bag, s.save.stash);
   if (s.p._gearMsg) { const [was, g] = s.p._gearMsg; delete s.p._gearMsg; s.dirty = true; s.out.push(['log', gearSwitchMsg(was, g), '#e8c470']); }
   if (s.p._profMsg) { delete s.p._profMsg; s.dirty = true; s.out.push(['log', PROF_SWITCH_MSG, '#e8c470']); }
+  if (s.p._bagMsg) { const m = s.p._bagMsg; delete s.p._bagMsg; s.dirty = true; s.out.push(['log', bagMsg(m), '#e8c470']); }
   s.p._ses = s; s.p.coopP = true; s.p.lvl = s.p.level; s.p.name = c.name;
   SRV.sessions.set(key, s); SRV.joinInst(s, I, x, y);
   return s;
@@ -1076,6 +1077,7 @@ SRV.plain = function (o) {
   const r = {}; for (const k in o) { const v = o[k]; if (v === null || v === undefined || typeof v === 'function') continue; if (typeof v === 'object') { if (k === 'ses') continue; const id = SRV.ref(v); if (id !== null) r[k] = { ref: id }; else if (Array.isArray(v) && v.every(x => typeof x === 'number')) r[k] = v; continue; } r[k] = typeof v === 'number' ? Math.round(v * 1000) / 1000 : v; }
   return r;
 };
+SRV.DEB_KEYS = typeof DEB_KEYS !== 'undefined' ? DEB_KEYS : ['stun', 'sleepT', 'fearT', 'banishT', 'frozenT', 'slowT', 'slowF', 'chainedT', 'silenceT', 'pacifyT', 'fireVulnT', 'fireVulnPct', 'ignitedT', 'vulnT', 'vulnPct', 'stackT', 'stacks', 'stackPct', 'weakT', 'weakPct', 'healRedT', 'healRedPct'];
 SRV.buffs = function (p) { return p.buffs.map(b => [b.id, b.name || '', R1(b.t), R1(b.dur || b.t), b.mods || {}, b.icon && b.icon.id && ABIL_BY_ID[b.icon.id] === b.icon ? b.icon.id : null]); };
 SRV.outfit = function (p) { try { return JSON.stringify(playerOutfit(p)); } catch (e) { return ''; } };
 SRV.VIEW = 34; // tiles: what a player is sent (the screen shows about 20 tiles each way at the widest zoom)
@@ -1111,6 +1113,17 @@ SRV.snap = function (s) {
   const so = []; for (const x of I.sounds) if ((!x[4] || x[4] === s) && (x[2] === undefined || near(x[2], x[3]))) so.push([x[0], x[1], x[2] === undefined ? null : R1(x[2]), x[3] === undefined ? null : R1(x[3])]);
   const ev = s.out.splice(0);
   const out = { t: 's', tk: SRV.tk, map: NET_KEY(I), me, pl, mo, pr, te, zn, fx, pa, tx, so, ev };
+  // the debuffs on my target (with their time left), for the icons under the target frame
+  { const m = p.target; if (m && !m.dead && m.nid && I.monsters.includes(m)) { const d = {}; for (const k of SRV.DEB_KEYS) if (m[k]) d[k] = typeof m[k] === 'number' ? R1(m[k]) : m[k];
+      if (m.dots && m.dots.length) d.dots = m.dots.slice(0, 8).map(x => ({ dps: R0(x.dps), t: R1(x.t), col: x.col || '', explode: x.explode ? 1 : 0 }));
+      const sig = m.nid + JSON.stringify(d); if (sig !== s.tdSig || SRV.tk % 10 === 0) { s.tdSig = sig; out.td = [m.nid, d]; } } else if (s.tdSig) { s.tdSig = ''; out.td = [0, {}]; } }
+  // the buffs of the players near me (sent when they change): [key, name, ends (seconds, epoch)]
+  { const pb = {}; let any = false; s.pbSig = s.pbSig || new Map();
+    const seenQ = new Set(); for (const q of I.players) { if (q === p || !near(q.x, q.y)) continue; seenQ.add(q.name);
+      const bf = (q.buffs || []).slice(0, 8).map(b => [b.prof ? 'p:' + b.prof : b.icon && b.icon.id && ABIL_BY_ID[b.icon.id] ? 'a:' + b.icon.id : '-', String(b.name || '').slice(0, 24), Math.round(Date.now() / 1000 + (b.t || 0))]);
+      const sig = bf.map(e => e[0] + e[1] + Math.round(e[2] / 3)).join('|'); if (s.pbSig.get(q.name) !== sig) { s.pbSig.set(q.name, sig); pb[q.name] = bf; any = true; } }
+    for (const n of [...s.pbSig.keys()]) if (!seenQ.has(n)) s.pbSig.delete(n); // (out of view: sent again when back)
+    if (any) out.pb = pb; }
   if (s.dirty || SRV.tk % 4 === 0) { s.dirty = false; const c = SRV.charData(s); if (c !== s.lastChar) { s.lastChar = c; out.ch = c; } }
   const L = s.lootSrc; if (L && (!hasLoot(L) || !SRV.canLoot(L, p) || Math.hypot(L.x - p.x, L.y - p.y) > 5)) s.lootSrc = null;
   out.lt = s.lootSrc ? [s.lootSrc.nid || ('o' + I.map.objects.indexOf(s.lootSrc)), s.lootSrc.loot] : null;
@@ -1134,8 +1147,8 @@ SRV.snap = function (s) {
   return out;
 };
 // everything of the character the browser shows in its windows (as JSON text; sent only when it changed)
-SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'mains', 'bags', 'formulas', 'profV'];
-SRV.charData = function (s) { const p = s.p, o = {}; for (const k of SRV.CHAR_KEYS) o[k] = p[k]; o.stash = s.save.stash; return JSON.stringify(o); };
+SRV.CHAR_KEYS = ['pk', 'arena', 'bb', 'bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'mains', 'bags', 'formulas', 'profV'];
+SRV.charData = function (s) { const p = s.p, o = {}; if (SRV.hasArena && SRV.arena) { let best = 0; for (const lk in SRV.arena.lad) { const e = (SRV.arena.lad[lk] || {})[SRV.aKey(p.name)]; if (e && e.w + e.l + e.d > 0 && e.r > best) best = e.r; } p.arena = best; } for (const k of SRV.CHAR_KEYS) o[k] = p[k]; o.stash = s.save.stash; return JSON.stringify(o); };
 function NET_KEY(I) { return I.id; }
 // ----- what a player may send (everything is checked: the browser is never trusted) -----
 SRV.MOVE = { u: 'moveUp', d: 'moveDown', l: 'moveLeft', r: 'moveRight' };
@@ -1557,7 +1570,7 @@ if (SRV.hasArena) {
     const dealt = Math.max(0, h0 - Math.max(0, q.hp));
     M.dmg[A.team] += dealt; M.dmgBy[me.name] = (M.dmgBy[me.name] || 0) + dealt;
     if (dealt && SETTINGS.dmgNums) ftext(m.x, m.y, String(Math.round(dealt)), o.col || (o.crit ? '#ffd040' : '#ffffff'), o.crit ? 20 : o.small ? 12 : 15, 70);
-    m.hp = Math.max(0, q.hp); if (q.dead) { m.dead = true; m.deathT = 0; }
+    m.hp = Math.max(0, q.hp); if (q.dead) { m.dead = true; m.deathT = 0; if (h0 > 0) { me.pk = (me.pk | 0) + 1; if (me._ses) me._ses.dirty = true; } } // (a knockout: one more Player Kill for whoever landed it)
   };
   // knocked out in a match: nothing is lost
   const gw0 = gearWear; gearWear = function (p, kind) { if (p && p._ses && p._ses.ar) return; return gw0(p, kind); };
@@ -1618,7 +1631,7 @@ if (SRV.hasArena) {
 // show the invitations and the guild's chat). The guild's hall: its level, what was deposited for the next one (and by
 // whom), its colours and emblem, its shared stash, this week's contracts and Renown. Every hall is a map of its own.
 SRV.hasHall = typeof genGuildHall === 'function';
-SRV.gdb = { g: {}, dead: {}, wk: '', top: [], owed: {} }; SRV.gdbDirty = false;
+SRV.gdb = { g: {}, dead: {}, wk: '', top: [], owed: {}, w1: 1 }; SRV.gdbDirty = false; // (w1: made after all guilds were removed once)
 SRV.gk = function (n) { return String(n || '').trim().toLowerCase(); };
 SRV.gOf = function (s) { const g = s && s.p && s.p.guild; return g && g.id ? SRV.gdb.g[g.id] || null : null; };
 SRV.gRank = function (G, s) { const e = G && G.mem[SRV.gk(s.p.name)]; return e ? e.r : null; };
@@ -1631,9 +1644,25 @@ SRV.gLoad = function (d) {
   if (!d || typeof d !== 'object') return;
   const obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
   SRV.gdb = { g: obj(d.g), dead: obj(d.dead), wk: typeof d.wk === 'string' ? d.wk : '', top: Array.isArray(d.top) ? d.top : [], owed: obj(d.owed) };
+  if (d.arch1) SRV.gdb.arch1 = d.arch1; if (d.w1) SRV.gdb.w1 = d.w1;
   for (const G of Object.values(SRV.gdb.g)) { G.mem = obj(G.mem); G.gone = Array.isArray(G.gone) ? G.gone : []; G.inv = obj(G.inv); SRV.gHall(G); }
   // fixed gear: the Guild Stash's old gear becomes the new items; upgrade orbs in it become gold in the hall's fund
   for (const G of Object.values(SRV.gdb.g)) { const h = G.h, g = convertBox(h.stash, null); if (g) { h.fund.gold = (h.fund.gold || 0) + g; h.slog.push([Date.now(), 'Cinderhallow', 'put', fmt(g) + ' gold (for the old upgrade orbs)']); SRV.gdbDirty = true; } }
+  // once (December 2026): every guild is removed. Each guild's Guild Stash and the gold put toward its hall go to its leader
+  // (handed over as bag space allows, like a guild reward); the members are told on their next login. A copy of every
+  // guild is kept in arch1, so this can be undone.
+  if (!SRV.gdb.w1) {
+    const D = SRV.gdb, now = Date.now(), arch = {};
+    for (const [id, G] of Object.entries(D.g)) {
+      try { arch[id] = JSON.parse(JSON.stringify(G)); } catch (e) { }
+      const mem = Object.keys(G.mem || {}), ld = mem.find(k => G.mem[k] && G.mem[k].r === 'Leader') || (G.ld && G.mem[G.ld] ? G.ld : null) || mem.find(k => G.mem[k] && G.mem[k].r === 'Officer') || mem[0] || null;
+      const h = G.h || {}, gold = Math.max(0, Math.round(+(h.fund && h.fund.gold) || 0)), items = (Array.isArray(h.stash) ? h.stash : []).filter(x => x && typeof x === 'object');
+      if (ld && (gold > 0 || items.length)) { const o = D.owed[ld] || (D.owed[ld] = { gold: 0, items: [], why: [] }); o.gold = (o.gold || 0) + gold; o.items = (o.items || []).concat(items); o.why = o.why || []; if (o.why.length < 6) o.why.push('the Guild Stash and hall gold of <' + G.name + '>'); }
+      D.dead[id] = now;
+      console.log('[guild] <' + G.name + '> removed (all guilds removed): ' + items.length + ' stash items and ' + gold + ' gold go to ' + (ld || 'nobody'));
+    }
+    D.arch1 = { at: now, g: arch }; D.g = {}; D.top = []; D.w1 = 1; SRV.gdbDirty = true;
+  }
 };
 // what a member's page is told about their guild
 SRV.gView = function (s) {
@@ -2315,4 +2344,12 @@ enterVerdrath = function (pos) { if (SRV.ses) SRV.enterVd(SRV.ses, pos); };
 }; }
 vdMap = function () { return SRV.vdInst().map; }; vdMons = function () { return SRV.vdInst().monsters; }; // (always the one shared map)
 }
+// damage numbers: the damage a player deals goes to that player (also from damage over time, pets and the like, which land
+// while the monsters move), the damage a player takes (and Dodged, Blocked, Absorbed) to the player it happened to
+{ const isNum = t => /^-?\d+!?$/.test(String(t.text));
+  const hm1 = hurtMonster; hurtMonster = function (m, amt, o) { const n = G.texts.length, r = hm1.apply(this, arguments);
+    const who = o && o.remote && o.remote._ses ? o.remote : m && m.lastHit, s = who && who._ses ? who._ses : SRV.phase === 'p' ? SRV.ses : null;
+    if (s) for (let i = n; i < G.texts.length; i++) { const t = G.texts[i]; if (t && !t.ses && isNum(t)) t.ses = s; } return r; };
+  const hp1 = hurtPlayer; hurtPlayer = function () { const n = G.texts.length, r = hp1.apply(this, arguments), s = P_ && P_._ses;
+    if (s) for (let i = n; i < G.texts.length; i++) { const t = G.texts[i]; if (t && !t.ses) t.ses = s; } return r; }; }
 `;
