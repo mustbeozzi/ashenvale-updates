@@ -1091,8 +1091,9 @@ SRV.snap = function (s) {
   }
   const mo = [];
   for (const m of I.monsters) {
-    if (!near(m.x, m.y) || (m.dead && m.deathT > 6 && !SRV.anyLoot(m))) continue; // (a corpse with loot on it stays in view until it is looted or gone)
-    const lf = m.dead ? SRV.lootFlags(m, p) : 0;
+    const skin = m.dead && typeof skinWait === 'function' && skinWait(m); // (a looted beast that can still be skinned stays in view too)
+    if (!near(m.x, m.y) || (m.dead && m.deathT > 6 && !SRV.anyLoot(m) && !skin)) continue; // (a corpse with loot on it stays in view until it is looted or gone)
+    const lf = m.dead ? SRV.lootFlags(m, p) | (skin ? 262144 : 0) : 0;
     mo.push([m.nid, SRV.spIdx(m, I.map), m.type, m.lvl, R1(m.x), R1(m.y), R0(m.hp), R0(m.maxHp), SRV.mFlags(m) | lf, m.facing < 0 ? 1 : 0, m.act ? m.act.kind : 0, m.dead ? R1(m.deathT) : 0]);
   }
   const pr = []; for (const x of I.projs) if (near(x.x, x.y)) pr.push([R1(x.x), R1(x.y), R1(x.z || 0), x.col || '#fff', x.size || 4, x.style || '', x.arrow ? 1 : 0, R1(x.ang || 0), x.enemy ? 1 : 0, ...SRV.projVel(x), x.ab && x.ab.id === 'parrow' ? 1 : 0]);
@@ -1130,7 +1131,7 @@ SRV.snap = function (s) {
   return out;
 };
 // everything of the character the browser shows in its windows (as JSON text; sent only when it changed)
-SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'formulas', 'profV'];
+SRV.CHAR_KEYS = ['bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'bar', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'mains', 'bags', 'formulas', 'profV'];
 SRV.charData = function (s) { const p = s.p, o = {}; for (const k of SRV.CHAR_KEYS) o[k] = p[k]; o.stash = s.save.stash; return JSON.stringify(o); };
 function NET_KEY(I) { return I.id; }
 // ----- what a player may send (everything is checked: the browser is never trusted) -----

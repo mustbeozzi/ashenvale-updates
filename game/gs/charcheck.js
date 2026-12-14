@@ -8,7 +8,8 @@ const crypto = require('crypto');
 function makeChecker(core) {
   const L = core.run(`({ BASES, RARITY, GRADES, AFFIXES, affixBase, QUALITY_CAP, GEMS, GEM_TIERS, ORB_TYPES, ORB_TIERS, MATS, KEYS,
     PROF_ITEMS, MAX_LEVEL, migrateItem3, vaultGold, SLOT_NAMES, towerItemOk: typeof towerItemOk === 'function' ? towerItemOk : null,
-    GEAR: typeof GEAR === 'object' ? GEAR : {}, makeGear: typeof makeGear === 'function' ? makeGear : null, gearMinQ: typeof gearMinQ === 'function' ? gearMinQ : () => 0, enchValid: typeof enchValid === 'function' ? enchValid : () => true })`);
+    GEAR: typeof GEAR === 'object' ? GEAR : {}, makeGear: typeof makeGear === 'function' ? makeGear : null, gearMinQ: typeof gearMinQ === 'function' ? gearMinQ : () => 0, enchValid: typeof enchValid === 'function' ? enchValid : () => true,
+    bagSize: typeof bagSize === 'function' ? bagSize : null, BAG_SIZE: typeof BAG_SIZE === 'number' ? BAG_SIZE : 40 })`);
   const R0 = (v) => Math.round(v);
   const isInt = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
   const fmt = n => Number(n).toLocaleString('en-US');
@@ -127,7 +128,7 @@ function makeChecker(core) {
     if (!save || !Array.isArray(save.chars)) return found;
     // item ids that appear more than once on the account cannot point at one item: those are found by their place
     const seen = new Map(), countUid = it => { if (it && typeof it === 'object' && it.uid) seen.set(String(it.uid), (seen.get(String(it.uid)) || 0) + 1); };
-    for (const c of save.chars) if (c && typeof c === 'object') { (Array.isArray(c.bag) ? c.bag : []).forEach(countUid); if (c.equip && typeof c.equip === 'object') Object.values(c.equip).forEach(countUid); }
+    for (const c of save.chars) if (c && typeof c === 'object') { (Array.isArray(c.bag) ? c.bag : []).forEach(countUid); (Array.isArray(c.bags) ? c.bags : []).forEach(countUid); if (c.equip && typeof c.equip === 'object') Object.values(c.equip).forEach(countUid); }
     (Array.isArray(save.stash) ? save.stash : []).forEach(countUid);
     const addItem = (where, charName, it, slotKey, place) => {
       const p = itemProblems(it, slotKey); if (!p.length) return;
@@ -144,6 +145,11 @@ function makeChecker(core) {
       if (!Number.isFinite(c.gold) || c.gold < 0) found.push({ id: fid(key, cn, 'goldbad'), key, account: name, char: cn, where: 'Character', sev: 'impossible', what: `${c.gold} gold`, why: ['gold cannot be below zero or not a number'], fix: { t: 'gold', max: 0 }, fixText: 'Set the gold to 0' });
       else { const lim = goldLimit(c.level); if (c.gold > lim) found.push({ id: fid(key, cn, 'gold'), key, account: name, char: cn, where: 'Character', sev: 'suspicious', what: `${fmt(Math.floor(c.gold))} gold at level ${c.level}`, why: [`far more than a level ${c.level} character can realistically have (the check allows up to ${fmt(lim)})`], fix: { t: 'gold', max: lim }, fixText: `Set the gold to ${fmt(lim)}` }); }
       (Array.isArray(c.bag) ? c.bag : []).forEach((it, i) => { if (it) addItem('Bag', cn, it, null, 'bag:' + i); });
+      (Array.isArray(c.bags) ? c.bags : []).forEach((it, i) => { if (it) addItem('Bag slot', cn, it, null, 'bags:' + i); });
+      { // the inventory may only be as big as its 40 slots and the bags worn give
+        const B = Array.isArray(c.bags) ? c.bags : [], extra = B.reduce((n, b) => n + (L.bagSize ? L.bagSize(b) : 0), 0), want = (L.BAG_SIZE || 40) + extra, have = Array.isArray(c.bag) ? c.bag.length : 0;
+        if (L.bagSize && (have > want || B.length > 4)) found.push({ id: fid(key, cn, 'bagsize'), key, account: name, char: cn, where: 'Character', sev: 'impossible', what: `${have} inventory slots`, why: [`40 slots and the worn bags give ${want}`], fix: { t: 'bagtrim', max: want }, fixText: 'Remove the extra empty slots' });
+      }
       if (c.equip && typeof c.equip === 'object') for (const s of Object.keys(c.equip)) if (c.equip[s]) addItem('Worn', cn, c.equip[s], s, 'equip:' + s);
     }
     (Array.isArray(save.stash) ? save.stash : []).forEach((it, i) => { if (it) addItem('Bank (shared)', null, it, null, 'stash:' + i); });
@@ -156,12 +162,18 @@ function makeChecker(core) {
     const charOf = () => f.char == null ? null : save.chars.find(c => c && String(c.name || '').toLowerCase() === String(f.char).toLowerCase());
     const fx = f.fix;
     if (fx.t === 'level') { const c = charOf(); if (!c || !(c.level > fx.max)) return null; c.level = fx.max; c.xp = 0; return `level set to ${fx.max}`; }
+    if (fx.t === 'bagtrim') { // items in the extra slots move to free slots first; only empty slots are removed (never an item)
+      const c = charOf(); if (!c || !Array.isArray(c.bag)) return null; let n = 0, mv = 0;
+      for (let i = fx.max; i < c.bag.length; i++) if (c.bag[i]) { const j = c.bag.findIndex((x, k) => !x && k < fx.max); if (j < 0) break; c.bag[j] = c.bag[i]; c.bag[i] = null; mv++; }
+      while (c.bag.length > fx.max && !c.bag[c.bag.length - 1]) { c.bag.pop(); n++; }
+      return n || mv ? `${n} empty slots removed${mv ? `, ${mv} item${mv > 1 ? 's' : ''} moved into free slots` : ''}` : null; }
     if (fx.t === 'gold') { const c = charOf(); if (!c) return null; if (Number.isFinite(c.gold) && c.gold >= 0 && c.gold <= fx.max) return null; c.gold = fx.max; return `gold set to ${fmt(fx.max)}`; }
     // items: found by their id anywhere on the account (it may have moved since the check); without an id, at its place
     const places = [];
     for (const c of save.chars) {
       if (!c) continue;
       if (Array.isArray(c.bag)) c.bag.forEach((it, i) => places.push([c.bag, i, it]));
+      if (Array.isArray(c.bags)) c.bags.forEach((it, i) => places.push([c.bags, i, it]));
       if (c.equip && typeof c.equip === 'object') for (const s of Object.keys(c.equip)) places.push([c.equip, s, c.equip[s]]);
     }
     if (Array.isArray(save.stash)) save.stash.forEach((it, i) => places.push([save.stash, i, it]));
@@ -169,7 +181,7 @@ function makeChecker(core) {
     if (fx.uid) hit = places.find(p => p[2] && typeof p[2] === 'object' && String(p[2].uid) === fx.uid);
     else {
       const [area, at] = String(fx.place || '').split(':'), c = charOf();
-      const box = area === 'stash' ? save.stash : c && (area === 'bag' ? c.bag : area === 'equip' ? c.equip : null);
+      const box = area === 'stash' ? save.stash : c && (area === 'bag' ? c.bag : area === 'bags' ? c.bags : area === 'equip' ? c.equip : null);
       if (box) hit = [box, Array.isArray(box) ? +at : at, box[Array.isArray(box) ? +at : at]];
     }
     if (!hit || !hit[2]) return null;
