@@ -2761,6 +2761,19 @@ const NPC_ART = {
   'Guild Steward': { g: 'm', chest: 'leather_chest', legs: 'cloth_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_short' },
   'Arena Master': { g: 'm', chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'chain_gloves', feet: 'chain_boots', head: 'head_short', main: 'longsword' },
   'Trade Clerk': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'default_hands', feet: 'leather_boots', head: 'head_short' },
+  // Emberwright Hollow: the profession masters, Hadrik and Corra
+  'Hadrik': { g: 'm', chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_short', main: 'mace' },
+  'Corra': { g: 'f', chest: 'leather_chest', legs: 'cloth_pants', hands: 'default_hands', feet: 'leather_boots', head: 'head_long' },
+  'Ysolde': { g: 'f', chest: 'mage_vest_alt1', legs: 'mage_skirt_alt1', hands: 'mage_sleeves_alt1', feet: 'mage_boots_alt1', head: 'mage_hood_alt1', main: 'staff' },
+  'Gerda': { g: 'f', chest: 'leather_chest', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_long', main: 'war_hammer' },
+  'Fennick': { g: 'm', chest: 'mage_vest_alt2', legs: 'cloth_pants', hands: 'default_hands', feet: 'leather_boots', head: 'mage_hood', main: 'wand' },
+  'Liesl': { g: 'f', chest: 'mage_vest', legs: 'mage_skirt', hands: 'default_hands', feet: 'cloth_sandals', head: 'head_long' },
+  'Tamsin': { g: 'f', chest: 'leather_chest', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'leather_hood', main: 'dagger' },
+  'Bramble': { g: 'm', chest: 'cloth_shirt', legs: 'cloth_pants', hands: 'default_hands', feet: 'leather_boots', head: 'head_short' },
+  'Haldor': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'leather_hood', main: 'hand_axe' },
+  'Wren': { g: 'f', chest: 'cloth_shirt', legs: 'leather_pants', hands: 'cloth_gloves', feet: 'cloth_sandals', head: 'head_long' },
+  'Orsk': { g: 'm', chest: 'chain_cuirass', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'chain_coif', main: 'war_hammer' },
+  'Old Pell': { g: 'm', chest: 'cloth_shirt', legs: 'leather_pants', hands: 'default_hands', feet: 'leather_boots', head: 'leather_hood', main: 'fishing_rod' },
 };
 const GUARD_OUTFIT = g => ({ g, chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'chain_gloves', feet: 'chain_boots', head: 'plate_helm', main: 'longsword', off: 'kite_shield' });
 function npcRig(o) {
@@ -8753,7 +8766,10 @@ function buildHollow(map, reserved) {
   const free = (dx, dy) => !map.block[I(dx, dy)];
   const isPath = (dx, dy) => { const g = map.ground[I(dx, dy)]; return g === 9 || g === 16; };
   const put = (dx, dy, type, v = 0, tall = true, solid = true) => { if (solid) blk(dx, dy); map.addProp({ x: HX + dx + 0.5, y: HY + dy + 0.5, kind: 'decor', spr: buildDecor(type, v), tall }); };
-  const D = (x, y, t, v, tall, solid) => { if (free(x, y) && !isPath(x, y)) put(x, y, t, v, tall, solid); }; // (dressing: only on a free tile off the paths)
+  const clear = new Set(), ppl = []; // (the ring of tiles round each person: kept open, no dressing there)
+  const near3 = (x, y) => ppl.some(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) <= 2); // (dressing keeps 3 tiles from any person: big pieces like a stall or a cart cover more than their own tile)
+  const D = (x, y, t, v, tall, solid) => { if (free(x, y) && !isPath(x, y) && !clear.has(x + ',' + y) && !near3(x, y)) put(x, y, t, v, tall, solid); }; // (dressing: only on a free tile off the paths)
+  const roomy = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (!free(x + i, y + j)) return false; return true; }; // (the tile and all 8 round it free)
   const lamp = (dx, dy) => { lightProp(map, HX + dx + 0.5, HY + dy + 0.5, 'lantern_post', 0); blk(dx, dy); };
   const house = (dx, dy, w, h, v) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) blk(dx + i, dy + j); map.addProp({ x: HX + dx + w / 2, y: HY + dy + h / 2, kind: 'house', spr: buildHouse(w, h, v), house: { x: HX + dx, y: HY + dy, w, h }, tall: true }); };
   // the square (packed earth) and the way in from the road
@@ -8781,7 +8797,7 @@ function buildHollow(map, reserved) {
     const o = prof === 'enchanting'
       ? { type: 'npc', role: 'enchanter', name: 'Ysolde', title: 'Enchanting Master', x: HX + dx + 0.5, y: HY + dy + 0.5, r: 2, look: npcLook('#2a2a44', '#3a2a4a', { helm: 'hood', robe: true, weapon: 'staff', female: true }) }
       : { type: 'npc', role: 'master', prof, name, title: `${PROFS.find(x => x.id === prof).name} Master`, x: HX + dx + 0.5, y: HY + dy + 0.5, r: 2, look: LOOKS[prof] };
-    O.push(o); blk(dx, dy); return o;
+    O.push(o); blk(dx, dy); ppl.push([dx, dy]); for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) clear.add((dx + i) + ',' + (dy + j)); return o;
   };
   const station = (prof, dx, dy) => { const o = { type: 'station', prof, x: HX + dx + 0.5, y: HY + dy + 0.5, r: 2.4, name: STATIONS[prof].name }; O.push(o); blk(dx, dy); return o; };
   // the workshops: the yard (flagstones), the path to it, the house beyond it, the work place, the master, the dressing
@@ -8797,13 +8813,18 @@ function buildHollow(map, reserved) {
     // the house: beyond the yard, away from the square (so it never stands on a path)
     if (hv >= 0) { if (ns) house(cx - 2, dir < 0 ? yy0 - 3 : yy1 + 1, 4, 3, hv); else house(dir > 0 ? yx1 + 1 : yx0 - 3, cy - 2, 3, 4, hv); }
     if (STATIONS[prof]) station(prof, cx, cy);
-    // the master: beside the work place, one tile diagonally behind it on screen, so their name tag sits clear above the
-    // work place's at every zoom (where there is no work place: at the yard's near side)
-    if (STATIONS[prof]) master(prof, name, cx - 1, cy - 1);
-    else master(prof, name, ns ? cx - 2 : dir > 0 ? yx0 : yx1, ns ? (dir < 0 ? yy1 : yy0) : cy + 2);
+    // the master: a step from the work place, behind it on screen, so their name tag sits clear above the work
+    // place's at every zoom (where there is no work place: at the yard's near side)
+    { // (the first spot, in order, with open ground on all 8 sides: never against the work place, the house or a wall)
+      const near0 = [ns ? cx - 2 : dir > 0 ? yx0 : yx1, ns ? (dir < 0 ? yy1 : yy0) : cy + 2];
+      const C = STATIONS[prof] ? [[-2, -1], [-1, -2], [-2, 0], [0, -2], [-2, 1], [1, -2], [-2, -2], [-3, -1], [-1, -3]].map(([a, b]) => [cx + a, cy + b])
+        : [near0, [cx, cy + (ns ? -dir : 0) + (ns ? 0 : 0)], [cx - 1, cy], [cx + 1, cy], [cx, cy - 1], [cx, cy + 1], [cx - 1, cy - 1], [cx + 1, cy + 1]];
+      const at = C.find(([x, y]) => roomy(x, y)) || C.find(([x, y]) => free(x, y));
+      master(prof, name, at[0], at[1]);
+    }
     const far = ns ? [[cx - 2, dir < 0 ? yy0 : yy1], [cx + 2, dir < 0 ? yy0 : yy1]] : [[dir > 0 ? yx1 : yx0, cy - 2], [dir > 0 ? yx1 : yx0, cy + 2]]; // (the corners by the house)
     const near = ns ? [cx + 2, dir < 0 ? yy1 : yy0] : [dir > 0 ? yx0 : yx1, cy - 2];
-    if (prof === 'blacksmithing') { lightProp(map, HX + far[0][0] + 0.5, HY + far[0][1] + 0.5, 'forge_brazier', 0); blk(far[0][0], far[0][1]); map.lights.push({ x: HX + far[0][0] + 0.5, y: HY + far[0][1] + 0.5, r: 5, col: '#ff8a30', fire: true }); D(far[1][0], far[1][1], 'crucible', 0); D(near[0], near[1], 'wrack', 0); }
+    if (prof === 'blacksmithing') { if (!near3(far[0][0], far[0][1])) { lightProp(map, HX + far[0][0] + 0.5, HY + far[0][1] + 0.5, 'forge_brazier', 0); blk(far[0][0], far[0][1]); map.lights.push({ x: HX + far[0][0] + 0.5, y: HY + far[0][1] + 0.5, r: 5, col: '#ff8a30', fire: true }); } D(far[1][0], far[1][1], 'crucible', 0); D(near[0], near[1], 'wrack', 0); }
     if (prof === 'alchemy') { D(far[0][0], far[0][1], 'cauldron', 0); map.lights.push({ x: HX + far[0][0] + 0.5, y: HY + far[0][1] + 0.5, r: 4, col: '#8ac060' }); D(far[1][0], far[1][1], 'barrel', 1); D(near[0], near[1], 'crate', 0); }
     if (prof === 'enchanting') { D(far[0][0], far[0][1], 'rune_obelisk', 0); D(cx, cy, 'rune_obelisk', 1); map.lights.push({ x: HX + cx + 0.5, y: HY + cy + 0.5, r: 4.5, col: '#a090d0' }); D(far[1][0], far[1][1], 'crate', 2); }
     if (prof === 'tailoring') { D(far[0][0], far[0][1], 'stall', 3); D(far[1][0], far[1][1], 'crate', 1); D(near[0], near[1], 'barrel', 0); }
@@ -8829,11 +8850,11 @@ function buildHollow(map, reserved) {
   O.push(ws); map.waystones.push(ws); blk(4, 4);
   O.push({ type: 'stash', x: HX - 3.5, y: HY + 4.5, name: 'Stash', r: 1.8 }); blk(-4, 4);
   put(-6, -4, 'stall', 1); put(-6, -6, 'crate', 2);
-  O.push({ type: 'npc', role: 'supplies', name: 'Corra', title: 'Supplies', x: HX - 4.5, y: HY - 1.5, r: 2, look: npcLook('#5a4a3a', '#6a5a30', { helm: 'hair_short', female: true }, '#6a4a2a') }); blk(-5, -2);
+  O.push({ type: 'npc', role: 'supplies', name: 'Corra', title: 'Supplies', x: HX - 3.5, y: HY - 0.5, r: 2, look: npcLook('#5a4a3a', '#6a5a30', { helm: 'hair_short', female: true }, '#6a4a2a') }); blk(-4, -1);
   // trees and flower beds in the gaps; lanterns at the square's corners, at the gate and by the paths
   for (const [tx, ty, t, v] of [[-23, -23, 'oak', 0], [-20, -24, 'oak2', 1], [23, -23, 'oak', 2], [-23, 23, 'oak2', 0], [-24, -16, 'pine', 1], [24, -8, 'oak', 1], [24, 8, 'pine', 2], [-24, 20, 'oak', 3], [11, -24, 'oak2', 2], [-14, 24, 'pine', 0], [11, 25, 'oak', 1], [-1, -25, 'pine', 2]]) D(tx, ty, t, v);
   for (const [fx, fy] of [[-10, -10], [10, -10], [-10, 10], [10, 10], [-11, 4], [11, -5], [-4, -11], [4, 11]]) for (const [ax, ay] of [[0, 0], [1, 0], [0, 1]]) D(fx + ax, fy + ay, 'flowers', (ax + ay) & 1, false, false);
-  for (const [lx, ly] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [-R, -2], [-R, 2], [-12, -9], [12, -9], [-12, 9], [12, 9]]) if (free(lx, ly) && !isPath(lx, ly)) lamp(lx, ly);
+  for (const [lx, ly] of [[-7, -7], [7, -7], [-7, 7], [7, 7], [-R, -2], [-R, 2], [-12, -9], [12, -9], [-12, 9], [12, 9]]) if (free(lx, ly) && !isPath(lx, ly) && !near3(lx, ly)) lamp(lx, ly);
   D(-R + 1, -3, 'signpost', 0);
   // a fence round the village, open at the gate (the road)
   const edge = [];
@@ -14365,6 +14386,13 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15b', date: '15 December 2026', title: 'The people of Emberwright Hollow',
+    items: [
+      'Fixed: the masters of Emberwright Hollow, Hadrik, Corra and Ysolde were invisible (only their names showed). Everyone is there now, each dressed for their trade.',
+      'Each master now stands a step from their workshop with room around them, so they are easy to click.',
+    ],
+  },
   {
     id: '2026-12-15a', date: '15 December 2026', title: 'Emberwright Hollow, Skinning, Leatherworking, Tailoring and bags',
     items: [
