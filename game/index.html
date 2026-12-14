@@ -11551,7 +11551,10 @@ const UI = {
     const map = G.map;
     if (UI._dmi && UI._dmi.map === map && UI._dmi.c.width === W) return UI._dmi;
     let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
-    for (let ty = 0; ty < map.h; ty++) for (let tx = 0; tx < map.w; tx++) { if (map.block[ty * map.w + tx] && map.zone[ty * map.w + tx] !== 9) continue; if (map.zone[ty * map.w + tx] !== 9) continue; const u = tx - ty, v = tx + ty; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+    const fl = map.zone.some(z => z === 9); // (a dungeon's floor is zone 9; other places: whatever can be walked on)
+    const ins = i => fl ? map.zone[i] === 9 : map.vd ? (map.zone[i] === VZ || map.zone[i] === -4) : !map.block[i];
+    for (let ty = 0; ty < map.h; ty++) for (let tx = 0; tx < map.w; tx++) { if (!ins(ty * map.w + tx)) continue; const u = tx - ty, v = tx + ty; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+    if (u0 > u1) { u0 = -map.h; u1 = map.w; v0 = 0; v1 = map.w + map.h; } // (nothing found: the whole map)
     const L0 = W * 0.17, R0 = W - 40, T0 = 40, B0 = H - 60; // leave the legend's column free
     const S = Math.min((R0 - L0) / (u1 - u0 + 6), (B0 - T0) / ((v1 - v0 + 6) * 0.5));
     const cx0 = (L0 + R0) / 2 - ((u0 + u1) / 2) * S, cy0 = (T0 + B0) / 2 - ((v0 + v1 + 2) / 2) * S * 0.5;
@@ -11560,7 +11563,7 @@ const UI = {
     x.save(); x.translate(cx0, cy0); x.scale(S * 0.7071 * 2, S * 0.7071); x.rotate(Math.PI / 4); x.imageSmoothingEnabled = false; x.drawImage(UI.mmImg, 0, 0); x.restore();
     // outline the walkable area so rooms read clearly
     x.fillStyle = 'rgba(255,220,160,0.35)';
-    for (let ty = 1; ty < map.h - 1; ty++) for (let tx = 1; tx < map.w - 1; tx++) {
+    if (fl) for (let ty = 1; ty < map.h - 1; ty++) for (let tx = 1; tx < map.w - 1; tx++) {
       const i = ty * map.w + tx; if (map.zone[i] !== 9) continue;
       if (map.zone[i - 1] === 9 && map.zone[i + 1] === 9 && map.zone[i - map.w] === 9 && map.zone[i + map.w] === 9) continue;
       x.fillRect(cx0 + (tx + 0.5 - ty - 0.5) * S - 1, cy0 + (tx + ty + 1) * S * 0.5 - 1, 2, 2);
@@ -11596,7 +11599,8 @@ const UI = {
   },
   drawDungeonMap() {
     const c = $('bigmap'), x = c.getContext('2d'), map = G.map, W = c.width, H = c.height, p = P_, D = DUNGEONS[map.dungeon] || { name: map.kind === 'faire' ? 'The Weekend Faire' : map.kind === 'arena' ? 'The Arena' : FAIRE_GAMES[map.fgame] || '', solo: true, lvl: map.lvl || 1 };
-    $('mapTitle').textContent = map.kind === 'tower' ? `The Trial Tower · Floor ${map.tower}` : map.kind === 'faire' ? 'The Weekend Faire' : map.kind === 'fgame' ? FAIRE_GAMES[map.fgame] : D.name;
+    const kind = map.vd ? 'vd' : map.kind === 'dungeon' ? 'dungeon' : map.kind; // (vd: Verdrath; the others: tower, faire, fgame, arena, ghall)
+    $('mapTitle').textContent = kind === 'vd' ? ZONES[VZ].name : map.kind === 'tower' ? `The Trial Tower · Floor ${map.tower}` : map.kind === 'faire' ? 'The Weekend Faire' : map.kind === 'fgame' ? FAIRE_GAMES[map.fgame] : map.kind === 'ghall' ? 'Guild Hall' : D.name;
     UI.bindMapZoom(c);
     const Z = UI.curMapZ(), base = UI.dungeonMapImage(W * 2, H * 2);
     x.fillStyle = '#030304'; x.fillRect(0, 0, W, H);
@@ -11604,9 +11608,19 @@ const UI = {
     const mm = (wx, wy) => { const [a, b] = base.mm(wx, wy); return [(a / 2 - Z.cx) * Z.z + W / 2, (b / 2 - Z.cy) * Z.z + H / 2]; };
     const k = clamp(0.8 + Z.z * 0.2, 1, 1.8), t = performance.now() / 1000;
     x.textAlign = 'center';
+    // Verdrath and the other places: rune circles, the palace doors, people, the spiked chests, the stash
+    for (const o of map.objects) {
+      if (kind === 'ghall' && o.name && o.type !== 'exit' && o.type !== 'ghgate') { const [a, b] = mm(o.x, o.y); x.fillStyle = '#c8a060'; x.strokeStyle = '#000'; x.lineWidth = 1.2; x.fillRect(a - 3.5 * k, b - 3 * k, 7 * k, 6 * k); x.strokeRect(a - 3.5 * k, b - 3 * k, 7 * k, 6 * k); mapLabel(x, o.name, a, b - 9 * k, '#f0dcb0', `600 ${10 * Math.min(k, 1.3)}px Inter, sans-serif`); }
+      else if (o.type === 'waystone') { const [a, b] = mm(o.x, o.y), on = p.ws && p.ws.includes(o.id), s2 = 5 * k; x.save(); x.fillStyle = on ? '#60b0ff' : '#4a5a6a'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(a, b - s2); x.lineTo(a + s2, b); x.lineTo(a, b + s2); x.lineTo(a - s2, b); x.closePath(); x.fill(); x.stroke(); x.restore(); if (Z.z >= 1.5 || kind !== 'vd') mapLabel(x, o.name.replace(' Rune Circle', ''), a, b - 9 * k, on ? '#bfe0ff' : '#9aa4ae', `600 ${10 * Math.min(k, 1.3)}px Inter, sans-serif`); }
+      else if (o.type === 'portal' || o.type === 'ghgate') { const [a, b] = mm(o.x, o.y); x.save(); x.fillStyle = '#b080ff'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 6 * k, 0, Math.PI * 2); x.fill(); x.stroke(); x.restore(); mapLabel(x, o.name || 'Portal', a, b - 10 * k, '#e0c8ff', `600 ${10.5 * Math.min(k, 1.3)}px Inter, sans-serif`); }
+      else if (o.type === 'npc') { const [a, b] = mm(o.x, o.y); x.fillStyle = '#60d070'; x.strokeStyle = '#000'; x.lineWidth = 1.2; x.beginPath(); x.arc(a, b, 3.5 * k, 0, Math.PI * 2); x.fill(); x.stroke(); if (Z.z >= 2 || kind !== 'vd') mapLabel(x, o.name, a, b - 8 * k, '#b8f0c0', `600 ${9.5 * Math.min(k, 1.3)}px Inter, sans-serif`); }
+      else if (o.type === 'stash') { const [a, b] = mm(o.x, o.y); x.fillStyle = '#c8a060'; x.strokeStyle = '#000'; x.lineWidth = 1.2; x.fillRect(a - 3.5 * k, b - 3 * k, 7 * k, 6 * k); x.strokeRect(a - 3.5 * k, b - 3 * k, 7 * k, 6 * k); }
+      else if (o.type === 'wchest' && !o.opened) { const [a, b] = mm(o.x, o.y), s2 = 4.5 * k; x.fillStyle = '#e0a040'; x.strokeStyle = '#1a1006'; x.lineWidth = 1.5; x.fillRect(a - s2, b - s2 * 0.75, s2 * 2, s2 * 1.5); x.strokeRect(a - s2, b - s2 * 0.75, s2 * 2, s2 * 1.5); }
+    }
+    if (kind === 'vd') { const cp = map.vdCamp; if (cp) { const [a, b] = mm(cp.x, cp.y); mapLabel(x, 'Thornwatch Camp', a, b + 16 * k, '#ffd890', `600 ${11.5 * Math.min(k, 1.3)}px Georgia, serif`); } }
     // way out, sealed gate
     for (const o of map.objects) {
-      if (o.type === 'exit') { const [a, b] = mm(o.x, o.y); x.save(); x.fillStyle = o.stairs ? '#ffd8a0' : '#80c0ff'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 6 * k, 0, Math.PI * 2); x.fill(); x.stroke(); x.restore(); mapLabel(x, map.kind !== 'dungeon' ? o.name : 'Leave Dungeon', a, b - 10 * k, '#cfe6ff', `600 ${10 * k}px Inter, sans-serif`); }
+      if (o.type === 'exit') { const [a, b] = mm(o.x, o.y); x.save(); x.fillStyle = o.stairs ? '#ffd8a0' : '#80c0ff'; x.strokeStyle = '#000'; x.lineWidth = 2; x.beginPath(); x.arc(a, b, 6 * k, 0, Math.PI * 2); x.fill(); x.stroke(); x.restore(); mapLabel(x, map.kind !== 'dungeon' ? o.name || 'The way out' : 'Leave Dungeon', a, b - 10 * k, '#cfe6ff', `600 ${10 * k}px Inter, sans-serif`); }
       else if (o.type === 'gate') { const [a, b] = mm(o.x, o.y); x.fillStyle = map.bossDead ? '#6a8a6a' : '#a04040'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.fillRect(a - 5 * k, b - 3 * k, 10 * k, 6 * k); x.strokeRect(a - 5 * k, b - 3 * k, 10 * k, 6 * k); }
     }
     // chests
@@ -11622,6 +11636,7 @@ const UI = {
     for (const m of G.monsters) {
       if (m.dead || m.boss) continue; alive++;
       const [a, b] = mm(m.x, m.y), r = (m.elite ? 4 : 3) * k;
+      if (m.named !== undefined && m.named !== null) { mapIcon(x, 'skull', a, b, 8 * k, '#ffb040'); mapLabel(x, m.name, a, b + 18 * k, '#ffb070', `600 ${11 * Math.min(k, 1.3)}px Georgia, serif`); continue; } // (a zone champion)
       x.fillStyle = m.elite ? '#ffb030' : '#e04030'; x.strokeStyle = '#000'; x.lineWidth = 1.2; x.beginPath(); x.arc(a, b, r, 0, Math.PI * 2); x.fill(); x.stroke();
     }
     if (map.boss && !map.boss.dead) { const [a, b] = mm(map.boss.x, map.boss.y); mapIcon(x, 'skull', a, b, 9 * k); mapLabel(x, map.boss.name, a, b + 20 * k, '#ff7050', `600 ${12 * Math.min(k, 1.3)}px Georgia, serif`); }
@@ -11629,21 +11644,36 @@ const UI = {
     for (const r of remotePlayersHere()) { if (arenaFoe(r.name)) continue; const [a, b] = mm(r.x, r.y), party = NET.party && NET.party.mem.includes(NET.key(r.name)); x.fillStyle = party ? '#7ab8ff' : '#f0f0f0'; x.strokeStyle = '#000'; x.lineWidth = 1.2; x.beginPath(); x.arc(a, b, 4 * k, 0, Math.PI * 2); x.fill(); x.stroke(); if (Z.z >= 1.8) mapLabel(x, r.name, a, b - 8 * k, '#bcd8ff', '600 10px Georgia, serif'); }
     { const [a, b] = mm(p.x, p.y); mapPlayer(x, a, b, t); }
     // legend
-    const L = map.kind === 'arena' ? [['you', 'You'], ['mon', 'The other team']] : [['you', 'You'], ['mon', 'Monster'], ['elite', 'Elite monster'], ['skull', 'Boss'], ['chest', 'Chest'], ['vault', 'Hoard / vault'], ['exit', 'Leave Dungeon']];
+    const L = map.kind === 'arena' ? [['you', 'You'], ['mon', 'The other team']]
+      : kind === 'vd' ? [['you', 'You'], ['mon', 'Monster'], ['elite', 'Elite monster'], ['skull', 'Zone champion'], ['rune', 'Rune circle (blue: found)'], ['npc', 'People of the camp'], ['chest', 'Spiked chest'], ['portal', 'Crownfall Palace'], ['exit', 'Back to the Voidscar Rift']]
+      : kind === 'tower' ? [['you', 'You'], ['mon', 'Monster'], ['elite', 'Elite monster'], ['skull', 'Boss'], ['exit', 'Leave the Tower']]
+      : kind === 'faire' || kind === 'ghall' ? [['you', 'You'], kind === 'faire' ? ['npc', 'Faire folk and games'] : ['stash', 'Hall rooms and stash'], ['party', 'Other players'], ['exit', kind === 'faire' ? 'Back to Cinderhallow' : 'Back to the world']]
+      : kind === 'fgame' ? [['you', 'You'], ['mon', 'Monster'], ['elite', 'Elite monster'], ['exit', 'Leave the game']]
+      : [['you', 'You'], ['mon', 'Monster'], ['elite', 'Elite monster'], ['skull', 'Boss'], ['chest', 'Chest'], ['vault', 'Hoard / vault'], ['exit', 'Leave Dungeon']];
     { const lh = 44 + L.length * 17; x.textAlign = 'left'; x.fillStyle = 'rgba(0,0,0,0.62)'; x.fillRect(12, 12, 190, lh); x.strokeStyle = '#3a3028'; x.strokeRect(12.5, 12.5, 189, lh - 1); mapLabel(x, 'LEGEND', 22, 30, '#f0a040', '600 12px Cinzel, Georgia'); }
     L.forEach(([ic, tx2], i) => {
       const yy = 48 + i * 17, cx = 32, cy = yy - 4;
       if (ic === 'you') mapPlayer(x, cx, cy, t, true);
       else if (ic === 'mon' || ic === 'elite') { x.fillStyle = ic === 'elite' ? '#ffb030' : '#e04030'; x.strokeStyle = '#000'; x.beginPath(); x.arc(cx, cy, ic === 'elite' ? 4 : 3, 0, Math.PI * 2); x.fill(); x.stroke(); }
-      else if (ic === 'skull') mapIcon(x, 'skull', cx, cy, 7);
+      else if (ic === 'skull') mapIcon(x, 'skull', cx, cy, 7, kind === 'vd' ? '#ffb040' : '#ffffff');
+      else if (ic === 'rune') { x.fillStyle = '#60b0ff'; x.strokeStyle = '#000'; x.beginPath(); x.moveTo(cx, cy - 5); x.lineTo(cx + 5, cy); x.lineTo(cx, cy + 5); x.lineTo(cx - 5, cy); x.closePath(); x.fill(); x.stroke(); }
+      else if (ic === 'npc' || ic === 'party') { x.fillStyle = ic === 'npc' ? '#60d070' : '#f0f0f0'; x.strokeStyle = '#000'; x.beginPath(); x.arc(cx, cy, 3.5, 0, Math.PI * 2); x.fill(); x.stroke(); }
+      else if (ic === 'stash') { x.fillStyle = '#c8a060'; x.strokeStyle = '#000'; x.fillRect(cx - 4, cy - 3, 8, 6); x.strokeRect(cx - 4, cy - 3, 8, 6); }
+      else if (ic === 'portal') { x.fillStyle = '#b080ff'; x.strokeStyle = '#000'; x.beginPath(); x.arc(cx, cy, 5, 0, Math.PI * 2); x.fill(); x.stroke(); }
       else if (ic === 'chest' || ic === 'vault') { const s2 = ic === 'vault' ? 6 : 4.5; x.fillStyle = ic === 'vault' ? '#ffd040' : '#e0a040'; x.fillRect(cx - s2, cy - s2 * 0.75, s2 * 2, s2 * 1.5); x.fillStyle = '#7a4a10'; x.fillRect(cx - s2, cy - s2 * 0.15, s2 * 2, s2 * 0.3); }
-      else { x.fillStyle = D.solo ? '#ffd8a0' : '#80c0ff'; x.beginPath(); x.arc(cx, cy, 5, 0, Math.PI * 2); x.fill(); }
+      else { x.fillStyle = kind === 'dungeon' && D.solo ? '#ffd8a0' : '#80c0ff'; x.beginPath(); x.arc(cx, cy, 5, 0, Math.PI * 2); x.fill(); }
       mapLabel(x, tx2, 50, yy, '#e0d6c4', '11.5px Georgia');
     });
-    const left = map.objects.filter(o => o.type === 'chest' && !o.opened).length;
-    if (map.kind !== 'arena') x.textAlign = 'left', mapLabel(x, `${alive} monsters left · ${left} chests unopened`, 22, 48 + L.length * 17 + 6, '#c8b898', '600 10.5px Inter, sans-serif');
+    const left = map.objects.filter(o => (o.type === 'chest' || o.type === 'wchest') && !o.opened).length;
+    const line = kind === 'dungeon' || kind === 'tower' || kind === 'fgame' ? `${alive} monsters left${kind === 'dungeon' ? ` · ${left} chests unopened` : ''}` : kind === 'vd' ? `${left} spiked chests to find` : '';
+    if (line) x.textAlign = 'left', mapLabel(x, line, 22, 48 + L.length * 17 + 6, '#c8b898', '600 10.5px Inter, sans-serif');
     x.textAlign = 'right'; mapLabel(x, `Scroll to zoom${Z.z > 1.01 ? ` (${Z.z.toFixed(1)}x)` : ''} · drag to move · double-click to reset`, W - 14, H - 12, '#c8b898', '600 10.5px Inter, sans-serif'); x.textAlign = 'center';
     if (map.kind === 'arena') $('mapguide').innerHTML = `<h4>The Arena</h4><div class="gsub">${esc(G.arenaSub || '')}</div><div class="gsub">Red dots are the other team, blue dots your team.</div>`;
+    else if (kind === 'vd') { const found = map.waystones.filter(w => p.ws.includes(w.id)).length; $('mapguide').innerHTML = `<h4>${esc(ZONES[VZ].name)}</h4><div class="gsub">Levels ${ZONES[VZ].min}–${ZONES[VZ].max} · the deeper north you go, the stronger the Mossjaw</div><div class="gsub">Thornwatch Camp, by the way in, is safe: Captain Rhosyn gives Verdrath's quests. Rune circles found: ${found} of ${map.waystones.length}. Gorrak Rootcleaver holds the war camp in the north-east; Crownfall Palace (group dungeon, level ${DUNGEONS[VD_DUNGEON].lvl}) waits behind the palace doors at the end of the Crown Road.</div>`; }
+    else if (kind === 'tower') $('mapguide').innerHTML = `<h4>The Trial Tower</h4><div class="gsub">Floor ${map.tower} · Level ${map.lvl || ''}</div><div class="gsub">Defeat the floor's boss to climb on. The way out takes you back to the Keeper.</div>`;
+    else if (kind === 'faire') $('mapguide').innerHTML = `<h4>The Weekend Faire</h4><div class="gsub">Games, stalls and prizes. Green dots are the Faire's people, white dots other players.</div>`;
+    else if (kind === 'fgame') $('mapguide').innerHTML = `<h4>${esc(FAIRE_GAMES[map.fgame] || 'Faire game')}</h4><div class="gsub">A game at the Weekend Faire. The way out takes you back to the Faire grounds.</div>`;
+    else if (kind === 'ghall') $('mapguide').innerHTML = `<h4>Guild Hall</h4><div class="gsub">Your guild's hall. White dots are other players here.</div>`;
     else $('mapguide').innerHTML = `<h4>${D.solo ? 'Solo' : 'Group'} Dungeon</h4><div class="gsub">${esc(D.name)} · Level ${map.lvlTxt || map.lvl || D.lvl}</div><div class="gsub">Red dots are monsters, orange dots elites, gold boxes chests (grey once opened). Defeat the boss to open the sealed gate to the ${D.solo ? 'vault' : 'final hoard'}.${D.solo ? ' The stairs at the entrance lead back up; a new run needs another key.' : ''}</div>`;
     if (UI.open_.map) requestAnimationFrame(() => { if (UI.open_.map && G.map !== G.world && G.map === map) UI.drawDungeonMap(); });
   },
@@ -14991,6 +15021,13 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15h', date: '15 December 2026', title: 'A map everywhere',
+    items: [
+      'The map (M) now works wherever you are: Verdrath has its own map with Thornwatch Camp, the rune circles, the spiked chests, the war camp and the palace doors.',
+      'The Weekend Faire, its games, the Trial Tower and guild halls show their own map, with their own titles and guide text.',
+    ],
+  },
   {
     id: '2026-12-15g', date: '15 December 2026', title: 'Professions to 375',
     items: [
