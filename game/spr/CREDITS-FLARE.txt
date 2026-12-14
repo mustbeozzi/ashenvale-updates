@@ -104,3 +104,15 @@ Full Credits
 See the full credits listing including per-file attribution online:
 https://github.com/flareteam/flare-engine/wiki/Credits
 https://github.com/flareteam/flare-game/wiki/Credits
+
+Grimpyre additions (Verdrath, the Sunken Crown)
+
+Verdrath orcs (e_vd_orc_*.webp): rendered for Grimpyre from "Orc FLARE 3D" by johndh
+  (https://opengameart.org/content/orc-flare-3d), with Clint Bellanger's FLARE rig and animations.
+  License: CC-BY-SA 3.0. Changes: re-rendered at a larger size, dark green skin, darker hair, muted shield and bow colours.
+Verdrath demon (e_vd_demon.webp): rendered for Grimpyre from "Demon - Flare sprite sheets" by ryan.dansie, based on
+  umask007's animated daemon (https://opengameart.org/content/demon-flare-sprite-sheets). License: CC0.
+  Changes: re-rendered, darker muted red skin and dark wings.
+Restless Barrow (e_cursed_grave.webp): the cursed grave from FLARE (CC-BY-SA 3.0), resized.
+Verdrath's ground and props (vground.webp, vprops.webp): the ruins tileset of FLARE's Empyrean Campaign
+  (https://github.com/flareteam/flare-game, CC-BY-SA 3.0), resized, re-packed and tinted.

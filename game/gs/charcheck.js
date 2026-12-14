@@ -71,7 +71,7 @@ function makeChecker(core) {
     const B = L.BASES[it.base];
     if (!B) { bad('there is no such kind of gear'); return out; }
     if (!isInt(it.rarity, 0, 4)) { bad('there is no such quality'); return out; }
-    if (!isInt(it.ilvl, 1, 100)) { bad(`item level ${it.ilvl} — gear goes from 1 to 100`); return out; }
+    if (!isInt(it.ilvl, 1, L.MAX_LEVEL)) { bad(`item level ${it.ilvl} — gear goes from 1 to ${L.MAX_LEVEL}`); return out; }
     if (it.grade !== undefined && !isInt(it.grade, 0, L.GRADES.length - 1)) { bad('there is no such grade'); return out; }
     if (!Array.isArray(it.sockets)) it.sockets = [];
     if (!it.stats || typeof it.stats !== 'object') it.stats = {};

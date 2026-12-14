@@ -295,6 +295,7 @@ SRV.enterDungeonFor = function (s, di, back) {
   if (!D.solo) for (const o of SRV.mates(s).concat([...SRV.sessions.values()].filter(o => o.inst && o.inst.dungeon === di && SRV.partyMates(s, o)))) if (o.inst && o.inst.dungeon === di) { I = o.inst; s.out.push(['log', 'You join ' + o.p.name + "'s run of " + D.name + '.', '#7ab8ff']); break; }
   if (!I) I = SRV.newRun(di, Math.floor(Math.random() * 1e9), dungeonLvl(di, p.level));
   if (s.inst === SRV.world) s.returnPos = back || { x: p.x, y: p.y };
+  else if (SRV.vd && s.inst === SRV.vd) s.returnPos = Object.assign({ m: 'vd' }, back || { x: p.x, y: p.y }); // (from Verdrath's palace steps: back there)
   SRV.joinInst(s, I, I.map.spawnPoint.x, I.map.spawnPoint.y);
   s.out.push(['banner', D.name, (D.solo ? 'Solo' : 'Group') + ' Dungeon — Level ' + I.map.lvl, D.solo ? '#ffb060' : '#ff6040']);
   s.out.push(['log', D.solo ? 'You descend into ' + D.name + '. Defeat ' + D.boss.name + ' to unseal ' + D.vault + '. The stairs by the entrance lead back up.' : 'You enter ' + D.name + '. Defeat ' + D.boss.name + ' to unseal the hoard.', '#ff9060']);
@@ -302,6 +303,7 @@ SRV.enterDungeonFor = function (s, di, back) {
 SRV.leaveToWorld = function (s, pos) {
   { const I0 = s.inst; if (I0 && I0.fg && !I0.fg.done) SRV.fgameFinish(I0, true); } // (a Faire game ends when you leave it, or fall)
   s.trun = null; // (a Trial Tower climb ends when you leave the tower)
+  if (!pos && s.returnPos && s.returnPos.m === 'vd') { const rp = s.returnPos; s.returnPos = null; SRV.enterVd(s, vdSafePos(rp)); return; } // (a dungeon entered from Verdrath)
   const sp = pos || s.returnPos || G.world.spawnPoint;
   SRV.joinInst(s, SRV.world, sp.x, sp.y); s.returnPos = null;
 };
@@ -738,7 +740,7 @@ SRV.wevTick = function () {
   if (!SRV.wev && a[4] % 6 === 3 && a[5] < 10 && SRV.wevLastKey !== key) { SRV.wevLastKey = key; SRV.wevStart(SRV.wevWarn && Date.now() - SRV.wevWarn.at < 600000 ? SRV.wevWarn : null); }
   if (SRV.wev) SRV.wevStep();
 };
-SRV.wevPickZone = function () { let z; do { z = Math.floor(Math.random() * ZONES.length); } while (z === SRV.wevLastZ && ZONES.length > 1); SRV.wevLastZ = z; return z; };
+SRV.wevPickZone = function () { let z; do { z = Math.floor(Math.random() * OW_ZONES); } while (z === SRV.wevLastZ && OW_ZONES > 1); SRV.wevLastZ = z; return z; };
 SRV.wevPlace = function (kind, z) {
   const rng = new RNG(Math.floor(Math.random() * 1e9));
   if (kind === 'invasion') { const os = (G.world.outposts || []).filter(o => o.z === z); if (os.length) { const o = os[Math.floor(Math.random() * os.length)], at = SRV.wevSpotNear(o.x, o.y); if (at) return at; } } // (a camp of the land is attacked)
@@ -767,7 +769,7 @@ SRV.wevStart = function (pre) {
 SRV.wevSpawn = function (sp) { const m = spawnMonster(Object.assign({ noRespawn: true }, sp), G.world); m.wev = true; SRV.world.monsters.push(m); SRV.wev.mons.push(m); return m; };
 SRV.wevWave = function () {
   const E = SRV.wev; E.wave++; E.nextWave = Date.now() + 180000; E.stage = 'Wave ' + E.wave + ' of 4';
-  const pool = ZONES[Math.min(ZONES.length - 1, E.z + 1)].mons, n = 3 + 2 * E.wave, mul = 1 + 0.15 * (E.wave - 1);
+  const pool = ZONES[Math.min(OW_ZONES - 1, E.z + 1)].mons, n = 3 + 2 * E.wave, mul = 1 + 0.15 * (E.wave - 1);
   for (let k = 0; k < n; k++) { const a = E.rng.range(0, Math.PI * 2), r = E.rng.range(2, 6), sp = SRV.wevSpotNear(E.x + Math.cos(a) * r, E.y + Math.sin(a) * r) || E; SRV.wevSpawn({ type: E.rng.pick(pool), lvl: E.lvl, x: sp.x, y: sp.y, tmul: mul, pack: 'wev' + E.wave }); }
   if (E.wave === 4) { const sp = SRV.wevSpotNear(E.x, E.y) || E; const c = SRV.wevSpawn({ type: pool[0], lvl: Math.min(MAX_LEVEL, E.lvl + 1), x: sp.x, y: sp.y, elite: true, tmul: 2.5, pack: 'wev4' }); c.wevCaptain = true; E.stage = 'Wave 4 of 4: the invasion captain'; }
   for (const s of SRV.sessions.values()) if (s.inst === SRV.world && Math.hypot(s.p.x - E.x, s.p.y - E.y) < 60) s.out.push(['banner', 'Wave ' + E.wave + ' of 4', ZONES[E.z].name, WEV_KINDS.invasion.col]);
@@ -2277,4 +2279,40 @@ SRV.tpTick = function () {
   }
   return out;
 }; }
+// ===== Verdrath, the Sunken Crown: one shared map for everyone (like the open world), its monsters run here =====
+if (typeof genVerdrath === 'function') { // (a game version without Verdrath: none of this)
+SRV.vdInst = function () {
+  if (!SRV.vd) {
+    const map = genVerdrath(); G.vdMap = map; // (the game's own vdMap() then finds this one)
+    const mons = map.spawns.map(sp => spawnMonster(sp, map)); G.vdMons = mons;
+    SRV.vd = SRV.newInst('vd', map, mons);
+  } else if (SRV.insts.get(SRV.vd.id) !== SRV.vd) SRV.insts.set(SRV.vd.id, SRV.vd);
+  return SRV.vd;
+};
+SRV.enterVd = function (s, pos) {
+  const I = SRV.vdInst();
+  if (s.inst === SRV.world) s.returnPos = null;
+  { const I0 = s.inst; if (I0 && I0.fg && !I0.fg.done) SRV.fgameFinish(I0, true); } s.trun = null;
+  const sp = pos || I.map.spawnPoint; SRV.joinInst(s, I, sp.x, sp.y);
+};
+// the game's own "go there" for Verdrath moves the player between the server's maps
+enterVerdrath = function (pos) { if (SRV.ses) SRV.enterVd(SRV.ses, pos); };
+{ const in0 = interact; interact = function (o) {
+  const s = SRV.ses; if (!SRV.inst || !s) return in0(o);
+  if (o.type === 'vgate') { useVdGate(o); return; }
+  if (o.vd === 'leave') { if (SRV.vd && s.inst === SRV.vd) { SRV.leaveToWorld(s, vdGatePos()); log('You leave Verdrath.', '#9ad070'); } return; }
+  return in0(o);
+}; }
+// the map stays (like the open world) even while nobody is in it
+{ const ce0 = SRV.closeEmptyRuns; SRV.closeEmptyRuns = function () { if (SRV.vd) SRV.vd.emptyAt = 0; const had = SRV.vd && SRV.insts.get(SRV.vd.id); ce0(); if (had && !SRV.insts.get(SRV.vd.id)) SRV.insts.set(SRV.vd.id, SRV.vd); }; }
+// the browser builds the same map when the server says so
+{ const sn0 = SRV.snap; SRV.snap = function (s) { const out = sn0(s); out.vd = SRV.vd && s.inst === SRV.vd ? 1 : 0; return out; }; }
+// logged out in Verdrath: back in Verdrath (the save says so), at the same spot if it is still open ground
+{ const ap0 = SRV.addPlayer; SRV.addPlayer = function (key, c, I, x, y, stash) {
+  const s = ap0.apply(this, arguments);
+  try { if (c && c.pos && c.pos.m === 'vd' && I === SRV.world) { const was = SRV.ses; SRV.enterSes(s); try { SRV.enterVd(s, vdSafePos(c.pos)); } finally { SRV.enterSes(was); } } } catch (e) { console.log('[verdrath] login: ' + e.message); }
+  return s;
+}; }
+vdMap = function () { return SRV.vdInst().map; }; vdMons = function () { return SRV.vdInst().monsters; }; // (always the one shared map)
+}
 `;

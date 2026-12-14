@@ -915,7 +915,7 @@ body:not(.playing) #announce.below{top:200px}
 <b>Tab</b><span>Cycle nearest target</span><b>Q / E</b><span>Healing / Mana draught</span>
 <b>H</b><span>Recall to town</span><b>C · I · K · L · M</b><span>Character · Inventory · Abilities · Quests · Map</span>
 <b>U</b><span>Drop rates for monsters, chests and dungeons</span><b>Mouse wheel</b><span>Zoom</span><b>Esc</b><span>Close windows · clear your target · then open the menu (Resume / Settings / Quit)</span></div>
-<p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Cinderhallow open at levels 40, 60, 80 and 100. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt).</div></div></div>
+<p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Cinderhallow open at levels 40, 60, 80 and 100, and Crownfall Palace (110) lies in Verdrath, past the sunken gate at the far edge of the Voidscar Rift. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt). Verdrath: the Mossjaw orcs rendered from "Orc FLARE 3D" by johndh (CC-BY-SA 3.0), the demon rendered from the FLARE demon by ryan.dansie and umask007 (CC0), and the ruins from FLARE's Empyrean Campaign (CC-BY-SA 3.0).</div></div></div>
 
 <div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escNotes">Update Log</button><button class="brushbtn" id="escWardrobe">Wardrobe</button><button class="brushbtn" id="escGear">Gear Guide</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Character Screen</button><button class="brushbtn" id="escResume">Resume Game</button></div>
 <div id="p_settings" class="panel frame hidden" style="left:50%;top:60px;transform:translateX(-50%);width:640px;max-height:calc(100vh - 90px)"><div class="ph"><h3>Settings</h3><span class="x" onclick="UI.close('settings')">✕</span></div><div class="pb" id="settingsBody"></div></div>
@@ -1144,7 +1144,9 @@ const KIT_ICONS = {
 for (const id in KITS) for (const ab of KITS[id]) if (KIT_ICONS[ab.id]) ab.iconId = KIT_ICONS[ab.id];
 
 // ===== Game data: classes, abilities, zones, monsters, items, quests, dungeons =====
-const MAX_LEVEL = 100;
+const MAX_LEVEL = 110;
+// the overworld's zones (0-7). Verdrath (zone 8) is a map of its own, entered from the Voidscar Rift
+const OW_ZONES = 8, VZ = 8;
 const STAT_KEYS = ['str', 'agi', 'int', 'wil', 'vit'];
 const STAT_NAMES = { str: 'Strength', agi: 'Agility', int: 'Intelligence', wil: 'Willpower', vit: 'Courage' };
 // EXP needed for the next level. Raised so level 100 is a real achievement: about 2.4x the old curve at level 10,
@@ -1237,6 +1239,7 @@ const MATS = {
   ember: { name: 'Ember Core', color: '#ff7030', icon: 'gem' }, horn: { name: 'Hellfire Mandible', color: '#a03020', icon: 'fang' },
   essence: { name: 'Void Essence', color: '#b070ff', icon: 'dust' }, eye: { name: 'Abyssal Eye', color: '#ff4080', icon: 'gem' },
   ore: { name: 'Dread Iron', color: '#7a8088', icon: 'shard' },
+  mossfang: { name: 'Mossjaw Tusk', color: '#b8c098', icon: 'fang' }, gravemoss: { name: 'Barrow Moss', color: '#6a8a5a', icon: 'leaf' },
 };
 
 // ===== Monsters =====
@@ -1309,6 +1312,13 @@ const MONSTERS = {
   forge_hound: { name: 'Infernal Hound', shape: 'beast', pal: { body: '#6a1a10', dark: '#300806', light: '#b03a1a', eye: '#ffd040' }, opts: { horns: true, flame: true }, size: 1.05, hp: 1.05, dmg: 1.2, spd: 4.3, mats: ['horn'] },
   void_eye: { name: 'Watcher of the Deep', shape: 'floater', sub: 'eye', pal: { body: '#3a1a4a', dark: '#14061e', light: '#7a40a0', eye: '#ff3090' }, size: 1.1, hp: 1.0, dmg: 1.25, spd: 2.8, ranged: 7, proj: '#ff50c0', mats: ['eye'] },
   void_beast: { name: 'Unmade Hound', shape: 'beast', pal: { body: '#2a1840', dark: '#0e0618', light: '#5a3a90', eye: '#d060ff' }, opts: { horns: true, spikes: true }, size: 1.05, hp: 1.1, dmg: 1.2, spd: 4.3, mats: ['essence'] },
+  // Verdrath, the Sunken Crown (100-110): the Mossjaw orcs who took the drowned kingdom, and its restless graves
+  vd_reaver: { name: 'Mossjaw Reaver', shape: 'humanoid', pal: { body: '#4a5a32', dark: '#24301a', light: '#7a8a52', skin: '#5a7040', cloth: '#4a3a2a', eye: '#ffd040' }, opts: { weapon: 'axe' }, size: 1.05, hp: 1.05, dmg: 1.15, spd: 4.1, mats: ['mossfang'] },
+  vd_bowman: { name: 'Mossjaw Bowman', shape: 'humanoid', pal: { body: '#4a5a32', dark: '#24301a', light: '#7a8a52', skin: '#5a7040', cloth: '#3a4a2a', eye: '#ffd040' }, opts: { weapon: 'bow' }, size: 1.0, hp: 0.9, dmg: 1.3, spd: 3.1, ranged: 7, proj: '#c8d090', mats: ['mossfang'] },
+  vd_hewer: { name: 'Mossjaw Hewer', shape: 'humanoid', pal: { body: '#3a4a2a', dark: '#1a2412', light: '#6a7a48', skin: '#4a6034', cloth: '#5a2a1a', eye: '#ff9020' }, opts: { weapon: 'axe', helm: 'helm' }, size: 1.12, hp: 1.35, dmg: 1.35, spd: 2.9, mats: ['mossfang', 'ore'] },
+  vd_warchief: { name: 'Mossjaw Warchief', shape: 'humanoid', pal: { body: '#3a4a2a', dark: '#1a2412', light: '#6a7a48', skin: '#4a6034', cloth: '#6a1a12', eye: '#ff6020' }, opts: { weapon: 'axe', helm: 'helm' }, size: 1.15, hp: 1.3, dmg: 1.2, spd: 3.1, mats: ['mossfang'] },
+  vd_barrow: { name: 'Restless Barrow', shape: 'golem', pal: { body: '#4a5040', dark: '#22261e', light: '#7a8068', eye: '#90ff70' }, size: 1.0, hp: 1.2, dmg: 1.0, spd: 0, ranged: 8, proj: '#90e870', mats: ['gravemoss'] },
+  vd_demon: { name: "Vael'Kozhar", shape: 'golem', pal: { body: '#5a2a2a', dark: '#2a0e0e', light: '#9a4a3a', eye: '#ff4020', glow: '#ff3010' }, size: 1.3, hp: 1.7, dmg: 1.3, spd: 2.8, mats: ['gravemoss'] },
   void_slime: { name: 'Abyssal Mass', shape: 'slime', pal: { body: '#3a1a6a', dark: '#14062e', light: '#7a50c0', eye: '#ff80ff' }, size: 1.2, hp: 1.4, dmg: 1.1, spd: 2.7, mats: ['essence'] },
 };
 
@@ -1330,6 +1340,9 @@ const ZONES = [
     elite: { id: 'vaxis', base: 'magmagolem', name: 'Pyrelord Vaxis', size: 1.6 }, color: '#5a2418' },
   { name: 'Voidscar Rift', min: 87, max: 100, ground: 7, decor: ['crystal_void', 'spike_void', 'crystal_void', 'rock_void'], mons: ['voidstalker', 'horror', 'voidspawn'],
     elite: { id: 'watcher', base: 'horror', name: 'The Nameless Watcher', size: 1.7 }, color: '#3a2050' },
+  // zone 8: not on the overworld (its own map, see 06k_verdrath.js)
+  { name: 'Verdrath, the Sunken Crown', min: 100, max: 110, ground: 25, decor: ['vr_fern', 'vr_shrub', 'vr_rubble', 'vr_pillar_broken'], mons: ['vd_reaver', 'vd_bowman', 'vd_hewer'],
+    elite: { id: 'gorrak', base: 'vd_warchief', name: 'Gorrak Rootcleaver', size: 1.35 }, color: '#4a5a3a', own: true },
 ];
 
 // ===== Dungeons =====
@@ -1353,7 +1366,11 @@ const DUNGEONS = [
     boss: { name: 'Glacia, Heart of the Deep Ice', base: 'rime_troll', size: 1.9, mech: ['nova', 'slam', 'barrage', 'summon'] } },
   { id: 'cinder', name: 'The Cinder Ossuary', lvl: 80, range: [80, 90], solo: true, gen: 'maze', zone: 6, key: 'cinder', floor: 22, wall: 'owall', mons: ['cinder_skel', 'cinder_brute', 'cinder_imp', 'cinder_hound'], torch: '#ff7030', vault: "The Cinderlord's Reliquary", chestName: 'Charred Reliquary',
     boss: { name: 'Ossarion the Cinderlord', base: 'cinder_skel', size: 1.9, mech: ['barrage', 'nova', 'summon', 'slam'] } },
+  // ---- Verdrath's group dungeon (level 110): the drowned palace, entered from the palace steps in Verdrath itself
+  { id: 'palace', name: 'Crownfall Palace', lvl: 110, floor: 27, wall: 'vrw', vd: true, school: 'fire', mons: ['vd_reaver', 'vd_bowman', 'vd_hewer'], torch: '#b080ff',
+    boss: { name: "Vael'Kozhar, the Drowned Crown", base: 'vd_demon', size: 1.6, mech: ['slam', 'nova', 'barrage', 'summon', 'slam'] } },
 ];
+const VD_DUNGEON = DUNGEONS.findIndex(d => d.id === 'palace');
 const GROUP_DUNGEONS = DUNGEONS.map((d, i) => i).filter(i => !DUNGEONS[i].solo);
 const SOLO_DUNGEONS = DUNGEONS.map((d, i) => i).filter(i => DUNGEONS[i].solo);
 // dungeon level: group dungeons are fixed; a solo dungeon matches your level inside its range
@@ -1482,7 +1499,7 @@ function buildQuests() {
     'The earth has split open. Fire and demons spill out of the Ashen Hellscape.',
     'At the edge of the world the Veil is torn. The Voidscar must be held.',
   ];
-  ZONES.forEach((z, i) => {
+  ZONES.slice(0, OW_ZONES).forEach((z, i) => {
     const [a, b] = z.mons;
     const ma = MONSTERS[a], mb = MONSTERS[b];
     q.push({ id: `z${i}a`, zone: i, type: 'kill', target: a, count: 10 + i, req: z.min, name: `${z.name}: Thin the Ranks`, text: `${intro[i]} Slay ${10 + i} ${ma.name}s.` });
@@ -1493,6 +1510,19 @@ function buildQuests() {
 }
 // quests run from level 1 to 50; after that it is monster hunting for EXP
 const QUEST_MAX_LVL = 50;
+// Verdrath's quests: Captain Rhosyn at Thornwatch Camp gives them, to take in any order once your level allows
+const VD_QUESTS = [
+  { id: 'vq1', type: 'kill', target: 'vd_reaver', count: 15, req: 100, name: 'Clear the Crown Road', text: 'The Mossjaw run the Crown Road as if they had built it. Cut down 15 Mossjaw Reavers and we can march our carts north.' },
+  { id: 'vq2', type: 'collect', target: 'mossfang', from: 'vd_bowman', count: 10, req: 102, name: 'Tusks for the Barricade', text: 'Our barricade needs spikes, and the orcs carry the best ones in their jaws. Bring me 10 Mossjaw Tusks.' },
+  { id: 'vq3', type: 'kill', target: 'vd_barrow', count: 12, req: 104, name: 'Lay the Dead to Rest', text: 'The graves west of the road will not stay shut. Break 12 Restless Barrows before their curse reaches the camp.' },
+  { id: 'vq4', type: 'kill', target: 'vd_hewer', count: 10, req: 105, name: 'Break the Hewers', text: 'The Hewers are the shield wall of the Mossjaw. Bring down 10 Mossjaw Hewers and the rest will falter.' },
+  { id: 'vq5', type: 'collect', target: 'gravemoss', from: 'vd_barrow', count: 8, req: 106, name: 'Barrow Moss for the Wards', text: 'Moss that grows on a cursed grave keeps the curse out of a ward. Gather 8 Barrow Moss from the Restless Barrows.' },
+  { id: 'vq6', type: 'elite', target: 'gorrak', count: 1, req: 108, name: 'The Warchief of the Mossjaw', text: 'Gorrak Rootcleaver holds the war camp in the north-east of the city. End him, and the Mossjaw lose their head.' },
+  { id: 'vq7', type: 'dungeon', target: 'palace', count: 1, req: 110, dungeon: VD_DUNGEON, big: true, name: 'Crownfall Palace', text: "Beyond the palace doors at the end of the Crown Road waits the thing that drowned this kingdom. Gather a party and destroy Vael'Kozhar, the Drowned Crown." },
+];
+// who gives a quest (the role of the quest giver) and their name
+function questGiver(q) { return VD_QUESTS.includes(q) ? 'vquest' : QUESTS.includes(q) ? 'quest' : 'dquest'; }
+const QUEST_GIVER_NAME = { quest: 'Warden Halvic', dquest: 'Archivist Seln', vquest: 'Captain Rhosyn' };
 const QUESTS = buildQuests().filter(q => q.req <= QUEST_MAX_LVL);
 // World bosses: one lair per zone, out in the open world. Very tough (12x health), respawn after 10 minutes.
 const WORLD_BOSSES = [
@@ -1507,7 +1537,7 @@ const WORLD_BOSSES = [
 ];
 // one quest per dungeon (group and solo) and one per world boss, each done once. These are the only quests above level 50.
 const DUNGEON_QUESTS = [
-  ...DUNGEONS.filter(d => !d.solo).map((d, i) => ({ id: `d${i}`, type: 'dungeon', target: d.id, count: 1, req: d.lvl, dungeon: DUNGEONS.indexOf(d), name: d.name, text: `The entrance to ${d.name} lies in ${ZONES[[3, 4, 6, 7][i]].name}. Descend and destroy ${d.boss.name}.`, big: true })),
+  ...DUNGEONS.filter(d => !d.solo && !d.vd).map((d, i) => ({ id: `d${i}`, type: 'dungeon', target: d.id, count: 1, req: d.lvl, dungeon: DUNGEONS.indexOf(d), name: d.name, text: `The entrance to ${d.name} lies in ${ZONES[[3, 4, 6, 7][i]].name}. Descend and destroy ${d.boss.name}.`, big: true })),
   ...DUNGEONS.filter(d => d.solo).map((d, i) => ({ id: `s${i}`, type: 'dungeon', target: d.id, count: 1, req: d.range[0], dungeon: DUNGEONS.indexOf(d), solo: true, name: d.name, text: `${d.name} lies in ${ZONES[d.zone].name}. It opens only with ${KEYS && KEYS[d.key] ? KEYS[d.key].name : 'its key'}, dropped by monsters out in the wilds. Go down alone and defeat ${d.boss.name}.`, big: true })),
   ...WORLD_BOSSES.map((w, z) => ({ id: `wb${z}`, type: 'wboss', target: w.name, count: 1, req: Math.min(100, ZONES[z].max + 2), zone: z, name: `World Boss: ${w.name}`, text: `${w.name} has made its lair in ${ZONES[z].name}. Gather allies and bring it down.`, big: true })),
 ];
@@ -2817,6 +2847,12 @@ const MON_ART = {
   forge_hound: { sheet: 'e_fire_ant', tint: 'mul:#c09080:1', k: 1, name: 'Infernal Ant' },
   void_eye: { sheet: 'e_skeleton_mage_boss', tint: 'color:#9040d0:0.6', k: 0.9, name: 'Watcher of the Deep', atk: 'cast' },
   void_beast: { sheet: 'e_hobgoblin', tint: 'color:#3a1a60:0.75', k: 1.3 },
+  vd_reaver: { sheet: 'e_vd_orc_regular', k: 1 },
+  vd_bowman: { sheet: 'e_vd_orc_archer', k: 1, atk: 'shoot' },
+  vd_hewer: { sheet: 'e_vd_orc_heavy', k: 1 },
+  vd_warchief: { sheet: 'e_vd_orc_elite', k: 1 },
+  vd_barrow: { sheet: 'e_cursed_grave', k: 1, atk: 'cast' },
+  vd_demon: { sheet: 'e_vd_demon', k: 1, atk: 'cast' },
   void_slime: { sheet: 'e_zombie_dark', tint: 'color:#4a2a8a:0.5', k: 1.1 },
 };
 // one-of-a-kind world boss looks
@@ -2857,6 +2893,9 @@ const NPC_ART = {
   'Vikram': { g: 'm', chest: 'mage_vest_alt2', legs: 'mage_skirt_alt2', hands: 'default_hands', feet: 'cloth_sandals', head: 'head_short' },
   'Calder': { g: 'f', chest: 'mage_vest_alt1', legs: 'mage_skirt_alt1', hands: 'mage_sleeves_alt1', feet: 'mage_boots_alt1', head: 'head_long', main: 'wand' },
   'Argas': { g: 'm', chest: 'cloth_shirt', legs: 'cloth_pants', hands: 'default_hands', feet: 'cloth_sandals', head: 'head_short' },
+  // Thornwatch Camp, in Verdrath
+  'Captain Rhosyn': { g: 'f', chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'chain_gloves', feet: 'chain_boots', head: 'chain_coif', main: 'longsword', off: 'kite_shield' },
+  'Quartermaster Dell': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_short' },
   'Aedis': { g: 'f', chest: 'cloth_shirt', legs: 'cloth_pants', hands: 'default_hands', feet: 'cloth_sandals', head: 'head_long' },
   'Cragen': { g: 'm', chest: 'leather_chest', legs: 'cloth_pants', hands: 'default_hands', feet: 'leather_boots', head: 'head_short' },
   // the Trial Tower's Keeper, the Weekend Faire's people and the Quartermaster (without an outfit here an NPC is not drawn)
@@ -2939,15 +2978,22 @@ function loadImg(src) { return new Promise((res, rej) => { const im = new Image(
 async function loadAssets(progress) {
   const steps = 6; let n = 0; const tick = () => progress && progress(++n / steps);
   try {
-    const [world, abil] = await Promise.all([fetch('spr/world.json?v=10').then(r => r.json()), fetch('spr/abil.json?v=3').then(r => r.json())]); tick();
-    const [props, ground, icons, abilImg] = await Promise.all(['props', 'ground', 'icons', 'abil'].map(n => loadImg('spr/' + n + '.webp' + (n === 'icons' ? '?v=10' : n === 'abil' ? '?v=3' : '?v=10')).then(im => { tick(); return im; })));
+    const [world, abil] = await Promise.all([fetch('spr/world.json?v=10').then(r => r.json()), fetch('spr/abil.json?v=7').then(r => r.json())]); tick();
+    const [props, ground, icons, abilImg] = await Promise.all(['props', 'ground', 'icons', 'abil'].map(n => loadImg('spr/' + n + '.webp' + (n === 'icons' ? '?v=10' : n === 'abil' ? '?v=7' : '?v=10')).then(im => { tick(); return im; })));
     WA.props = world.props; WA.propImg = props; WA.icons = icons; WA.abil = abilImg;
+    // Verdrath's own ground and props (their own files: the rest of the world art stays as it is)
+    try {
+      const [vw, vp, vg] = await Promise.all([fetch('spr/vworld.json?v=7').then(r => r.json()), loadImg('spr/vprops.webp?v=7'), loadImg('spr/vground.webp?v=7')]);
+      WA.propImg2 = vp; for (const k in vw.props) WA.props[k] = vw.props[k];
+      const c2 = makeCanvas(vw.ground.w, vg.height), x2 = c2.getContext('2d'); x2.drawImage(vg, 0, 0); WA.vground = { c: x2, w: vw.ground.w, h: vw.ground.h, types: vw.ground.types };
+    } catch (e) { console.warn('Verdrath art load failed', e); }
     abil.forEach((id, i) => WA.abilIdx[id] = i);
     // ground textures -> pixel arrays
     const gw = world.ground.w, gh = world.ground.h, c = makeCanvas(gw, ground.height), x = c.getContext('2d');
     x.drawImage(ground, 0, 0);
     GTEX = [];
     world.ground.types.forEach((t, k) => { GTEX[t] = { d: x.getImageData(0, k * gh, gw, gh).data, w: gw, h: gh }; });
+    if (WA.vground) { const V = WA.vground; V.types.forEach((t, k) => { GTEX[t] = { d: V.c.getImageData(0, k * V.h, V.w, V.h).data, w: V.w, h: V.h }; }); }
     WA.ready = true; tick();
     ART.decor = {}; ART.iconURL = {};
   } catch (e) { console.warn('art load failed, using drawn art', e); }
@@ -2969,8 +3015,9 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy] = list[Math.abs(variant | 0) % list.length];
-  const c = makeCanvas(w, h); c.getContext('2d').drawImage(WA.propImg, x, y, w, h, 0, 0, w, h);
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : WA.propImg;
+  if (!img) return null;
+  const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
 }
 // a piece of fence cut from the fence sprites so pieces join up: along x (variant 1, its post at the +x end) or along y
@@ -3233,6 +3280,13 @@ const GROUND = [
   /*20 tomb sandstone*/ { a: [120, 96, 60], b: [200, 170, 118], c: [160, 130, 84], stone: 1 },
   /*21 ice cave*/ { a: [70, 90, 108], b: [150, 176, 198], c: [190, 214, 230], stone: 1 },
   /*22 obsidian*/ { a: [20, 14, 16], b: [60, 44, 46], c: [90, 40, 24], stone: 1, lava: [255, 100, 20] },
+  // Verdrath, the Sunken Crown (its textures: vground.webp)
+  /*23 worn flagstones*/ { a: [54, 58, 48], b: [96, 100, 84], c: [70, 78, 58], stone: 1 },
+  /*24 broken flagstones*/ { a: [48, 50, 40], b: [88, 88, 72], c: [62, 56, 42], stone: 1 },
+  /*25 overgrown earth*/ { a: [38, 40, 24], b: [70, 72, 44], c: [52, 60, 34] },
+  /*26 sunken mire*/ { a: [24, 32, 24], b: [46, 58, 42], c: [30, 44, 40], water: true },
+  /*27 palace court*/ { a: [60, 62, 54], b: [108, 110, 96], c: [80, 84, 70], stone: 1 },
+  /*28 sunken water*/ { a: [12, 24, 20], b: [24, 42, 34], c: [80, 112, 92], wat: true },
 ];
 // Precomputed tiling noise
 const NZ = 256;
@@ -3520,7 +3574,7 @@ function genOverworld() {
   const N = WORLD_N, map = new GameMap(N, N, 'world');
   const reserved = new Uint8Array(N * N), roadMask = new Uint8Array(N * N);
   map.spawns = []; map.waystones = []; map.chests = [];
-  const zd = ZONES.map(() => [1e9, 0]);
+  const zd = ZONES.slice(0, OW_ZONES).map(() => [1e9, 0]);
   const dT = (x, y) => Math.hypot(x - TOWN.x, y - TOWN.y);
   const inTown = (x, y) => Math.abs(x - TOWN.x) <= TOWN_R && Math.abs(y - TOWN.y) <= TOWN_R;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -3538,7 +3592,7 @@ function genOverworld() {
     const d = dT(x, y); if (d < zd[best][0]) zd[best][0] = d; if (d > zd[best][1]) zd[best][1] = d;
   }
   map.zoneD = zd;
-  const cs = ZONES.map(() => [0, 0, 0]);
+  const cs = ZONES.slice(0, OW_ZONES).map(() => [0, 0, 0]);
   for (let y = 0; y < N; y += 2) for (let x = 0; x < N; x += 2) { const z = map.zone[y * N + x]; if (z >= 0) { cs[z][0] += x; cs[z][1] += y; cs[z][2]++; } }
   map.zoneCent = cs.map(c => [c[0] / Math.max(1, c[2]), c[1] / Math.max(1, c[2])]);
   // water
@@ -4076,7 +4130,7 @@ function placeFixedChest(map, c) {
   const r = Math.random(), lo = c.minTier || 0;
   c.tier = Math.min(5, lo + (r < 0.5 ? 0 : r < 0.8 ? 1 : r < 0.95 ? 2 : 3));
   c.lvl = map.zoneLvl ? map.zoneLvl(c.zone, c.x, c.y) : ZONES[c.zone].min;
-  c.name = CHEST_TIERS[c.tier].name; c.opened = false; c.respawnT = 0; c.loot = null;
+  c.name = (c.vd ? 'Spiked ' : '') + CHEST_TIERS[c.tier].name; c.opened = false; c.respawnT = 0; c.loot = null; // (Verdrath's: spiked bone chests)
 }
 function placeWorldChest(map, c, rng) {
   const N = map.w;
@@ -4271,6 +4325,7 @@ const DUN_SET = {
   frost: { col: 'ice_col', light: 'ice_lantern', kinds: ['grotto', 'colonnade', 'fallen', 'shards', 'throne'], scatter: ['icerock', 'crystal_ice', 'snowdrift', 'snowdrift'], debris: 'snowdrift' },
   forge: { col: 'iron_col', light: 'forge_brazier', kinds: ['smithy', 'foundry', 'stores', 'chains', 'colonnade'], scatter: ['lavarock', 'crate', 'barrel', 'ash_pile'], debris: 'ash_pile' },
   void: { col: 'rune_obelisk', light: 'void_orb', kinds: ['rift', 'shrine', 'spires', 'rings', 'colonnade'], scatter: ['crystal_void', 'rock_void', 'spike_void'], debris: 'rock_void' },
+  palace: { col: 'vr_pillar', light: 'vr_brazier_lit', kinds: ['library', 'statues', 'warband', 'atrium', 'colonnade'], scatter: ['vr_rubble', 'vr_rubble', 'vr_fern', 'vr_pillar_broken'], debris: 'vr_rubble' },
 };
 function genDungeon(di, seed, lvl) {
   const base = genDungeonBase(di, seed, lvl);
@@ -4409,7 +4464,7 @@ function genDungeonBase(di, seed, lvl) {
   for (let attempt = 0; attempt < 50; attempt++) {
     const rng = new RNG(seed + attempt * 977);
     const N = 130, map = new GameMap(N, N, 'dungeon'); map.deferWalls = true;
-    map.theme = D.floor; map.dungeon = di; map.spawns = []; map.waystones = []; map.lvl = D.lvl;
+    map.theme = D.floor; map.dungeon = di; map.spawns = []; map.waystones = []; map.lvl = D.lvl; if (D.vd) map.vdDun = true;
     const rooms = [{ x: 4, y: 48, w: 10, h: 10 }];
     const corridors = [];
     const overlaps = (r) => rooms.some(o => r.x < o.x + o.w + 2 && r.x + r.w + 2 > o.x && r.y < o.y + o.h + 2 && r.y + r.h + 2 > o.y);
@@ -4494,6 +4549,11 @@ function genDungeonBase(di, seed, lvl) {
       else if (kind === 'rift') { for (let k = 0; k < 8; k++) put(rng.next() < 0.55 ? 'crystal_void' : 'rock_void', ...spot(r)); }
       else if (kind === 'shrine') { put('void_ring', cx, cy, 0); for (const [x, y] of corners) put(col, x, y, 1); }
       else if (kind === 'spires') { for (let k = 0; k < 6; k++) put(rng.next() < 0.5 ? 'spike_void' : col, ...spot(r)); }
+      // ---- Crownfall Palace
+      else if (kind === 'library') { for (let x = r.x + 2; x < r.x + r.w - 2; x += 2) put('vr_shelf', x, r.y + 1, x % 2); put('vr_lectern', cx - 2, cy, 0); put('vr_lectern', cx + 2, cy, 2); put('vr_desk', cx, cy + 2, 0); }
+      else if (kind === 'statues') { for (let x = r.x + 3; x < r.x + r.w - 2; x += 4) { put('vr_statue', x, r.y + 3, x % 6); put('vr_statue', x, r.y + r.h - 4, (x + 3) % 6); } put('vr_orb', cx, cy, 0); }
+      else if (kind === 'warband') { for (let k = 0; k < 4; k++) put(rng.next() < 0.5 ? 'vr_table' : 'vr_crate', ...spot(r)); for (let k = 0; k < 4; k++) put(rng.next() < 0.5 ? 'vr_barrel' : 'vr_tools', ...spot(r)); }
+      else if (kind === 'atrium') { put('vr_well', cx, cy, 0); for (let k = 0; k < 9; k++) put(rng.next() < 0.6 ? 'vr_fern' : 'vr_shrub', ...spot(r)); }
       else if (kind === 'rings') { put('void_ring', cx - 3, cy, 0); put('void_ring', cx + 3, cy, 1); put(DS.light, cx, cy - 3); put(DS.light, cx, cy + 3); }
       for (let k = 0; k < 4; k++) put(rng.pick(DS.scatter), ...spot(r));
     });
@@ -4755,7 +4815,7 @@ function soloWalls(map, D) {
     // Only the outer rim on the near side of a room (floor only behind it) stays a short ledge.
     if (S || E) {
       const h = ((x * 73856093) ^ (y * 19349663)) >>> 0, v = h % 9 === 0 ? 2 : h % 9 === 4 ? 3 : (x + y) % 5 === 0 ? 1 : 0;
-      map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'wall', spr: sp3(D.wall + (S ? 'x' : 'y'), v) || buildWallBlock(10, (x * 7 + y * 13) % 6), wall: true, tall: true });
+      map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'wall', spr: sp3(D.wall + (D.vd && S && E ? 'c' : S ? 'x' : 'y'), v) || buildWallBlock(10, (x * 7 + y * 13) % 6), wall: true, tall: true }); // (the palace: a corner block where both faces show)
       if (v === 1) map.lights.push({ x: x + 0.5 + (E && !S ? 0.9 : 0), y: y + 0.5 + (S ? 0.9 : 0), r: 4.5, col: D.torch, fire: true });
     } else map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'wall', spr: sp3(D.wall + '_low', 0) || buildWallBlock(10, (x * 7 + y * 13) % 6), wall: true });
   }
@@ -5407,6 +5467,7 @@ const GEAR_TIERS = [
   { z: 0, req: 1, il: 7, word: 'Greenwood' }, { z: 1, req: 12, il: 17, word: 'Outlaw' }, { z: 2, req: 25, il: 30, word: 'Murkmire' },
   { z: 3, req: 37, il: 42, word: 'Sunscorched' }, { z: 4, req: 50, il: 55, word: 'Bonefield' }, { z: 5, req: 62, il: 67, word: 'Frostpeak' },
   { z: 6, req: 75, il: 80, word: 'Ashen' }, { z: 7, req: 87, il: 92, word: 'Voidscar' },
+  { z: 8, req: 101, il: 105, word: 'Verdrath' }, // (from 101: level-100 drops stay Voidscar)
 ];
 // the tier for a level (the best tier you can wear)
 function gearTierFor(L) { let t = 0; for (let i = 0; i < GEAR_TIERS.length; i++) if (L >= GEAR_TIERS[i].req) t = i; return t; }
@@ -5489,11 +5550,11 @@ const GEAR_BY_TIER = []; // tier -> [ids]
 const BOSS_SRC = {};
 (() => {
   const wb = ['Thornwing', 'Varro', 'The Bog Mother', 'Sandscour', 'Morrow', 'Skarnith', 'Vulkhar', 'Nyxareth'];
-  const dun = { barracks: ['Vhorst', 'rholy'], tomb: ['Khepren', 'rfire'], rime: ['Glacia', 'rfrost'], cinder: ['Ossarion', 'rfire'], crypt: ['The Hollow King', 'rshadow'], frost: ['Rimeveil', 'rfrost'], forge: ['Gorgath', 'rfire'], void: ["Xal'Zeroth", 'rshadow'] };
+  const dun = { palace: ["Vael'Kozhar", 'rfire'], barracks: ['Vhorst', 'rholy'], tomb: ['Khepren', 'rfire'], rime: ['Glacia', 'rfrost'], cinder: ['Ossarion', 'rfire'], crypt: ['The Hollow King', 'rshadow'], frost: ['Rimeveil', 'rfrost'], forge: ['Gorgath', 'rfire'], void: ["Xal'Zeroth", 'rshadow'] };
   const pos = n => n + (/s$/.test(n) ? "'" : "'s");
   const mk = (src, k, d) => { const id = `b_${src}_${k}`; GEAR[id] = Object.assign({ id, rar: 4, boss: src }, d); BOSS_SRC[src].items.push(id); };
   const line3 = (src, who, il, pieceOf, exOf) => { for (const ln in GEAR_LINES) { const Ln = GEAR_LINES[ln], [base, piece, sl] = pieceOf(Ln); mk(src, `${sl || base}_${ln}`, { base, stat: Ln.stat, line: ln, il, req: Math.max(1, il - 3), ex: exOf(Ln, ln), name: `${pos(who)} ${piece}` }); } };
-  ZONES.forEach((Z, z) => {
+  ZONES.slice(0, OW_ZONES).forEach((Z, z) => {
     BOSS_SRC['champ' + z] = { kind: 'champ', z, name: Z.elite.name, where: Z.name, lvl: Z.max, items: [], chance: 'Every kill: a Blessed piece (sometimes Holy). No Godly items.' };
     const w = 'wboss' + z;
     BOSS_SRC[w] = { kind: 'wboss', z, name: WORLD_BOSSES[z].name, where: Z.name, lvl: Z.max, items: [], chance: 'Every kill: 2 Radiant or Blessed pieces, Holy 25%, and 1% one of these Godly items.' };
@@ -5521,7 +5582,7 @@ const TOWER_GEAR = { vanguard: { off: 'shield', wep: 'sword' }, arcanist: { off:
 const TOWER_WORD = { 25: "Initiate's", 50: "Adept's", 75: "Master's", 100: "Conqueror's" };
 (() => {
   for (const c in TOWER_GEAR) for (const m of [25, 50, 75, 100]) {
-    const C = CLASSES[c], ln = LINE_OF_STAT[C.main], Ln = GEAR_LINES[ln], il = Math.min(MAX_LEVEL, 19 + m), id = `tw_${c}_${m}`;
+    const C = CLASSES[c], ln = LINE_OF_STAT[C.main], Ln = GEAR_LINES[ln], il = Math.min(100, 19 + m), id = `tw_${c}_${m}`; // (the Trial Tower stays at level 100)
     let d;
     if (m === 25 || m === 100) { const W = (m === 25 ? GEAR_OFFHANDS : GEAR_WEAPONS).find(x => x.k === TOWER_GEAR[c][m === 25 ? 'off' : 'wep']); d = { base: W.base, stat: W.stat, wk: W.k, piece: W.nm || BASES[W.base].name[Math.min(3, Math.floor(il / 26))] }; }
     else if (m === 50) d = { base: 'amulet', stat: Ln.stat, piece: 'Amulet' };
@@ -5549,7 +5610,7 @@ function makeGear(id, keep, q, spill) {
   it.value = gearValue(d, q);
   if (keep) {
     if (keep.dur !== undefined && keep.dur !== null) it.dur = keep.dur; if (keep.bound) it.bound = true; if (keep.trial) it.trial = keep.trial; if (keep.crafted) it.crafted = true;
-    if (keep.ench && typeof ENCH_BY_K !== 'undefined' && ENCH_BY_K[keep.ench.k] && keep.ench.t >= 1 && keep.ench.t <= 4) it.ench = { k: keep.ench.k, t: keep.ench.t | 0 }; // (an enchant stays with the item)
+    if (keep.ench && typeof ENCH_BY_K !== 'undefined' && ENCH_BY_K[keep.ench.k] && keep.ench.t >= 1 && keep.ench.t <= 5) it.ench = { k: keep.ench.k, t: keep.ench.t | 0 }; // (an enchant stays with the item)
     const gems = (Array.isArray(keep.sockets) ? keep.sockets : []).filter(g => g && GEMS[g.gem]);
     gems.forEach((g, i) => { if (i < it.sockets.length) it.sockets[i] = { gem: g.gem, tier: g.tier }; else if (spill) spill.push({ uid: uid(), kind: 'gem', gem: g.gem, tier: g.tier, qty: 1 }); });
   }
@@ -5603,7 +5664,7 @@ function oldLine(it, cls, worn) {
 function newGearFor(it, cls, worn) {
   if (!it || it.kind !== 'gear' || it.gid) return null;
   if (it.trial && typeof it.trial === 'object' && GEAR[`tw_${it.trial.c}_${it.trial.m}`]) return `tw_${it.trial.c}_${it.trial.m}`;
-  const t = gearTierFor(clamp(it.ilvl | 0, 1, MAX_LEVEL)), B = BASES[it.base] || BASES.chest, ln = oldLine(it, cls, worn), cm = (CLASSES[cls] || CLASSES.vanguard).main;
+  const t = gearTierFor(clamp(it.ilvl | 0, 1, 100)), B = BASES[it.base] || BASES.chest, ln = oldLine(it, cls, worn), cm = (CLASSES[cls] || CLASSES.vanguard).main;
   if (B.slot === 'weapon' || B.slot === 'offhand') {
     const list = B.slot === 'weapon' ? GEAR_WEAPONS : GEAR_OFFHANDS, opts = list.filter(W => W.base === it.base);
     if (!opts.length) return `t${t + 1}_${B.slot === 'weapon' ? 'sword' : 'shield'}`;
@@ -6079,7 +6140,7 @@ function playerToSave(p) {
   const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags'];
   const o = {}; keys.forEach(k => o[k] = p[k]);
   // log out where you stand; inside a dungeon you return to its entrance in the world
-  o.pos = G.map && G.map.kind === 'world' ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER } : (G.returnPos ? { x: G.returnPos.x, y: G.returnPos.y, wv: WORLD_VER } : null);
+  o.pos = G.map && G.map.vd ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER, m: 'vd' } : G.map && G.map.kind === 'world' ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER } : (G.returnPos ? Object.assign({ x: G.returnPos.x, y: G.returnPos.y, wv: WORLD_VER }, G.returnPos.m ? { m: G.returnPos.m } : {}) : null);
   return JSON.parse(JSON.stringify(o));
 }
 function saveGame() {
@@ -6478,10 +6539,10 @@ function dodgeFromRating(r, L) { return r / (r + 60 + 12 * L) * 0.3; }
 function blockFromRating(r, L) { return r / (r + 60 + 12 * L) * 0.4; }
 function resistFromRating(r, L) { return r / (r + 40 + 8 * L) * 0.6; }
 // which magic school a monster hits with (everything else is plain physical damage)
-const SCHOOL_BY_TYPE = { frostwolf: 'frost', troll: 'frost', wisp: 'frost', imp: 'fire', hellhound: 'fire', magmagolem: 'fire', dustwraith: 'fire', hag: 'shadow', skeleton: 'shadow', ghoul: 'shadow', bonearcher: 'shadow', voidstalker: 'shadow', horror: 'shadow' };
+const SCHOOL_BY_TYPE = { frostwolf: 'frost', troll: 'frost', wisp: 'frost', imp: 'fire', hellhound: 'fire', magmagolem: 'fire', dustwraith: 'fire', hag: 'shadow', skeleton: 'shadow', ghoul: 'shadow', bonearcher: 'shadow', voidstalker: 'shadow', horror: 'shadow', vd_barrow: 'shadow' };
 function dmgSchool(src) {
   if (!src) return null;
-  if (src.boss && G.map && G.map.kind === 'dungeon' && !(src.sp && src.sp.boss && src.sp.boss.world)) return ['shadow', 'frost', 'fire', 'holy'][G.map.dungeon | 0] || null;
+  if (src.boss && G.map && G.map.kind === 'dungeon' && !(src.sp && src.sp.boss && src.sp.boss.world)) return (DUNGEONS[G.map.dungeon | 0] || {}).school || ['shadow', 'frost', 'fire', 'holy'][G.map.dungeon | 0] || null;
   return SCHOOL_BY_TYPE[src.type] || (src.boss ? 'holy' : null);
 }
 // weapon skills only for weapon types the class can use
@@ -6702,10 +6763,11 @@ function selfRez(id) {
 function respawn() {
   if (typeof PLAY !== 'undefined' && PLAY.on) return PLAY.respawn(); // server play: the server decides
   const p = P_; p.dead = false; p.buffs = []; p.absorb = 0;
-  if (G.map.kind === 'dungeon') { enterWorld(); log('Your dungeon run has ended.', '#ffa040'); }
+  let camp = !!G.map.vd; // (in Verdrath, or in its palace: back at Thornwatch Camp)
+  if (G.map.kind === 'dungeon') { if ((DUNGEONS[G.map.dungeon] || {}).vd) { enterVerdrath(vdCampPos()); camp = true; } else enterWorld(); log('Your dungeon run has ended.', '#ffa040'); }
   else if (G.map.kind === 'tower') { enterWorld(); log('Your climb of the Trial Tower has ended. Click the tower\'s door to climb again.', '#ffa040'); }
   else if (G.map.kind === 'fgame' || G.map.kind === 'faire') { enterWorld(); log('You fell: your game at the Faire has ended.', '#ffa040'); }
-  const sp = G.world.spawnPoint; p.x = sp.x; p.y = sp.y;
+  const sp = camp ? vdCampPos() : G.world.spawnPoint; p.x = sp.x; p.y = sp.y;
   p.hp = p.st.maxHp; p.mp = p.st.maxMp;
   UI.showDeath(false);
   for (const m of G.monsters) if (m.state === 'chase') m.state = 'return';
@@ -6733,7 +6795,7 @@ function killMonster(m) {
 }
 function gainXp(x) {
   const p = P_;
-  if (p.level >= MAX_LEVEL) return; // level 100 is the end: no more EXP
+  if (p.level >= MAX_LEVEL) return; // the level cap is the end: no more EXP
   x = Math.round(x * bonusMul('xp')); // the Owner's server-wide EXP bonus
   p.xp += x; // (EXP only levels you up: your stats grow by themselves with each level)
   ftext(p.x, p.y, '+' + x + ' XP', '#c080ff', 12, 80);
@@ -6792,7 +6854,7 @@ function bossLoot(src, odds, dm, L, x, y) {
   const O = BOSS_ODDS[odds]; if (!O) return;
   if (Math.random() < O[0] * dm) dropAt(x, y, { item: rollTierGear(L, 3, P_.cls) });
   if (src && BOSS_SRC[src] && BOSS_SRC[src].items.length && Math.random() < O[1] * dm) { const it = rollBossItem(src, P_.cls); dropAt(x, y, { item: it }); }
-  { const f = typeof rollFormula === 'function' && rollFormula(odds); if (f) dropAt(x, y, { item: f }); } // a Superior enchanting Runic Script, now and then
+  { const f = typeof rollFormula === 'function' && rollFormula(odds, L); if (f) dropAt(x, y, { item: f }); } // a Superior enchanting Runic Script, now and then
   { const d = typeof rollDraft === 'function' && rollDraft(odds, L); if (d) dropAt(x, y, { item: d }); } // a Master's Draft (a Holy recipe), now and then
 }
 // chests and bosses share one loot roller
@@ -6993,7 +7055,7 @@ function questObjSpots(a0) {
   // each mark sits on a real spawn (the one nearest its group's centre)
   return (map._qspots[q.id] = cl.map(c => { let b = c.m[0], bd = 1e9; for (const s of c.m) { const d = Math.hypot(s.x - c.x, s.y - c.y); if (d < bd) { bd = d; b = s; } } return { x: b.x, y: b.y, n: c.n }; }));
 }
-function questDef(id) { return QUESTS.find(q => q.id === id) || DUNGEON_QUESTS.find(q => q.id === id); }
+function questDef(id) { return QUESTS.find(q => q.id === id) || DUNGEON_QUESTS.find(q => q.id === id) || VD_QUESTS.find(q => q.id === id); }
 function questWantsMat(type) {
   for (const a of P_.quests.active) { const q = questDef(a.id); if (q.type === 'collect' && q.from === type && a.prog < q.count) return q.target; }
   return null;
@@ -7007,7 +7069,7 @@ function questEvent(kind, x) {
     if (kind === 'loot' && q.type === 'collect' && x.id === q.target) { a.prog = Math.min(q.count, a.prog + (x.qty || 1)); changed = true; }
     if (kind === 'dungeon' && q.type === 'dungeon' && x === q.target) { a.prog++; changed = true; }
     if (kind === 'kill' && q.type === 'wboss' && x.sp && x.sp.boss && x.sp.boss.world && x.sp.boss.name === q.target) { a.prog++; changed = true; }
-    if (changed && a.prog >= q.count && !a.notified) { a.notified = true; log(`Quest complete: ${q.name}. Return to ${q.type === 'dungeon' || q.type === 'wboss' ? 'Archivist Seln' : 'Warden Halvic'}.`, '#ffd060'); banner('Objective Complete', q.name, '#ffd060'); }
+    if (changed && a.prog >= q.count && !a.notified) { a.notified = true; log(`Quest complete: ${q.name}. Return to ${QUEST_GIVER_NAME[questGiver(q)]}.`, '#ffd060'); banner('Objective Complete', q.name, '#ffd060'); }
   }
   if (changed) UI.refreshQuests();
 }
@@ -7039,7 +7101,7 @@ function questRewardItems(q, a) {
 // equipment the most. weapon = true: a weapon your class uses; otherwise any other slot. (Always the same item for the
 // same character and quest, so the reward shown is the reward you get.)
 function questPick(q, rar, weapon, skip) {
-  const p = P_, L = clamp(Math.max(q.req, p.level), 1, 100), t = gearTierFor(L);
+  const p = P_, L = clamp(Math.max(q.req, p.level), 1, MAX_LEVEL), t = gearTierFor(L);
   const cur = it => {
     if (it.slot === 'ring') { const a = p.equip.ring1, b = p.equip.ring2; return !a || !b ? null : itemScore(a) < itemScore(b) ? a : b; }
     return p.equip[it.slot];
@@ -7055,7 +7117,7 @@ function questPick(q, rar, weapon, skip) {
   }
   return [best, bg];
 }
-function questGear(q, rar, weapon) { const [it] = questPick(q, rar, weapon, []); return it || genItem(clamp(Math.max(q.req, P_.level), 1, 100), { cls: P_.cls, rarity: rar, base: weapon ? CLASSES[P_.cls].weapons[0] : 'chest' }); }
+function questGear(q, rar, weapon) { const [it] = questPick(q, rar, weapon, []); return it || genItem(clamp(Math.max(q.req, P_.level), 1, MAX_LEVEL), { cls: P_.cls, rarity: rar, base: weapon ? CLASSES[P_.cls].weapons[0] : 'chest' }); }
 function acceptQuest(id) {
   const p = P_; if (p.quests.active.some(a => a.id === id) || p.quests.done.includes(id)) return; // every quest only once
   const q = questDef(id); const a = { id, prog: 0 };
@@ -7513,7 +7575,7 @@ function interact(o) {
   switch (o.type) {
     case 'stash': UI.open('stash'); UI.open('bag'); break;
     case 'npc': UI.openNpc(o); break;
-    case 'portal': G.returnPos = { x: o.x + 1.5, y: o.y + 1.5 }; enterDungeon(o.dungeon); break;
+    case 'portal': G.returnPos = G.map.vd ? { x: o.x + 1.5, y: o.y + 1.5, m: 'vd' } : { x: o.x + 1.5, y: o.y + 1.5 }; enterDungeon(o.dungeon); break;
     case 'solo': {
       const D = DUNGEONS[o.dungeon], KY = KEYS[D.key], kk = 'k' + D.key, [lo, hi] = keyWindow(D.key);
       if (!countIn(p.bag, kk)) { log(`The way down is sealed. You need ${KY.name} — they drop from monsters of level ${lo} to ${hi}.`, '#ff8060'); ftext(o.x, o.y, `Needs ${KY.name}`, '#ff8060', 13, 60); sfx('upfail', 0.4); return; }
@@ -7524,11 +7586,13 @@ function interact(o) {
       }, 'Use key & enter');
       break;
     }
+    case 'vgate': useVdGate(o); break;
     case 'exit': {
+      if (o.vd === 'leave') { leaveVerdrath(); break; }
       const left = (G.drops || []).length + G.monsters.filter(m => m.dead && m.loot && m.loot.length).length + G.map.objects.filter(c => c.type === 'chest' && c.loot && c.loot.length).length;
       askConfirm(`<div style="font-size:15px;margin-bottom:6px">Are you sure you want to leave?</div><small>${G.map.solo ? `You will be taken back outside the entrance. A new run needs another ${KEYS[DUNGEONS[G.map.dungeon].key].name}.` : 'You will be taken back outside the dungeon entrance.'}${left ? '<br><b style="color:#ff9060">There is still loot lying here — it will be lost.</b>' : ''}</small>`, () => {
         if (G.map.kind !== 'dungeon') return;
-        closeIllusionGates(g => g.dun === G.map); enterWorld(G.returnPos); UI.closeAll(); log(G.map === G.world ? 'You leave the dungeon.' : 'You return to the surface.', '#80c0ff'); saveGame();
+        closeIllusionGates(g => g.dun === G.map); returnTo(G.returnPos); UI.closeAll(); log(G.map === G.world ? 'You leave the dungeon.' : 'You return to the surface.', '#80c0ff'); saveGame();
       }, 'Leave dungeon');
       break;
     }
@@ -7545,8 +7609,9 @@ function interact(o) {
   }
 }
 function travelTo(id) {
-  const ws = G.world.waystones.find(w => w.id === id); if (!ws) return;
-  if (G.map !== G.world) enterWorld();
+  const vws = /^v\d$/.test(id) ? vdMap().waystones.find(w => w.id === id) : null; // (Verdrath's rune circles)
+  const ws = vws || G.world.waystones.find(w => w.id === id); if (!ws) return;
+  if (vws) { if (G.map !== G.vdMap) enterVerdrath(); } else if (G.map !== G.world) enterWorld();
   P_.x = ws.x + 1.2; P_.y = ws.y + 1.2; P_.path = null; P_.target = null;
   for (const m of G.monsters) if (m.state === 'chase') m.state = 'return';
   burst(P_.x, P_.y, '#80d0ff', 30, 1.5, 20); sfx('portal');
@@ -7669,18 +7734,19 @@ function updatePlayer(dt) {
 // where am I: the zone name, its banner, the music and the zone's colour change as I walk into another area
 function zoneCheck(p, map) {
   const z = map.kind === 'world' ? map.zoneAt(p.x, p.y) : map.kind === 'tower' ? 200 + map.tower : map.kind === 'faire' ? 300 : map.kind === 'fgame' ? 301 : map.kind === 'arena' ? 302 : map.kind === 'ghall' ? 303 : 100 + map.dungeon;
-  const zd = map.kind === 'world' && z === -1 && typeof hollowAt === 'function' && hollowAt(p.x, p.y) ? -3 : z; // (-3: Emberwright Hollow, for its name only)
+  const zd = map.kind === 'world' && z === -1 && typeof hollowAt === 'function' && hollowAt(p.x, p.y) ? -3 : z; // (-3: Emberwright Hollow, for its name only; -4: Thornwatch Camp in Verdrath)
   if (zd !== G.curZone) {
     G.curZone = zd;
     if (map.kind === 'world') {
       if (zd === -3) banner('Emberwright Hollow', 'Sanctuary · Professions', '#d9a441');
+      else if (zd === -4) banner('Thornwatch Camp', 'Sanctuary · Verdrath', '#d9a441');
       else if (z === -1) banner('Cinderhallow', 'Sanctuary', '#d9a441');
       else if (z >= 0) banner(ZONES[z].name, `Level ${ZONES[z].min} - ${ZONES[z].max}`, ZONES[z].min > p.level + 4 ? '#ff5040' : '#d9a441');
     }
     UI.refreshZone();
     Music.play(musicForPlace());
   }
-  G.safe = (map.kind === 'world' && z === -1) || map.kind === 'faire';
+  G.safe = (map.kind === 'world' && (z === -1 || z === -4)) || map.kind === 'faire';
 }
 // one projectile's flight and hit (runs as the player who shot it, if any)
 function stepProj(pr, i, dt, players) {
@@ -7795,6 +7861,11 @@ function updateMapSim(dt) {
       }
     }
   }
+  // Verdrath's monsters come back the same way, while someone is there
+  if (map.vd) for (const sp of map.spawns) {
+    if (sp.mon && sp.mon.dead && sp.mon.deathT > 1.2) sp.mon = null;
+    if (!sp.mon && sp.respawnT !== undefined && !follow) { sp.respawnT -= dt; if (sp.respawnT <= 0 && players.every(q => dist2(sp.x, sp.y, q.x, q.y) > 196)) { G.monsters.push(spawnMonster(sp, map)); sp.respawnT = undefined; } }
+  }
   for (let i = G.monsters.length - 1; i >= 0; i--) { const m = G.monsters[i]; if (m.dead && corpseGone(m)) { G.monsters.splice(i, 1); if (G.lootSrc === m) UI.close('loot'); } }
   // projectiles
   for (let i = G.projs.length - 1; i >= 0; i--) { const pr = G.projs[i]; withPlayer(pr.owner, () => stepProj(pr, i, dt, players)); }
@@ -7856,6 +7927,7 @@ function updateMapSim(dt) {
   for (const d of G.drops) d.t += dt;
   // opened world chests / crates close again in the same spot with fresh loot (tier and contents re-rolled)
   for (const o of G.world.objects) if (o.type === 'wchest' && o.opened) { o.respawnT -= dt; if (o.respawnT <= 0 && (map !== G.world || players.every(q => dist2(o.x, o.y, q.x, q.y) > 64))) placeFixedChest(G.world, o); }
+  if (map.vd) for (const o of map.objects) if (o.type === 'wchest' && o.opened) { o.respawnT -= dt; if (o.respawnT <= 0 && players.every(q => dist2(o.x, o.y, q.x, q.y) > 64)) placeFixedChest(map, o); } // (Verdrath's, while someone is there)
   if (map.kind === 'world') {
     for (const o of map.objects) {
       if (o.type === 'wchest') continue;
@@ -8103,7 +8175,7 @@ const TOWER_BANDS = [
 ];
 const towerDi = id => DUNGEONS.findIndex(d => d.id === id);
 function towerBand(f) { return TOWER_BANDS[clamp(Math.floor((f - 1) / 10), 0, TOWER_BANDS.length - 1)]; }
-function towerLvl(f) { return Math.min(MAX_LEVEL, 19 + f); }
+function towerLvl(f) { return Math.min(100, 19 + f); } // (the Trial Tower stays at level 100)
 function towerMul(f) { return f > 80 ? 1 + 0.03 * (f - 80) : 1; }
 function towerKind(f) { return f % 10 === 0 ? 'boss' : f % 5 === 0 ? 'elite' : 'normal'; }
 // gold for the first clear of a floor (elite floors pay more, boss floors most)
@@ -8335,13 +8407,13 @@ function faireSpot(map, rng, avoid) {
   return { x: map.w / 2, y: map.h / 2 };
 }
 // monsters for the pit at a level: the land whose levels hold it
-function fairePitPool(L) { let z = ZONES.findIndex(Z => L >= Z.min && L <= Z.max); if (z < 0) z = L < ZONES[0].min ? 0 : ZONES.length - 1; return ZONES[z].mons; }
+function fairePitPool(L) { let z = ZONES.slice(0, OW_ZONES).findIndex(Z => L >= Z.min && L <= Z.max); if (z < 0) z = L < ZONES[0].min ? 0 : OW_ZONES - 1; return ZONES[z].mons; }
 // ----- the Treasure Hunt: ten chests a day hidden across the lands (from the day's number, so both sides agree) -----
 function faireChestSpots(W, day) {
   let seed = 7; for (const c of String(day)) seed = Math.imul(seed ^ c.charCodeAt(0), 16777619) >>> 0;
   const rng = new RNG(seed), N = W.w, out = [];
   for (let k = 0; k < FAIRE_CHESTS; k++) {
-    const z = k % ZONES.length;
+    const z = k % OW_ZONES;
     for (let t = 0; t < 4000; t++) {
       const x = Math.floor(rng.range(10, N - 10)), y = Math.floor(rng.range(10, N - 10)), i = y * N + x;
       if (W.zone[i] !== z || W.block[i] || (W.reserved && W.reserved[i])) continue;
@@ -8417,7 +8489,7 @@ const WEV_ORDER = ['invasion', 'rift', 'champion', 'harvest'];
 const WEV_DUR = 15 * 60, WEV_HERO_WINS = 10;
 const WEV_CHAMPS = ['Old Greytusk', 'Rook the Outlaw King', 'Mother of the Mire', 'Sandmaw the Devourer', 'The Bone Warden', 'Frostfang the Ancient', 'Pyrelord Vexx', 'The Hollow Herald'];
 // gold for a prize in a land (scales with the land's highest level)
-function wevGold(z, place) { const L = ZONES[clamp(z | 0, 0, ZONES.length - 1)].max; return Math.round(chestGold(L) * [20, 12, 8, 4][clamp(place, 0, 3)]); }
+function wevGold(z, place) { const L = ZONES[clamp(z | 0, 0, OW_ZONES - 1)].max; return Math.round(chestGold(L) * [20, 12, 8, 4][clamp(place, 0, 3)]); }
 // a player far above the land counts half
 function wevWeight(lvl, z) { return lvl >= ZONES[z].max + 10 ? 0.5 : 1; }
 // ----- drawing: the event on the maps, the glow of golden nodes, the bar at the top of the screen -----
@@ -8973,6 +9045,309 @@ function buildHollow(map, reserved) {
   map.lights.push({ x: HX + 0.5, y: HY + 0.5, r: 18, col: '#ffe8c0', soft: true });
   map.hollow = { x: HX, y: HY, R };
 }
+
+// ===== Verdrath, the Sunken Crown (levels 100-110): a drowned, overgrown city past the Voidscar Rift =====
+// A map of its own (like the Faire grounds, every page builds the very same map from a fixed seed). It counts as open
+// world (kind 'world', zone 8, flag vd) so monsters, waystones, chests and zone banners work as they do outside. Its look
+// is its own: only the ruins ground (types 23-28) and vr_* props, nothing that the rest of the world uses.
+const VD_N = 220, VD_SEED = 81103;
+const VD_AV = { x0: 107, x1: 112 };                         // the Crown Road: the grand avenue, south (the way in) to north (the palace)
+const VD_CROSS = [168, 122, 76];                            // the cross avenues (y), south to north
+const VD_SIDE = [50, 162];                                  // the side streets (x)
+const VD_COLS = [[15, 47], [54, 104], [115, 159], [166, 205]], VD_ROWS = [[24, 72], [80, 119], [126, 165], [171, 200]];
+const VD_ARRIVE = { x: 109.5, y: 205.5 };
+const VD_CAMP = { c: 2, r: 3 };                             // Thornwatch Camp: the block east of the road by the way in
+const VD_TINT = [12, 26, 16, 0.17];                         // the drowned light over the city (drawLighting)
+// what each block of the city is (columns west to east, rows north to south)
+const VD_DISTRICT = [
+  ['barrow', 'palace', 'palace', 'warcamp'],
+  ['barrow', 'houses', 'court', 'sunken'],
+  ['garden', 'court', 'houses', 'sunken'],
+  ['houses', 'garden', 'camp', 'houses'],
+];
+function vdBlock(c, r) { return { x0: VD_COLS[c][0], x1: VD_COLS[c][1], y0: VD_ROWS[r][0], y1: VD_ROWS[r][1] }; }
+// 0 at the way in (south), 1 at the palace (north): monster levels rise from 100 to 110 along it
+function vdDepth(y) { return clamp((VD_ARRIVE.y - 12 - y) / (VD_ARRIVE.y - 12 - 30), 0, 1); }
+function vdLvl(x, y) { return 100 + Math.round(vdDepth(y) * 10); }
+
+function genVerdrath() {
+  const N = VD_N, map = new GameMap(N, N, 'world'), rng = new RNG(VD_SEED);
+  map.vd = true; map.spawns = []; map.waystones = []; map.outposts = []; map.stations = []; map.lvl = 100;
+  map.zoneLvl = (z, x, y) => vdLvl(x, y);
+  const idx = (x, y) => y * N + x, I = (x, y) => idx(Math.floor(x), Math.floor(y));
+  const reserved = map.reserved = new Uint8Array(N * N);
+  // ---- the land: an island of ruins in a dark lake, its shore a ring of mire ----
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = idx(x, y), wob = (ns(NOISE_A, x * 0.09 + 41, y * 0.09 + 7) - 0.5) * 10;
+    const d = Math.max(Math.abs(x + 0.5 - N / 2) / 100, Math.abs(y + 0.5 - (N / 2 + 2)) / 101) * 100 + wob;
+    if (d > 99) { map.ground[i] = 28; map.block[i] = 1; map.zone[i] = -2; continue; }
+    map.zone[i] = VZ; map.block[i] = 0;
+    map.ground[i] = d > 95 ? 26 : ns(NOISE_B, x * 0.05 + 3, y * 0.05 + 11) > 0.72 ? 24 : 25;
+  }
+  const inLand = (x, y) => map.inb(x, y) && (map.zone[idx(x, y)] === VZ || map.zone[idx(x, y)] === -4); // (-4: Thornwatch Camp)
+  const paint = (x0, y0, x1, y1, g) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inLand(x, y)) map.ground[idx(x, y)] = g; };
+  // ---- the streets: worn flagstones, broken where the earth came through ----
+  const street = (x0, y0, x1, y1) => { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (inLand(x, y)) { const i = idx(x, y); map.ground[i] = hash2(x, y, 81) < 0.16 ? 24 : 23; reserved[i] = 2; } };
+  street(VD_AV.x0, 18, VD_AV.x1, VD_ARRIVE.y + 4);
+  for (const y of VD_CROSS) street(14, y - 2, N - 15, y + 1);
+  for (const x of VD_SIDE) street(x - 1, 20, x + 1, 200);
+  // ---- props ----
+  const O = map.objects;
+  const free = (x, y) => inLand(Math.floor(x), Math.floor(y)) && !map.block[I(x, y)] && !reserved[I(x, y)];
+  const put = (x, y, type, v, blk = true, tall = false) => {
+    if (!inLand(Math.floor(x), Math.floor(y))) return false;
+    if (blk) map.block[I(x, y)] = 1;
+    if (reserved[I(x, y)] !== 2) reserved[I(x, y)] = 1; // (a street stays a street: the clean-up at the end takes blocking things off it)
+    map.addProp({ x, y, nat: I(x, y), nblk: blk, kind: 'decor', spr: buildDecor(type, v | 0), flat: !blk, tall });
+    return true;
+  };
+  const light = (x, y, r, col) => map.lights.push({ x, y, r, col });
+  // a ruined house: walls round a floor of broken flags, gaps where doors and the years opened them, its things inside
+  const house = (x0, y0, w, h) => {
+    paint(x0, y0, x0 + w - 1, y0 + h - 1, 24);
+    for (let x = x0; x < x0 + w; x++) for (let y = y0; y < y0 + h; y++) {
+      const edge = x === x0 || y === y0 || x === x0 + w - 1 || y === y0 + h - 1; if (!edge) continue;
+      const corner = (x === x0 || x === x0 + w - 1) && (y === y0 || y === y0 + h - 1), hh = hash2(x, y, 91);
+      if (corner) put(x + 0.5, y + 0.5, 'vr_pillar', Math.floor(hh * 11), true, true);
+      else if (hh < 0.52) put(x + 0.5, y + 0.5, 'vr_wall', Math.floor(hh * 13), true, true);
+      else if (hh < 0.66) put(x + 0.5, y + 0.5, 'vr_rubble', Math.floor(hh * 17), false);
+    }
+    // the door: the middle of the south wall stays open (and the cells in front of it)
+    const dx = x0 + (w >> 1), dy = y0 + h - 1;
+    for (const xx of [dx - 1, dx, dx + 1]) { const i = idx(xx, dy); map.block[i] = 0; }
+    map.props = map.props.filter(p => !(Math.floor(p.y) === dy && Math.abs(Math.floor(p.x) - dx) <= 1));
+    const things = ['vr_table', 'vr_shelf', 'vr_desk', 'vr_barrel', 'vr_crate', 'vr_lectern', 'vr_tools', 'vr_barrel'];
+    for (let k = 0; k < 2 + ((w * h) >> 5); k++) {
+      const x = x0 + 1.5 + Math.floor(rng.next() * (w - 2)), y = y0 + 1.5 + Math.floor(rng.next() * (h - 3));
+      if (!free(x, y) || Math.abs(x - dx - 0.5) < 2) continue;
+      const t = things[rng.int(0, things.length - 1)]; put(x, y, t, rng.int(0, 3), t !== 'vr_tools');
+    }
+  };
+  // a court: paved, a statue or well in the middle, pillars round it, braziers
+  const court = (cx, cy, R, mid) => {
+    for (let y = Math.floor(cy - R); y <= cy + R; y++) for (let x = Math.floor(cx - R); x <= cx + R; x++) if (inLand(x, y) && Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= R) map.ground[idx(x, y)] = 27;
+    put(cx, cy, mid, rng.int(0, 5), true, true);
+    const n = Math.max(6, Math.round(R * 1.3));
+    for (let k = 0; k < n; k++) {
+      const a = k / n * Math.PI * 2 + 0.2, x = Math.floor(cx + Math.cos(a) * (R - 1.2)) + 0.5, y = Math.floor(cy + Math.sin(a) * (R - 1.2)) + 0.5;
+      if (k % 3 === 1) { if (put(x, y, 'vr_brazier_lit', 0, true)) light(x, y, 4, '#b080ff'); }
+      else put(x, y, hash2(k, R, 7) < 0.3 ? 'vr_pillar_broken' : 'vr_pillar', rng.int(0, 10), true, true);
+    }
+  };
+  // overgrowth: ferns and young trees, more of them away from the streets
+  const overgrow = (x0, y0, x1, y1, dens) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (!free(x + 0.5, y + 0.5)) continue;
+      const h = hash2(x, y, 93), n = ns(NOISE_A, x * 0.08 + 5, y * 0.08 + 2);
+      if (h > dens * (0.4 + n)) continue;
+      const k = hash2(x, y, 94), t = k < 0.55 ? 'vr_fern' : k < 0.8 ? 'vr_shrub' : k < 0.9 ? 'vr_rubble' : 'vr_pillar_broken';
+      put(x + 0.5 + (hash2(x, y, 95) - 0.5) * 0.4, y + 0.5 + (hash2(x, y, 96) - 0.5) * 0.4, t, Math.floor(hash2(x, y, 97) * 8), t === 'vr_shrub' || t === 'vr_pillar_broken', t === 'vr_shrub' || t === 'vr_pillar_broken');
+    }
+  };
+  // ---- the blocks of the city ----
+  map.vdGraves = []; map.vdHuts = [];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+    const B = vdBlock(c, r), kind = VD_DISTRICT[r][c], cx = (B.x0 + B.x1) / 2, cy = (B.y0 + B.y1) / 2;
+    if (kind === 'houses') {
+      for (let y = B.y0 + 2; y + 9 < B.y1; y += 13) for (let x = B.x0 + 2; x + 9 < B.x1; x += 14) {
+        const w = 7 + rng.int(0, 3), h = 6 + rng.int(0, 3); if (rng.next() < 0.82) house(x, y, w, h);
+      }
+      overgrow(B.x0, B.y0, B.x1, B.y1, 0.05);
+    } else if (kind === 'court') {
+      court(cx, cy, 11, rng.next() < 0.5 ? 'vr_statue' : 'vr_well');
+      for (const [dx, dy] of [[-14, -14], [14, -14], [-14, 14], [14, 14]]) put(Math.floor(cx + dx) + 0.5, Math.floor(cy + dy) + 0.5, 'vr_statue', rng.int(0, 5), true, true);
+      overgrow(B.x0, B.y0, B.x1, B.y1, 0.04);
+    } else if (kind === 'garden') {
+      for (let k = 0; k < 4; k++) put(Math.floor(B.x0 + 6 + rng.next() * (B.x1 - B.x0 - 12)) + 0.5, Math.floor(B.y0 + 6 + rng.next() * (B.y1 - B.y0 - 12)) + 0.5, k % 2 ? 'vr_shrine' : 'vr_well', rng.int(0, 1), true, true);
+      overgrow(B.x0, B.y0, B.x1, B.y1, 0.17);
+    } else if (kind === 'sunken') {
+      // the drowned quarter: still black water, the mire round it
+      for (let y = B.y0; y <= B.y1; y++) for (let x = B.x0; x <= B.x1; x++) {
+        if (!inLand(x, y) || reserved[idx(x, y)] === 2) continue;
+        const v = ns(NOISE_B, x * 0.11 + 17, y * 0.11 + 29), i = idx(x, y);
+        if (v > 0.62) { map.ground[i] = 28; map.block[i] = 1; reserved[i] = 1; } else if (v > 0.5) map.ground[i] = 26;
+      }
+      overgrow(B.x0, B.y0, B.x1, B.y1, 0.07);
+    } else if (kind === 'barrow') {
+      // the Barrow Field: rows of the restless dead (the graves are monsters), and the shrines that failed to quiet them
+      paint(B.x0, B.y0, B.x1, B.y1, 25);
+      for (let y = B.y0 + 4; y < B.y1 - 2; y += 6) for (let x = B.x0 + 4; x < B.x1 - 2; x += 5) {
+        if (rng.next() < 0.5) continue;
+        const gx = x + 0.5, gy = y + 0.5; if (!free(gx, gy)) continue;
+        map.vdGraves.push({ x: gx, y: gy }); reserved[I(gx, gy)] = 1;
+      }
+      for (let k = 0; k < 5; k++) { const x = Math.floor(B.x0 + 3 + rng.next() * (B.x1 - B.x0 - 6)) + 0.5, y = Math.floor(B.y0 + 3 + rng.next() * (B.y1 - B.y0 - 6)) + 0.5; if (free(x, y) && put(x, y, k % 2 ? 'vr_shrine' : 'vr_brazier_lit', 0, true, k % 2 === 1) && !(k % 2)) light(x, y, 4, '#b080ff'); }
+      overgrow(B.x0, B.y0, B.x1, B.y1, 0.04);
+    } else if (kind === 'warcamp') {
+      // where the Mossjaw orcs made their camp: a ring of rubble and crates round their warchief's fire
+      for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2, x = Math.floor(cx + Math.cos(a) * 15) + 0.5, y = Math.floor(cy + Math.sin(a) * 15) + 0.5; if (k % 8 !== 0) put(x, y, k % 3 ? 'vr_rubble' : 'vr_crate', k, k % 3 === 0); }
+      if (put(cx + 0.5, cy + 0.5, 'vr_brazier_lit', 0, true)) light(cx + 0.5, cy + 0.5, 6, '#b080ff');
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, x = Math.floor(cx + Math.cos(a) * 8) + 0.5, y = Math.floor(cy + Math.sin(a) * 8) + 0.5; put(x, y, k % 2 ? 'vr_barrel' : 'vr_tools', k, k % 2 === 1); }
+      map.vdWarcamp = { x: cx + 0.5, y: cy + 3.5 };
+      overgrow(B.x0, B.y0, B.x1, B.y1, 0.05);
+    }
+  }
+  // ---- the palace: a great court at the head of the Crown Road; its sealed doors lead down (the dungeon) ----
+  { const P = { x0: VD_COLS[1][0], x1: VD_COLS[2][1], y0: VD_ROWS[0][0], y1: VD_ROWS[0][1] }, cx = 109.5;
+    paint(P.x0 + 6, P.y0 + 2, P.x1 - 6, P.y1 - 4, 27);
+    for (let y = P.y0 + 6; y < P.y1 - 4; y += 6) for (const x of [VD_AV.x0 - 4, VD_AV.x1 + 4]) put(x + 0.5, y + 0.5, 'vr_pillar', (y >> 1) % 10, true, true); // the colonnade along the road
+    for (let x = P.x0 + 6; x <= P.x1 - 6; x++) { if (Math.abs(x + 0.5 - cx) < 4) continue; put(x + 0.5, P.y0 + 2.5, x % 4 ? 'vr_wall' : 'vr_pillar', x % 11, true, true); } // the palace front
+    for (const dx of [-8, 8]) { if (put(cx + dx, P.y0 + 6.5, 'vr_brazier_lit', 0, true)) light(cx + dx, P.y0 + 6.5, 5, '#b080ff'); put(cx + dx * 1.6, P.y0 + 8.5, 'vr_statue', dx > 0 ? 2 : 4, true, true); }
+    map.vdPalace = { x: cx, y: P.y0 + 3.5 };
+    // the palace doors: Crownfall Palace (the group dungeon) lies beyond them
+    const door = { type: 'portal', x: cx, y: P.y0 - 1.5, dungeon: VD_DUNGEON, name: DUNGEONS[VD_DUNGEON].name, col: '#b080ff', r: 2 };
+    O.push(door); map.block[I(door.x, door.y)] = 1; reserved[I(door.x, door.y)] = 1; light(door.x, door.y, 5, '#b080ff');
+    for (const [x, y] of [[P.x0 + 14, P.y0 + 20], [P.x1 - 14, P.y0 + 20], [P.x0 + 14, P.y1 - 10], [P.x1 - 14, P.y1 - 10]]) court(x, y, 6, 'vr_orb');
+  }
+  // ---- Thornwatch Camp: the outpost of those who came to take the city back ----
+  { const B = vdBlock(VD_CAMP.c, VD_CAMP.r), cx = Math.floor((B.x0 + B.x1) / 2) + 0.5, cy = Math.floor((B.y0 + B.y1) / 2) + 0.5;
+    for (let y = B.y0 + 2; y <= B.y1 - 2; y++) for (let x = B.x0 + 2; x <= B.x1 - 2; x++) { const i = idx(x, y); if (!inLand(x, y)) continue; map.zone[i] = -4; if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) < 13) map.ground[i] = 27; }
+    map.vdCamp = { x: cx, y: cy, x0: B.x0 + 2, y0: B.y0 + 2, x1: B.x1 - 2, y1: B.y1 - 2 };
+    for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2, x = Math.floor(cx + Math.cos(a) * 16) + 0.5, y = Math.floor(cy + Math.sin(a) * 13) + 0.5; if (k % 7 === 3) continue; put(x, y, k % 4 ? 'vr_crate' : 'vr_barrel', k, true); } // the barricade
+    for (const [dx, dy] of [[-6, -5], [6, -5], [-6, 5], [6, 5]]) if (put(cx + dx, cy + dy, 'vr_brazier_lit', 0, true)) light(cx + dx, cy + dy, 5, '#b080ff');
+    for (const [dx, dy, t] of [[-9, -2, 'vr_table'], [-10, 1, 'vr_desk'], [9, -2, 'vr_tools'], [10, 2, 'vr_crate'], [-3, 8, 'vr_shelf'], [3, 8, 'vr_lectern']]) put(cx + dx, cy + dy, t, 0, t !== 'vr_tools');
+    light(cx, cy, 10, '#ffd890');
+    // the people of the camp: Captain Rhosyn (Verdrath's quests), Quartermaster Dell (potions and supplies), a stash
+    const lk = (body, cloth, opts, extra = {}) => ({ pal: Object.assign({ body, cloth, skin: '#c08a68', trim: shade(cloth, 1.5), hair: '#3a2414', helmC: '#9aa0aa' }, extra), opts });
+    const npc = (x, y, name, title, role, look) => { O.push({ type: 'npc', role, x, y, name, title, look, r: 2 }); map.block[I(x, y)] = 1; reserved[I(x, y)] = 1; };
+    npc(cx - 3.5, cy + 2.5, 'Captain Rhosyn', 'Verdrath Quests', 'vquest', lk('#7a7e88', '#3a5a2a', { helm: 'helm', weapon: 'sword', shield: true, female: true, cape: '#2a4a1e' }));
+    npc(cx + 4.5, cy + 2.5, 'Quartermaster Dell', 'Provisioner', 'provisioner', lk('#6a4a2a', '#4a3a24', { helm: 'hair_short', beard: true }));
+    O.push({ type: 'stash', x: cx + 0.5, y: cy + 6.5, name: 'Stash', r: 1.8 }); map.block[I(cx + 0.5, cy + 6.5)] = 1; reserved[I(cx + 0.5, cy + 6.5)] = 1;
+  }
+  // ---- rune circles: Verdrath's waystones (they also take you back to Cinderhallow) ----
+  const camp = map.vdCamp;
+  const RUNES = [['v0', 'Thornwatch Camp', camp.x - 3, camp.y - 9], ['v1', 'The Barrow Field', VD_COLS[0][1] - 4.5, VD_ROWS[1][0] + 4.5], ['v2', 'The Drowned Quarter', VD_COLS[3][0] + 4.5, VD_ROWS[2][0] - 0.5],
+    ['v3', 'The Crown Road', VD_AV.x1 + 5.5, VD_CROSS[1] + 4.5], ['v4', 'The Palace Steps', 109.5 + 12, map.vdPalace.y + 14]];
+  for (const [id, name, x0, y0] of RUNES) {
+    let x = Math.floor(x0) + 0.5, y = Math.floor(y0) + 0.5;
+    for (let t = 0; t < 40 && (!inLand(Math.floor(x), Math.floor(y)) || map.block[I(x, y)]); t++) { x += t % 2 ? 1 : -1; y += t % 3 ? 0 : 1; }
+    const ws = { type: 'waystone', x, y, zone: VZ, name: name + ' Rune Circle', id, r: 1.6, rune: true };
+    O.push(ws); map.waystones.push(ws); map.block[I(x, y)] = 1;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) { const i = I(x + dx, y + dy); if (inLand(Math.floor(x + dx), Math.floor(y + dy))) { reserved[i] = Math.max(reserved[i], 1); if (dx || dy) map.block[i] = 0; } }
+    map.props = map.props.filter(p => Math.abs(p.x - x) > 2 || Math.abs(p.y - y) > 2);
+    light(x, y, 4, '#70b0ff');
+  }
+  // ---- the way in, and back out to the Voidscar Rift ----
+  O.push({ type: 'exit', vd: 'leave', x: VD_ARRIVE.x, y: VD_ARRIVE.y + 3, name: 'The Voidscar Rift', col: '#c080ff', r: 2 });
+  light(VD_ARRIVE.x, VD_ARRIVE.y + 3, 5, '#c080ff');
+  map.spawnPoint = { x: VD_ARRIVE.x, y: VD_ARRIVE.y };
+  // props must not block the streets (a broken wall on the road was in a house's rubble line): clear them off
+  map.props = map.props.filter(p => { const i = I(p.x, p.y); if (reserved[i] === 2 && p.nblk) { map.block[i] = 0; return false; } return true; });
+  // rebuild the prop grids after the filters above
+  { const keep = map.props; map.props = []; map.propGrid = new Map(); map.flatGrid = new Map(); for (const p of keep) map.addProp(p); }
+  // ---- monsters ----
+  const busy = (x, y, R) => Math.hypot(x - VD_ARRIVE.x, y - VD_ARRIVE.y) < R || (x > camp.x0 - 6 && x < camp.x1 + 6 && y > camp.y0 - 6 && y < camp.y1 + 6) || map.waystones.some(w => Math.hypot(w.x - x, w.y - y) < 6);
+  const packs = []; let packId = 1;
+  const M = ZONES[VZ].mons;
+  for (let t = 0; t < 30000 && packs.length < 56; t++) {
+    const x = Math.floor(rng.range(14, N - 14)) + 0.5, y = Math.floor(rng.range(14, N - 14)) + 0.5;
+    if (!inLand(Math.floor(x), Math.floor(y)) || map.block[I(x, y)] || busy(x, y, 16) || map.zone[I(x, y)] !== VZ) continue;
+    if (packs.some(q => Math.hypot(q.x - x, q.y - y) < 14)) continue;
+    const kind = VD_DISTRICT[VD_ROWS.findIndex(R => y >= R[0] - 4 && y <= R[1] + 4)] || [];
+    const dist = kind[VD_COLS.findIndex(C => x >= C[0] - 4 && x <= C[1] + 4)];
+    if (dist === 'barrow' && rng.next() < 0.6) continue; // (the field belongs to the graves)
+    packs.push({ x, y });
+    const n = 2 + (rng.next() < 0.45 ? 1 : 0), pk = packId++, L = vdLvl(x, y);
+    for (let j = 0; j < n; j++) {
+      let sx = x + (j ? rng.range(-1.6, 1.6) : 0), sy = y + (j ? rng.range(-1.6, 1.6) : 0);
+      if (map.blocked(sx, sy)) { sx = x; sy = y; }
+      const type = dist === 'warcamp' && j === 0 ? 'vd_hewer' : M[rng.int(0, M.length - 1)];
+      map.spawns.push({ type, lvl: Math.max(100, L - (j % 2)), x: sx, y: sy, elite: j === 0 && rng.next() < 0.04, pack: pk });
+    }
+  }
+  for (const g of map.vdGraves) map.spawns.push({ type: 'vd_barrow', lvl: vdLvl(g.x, g.y), x: g.x, y: g.y, pack: packId++ });
+  // Gorrak Rootcleaver holds the war camp (the zone's champion), his guards round him
+  { const W = map.vdWarcamp, pk = packId++;
+    map.spawns.push({ type: ZONES[VZ].elite.base, lvl: ZONES[VZ].max, x: W.x, y: W.y, named: VZ, elite: true, pack: pk });
+    for (const [dx, dy] of [[-2.2, 1], [2.2, 1]]) if (!map.blocked(W.x + dx, W.y + dy)) map.spawns.push({ type: 'vd_hewer', lvl: ZONES[VZ].max - 1, x: W.x + dx, y: W.y + dy, elite: true, pack: pk }); }
+  // ---- spiked bone chests: Verdrath's world chests ----
+  for (let k = 0; k < 14; k++) {
+    for (let t = 0; t < 4000; t++) {
+      const x = Math.floor(rng.range(16, N - 16)) + 0.5, y = Math.floor(rng.range(16, N - 16)) + 0.5;
+      if (!inLand(Math.floor(x), Math.floor(y)) || map.block[I(x, y)] || reserved[I(x, y)] || map.zone[I(x, y)] !== VZ || busy(x, y, 12)) continue;
+      if (O.some(o => dist2(o.x, o.y, x, y) < 100) || map.spawns.some(s => dist2(s.x, s.y, x, y) < 9)) continue;
+      const c = { type: 'wchest', zone: VZ, r: 1.8, x, y, fixed: true, minTier: 2, vd: true }; placeFixedChest(map, c); O.push(c); map.block[I(x, y)] = 1; break;
+    }
+  }
+  // ---- tier 5 professions: Crownsilver veins, Drownbloom, and the lake's fishing grounds (an RNG of their own) ----
+  { const R2 = new RNG(VD_SEED + 7), clear3 = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!inLand(x + dx, y + dy) || map.block[idx(x + dx, y + dy)]) return false; return true; };
+    for (const [prof, item, spr] of [['mining', 'ore5', 'vr_crystal'], ['herbalism', 'herb5', 'vr_fern']]) {
+      let n = 0;
+      for (let t = 0; t < 20000 && n < 16; t++) {
+        const x = Math.floor(R2.range(14, N - 14)), y = Math.floor(R2.range(14, N - 14)), i = idx(x, y);
+        if (map.zone[i] !== VZ || map.block[i] || reserved[i] || !clear3(x, y) || busy(x + 0.5, y + 0.5, 10)) continue;
+        if (O.some(o => dist2(o.x, o.y, x + 0.5, y + 0.5) < 64) || map.spawns.some(s => dist2(s.x, s.y, x + 0.5, y + 0.5) < 9)) continue;
+        O.push({ type: 'node', prof, tier: 5, item, x: x + 0.5, y: y + 0.5, r: 1.6, spr, v: n % 4, name: prof === 'mining' ? ORE_NAMES[4] + ' Vein' : HERB_NAMES[4], col: PROF_ITEMS[item].col, depleted: false, respawnT: 0 });
+        reserved[i] = 1; n++;
+      }
+    }
+    // fishing grounds on the lake and in the drowned quarter: water with open shore beside it
+    const cand = [];
+    for (let y = 6; y < N - 6; y++) for (let x = 6; x < N - 6; x++) {
+      const i = idx(x, y); if (!fishWater(map, i)) continue;
+      if ([[0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => fishShoreOk(map, x + dx, y + dy, VZ)) && !busy(x + 0.5, y + 0.5, 12)) cand.push([x, y]);
+    }
+    for (let k = cand.length - 1; k > 0; k--) { const r = Math.floor(R2.next() * (k + 1)); [cand[k], cand[r]] = [cand[r], cand[k]]; }
+    map.fishGrounds = []; const centres = [];
+    for (const [cx, cy] of cand) {
+      if (centres.length >= 4) break;
+      if (centres.some(c => Math.hypot(c[0] - cx, c[1] - cy) < FISH_GROUND_GAP)) continue;
+      const pl = [];
+      for (const [x, y] of cand) { if (pl.length >= 6) break; if (Math.hypot(x - cx, y - cy) > FISH_GROUND_R || pl.some(q => Math.hypot(q[0] - x, q[1] - y) < 2.5)) continue; pl.push([x, y]); }
+      if (pl.length < 3) continue;
+      centres.push([cx, cy]);
+      const g = { id: map.fishGrounds.length, z: VZ, spots: [], open: pl.length >= 6 ? 3 : 2 };
+      pl.forEach(([x, y], n) => {
+        const o = { type: 'node', prof: 'fishing', tier: 5, item: 'fish' + VZ, x: x + 0.5, y: y + 0.5, r: 1.6, spr: null, v: 0, name: 'Fishing spot', col: PROF_ITEMS['fish' + VZ].col, depleted: n >= g.open, respawnT: 0, ground: g.id, moveT: FISH_MOVE[0] + R2.next() * (FISH_MOVE[1] - FISH_MOVE[0]) };
+        o.oi = O.length; O.push(o); g.spots.push(o);
+      });
+      map.fishGrounds.push(g);
+    }
+  }
+  map.zoneCent = []; map.zoneCent[VZ] = [N / 2, N / 2];
+  return map;
+}
+
+// ---- going in and out (in the browser; on the game server the server moves you, see prelude.js) ----
+function vdMap() { if (!G.vdMap) G.vdMap = genVerdrath(); return G.vdMap; } // (the map; its monsters: vdMons, only where this page runs the world itself)
+function vdMons() { const m = vdMap(); if (!G.vdMons) G.vdMons = m.spawns.map(sp => spawnMonster(sp, m)); return G.vdMons; }
+function onOpenMap() { return !!G.map && (G.map === G.world || !!G.map.vd); } // (the overworld or Verdrath: shops, waystones and NPC windows work here)
+function enterVerdrath(pos) {
+  const p = P_, map = vdMap();
+  G.map = map; G.monsters = vdMons(); G.drops = []; G.projs = []; G.teles = []; G.zonesFx = []; G.effects = [];
+  const sp = pos || map.spawnPoint; p.x = sp.x; p.y = sp.y; p.target = null; p.path = null;
+  UI.buildMinimapImage();
+  G.curZone = -99;
+}
+const VD_GATE_LVL = 100;
+// the sunken gate on the overworld: at the far edge of the Voidscar Rift, where it is furthest from Cinderhallow. Added
+// after everything else in the world is placed (see placeProfNodes), so nothing that was there moves.
+function buildVerdrathGate(map) {
+  const N = map.w, R = map.reserved; let best = null, bd = -1;
+  for (let y = 8; y < N - 8; y += 2) for (let x = 8; x < N - 8; x += 2) {
+    const d = Math.hypot(x - TOWN.x, y - TOWN.y); if (d <= bd) continue;
+    let ok = true;
+    for (let dy = -4; dy <= 4 && ok; dy++) for (let dx = -4; dx <= 4 && ok; dx++) { const i = (y + dy) * N + x + dx; if (map.zone[i] !== 7 || map.block[i] || (R && R[i]) || map.ground[i] === 9 || map.ground[i] === 16) ok = false; }
+    if (!ok || map.objects.some(o => dist2(o.x, o.y, x + 0.5, y + 0.5) < 100)) continue;
+    bd = d; best = [x, y];
+  }
+  if (!best) return;
+  const g = { type: 'vgate', x: best[0] + 0.5, y: best[1] + 0.5, name: 'The Sunken Crown', col: '#9ad070', r: 2 };
+  map.objects.push(g); map.vdGate = g; map.block[best[1] * N + best[0]] = 1;
+  map.lights.push({ x: g.x, y: g.y, r: 5, col: '#9ad070' });
+}
+function vdGatePos() { const g = G.world && G.world.vdGate; return g ? { x: g.x, y: g.y + 2.5 } : null; }
+function vdCampPos() { const c = vdMap().vdCamp; return { x: c.x, y: c.y + 3 }; }
+// a saved spot in Verdrath, if it is still open ground there (else the camp)
+function vdSafePos(pos) { const m = vdMap(); return pos && isFinite(pos.x) && isFinite(pos.y) && m.inb(Math.floor(pos.x), Math.floor(pos.y)) && !m.blocked(pos.x, pos.y) ? { x: pos.x, y: pos.y } : vdCampPos(); }
+function useVdGate(o) {
+  const p = P_;
+  if (p.level < VD_GATE_LVL) { log(`The sunken gate will not open for you yet: Verdrath is for level ${VD_GATE_LVL} and up.`, '#ff8060'); return; }
+  enterVerdrath(); banner(ZONES[VZ].name, `Level ${ZONES[VZ].min} - ${ZONES[VZ].max}`, '#9ad070'); UI.closeAll(); saveGame();
+}
+// back from a dungeon: to Verdrath if that is where it was entered (its palace), else the open world
+function returnTo(pos) { if (pos && pos.m === 'vd') enterVerdrath(vdSafePos(pos)); else enterWorld(pos); }
+function leaveVerdrath() { enterWorld(vdGatePos()); UI.closeAll(); log('You leave Verdrath.', '#9ad070'); saveGame(); }
 
 // ===== Rendering =====
 let cv, ctx, lc, lctx, vign;
@@ -9544,7 +9919,7 @@ function drawObject(o) {
       if (o.rig) { const dx = P_.x - o.x, dy = P_.y - o.y, near = dx * dx + dy * dy < 49; if (drawRig(o, o.rig, s.x, s.y, 1, { dir: near ? flDir(dx, dy) : (o.dir0 !== undefined ? o.dir0 : (o.dir0 = flDir(TOWN.x - o.x || 0.1, TOWN.y - o.y))) })) break; }
       break; // art still loading: no placeholder figure
     }
-    case 'wchest': { const d = buildChest(o.tier, !!o.opened); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); break; }
+    case 'wchest': { const d = (o.vd && propSprite('vr_chest_spike', Math.min(3, (o.tier | 0) >> 1))) || buildChest(o.tier, !!o.opened); if (o.vd && o.opened) ctx.globalAlpha = 0.55; ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); ctx.globalAlpha = 1; break; } // (Verdrath's: spiked bone chests, dimmed once opened)
     case 'station': drawStation({ x: o.x, y: o.y, kind: o.prof }); break;
     case 'node': { // ore vein / herb (professions)
       if (o.depleted) break;
@@ -9565,17 +9940,17 @@ function drawObject(o) {
       break; // art still loading: no placeholder figure
     }
     case 'stash': { const d = buildChest('stash', false); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); break; }
-    case 'chest': { const d = buildChest(o.kind, !!o.opened); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); break; }
+    case 'chest': { const d = (G.map.vdDun && propSprite('vr_chest_spike', o.kind === 'large' ? 3 : 1)) || buildChest(o.kind, !!o.opened); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); break; }
     case 'waystone': {
       const on = P_.ws.includes(o.id);
-      const fw = propSprite(on ? 'waystone_on' : 'waystone', 0);
+      const fw = o.rune ? propSprite(on ? 'vr_rune_on' : 'vr_rune', 0) : propSprite(on ? 'waystone_on' : 'waystone', 0); // (Verdrath's are rune circles)
       // just the rune platform itself (the old floating glow column is gone); hovering it lights the runes up
       if (fw) { ctx.drawImage(fw.c, s.x - fw.ax, s.y - fw.ay); if (G.hover && G.hover.o === o) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.drawImage(fw.c, s.x - fw.ax, s.y - fw.ay); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } break; }
       const d = buildWaystone(); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay);
       break;
     }
     case 'fchest': { const d = buildChest('small', false); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 + 0.15 * Math.sin(t * 3 + o.x); ctx.drawImage(lightSprite('#ffd060'), s.x - 34, s.y - 46, 68, 68); ctx.restore(); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); break; }
-    case 'portal': case 'exit': case 'igate': case 'fgate': case 'ghgate': {
+    case 'portal': case 'exit': case 'igate': case 'fgate': case 'ghgate': case 'vgate': {
       if (o.stairs) break; // the barracks stairs are a 3D prop
       const d = buildPortalFrame(o.col); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay);
       const big = !!propSprite('portalframe', 0), cy = s.y - (big ? 56 : 44), rw = big ? 20 : 16, rh = big ? 38 : 30;
@@ -9596,7 +9971,7 @@ function drawLighting(map, z, W, H, t) {
   const lw = lc.width, lh = lc.height;
   lctx.globalCompositeOperation = 'source-over';
   lctx.clearRect(0, 0, lw, lh);
-  const tintC = !dungeon && G.curZone >= 0 ? [null, [0, 14, 0, 0.12], [10, 22, 0, 0.18], [60, 30, 0, 0.06], [10, 10, 28, 0.2], [20, 40, 70, 0.08], [70, 10, 0, 0.18], [35, 0, 55, 0.22]][G.curZone] : null;
+  const tintC = !dungeon && map.vd ? VD_TINT : !dungeon && G.curZone >= 0 ? [null, [0, 14, 0, 0.12], [10, 22, 0, 0.18], [60, 30, 0, 0.06], [10, 10, 28, 0.2], [20, 40, 70, 0.08], [70, 10, 0, 0.18], [35, 0, 55, 0.22]][G.curZone] : null;
   lctx.fillStyle = `rgba(4,3,8,${dark})`; lctx.fillRect(0, 0, lw, lh);
   lctx.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, a = 1) => {
@@ -9632,7 +10007,7 @@ function drawOverlay() {
   ctx.font = '600 12px Georgia, serif';
   for (const o of G.map.objects) {
     if (o.type === 'gate' || o.type === 'tsealed' || o.noLabel || objHidden(o) || o.type === 'villager' || o.type === 'waystone' || ((o.type === 'chest' || o.type === 'wchest') && o.opened) || (o.type === 'node' && o.depleted)) continue; // waystones: no floating name (still clickable)
-    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.lx != null ? o.lx : o.x, o.ly != null ? o.ly : o.y, o.type === 'tdoor' ? 118 : o.type === 'gboard' ? (o.lx != null ? 118 : 140) : o.type === 'gtop' ? 122 : o.type === 'ghtrophy' ? 116 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate' || o.type === 'ghgate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
+    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.lx != null ? o.lx : o.x, o.ly != null ? o.ly : o.y, o.type === 'tdoor' ? 118 : o.type === 'gboard' ? (o.lx != null ? 118 : 140) : o.type === 'gtop' ? 122 : o.type === 'ghtrophy' ? 116 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate' || o.type === 'ghgate' || o.type === 'vgate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
     if (s.x < -100 || s.x > W + 100 || s.y < -20 || s.y > H + 40) continue;
     let label = o.name, col = '#e8c470';
     if (o.type === 'portal') { const D = DUNGEONS[o.dungeon]; label = `${D.name} · Group · Lv ${D.lvl}`; col = p.level >= D.lvl ? '#e8c470' : '#a05040'; }
@@ -9771,7 +10146,7 @@ function updateHover() {
     }
     if (o.type === 'gboard') { const c = o.lx != null ? w2s(o.lx, o.ly, 0) : w2s(o.x, o.y, 0), w = 70 * z, hh = 130 * z; if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh && my < c.y + 8 * z) { G.hover = { kind: 'obj', o }; return; } continue; }
     if (o.type === 'tdoor') { const c = w2s(o.x, o.y, 0), w = 80 * z, hh = 130 * z; if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh && my < c.y + 8 * z) { G.hover = { kind: 'obj', o }; return; } continue; }
-    const s = w2s(o.x, o.y), h = (o.type === 'solo' ? 115 : o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate' || o.type === 'ghgate' ? 95 : o.type === 'waystone' ? 80 : o.type === 'npc' ? 55 : isC ? (o.kind === 'large' ? 75 : 58) : 40) * z, w = (o.type === 'solo' ? 110 : isC ? (o.kind === 'large' ? 90 : 64) : 46) * z;
+    const s = w2s(o.x, o.y), h = (o.type === 'solo' ? 115 : o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate' || o.type === 'ghgate' || o.type === 'vgate' ? 95 : o.type === 'waystone' ? 80 : o.type === 'npc' ? 55 : isC ? (o.kind === 'large' ? 75 : 58) : 40) * z, w = (o.type === 'solo' ? 110 : isC ? (o.kind === 'large' ? 90 : 64) : 46) * z;
     if (mx > s.x - w / 2 && mx < s.x + w / 2 && my > s.y - h && my < s.y + 10) { G.hover = { kind: 'obj', o }; return; }
   }
 }
@@ -10298,7 +10673,7 @@ const UI = {
     $('lootTitle').textContent = 'Loot';
     { // the header: who or what it came from, and how much is left in it
       let img = '';
-      try { if (src.def) img = monsterPortrait(src); else { const d = buildChest(src.tier !== undefined ? src.tier : src.kind || 'small', true), c = d && (d.c || d); img = c && c.toDataURL ? c.toDataURL() : ''; } } catch (e) { img = ''; }
+      try { if (src.def) img = monsterPortrait(src); else { const d = (src.vd && propSprite('vr_chest_spike', Math.min(3, (src.tier | 0) >> 1))) || buildChest(src.tier !== undefined ? src.tier : src.kind || 'small', true), c = d && (d.c || d); img = c && c.toDataURL ? c.toDataURL() : ''; } } catch (e) { img = ''; }
       const what = src.def ? `${src.boss ? 'Boss' : src.named ? 'Named' : src.elite ? 'Elite' : 'Monster'}${src.lvl ? ' · Level ' + src.lvl : ''}` : 'Chest', n = src.loot.length;
       $('lootHead').innerHTML = `${img ? `<img src="${img}" alt="">` : ''}<div class="wk-ht"><b>${esc(lootName(src))}</b><small>${what} · ${n} ${n === 1 ? 'thing' : 'things'} left</small></div>`;
       // its art may still be loading (like the target frame): draw the header again shortly until the real portrait is there
@@ -10749,7 +11124,7 @@ const UI = {
     if (o.role === 'steward') { UI.openHall(o); return; }
     if (o.role === 'tradepost') { UI.openTradePost(o); return; }
     if (FAIRE_ROLES.includes(o.role)) { UI.openFaire(o); return; }
-    G.towerNpc = null; G.questNpc = o.role === 'quest' || o.role === 'dquest' ? o : null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
+    G.towerNpc = null; G.questNpc = o.role === 'quest' || o.role === 'dquest' || o.role === 'vquest' ? o : null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
     if (o.role === 'shop' || o.role === 'provisioner') { G.vendor = o; UI.close('dialog'); UI.open('vendor'); UI.open('bag'); return; }
     if (o.role === 'jeweler') { G.vendor = o; UI.open('jeweler'); UI.open('bag'); return; }
     if (o.role === 'enchanter') { G.vendor = o; UI.close('dialog'); UI.open('enchanter'); UI.open('bag'); return; }
@@ -10796,6 +11171,15 @@ const UI = {
         h += `<h4 class="qgrp">${title} <small>${doneN}/${all} done</small></h4>`;
         for (const q of open) h += p.level >= q.req ? questOffer(q) : `<div class="qnote dim">${q.name} — requires level ${q.req}</div>`;
       }
+    } else if (o.role === 'vquest') {
+      h += `<p class="npctext">"Welcome to Thornwatch, such as it is. This was a crown city once; now the lake has it, and the Mossjaw, and worse things in the graves. Help us take it back street by street."</p>`;
+      const list = VD_QUESTS.filter(q => p.quests.active.some(a => a.id === q.id));
+      h += questRows(list);
+      const open = VD_QUESTS.filter(q => !p.quests.active.some(a => a.id === q.id) && !p.quests.done.includes(q.id));
+      const doneN = VD_QUESTS.filter(q => p.quests.done.includes(q.id)).length;
+      h += `<h4 class="qgrp">Verdrath <small>${doneN}/${VD_QUESTS.length} done</small></h4>`;
+      for (const q of open) h += p.level >= q.req ? questOffer(q) : `<div class="qnote dim">${q.name} — requires level ${q.req}</div>`;
+      if (!open.length && !list.length) h += `<div class="qnote">Verdrath is ours again, thanks to you. The palace still calls to the brave: its hoard is worth the climb.</div>`;
     }
     $('dlgBody').innerHTML = h;
     bindQuestRewardTips($('dlgBody'));
@@ -10812,6 +11196,10 @@ const UI = {
       const next = QUESTS[p.quests.main];
       if (next && p.level >= next.req && !p.quests.active.some(a => a.id === next.id)) return '!';
     }
+    if (o.role === 'vquest') {
+      if (VD_QUESTS.some(q => ready(q.id))) return '?';
+      if (VD_QUESTS.some(q => p.level >= q.req && !p.quests.done.includes(q.id) && !p.quests.active.some(a => a.id === q.id))) return '!';
+    }
     if (o.role === 'dquest') {
       if (DUNGEON_QUESTS.some(q => ready(q.id))) return '?';
       if (DUNGEON_QUESTS.some(q => p.level >= q.req && !p.quests.done.includes(q.id) && !p.quests.active.some(a => a.id === q.id))) return '!';
@@ -10820,7 +11208,7 @@ const UI = {
   },
   openWaystones() {
     const p = P_;
-    const all = G.world.waystones;
+    const all = G.world.waystones.concat(p.level >= VD_GATE_LVL || p.ws.some(id => /^v\d$/.test(id)) ? vdMap().waystones : []); // (Verdrath's rune circles from level 100)
     const nK = all.filter(w => p.ws.includes(w.id)).length;
     $('waysBody').innerHTML = `<div class="wk-head" style="margin-bottom:8px"><div class="wk-ht"><b>Waystones</b><small>Travel instantly to any you have found</small></div><div class="wk-hb"><div class="pfbar"><i style="width:${nK / all.length * 100}%"></i><b>${nK} / ${all.length} found</b></div></div></div><div class="wk-sec wk-ways">` + all.map(w => {
       const known = p.ws.includes(w.id), z = w.zone >= 0 ? ZONES[w.zone] : null;
@@ -10968,7 +11356,7 @@ const UI = {
     let h = '';
     for (const a of p.quests.active) {
       const q = questDef(a.id), done = a.prog >= q.count;
-      h += `<div class="tq${done ? ' done' : ''}"><div class="tqn">${q.name}</div><div class="tqp">${done ? `Return to ${q.type === 'dungeon' || q.type === 'wboss' ? 'Archivist Seln' : 'Warden Halvic'}` : questGoal(q, a)}</div></div>`;
+      h += `<div class="tq${done ? ' done' : ''}"><div class="tqn">${q.name}</div><div class="tqp">${done ? `Return to ${QUEST_GIVER_NAME[questGiver(q)]}` : questGoal(q, a)}</div></div>`;
     }
     if (!p.quests.active.length) {
       const next = QUESTS[p.quests.main];
@@ -11024,6 +11412,7 @@ const UI = {
     else if (map.kind === 'tower') { name = 'The Trial Tower'; sub = `Floor ${map.tower} of ${TOWER_FLOORS} · Level ${map.lvl}`; }
     else if (map.kind === 'dungeon') { const D = DUNGEONS[map.dungeon]; name = D.name; sub = (D.solo ? 'Solo dungeon · ' : 'Group dungeon · ') + 'Level ' + (map.lvlTxt || map.lvl || D.lvl); }
     else if (G.curZone === -3) { name = 'Emberwright Hollow'; sub = 'Sanctuary · Professions'; }
+    else if (G.curZone === -4) { name = 'Thornwatch Camp'; sub = 'Sanctuary · Verdrath'; }
     else if (G.curZone === -1) { name = 'Cinderhallow'; sub = 'Sanctuary'; }
     else if (G.curZone >= 0) { name = ZONES[G.curZone].name; sub = `Level ${ZONES[G.curZone].min}-${ZONES[G.curZone].max}`; }
     else name = 'The Dread Mist';
@@ -11046,6 +11435,7 @@ const UI = {
     // knocked out in the Arena: nothing to press, everyone stands again when the match ends
     const ar = !!(on && G.map && G.map.kind === 'arena'), h1 = $('death').querySelector('h1'), rb = $('respawnBtn');
     if (h1) h1.textContent = ar ? 'KNOCKED OUT' : 'YOU DIED'; if (rb) rb.style.display = ar ? 'none' : '';
+    if (rb && on) rb.textContent = G.map && (G.map.vd || G.map.vdDun) ? 'Return to Thornwatch Camp' : 'Return to Cinderhallow'; // (in Verdrath and its palace: its camp)
     const box = $('rezBtns'); if (!box) return;
     if (!on) { box.innerHTML = ''; return; }
     if (ar) { box.innerHTML = '<div style="font:600 15px var(--serif);color:#e8d8b8;text-align:center">You come back at full health when the match ends.</div>'; return; }
@@ -11103,8 +11493,8 @@ const UI = {
     p.buffs.forEach((b, i) => { if (bspans[i]) bspans[i].textContent = fmtDur(b.t, true); });
     if (UI.open_.loot && (!hasLoot(G.lootSrc) || dist(p, G.lootSrc) > 3.5)) UI.close('loot');
     if (UI.open_.stash && G.map.kind === 'world') { let d = 1e9; for (const o of G.map.objects) if (o.type === 'stash') d = Math.min(d, dist(p, o)); if (d > 5) UI.close('stash'); } // (the nearest stash: Cinderhallow or Emberwright Hollow)
-    if ((UI.open_.vendor || UI.open_.jeweler || UI.open_.enchanter) && (!G.vendor || G.map !== G.world || dist(p, G.vendor) > 5)) { UI.close('vendor'); UI.close('jeweler'); UI.close('enchanter'); }
-    if (UI.open_.dialog && G.npcDlg && (G.map !== G.world || dist(p, G.npcDlg) > 7)) { G.npcDlg = null; UI.close('dialog'); } // (a master's, Hadrik's or Corra's window: walked away) // (the Gear Guide stays open anywhere)
+    if ((UI.open_.vendor || UI.open_.jeweler || UI.open_.enchanter) && (!G.vendor || !onOpenMap() || dist(p, G.vendor) > 5)) { UI.close('vendor'); UI.close('jeweler'); UI.close('enchanter'); }
+    if (UI.open_.dialog && G.npcDlg && (!onOpenMap() || dist(p, G.npcDlg) > 7)) { G.npcDlg = null; UI.close('dialog'); } // (a master's, Hadrik's or Corra's window: walked away) // (the Gear Guide stays open anywhere)
     $('coords').textContent = `${Math.floor(p.x)}, ${Math.floor(p.y)}`;
   },
   // ---------- Minimap ----------
@@ -11319,7 +11709,7 @@ const UI = {
     const leader = (a, b, d) => { if (!d[0] && !d[1]) return; x.save(); x.strokeStyle = 'rgba(230,200,140,0.6)'; x.lineWidth = 1; x.beginPath(); x.moveTo(a, b); x.lineTo(a + d[0], b + 15 + d[1] + (d[1] >= 0 ? 0 : 32)); x.stroke(); x.restore(); };
     // zones
     const cur = currentStep(p.level), ZPOS = [];
-    ZONES.forEach((zd, i) => {
+    ZONES.slice(0, OW_ZONES).forEach((zd, i) => {
       let [a, b] = mm(map.zoneCent[i][0], map.zoneCent[i][1]);
       const [ta0, tb0] = mm(TOWN.x, TOWN.y); if (Math.hypot(a - ta0, b - tb0) < 70) { a = ta0 + (a < ta0 ? -110 : 110); b = tb0 + 40; }
       ZPOS[i] = [a, b]; UI._mlab.push([a - 75, b - 38, 150, 58]);
@@ -11404,7 +11794,7 @@ const UI = {
       const cls = [r.kind, i === cur.idx ? 'cur' : '', r.max < p.level ? 'done' : '', r.min > p.level + 3 ? 'hi' : ''].join(' ');
       return `<li class="${cls}" data-ri="${i}"><span class="n">${r.kind === 'town' ? '★' : r.kind === 'dg' ? '☠' : r.n}</span><div><b>${esc(r.name)}</b><small>${r.sub}</small></div></li>`;
     }).join('');
-    $('mapguide').innerHTML = `<h4>Adventure Guide</h4><div class="gsub">Follow the numbered zones from Cinderhallow outwards. Each zone is a little tougher than the last. Group dungeons open at levels 40, 60, 80 and 100; solo dungeons (each needs its own key) cover levels 20–30, 40–50, 60–70 and 80–90.</div>
+    $('mapguide').innerHTML = `<h4>Adventure Guide</h4><div class="gsub">Follow the numbered zones from Cinderhallow outwards. Each zone is a little tougher than the last. Group dungeons open at levels 40, 60, 80 and 100, and Crownfall Palace at 110 in Verdrath; solo dungeons (each needs its own key) cover levels 20–30, 40–50, 60–70 and 80–90.</div>
       <div class="grec"><b>You: level ${p.level}</b><small>Go to: ${esc(rec.name)} (${rec.sub})</small></div><ul class="groute">${rows}</ul>`;
     $('mapguide').querySelectorAll('li[data-ri]').forEach(li => li.onmouseenter = () => { UI.mapHi = +li.dataset.ri; });
   },
@@ -11412,11 +11802,17 @@ const UI = {
 function levelRoute() {
   const map = G.world, R = [{ kind: 'town', name: 'Cinderhallow', sub: 'Town · start here · stash and merchants', min: 1, max: 100, pos: [TOWN.x, TOWN.y] }];
   if (map.hollow) R.push({ kind: 'town', name: 'Emberwright Hollow', sub: 'East of Cinderhallow · profession masters, crafting, a stash', min: 1, max: 100, pos: [map.hollow.x, map.hollow.y] });
-  ZONES.forEach((z, i) => {
+  ZONES.slice(0, OW_ZONES).forEach((z, i) => {
     R.push({ kind: 'zone', n: i + 1, zone: i, name: z.name, sub: `Levels ${z.min}–${z.max}`, min: z.min, max: z.max, pos: map.zoneCent[i] });
     for (const o of map.solos || []) { const D = DUNGEONS[o.dungeon]; if (D.zone === i) R.push({ kind: 'dg', name: D.name, sub: `Solo dungeon · levels ${D.range[0]}–${D.range[1]} · needs ${KEYS[D.key].name} · in ${z.name}`, min: D.range[0], max: D.range[1], pos: [o.x, o.y] }); }
     DUNGEONS.forEach((d, di) => { if (!d.solo && [3, 4, 6, 7][di] === i) { const o = map.objects.find(o => o.type === 'portal' && o.dungeon === di); R.push({ kind: 'dg', name: d.name, sub: `Group dungeon · level ${d.lvl} · in ${z.name}`, min: d.lvl, max: d.lvl, pos: o ? [o.x, o.y] : map.zoneCent[i] }); } });
   });
+  // Verdrath, the Sunken Crown: past the sunken gate at the far edge of the Voidscar Rift (its own map), and its palace
+  if (map.vdGate) {
+    const gp = [map.vdGate.x, map.vdGate.y];
+    R.push({ kind: 'zone', n: 9, zone: VZ, name: ZONES[VZ].name, sub: `Levels ${ZONES[VZ].min}–${ZONES[VZ].max} · through the sunken gate at the far edge of the Voidscar Rift`, min: ZONES[VZ].min, max: ZONES[VZ].max, pos: gp });
+    R.push({ kind: 'dg', name: DUNGEONS[VD_DUNGEON].name, sub: `Group dungeon · level ${DUNGEONS[VD_DUNGEON].lvl} · behind the palace doors in Verdrath`, min: DUNGEONS[VD_DUNGEON].lvl, max: DUNGEONS[VD_DUNGEON].lvl, pos: gp });
+  }
   return R;
 }
 function currentStep(L) {
@@ -12349,12 +12745,19 @@ function drSplit(parts) {
   return `<div class="dr2-bar">${P.map(([n, v, c]) => `<i style="width:${v / tot * 100}%;background:${c}" title="${n} ${pct(v / tot)}"></i>`).join('')}</div>
     <div class="dr2-leg">${P.map(([n, v, c]) => `<span><i style="background:${c}"></i>${n} <b>${pct(v / tot)}</b></span>`).join('')}</div>`;
 }
+// the quality odds as items really come out: a roll is lifted to an item's lowest quality (rings and amulets are never Normal)
+function drRealQ(w, t) {
+  const ids = (GEAR_BY_TIER[t] || []).filter(id => GEAR[id] && GEAR[id].rar !== 4 && !GEAR[id].novice), tot = w.reduce((a, b) => a + b, 0) || 1, out = [0, 0, 0, 0];
+  if (!ids.length) return w.slice(0, 4);
+  for (let q = 0; q < 4; q++) { const sh = (w[q] || 0) / tot; if (!sh) continue; for (const id of ids) out[Math.max(q, gearMinQ(GEAR[id]))] += sh / ids.length; }
+  return out;
+}
 function drDetail(key, C, L, title, sub) {
   const t = gearTierFor(clamp(L, 1, MAX_LEVEL)), T = GEAR_TIERS[t], row = (l, v) => `<div class="wk-row"><span>${l}</span><b>${v}</b></div>`;
   const sec = (h, body) => `<div class="wk-sec"><div class="wk-sh">${h}</div><div class="dr2-pad">${body}</div></div>`;
   let h = `<div class="dr2-dh"><b>${esc(title)}</b><small>${esc(sub || '')}${sub ? ' · ' : ''}level ${L}</small></div>`;
   // gear
-  const w = C.chestT !== undefined ? GEAR_Q.wchest : (GEAR_Q[C.q] || GEAR_Q.mob), qs = w.map((x, i) => [RARITY[i].name, x, RARITY[i].color]);
+  const w = drRealQ(C.chestT !== undefined ? GEAR_Q.wchest : (GEAR_Q[C.q] || GEAR_Q.mob), t), qs = w.map((x, i) => [RARITY[i].name, x, RARITY[i].color]);
   const per = C.gearN ? (Array.isArray(C.gearN) ? (C.gearN[0] === C.gearN[1] ? C.gearN[0] : C.gearN[0] + '–' + C.gearN[1]) : C.gearN) + ` item${(Array.isArray(C.gearN) ? C.gearN[1] : C.gearN) > 1 ? 's' : ''}${C.gear !== undefined ? ', each ' + pct(C.gear) : ''}` : `${pct(C.gear)} per kill`;
   const O = C.boss && BOSS_ODDS[C.boss];
   h += sec('Gear', `<div class="dr2-big"><b>${per}</b><small>${T.word} tier gear (tier ${t + 1})</small></div>${drSplit(qs)}
@@ -12639,7 +13042,7 @@ const NET = {
   lastWhisper: null, party: null, trade: null, menuFor: null,
   myName() { return P_ ? P_.name : ''; },
   key(n) { return String(n || '').trim().toLowerCase(); },
-  mapKey() { return !G.map ? '' : G.map === G.world ? 'w' : G.map.kind === 'dungeon' ? 'd' + (G.map.dungeon | 0) + ':' + (G.map.seed | 0) + ':' + (G.map.lvl | 0) : 'x'; },
+  mapKey() { return !G.map ? '' : G.map === G.world ? 'w' : G.map.vd ? 'v' : G.map.kind === 'dungeon' ? 'd' + (G.map.dungeon | 0) + ':' + (G.map.seed | 0) + ':' + (G.map.lvl | 0) : 'x'; },
   start() {
     if (NET.started) return; NET.started = true; NET.dirLoad();
     const C = window.claude; if (!C || typeof C.use !== 'function') return;
@@ -13680,48 +14083,51 @@ const PROFS = [
   { id: 'blacksmithing', name: 'Blacksmithing', kind: 'craft', icon: 'sword', desc: 'Forge sharpening stones, armor kits and gear from ore and monster materials.' },
   { id: 'cooking', name: 'Cooking', kind: 'craft', icon: 'pelt', desc: 'Cook hearty meals from monster materials, and fish dishes that feed your mana.' },
 ];
-const PROF_TIER_REQ = [1, 75, 150, 225];     // skill needed for tier 1..4 (the rank caps: each rank opens a new tier)
-const PROF_MAX = 300;
+const PROF_TIER_REQ = [1, 75, 150, 225, 300]; // skill needed for tier 1..5 (the rank caps: each rank opens a new tier)
+const PROF_TIERS = 5; // (tier 5: Verdrath, from skill 300)
+const PROF_MAX = 375;
 const PROF_RANKS = [
   { name: 'Apprentice', cap: 75 },
   { name: 'Journeyman', cap: 150, lvl: 10, skill: 50, cost: 250 },
   { name: 'Expert', cap: 225, lvl: 20, skill: 125, cost: 2500 },
   { name: 'Artisan', cap: 300, lvl: 35, skill: 200, cost: 15000 },
+  { name: 'Grand Artisan', cap: 375, lvl: 100, skill: 275, cost: 60000 },
 ];
 // skill-up colours: [orange, yellow, green, grey] — the chance of a point, and how they look
 const SKILL_CH = [1, 0.5, 0.2, 0], SKILL_COL = ['#ff8a3a', '#f0d040', '#48c048', '#8a8a8a'], SKILL_COLN = ['orange', 'yellow', 'green', 'grey'];
-const PROF_TIER_LVL = [25, 50, 75, 95];      // highest item level of crafted gear per tier
-const ORE_NAMES = ['Ruddite', 'Bogiron', 'Rimesteel', 'Voidsteel'], ORE_COL = ['#c87a40', '#8a8a92', '#7ad0e0', '#b060d0'];
-const HERB_NAMES = ['Sunleaf', 'Bogroot', 'Frostbloom', 'Voidpetal'], HERB_COL = ['#d8d040', '#7a9a40', '#a8e8ff', '#c070ff'];
+const PROF_TIER_LVL = [25, 50, 75, 95, 110];      // highest item level of crafted gear per tier
+const ORE_NAMES = ['Ruddite', 'Bogiron', 'Rimesteel', 'Voidsteel', 'Crownsilver'], ORE_COL = ['#c87a40', '#8a8a92', '#7ad0e0', '#b060d0', '#a8c8a8'];
+const HERB_NAMES = ['Sunleaf', 'Bogroot', 'Frostbloom', 'Voidpetal', 'Drownbloom'], HERB_COL = ['#d8d040', '#7a9a40', '#a8e8ff', '#c070ff', '#70c0a0'];
 const PROF_ITEMS = {};
-for (let t = 1; t <= 4; t++) {
-  PROF_ITEMS['ore' + t] = { name: ORE_NAMES[t - 1] + ' Ore', type: 'ore', tier: t, col: ORE_COL[t - 1], value: [4, 10, 22, 40][t - 1], desc: `Tier ${t} ore. Used by Blacksmithing.` };
-  PROF_ITEMS['herb' + t] = { name: HERB_NAMES[t - 1], type: 'herb', tier: t, col: HERB_COL[t - 1], value: [4, 10, 22, 40][t - 1], desc: `Tier ${t} herb. Used by Alchemy.` };
-  PROF_ITEMS['elixir' + t] = { name: ['Minor', 'Greater', 'Superior', 'Grand'][t - 1] + ' Elixir of Power', type: 'cons', tier: t, col: '#e070ff', value: [10, 26, 55, 100][t - 1], buff: { id: 'elixir', name: 'Elixir of Power', mods: { mainStat: [10, 20, 35, 50][t - 1] } }, desc: `+${[10, 20, 35, 50][t - 1]} to your class's main attribute for 30 min. One elixir at a time.` };
-  PROF_ITEMS['whet' + t] = { name: ['Chipped', 'Ground', 'Honed', 'Runed'][t - 1] + ' Whetstone', type: 'cons', tier: t, col: '#c0c8d0', value: [8, 20, 44, 80][t - 1], buff: { id: 'wkit', name: 'Sharpened Weapon', mods: { wdmgPct: [0.04, 0.06, 0.08, 0.1][t - 1] } }, desc: `+${[4, 6, 8, 10][t - 1]}% weapon damage for 30 min. One stone at a time.` };
-  PROF_ITEMS['akit' + t] = { name: ['Patched', 'Stitched', 'Riveted', 'Warded'][t - 1] + ' Armor Kit', type: 'cons', tier: t, col: '#a89070', value: [12, 30, 66, 120][t - 1], buff: { id: 'akit', name: 'Reinforced Armor', mods: { armorPct: [0.05, 0.08, 0.11, 0.14][t - 1] } }, desc: `+${[5, 8, 11, 14][t - 1]}% armor for 30 min. One kit at a time.` };
-  PROF_ITEMS['meal' + t] = { name: ['Roasted', 'Hearty', 'Spiced', 'Feast'][t - 1] + ' Meal', type: 'cons', tier: t, col: '#e0a060', value: [8, 20, 44, 80][t - 1], buff: { id: 'food', name: 'Well Fed', mods: { maxHpPct: [0.03, 0.05, 0.07, 0.09][t - 1], regenR: [10, 25, 45, 70][t - 1] } }, desc: `+${[3, 5, 7, 9][t - 1]}% max health and +${[10, 25, 45, 70][t - 1]} Regeneration for 30 min. One meal at a time.` };
+for (let t = 1; t <= PROF_TIERS; t++) {
+  PROF_ITEMS['ore' + t] = { name: ORE_NAMES[t - 1] + ' Ore', type: 'ore', tier: t, col: ORE_COL[t - 1], value: [4, 10, 22, 40, 70][t - 1], desc: `Tier ${t} ore. Used by Blacksmithing.` };
+  PROF_ITEMS['herb' + t] = { name: HERB_NAMES[t - 1], type: 'herb', tier: t, col: HERB_COL[t - 1], value: [4, 10, 22, 40, 70][t - 1], desc: `Tier ${t} herb. Used by Alchemy.` };
+  PROF_ITEMS['elixir' + t] = { name: ['Minor', 'Greater', 'Superior', 'Grand', 'Crowned'][t - 1] + ' Elixir of Power', type: 'cons', tier: t, col: '#e070ff', value: [10, 26, 55, 100, 180][t - 1], buff: { id: 'elixir', name: 'Elixir of Power', mods: { mainStat: [10, 20, 35, 50, 65][t - 1] } }, desc: `+${[10, 20, 35, 50, 65][t - 1]} to your class's main attribute for 30 min. One elixir at a time.` };
+  PROF_ITEMS['whet' + t] = { name: ['Chipped', 'Ground', 'Honed', 'Runed', 'Crowned'][t - 1] + ' Whetstone', type: 'cons', tier: t, col: '#c0c8d0', value: [8, 20, 44, 80, 140][t - 1], buff: { id: 'wkit', name: 'Sharpened Weapon', mods: { wdmgPct: [0.04, 0.06, 0.08, 0.1, 0.12][t - 1] } }, desc: `+${[4, 6, 8, 10, 12][t - 1]}% weapon damage for 30 min. One stone at a time.` };
+  PROF_ITEMS['akit' + t] = { name: ['Patched', 'Stitched', 'Riveted', 'Warded', 'Crowned'][t - 1] + ' Armor Kit', type: 'cons', tier: t, col: '#a89070', value: [12, 30, 66, 120, 210][t - 1], buff: { id: 'akit', name: 'Reinforced Armor', mods: { armorPct: [0.05, 0.08, 0.11, 0.14, 0.17][t - 1] } }, desc: `+${[5, 8, 11, 14, 17][t - 1]}% armor for 30 min. One kit at a time.` };
+  PROF_ITEMS['meal' + t] = { name: ['Roasted', 'Hearty', 'Spiced', 'Feast', 'Royal'][t - 1] + ' Meal', type: 'cons', tier: t, col: '#e0a060', value: [8, 20, 44, 80, 140][t - 1], buff: { id: 'food', name: 'Well Fed', mods: { maxHpPct: [0.03, 0.05, 0.07, 0.09, 0.11][t - 1], regenR: [10, 25, 45, 70, 100][t - 1] } }, desc: `+${[3, 5, 7, 9, 11][t - 1]}% max health and +${[10, 25, 45, 70, 100][t - 1]} Regeneration for 30 min. One meal at a time.` };
 }
 // ----- Fishing: one fish per zone (2 zones per tier, like ore); a very rare giant of each; fish dishes for mana -----
 // [name, colour, lightest, heaviest (lb)] by zone
 const FISH = [['River Perch', '#a8c090', 0.5, 3], ['Brook Trout', '#c8a070', 1, 5], ['Bog Eel', '#7a9a50', 2, 8], ['Oasis Carp', '#e0b060', 3, 12],
-  ['Ghostfin', '#c0d0d8', 3, 13], ['Ice Pike', '#a0d8ff', 5, 18], ['Ember Eel', '#ff8040', 5, 20], ['Abyssal Lurefish', '#b080ff', 8, 30]];
+  ['Ghostfin', '#c0d0d8', 3, 13], ['Ice Pike', '#a0d8ff', 5, 18], ['Ember Eel', '#ff8040', 5, 20], ['Abyssal Lurefish', '#b080ff', 8, 30],
+  ['Drowned Gar', '#7aa890', 8, 32]]; // (zone 8: the lake round Verdrath)
 for (let z = 0; z < FISH.length; z++) {
-  const [nm, col, lo, hi] = FISH[z], t = Math.min(4, (z >> 1) + 1), zn = ZONES[z] ? ZONES[z].name : '';
-  PROF_ITEMS['fish' + z] = { name: nm, type: 'fish', tier: t, zone: z, col, wt: [lo, hi], value: [5, 12, 26, 46][t - 1], desc: `Tier ${t} fish from ${zn}. Used by Cooking.` };
-  PROF_ITEMS['giant' + z] = { name: 'Giant ' + nm, type: 'trophy', tier: t, zone: z, col, value: [150, 400, 900, 1800][t - 1], desc: `A rare giant ${nm}, caught in ${zn}. Worth a fortune to a merchant, or to a collector.` };
+  const [nm, col, lo, hi] = FISH[z], t = Math.min(PROF_TIERS, (z >> 1) + 1), zn = ZONES[z] ? ZONES[z].name : '';
+  PROF_ITEMS['fish' + z] = { name: nm, type: 'fish', tier: t, zone: z, col, wt: [lo, hi], value: [5, 12, 26, 46, 80][t - 1], desc: `Tier ${t} fish from ${zn}. Used by Cooking.` };
+  PROF_ITEMS['giant' + z] = { name: 'Giant ' + nm, type: 'trophy', tier: t, zone: z, col, value: [150, 400, 900, 1800, 3200][t - 1], desc: `A rare giant ${nm}, caught in ${zn}. Worth a fortune to a merchant, or to a collector.` };
 }
-for (let t = 1; t <= 4; t++) {
-  const mp = [4, 6, 8, 10][t - 1], md = [10, 25, 45, 70][t - 1];
-  PROF_ITEMS['dish' + t] = { name: ['Grilled Fish', 'Smoked Fish Platter', 'Spiced Fish Stew', "Angler's Feast"][t - 1], type: 'cons', tier: t, col: '#80c8e0', value: [10, 24, 50, 90][t - 1], buff: { id: 'food', name: 'Well Fed', mods: { maxMpPct: mp / 100, medR: md } }, desc: `+${mp}% max mana and +${md} Meditate for 30 min. One meal at a time.` };
+for (let t = 1; t <= PROF_TIERS; t++) {
+  const mp = [4, 6, 8, 10, 12][t - 1], md = [10, 25, 45, 70, 100][t - 1];
+  PROF_ITEMS['dish' + t] = { name: ['Grilled Fish', 'Smoked Fish Platter', 'Spiced Fish Stew', "Angler's Feast", 'Sunken Crown Platter'][t - 1], type: 'cons', tier: t, col: '#80c8e0', value: [10, 24, 50, 90, 160][t - 1], buff: { id: 'food', name: 'Well Fed', mods: { maxMpPct: mp / 100, medR: md } }, desc: `+${mp}% max mana and +${md} Meditate for 30 min. One meal at a time.` };
 }
 const PROF_BUFF_DUR = 1800;
 // monster materials by tier (from the zones their monsters live in)
-function matTier(id) { for (let z = 0; z < ZONES.length; z++) for (const mt of ZONES[z].mons) if ((MONSTERS[mt].mats || []).includes(id)) return Math.min(4, (z >> 1) + 1); return 1; }
+function matTier(id) { for (let z = 0; z < ZONES.length; z++) for (const mt of ZONES[z].mons.concat(z === VZ ? ['vd_barrow', 'vd_warchief'] : [])) if ((MONSTERS[mt].mats || []).includes(id)) return Math.min(PROF_TIERS, (z >> 1) + 1); return 1; } // (Verdrath's graves and champion too)
 function matsOfTier(t) { return Object.keys(MATS).filter(id => matTier(id) === t); }
 // recipes: { id, prof, tier, req, needs: [[kind, id or 'mat:tier', qty]], out: [id, qty] | 'gear' }
 const RECIPES = [];
-for (let t = 1; t <= 4; t++) {
+for (let t = 1; t <= PROF_TIERS; t++) {
   const r = PROF_TIER_REQ[t - 1];
   if (t === 1) {
     RECIPES.push({ id: 'pothp', prof: 'alchemy', tier: 1, req: 1, name: 'Healing Draught ×3', needs: [['herb1', 2]], out: ['potion:hp', 3] });
@@ -13734,7 +14140,7 @@ for (let t = 1; t <= 4; t++) {
   RECIPES.push({ id: 'dish' + t, prof: 'cooking', tier: t, req: r + 10, needs: [['fish:' + t, 2]], out: ['dish' + t, 1] });
 }
 // Blacksmithing forges the tier gear: one recipe per gear tier, and you choose which item of it to make
-const FORGE_REQ = [1, 40, 75, 115, 150, 190, 225, 265]; // (two gear tiers per ore tier)
+const FORGE_REQ = [1, 40, 75, 115, 150, 190, 225, 265, 300]; // (two gear tiers per ore tier; tier 9 alone on tier 5)
 GEAR_TIERS.forEach((T, g) => { const ot = (g >> 1) + 1; RECIPES.push({ id: 'forge' + (g + 1), prof: 'blacksmithing', tier: ot, req: FORGE_REQ[g], gt: g, name: `Forge ${T.word} gear`, needs: [['ore' + ot, 4 + (g & 1) * 2], ['mat:' + ot, 3 + (g & 1)]], out: 'gear' }); });
 // a recipe by id; a forge recipe with the item chosen: "forge5|t5_plate_chest"
 function recipeOf(id) {
@@ -13840,7 +14246,7 @@ function placeProfNodes(map) {
   placeStations(map);
   const N = map.w, rng = new RNG(424242);
   const taken = (x, y) => map.objects.some(o => Math.abs(o.x - x) < 5 && Math.abs(o.y - y) < 5);
-  for (let z = 0; z < ZONES.length; z++) {
+  for (let z = 0; z < OW_ZONES; z++) {
     const tier = Math.min(4, (z >> 1) + 1);
     for (const prof of ['mining', 'herbalism']) {
       let n = 0;
@@ -13857,6 +14263,7 @@ function placeProfNodes(map) {
     }
   }
   placeFishSpots(map);
+  buildVerdrathGate(map); // (the very last thing placed: nothing else in the world moves)
 }
 // fishing spots: on the water (lakes, rivers; lava and the abyss further out) right beside open shore, about 12 per zone,
 // well apart. Placed after everything else, with an RNG of their own, so nothing else in the world moves.
@@ -13869,7 +14276,7 @@ function placeProfNodes(map) {
 const FISH_GROUNDS = 8, FISH_GROUND_R = 8, FISH_GROUND_GAP = 22, FISH_MOVE = [180, 480];
 const FISH_PONDS = { 3: 5, 4: 6, 7: 5 }; // zone: new ponds (Scorched Dunes oases, Bonefields ponds, Voidscar abyss pools)
 const FISH_POND_GROUND = { 7: 14 }; // (the Voidscar's water is the abyss)
-function fishWater(map, i) { const g = map.ground[i]; return g === 15 || g === 14 || g === 17; }
+function fishWater(map, i) { const g = map.ground[i]; return g === 15 || g === 14 || g === 17 || g === 28; } // (28: Verdrath's lake)
 function fishShoreOk(map, x, y, z) { const j = y * map.w + x; return !map.block[j] && map.ground[j] !== 9 && map.zone[j] === z && map.freeAt(x + 0.5, y + 0.5, 0.3); }
 function addFishPonds(map, rng) {
   const N = map.w, made = [];
@@ -13900,14 +14307,14 @@ function placeFishSpots(map) {
   addFishPonds(map, rng);
   const taken = (x, y) => map.objects.some(o => o.type !== 'node' && Math.abs(o.x - x) < 3 && Math.abs(o.y - y) < 3);
   // every water tile with open shore right beside it, by zone
-  const cand = ZONES.map(() => []);
+  const cand = ZONES.slice(0, OW_ZONES).map(() => []);
   for (let y = 6; y < map.h - 6; y++) for (let x = 6; x < N - 6; x++) {
     const i = y * N + x, z = map.zone[i]; if (!fishWater(map, i) || !(z >= 0 && z < FISH.length)) continue;
     if (Math.hypot(x - TOWN.x, y - TOWN.y) < 30 || taken(x + 0.5, y + 0.5)) continue;
     if ([[0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => fishShoreOk(map, x + dx, y + dy, z))) cand[z].push([x, y]);
   }
   map.fishGrounds = [];
-  for (let z = 0; z < FISH.length; z++) {
+  for (let z = 0; z < OW_ZONES; z++) { // (the overworld's fish; Verdrath's lake has its own grounds, see 06k_verdrath.js)
     const L = cand[z], tier = Math.min(4, (z >> 1) + 1), it = 'fish' + z;
     for (let k = L.length - 1; k > 0; k--) { const r = Math.floor(rng.next() * (k + 1)); [L[k], L[r]] = [L[r], L[k]]; }
     const centres = [];
@@ -13929,8 +14336,8 @@ function placeFishSpots(map) {
   }
 }
 // every few minutes an open spot closes and opens at another place of its ground (the server, or the game without it)
-function tickFishSpots(dt) {
-  const W = G.world; if (!W || !W.fishGrounds) return;
+function tickFishSpots(dt) { for (const W of [G.world, G.vdMap]) if (W && W.fishGrounds) tickFishMap(W, dt); } // (the overworld and Verdrath)
+function tickFishMap(W, dt) {
   let changed = false;
   for (const g of W.fishGrounds) {
     let open = g.spots.filter(o => !o.depleted);
@@ -13948,7 +14355,7 @@ function tickFishSpots(dt) {
 }
 // gems from mining: the chance grows with the ore's tier; better gems unlock with Mining skill and richer ore.
 // [gem tier, weight, Mining skill needed, ore tier needed] — Draconic only from Voidsteel at Mining 285+, and very rare
-const MINE_GEM_CHANCE = [0.06, 0.07, 0.08, 0.10];
+const MINE_GEM_CHANCE = [0.06, 0.07, 0.08, 0.10, 0.11];
 const MINE_GEMS = [[0, 55, 1, 1], [1, 28, 60, 1], [2, 12, 135, 2], [3, 4, 210, 3], [4, 1, 285, 4]]; // [gem tier, weight, Mining needed, ore tier]
 function mineGemTier(skill, ore) {
   const ok = MINE_GEMS.filter(([, , s, t]) => skill >= s && ore >= t);
@@ -14585,6 +14992,28 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-15g', date: '15 December 2026', title: 'Professions to 375',
+    items: [
+      'Every profession can now be trained to 375: Hadrik in Emberwright Hollow teaches the new Grand Artisan rank (from level 100).',
+      'Tier 5 materials come from Verdrath: Crownsilver veins, Drownbloom, the Drowned Gar in its lake, Mosshide Leather and Mossjaw Scaleplate skinned from the orcs, and Drownsilk from the orcs and the graves.',
+      'New tier 5 recipes: Crowned elixirs, whetstones and armor kits, the Royal Meal, the Sunken Crown Platter, the Crownheart Flask, the Drownbloom Stain, and Verdrath armor and weapons to craft (their Holy versions come from Master\'s Drafts).',
+      'Enchanting: Crowned enchants for every slot, learned from Runic Scripts that the bosses above level 100 now and then drop.',
+    ],
+  },
+  {
+    id: '2026-12-15f', date: '15 December 2026', title: 'Verdrath, the Sunken Crown',
+    items: [
+      'A new land for levels 100 to 110: Verdrath, a drowned city on an island in a dark lake. Its sunken gate stands at the far edge of the Voidscar Rift, and opens from level 100.',
+      'The level cap is now 110. Verdrath gear (tier 9) can be worn from level 101. The Trial Tower stays as it was.',
+      'The Mossjaw orcs hold the city: Reavers, Bowmen and Hewers, and their warchief Gorrak Rootcleaver in the war camp. In the Barrow Field the Restless Barrows, cursed graves, strike at anyone who comes near.',
+      'Thornwatch Camp is a safe outpost by the way in: Captain Rhosyn has 7 quests for Verdrath, Quartermaster Dell sells supplies, and there is a stash. Fall in Verdrath and you rise at the camp.',
+      'Five rune circles take you around Verdrath and back to Cinderhallow. Log out in Verdrath and you log back in there.',
+      "Crownfall Palace, a group dungeon for level 110, lies behind the palace doors. Its master, Vael'Kozhar, the Drowned Crown, keeps a full set of Godly items.",
+      'Spiked chests are hidden all over the city.',
+      'Fixed: the Drop Rates window now shows the quality split items really come in (rings and amulets are never Normal).',
+    ],
+  },
+  {
     id: '2026-12-15e', date: '15 December 2026', title: 'Character Screen, Drop Rates and world chests',
     items: [
       'The Esc menu has a Character Screen button in place of Exit Game: it takes you back to your characters, so you can switch to another one without logging in again.',
@@ -15105,6 +15534,7 @@ const PLAY = {
       else if (s.ar) { try { G.map = genArenaMap(s.ar[0], s.ar[1]); } catch (e) { log('Could not build that arena here.', '#ff6040'); } } // an Arena match (a map of its own)
       else if (s.tw) { try { G.map = genTowerFloor(s.tw[0], s.tw[1]); } catch (e) { log('Could not build that floor here.', '#ff6040'); } } // a floor of the Trial Tower
       else if (s.fm) G.map = G.faireMap || (G.faireMap = genFaireMap()); // the Faire grounds
+      else if (s.vd) G.map = vdMap(); // Verdrath, the Sunken Crown
       else if (s.fg) { try { G.map = genFaireGame(s.fg[0], s.fg[1]); } catch (e) { log('Could not build that game here.', '#ff6040'); } } // a Faire game
       else if (s.dn) { try { G.map = genDungeon(s.dn[0], s.dn[1], s.dn[2]); } catch (e) { log('Could not build that dungeon here.', '#ff6040'); } } else G.map = G.world;
       G.monsters = []; G.curZone = -99; PLAY.hist.length = 0; UI.closeAll(); UI.buildMinimapImage();
@@ -15447,12 +15877,12 @@ function socketByUid(u, gemUid) { const it = itemByUid(u); if (it) return trySoc
 // use a thing in the world (chest, crate, ore vein, herb, waystone...) by its place in the map's object list
 function interactObj(i) {
   const p = P_, o = G.map.objects[i]; if (!o || p.dead) return;
-  if (!['chest', 'wchest', 'node', 'waystone', 'portal', 'solo', 'exit', 'fgate'].includes(o.type)) return; // (NPCs, stash and stations only open windows)
+  if (!['chest', 'wchest', 'node', 'waystone', 'portal', 'solo', 'exit', 'fgate', 'vgate'].includes(o.type)) return; // (NPCs, stash and stations only open windows)
   if (dist(p, o) > (o.r || 1.8) + 1.2) return; // must be next to it
   interact(o);
 }
 // waystone travel: only to a waystone you have found, and only while standing at one
-function nearWaystone() { const p = P_; return G.map === G.world && (G.world.waystones || []).some(w => dist2(w.x, w.y, p.x, p.y) < 36); }
+function nearWaystone() { const p = P_; return onOpenMap() && (G.map.waystones || []).some(w => dist2(w.x, w.y, p.x, p.y) < 36); }
 function travelToWs(id) { const p = P_; if (id !== 'town' && !p.ws.includes(id)) return; if (!nearWaystone()) { log('Stand at a waystone to travel.', '#ff8060'); return; } travelTo(id); }
 function craftById(id, count) { const r = recipeOf(id); if (r) craftRecipe(r, count); }
 function stopCraft() { const q = P_.craftQ, k = P_.picking; P_.craftQ = null; cancelLockpick(k && !q && k.label && k.label !== 'Crafting' ? k.label + ' cancelled' : 'Crafting stopped'); if (k && k.kind === 'enchanting') log('Enchanting cancelled — your scroll is kept.', '#c0c0c0'); if (q) log(`Crafting stopped (${q.done} of ${q.total} made).`, '#ff8060'); if (UI.open_.prof) UI.refreshProf(); }
@@ -15532,7 +15962,7 @@ ACT.lootAll = lootAll; lootAll = makeRemote('lootAll');
 // quests: only what the quest givers offer you, at the right quest giver, and only finished quests can be handed in
 // (the same rules as their windows; in server play the server checks them)
 { const acc0 = acceptQuest, comp0 = completeQuest;
-  const giverOf = q => QUESTS.includes(q) ? 'quest' : 'dquest';
+  const giverOf = questGiver;
   ACT.acceptQuest = function (id) {
     const p = P_, q = questDef(id); if (!q || p.quests.active.some(a => a.id === id) || p.quests.done.includes(id)) return;
     if (!nearMerchant([giverOf(q)])) { log('Talk to the quest giver to take that quest.', '#ff8060'); return; }
@@ -15591,6 +16021,7 @@ staffGodToggle = makeRemote('staffGodToggle'); staffOhkToggle = makeRemote('staf
       if (o.tower === 'up' && G.map.tower < TOWER_FLOORS) return interactObj(ix(o));
       askConfirm(`<div style="font-size:15px;margin-bottom:6px">Leave the Trial Tower?</div><small>Your climb ends and you return to Cinderhallow.${towerOf(P_).cp && towerOf(P_).cp < TOWER_FLOORS ? ` You can start again from floor ${towerOf(P_).cp + 1} (your checkpoint), or from floor 1.` : ''}</small>`, () => interactObj(ix(o)), 'Leave the Tower'); return;
     }
+    if (o && (o.type === 'vgate' || o.vd === 'leave')) return interactObj(ix(o)); // Verdrath: its gate, and the way back out
     if (o && o.type === 'exit') { askConfirm(`<div style="font-size:15px;margin-bottom:6px">Are you sure you want to leave?</div><small>${G.map.solo ? 'You will be taken back outside the entrance.' : 'You will be taken back to the dungeon entrance.'}</small>`, () => interactObj(ix(o)), 'Leave dungeon'); return; }
     if (o && o.type === 'igate') return useGate(o.gid);
     if (o && o.corpse) return interact0(o);
@@ -16636,31 +17067,31 @@ UI.refreshGearGuide = function () {
 // Every strength needs the Etched Rod of its rank (or a better one) in your bag, which enchanters make from ore and dust.
 // Enchanting and disenchanting are done next to Ysolde, the Enchanting Master in Emberwright Hollow.
 PROFS.push({ id: 'enchanting', name: 'Enchanting', kind: 'craft', icon: 'shard', desc: 'Disenchant Radiant or better gear into dust, essences, shards and crystals, and turn them into Enchant Scrolls that add a stat to a piece of gear. Done next to Ysolde, the Enchanting Master in Emberwright Hollow.' });
-const ENCH_STR = ['Minor', 'Lesser', 'Greater', 'Superior'];
-const ENCH_MAT_COL = ['#c8c0e0', '#a8d0ff', '#e0b0ff', '#b070ff'];
-for (let t = 1; t <= 4; t++) {
+const ENCH_STR = ['Minor', 'Lesser', 'Greater', 'Superior', 'Crowned'];
+const ENCH_MAT_COL = ['#c8c0e0', '#a8d0ff', '#e0b0ff', '#b070ff', '#90e0b0'];
+for (let t = 1; t <= PROF_TIERS; t++) {
   const c = ENCH_MAT_COL[t - 1], R = PROF_TIER_REQ[t - 1];
-  PROF_ITEMS['dust' + t] = { name: ['Dim Dust', 'Glimmering Dust', 'Shining Dust', 'Abyssal Dust'][t - 1], type: 'ench', tier: t, col: c, value: [6, 15, 32, 60][t - 1], desc: `Enchanting material, tier ${t}. Disenchanted from Radiant gear.` };
-  PROF_ITEMS['ess' + t] = { name: ['Wisp Essence', 'Ember Essence', 'Storm Essence', 'Dusk Essence'][t - 1], type: 'ench', tier: t, col: c, value: [14, 35, 75, 140][t - 1], desc: `Enchanting material, tier ${t}. Disenchanted from Blessed gear.` };
-  PROF_ITEMS['shard' + t] = { name: ['Glint Shard', 'Clearstone Shard', 'Starfall Shard', 'Nightglass Shard'][t - 1], type: 'ench', tier: t, col: c, value: [60, 150, 320, 600][t - 1], desc: `Enchanting material, tier ${t}. Disenchanted from Holy and Godly gear.` };
-  PROF_ITEMS['rod' + t] = { name: ['Etched Ruddite Rod', 'Etched Bogiron Rod', 'Etched Rimesteel Rod', 'Etched Voidsteel Rod'][t - 1], type: 'tool', tier: t, col: ORE_COL[t - 1], value: [20, 60, 150, 300][t - 1], desc: `An enchanter's rod. Keep it in your bag to make ${ENCH_STR[t - 1]} enchants${t > 1 ? ' and weaker ones' : ''} (Enchanting ${R}).` };
+  PROF_ITEMS['dust' + t] = { name: ['Dim Dust', 'Glimmering Dust', 'Shining Dust', 'Abyssal Dust', 'Crowned Dust'][t - 1], type: 'ench', tier: t, col: c, value: [6, 15, 32, 60, 110][t - 1], desc: `Enchanting material, tier ${t}. Disenchanted from Radiant gear.` };
+  PROF_ITEMS['ess' + t] = { name: ['Wisp Essence', 'Ember Essence', 'Storm Essence', 'Dusk Essence', 'Drowned Essence'][t - 1], type: 'ench', tier: t, col: c, value: [14, 35, 75, 140, 250][t - 1], desc: `Enchanting material, tier ${t}. Disenchanted from Blessed gear.` };
+  PROF_ITEMS['shard' + t] = { name: ['Glint Shard', 'Clearstone Shard', 'Starfall Shard', 'Nightglass Shard', 'Lakeglass Shard'][t - 1], type: 'ench', tier: t, col: c, value: [60, 150, 320, 600, 1100][t - 1], desc: `Enchanting material, tier ${t}. Disenchanted from Holy and Godly gear.` };
+  PROF_ITEMS['rod' + t] = { name: ['Etched Ruddite Rod', 'Etched Bogiron Rod', 'Etched Rimesteel Rod', 'Etched Voidsteel Rod', 'Etched Crownsilver Rod'][t - 1], type: 'tool', tier: t, col: ORE_COL[t - 1], value: [20, 60, 150, 300, 550][t - 1], desc: `An enchanter's rod. Keep it in your bag to make ${ENCH_STR[t - 1]} enchants${t > 1 ? ' and weaker ones' : ''} (Enchanting ${R}).` };
 }
 PROF_ITEMS.xcrystal = { name: 'Ascendant Crystal', type: 'ench', tier: 4, col: '#ff80ff', value: 2500, desc: 'A rare enchanting crystal, disenchanted only from Godly items. Superior weapon enchants need one.' };
 // the enchants: [key, name, slot group, stat, values for the 4 strengths, req offset]
 // slot groups: weapon, offhand (any off-hand), shield (shields only), head, chest, hands, feet, belt, neck, ring
-const ENCH_ATTR = [4, 8, 13, 20], ENCH_ATTR2 = [3, 6, 10, 15], ENCH_RATE = [15, 40, 80, 130], ENCH_HP = [25, 60, 120, 200];
+const ENCH_ATTR = [4, 8, 13, 20, 28], ENCH_ATTR2 = [3, 6, 10, 15, 21], ENCH_RATE = [15, 40, 80, 130, 190], ENCH_HP = [25, 60, 120, 200, 300];
 const ENCHANTS = [
   ['might', 'Might', 'weapon', 'str', ENCH_ATTR], ['precision', 'Precision', 'weapon', 'agi', ENCH_ATTR], ['sorcery', 'Sorcery', 'weapon', 'int', ENCH_ATTR],
   ['crusher', 'Crusher', 'weapon', 'mcrit', ENCH_RATE], ['marksman', 'Marksman', 'weapon', 'rcrit', ENCH_RATE], ['arcana', 'Arcana', 'weapon', 'scrit', ENCH_RATE],
-  ['bulwark', 'Bulwark', 'offhand', 'vit', ENCH_ATTR], ['focus', 'Focus', 'offhand', 'wil', ENCH_ATTR], ['warding', 'Warding', 'shield', 'sskill', [6, 14, 25, 40]],
+  ['bulwark', 'Bulwark', 'offhand', 'vit', ENCH_ATTR], ['focus', 'Focus', 'offhand', 'wil', ENCH_ATTR], ['warding', 'Warding', 'shield', 'sskill', [6, 14, 25, 40, 58]],
   ['vitality', 'Hardiness', 'head', 'hp', ENCH_HP], ['fireward', 'Fire Ward', 'head', 'rfire', ENCH_RATE], ['frostward', 'Frost Ward', 'head', 'rfrost', ENCH_RATE],
   ['shadowward', 'Shadow Ward', 'head', 'rshadow', ENCH_RATE], ['holyward', 'Holy Ward', 'head', 'rholy', ENCH_RATE],
-  ['health', 'Vigor', 'chest', 'hp', ENCH_HP], ['mana', 'Wellspring', 'chest', 'mp', [20, 45, 90, 150]], ['stats', 'Paragon', 'chest', 'all', [1, 2, 4, 6]],
+  ['health', 'Vigor', 'chest', 'hp', ENCH_HP], ['mana', 'Wellspring', 'chest', 'mp', [20, 45, 90, 150, 220]], ['stats', 'Paragon', 'chest', 'all', [1, 2, 4, 6, 8]],
   ['power', 'Power', 'hands', 'str', ENCH_ATTR2], ['dexterity', 'Dexterity', 'hands', 'agi', ENCH_ATTR2], ['insight', 'Insight', 'hands', 'int', ENCH_ATTR2],
   ['nimble', 'Nimble', 'feet', 'agi', ENCH_ATTR2], ['steadfast', 'Steadfast', 'feet', 'vit', ENCH_ATTR2], ['evasion', 'Evasion', 'feet', 'dodge', ENCH_RATE],
-  ['mending', 'Mending', 'belt', 'regen', [2, 5, 9, 14]], ['clarity', 'Clarity', 'belt', 'med', [2, 5, 9, 14]],
+  ['mending', 'Mending', 'belt', 'regen', [2, 5, 9, 14, 20]], ['clarity', 'Clarity', 'belt', 'med', [2, 5, 9, 14, 20]],
   ['willpower', 'Willpower', 'neck', 'wil', ENCH_ATTR2], ['courage', 'Courage', 'neck', 'vit', ENCH_ATTR2],
-  ['brutality', 'Brutality', 'ring', 'mcrit', [10, 25, 50, 80]], ['deadeye', 'Deadeye', 'ring', 'rcrit', [10, 25, 50, 80]], ['spellfire', 'Spellfire', 'ring', 'scrit', [10, 25, 50, 80]],
+  ['brutality', 'Brutality', 'ring', 'mcrit', [10, 25, 50, 80, 115]], ['deadeye', 'Deadeye', 'ring', 'rcrit', [10, 25, 50, 80, 115]], ['spellfire', 'Spellfire', 'ring', 'scrit', [10, 25, 50, 80, 115]],
 ].map(([k, name, slot, stat, vals]) => ({ k, name, slot, stat, vals }));
 const ENCH_BY_K = Object.fromEntries(ENCHANTS.map(E => [E.k, E]));
 const ENCH_SLOT_NAME = { weapon: 'Weapon', offhand: 'Off-hand', shield: 'Shield', head: 'Helm', chest: 'Chest', hands: 'Gloves', feet: 'Boots', belt: 'Belt', neck: 'Amulet', ring: 'Ring' };
@@ -16678,31 +17109,34 @@ function enchFits(it, E) {
 }
 // the stats an item's enchant gives (never stored on the item: always from the table)
 function enchStats(it) {
-  const e = it && it.ench, E = e && ENCH_BY_K[e.k]; if (!E || !(e.t >= 1 && e.t <= 4) || !enchFits(it, E)) return null;
+  const e = it && it.ench, E = e && ENCH_BY_K[e.k]; if (!E || !(e.t >= 1 && e.t <= PROF_TIERS) || !enchFits(it, E)) return null;
   const v = E.vals[e.t - 1];
   return E.stat === 'all' ? { str: v, agi: v, int: v, wil: v, vit: v } : { [E.stat]: v };
 }
-function enchValid(it) { const e = it && it.ench; return !e || (!!ENCH_BY_K[e.k] && Number.isInteger(e.t) && e.t >= 1 && e.t <= 4 && enchFits(it, ENCH_BY_K[e.k])); }
-for (const E of ENCHANTS) for (let t = 1; t <= 4; t++) {
-  PROF_ITEMS[`scroll_${E.k}_${t}`] = { name: `Scroll of ${enchName(E, t)}`, type: 'scroll', tier: t, ench: E.k, t, col: ENCH_MAT_COL[t - 1], value: [12, 40, 110, 280][t - 1],
+function enchValid(it) { const e = it && it.ench; return !e || (!!ENCH_BY_K[e.k] && Number.isInteger(e.t) && e.t >= 1 && e.t <= PROF_TIERS && enchFits(it, ENCH_BY_K[e.k])); }
+for (const E of ENCHANTS) for (let t = 1; t <= PROF_TIERS; t++) {
+  PROF_ITEMS[`scroll_${E.k}_${t}`] = { name: `Scroll of ${enchName(E, t)}`, type: 'scroll', tier: t, ench: E.k, t, col: ENCH_MAT_COL[t - 1], value: [12, 40, 110, 280, 520][t - 1],
     desc: `Enchant ${ENCH_SLOT_NAME[E.slot]}: ${enchEffect(E, t)}. Use it on a piece of gear of that slot (it replaces an enchant already there).` };
 }
 for (const E of ENCHANTS) PROF_ITEMS['formula_' + E.k] = { name: `Runic Script: ${enchName(E, 4)}`, type: 'formula', tier: 4, recipe: `en_${E.k}_4`, col: '#c890ff', value: 400,
   desc: `Teaches Enchanting the ${enchName(E, 4)} scroll (Enchant ${ENCH_SLOT_NAME[E.slot]}: ${enchEffect(E, 4)}). Needs Enchanting ${PROF_TIER_REQ[3] + ENCH_SLOT_OFF[E.slot]}.` };
+// the Crowned (tier 5) scripts: from the bosses above level 100 (Crownfall Palace, and the zone champion of Verdrath)
+for (const E of ENCHANTS) PROF_ITEMS['formula5_' + E.k] = { name: `Runic Script: ${enchName(E, 5)}`, type: 'formula', tier: 5, recipe: `en_${E.k}_5`, col: '#90e0b0', value: 700,
+  desc: `Teaches Enchanting the ${enchName(E, 5)} scroll (Enchant ${ENCH_SLOT_NAME[E.slot]}: ${enchEffect(E, 5)}). Needs Enchanting ${PROF_TIER_REQ[4] + ENCH_SLOT_OFF[E.slot]}.` };
 // recipes: the rods, then every enchant in four strengths
-[[1, [['ore1', 2]]], [2, [['ore2', 2], ['dust1', 2]]], [3, [['ore3', 2], ['ess2', 1]]], [4, [['ore4', 2], ['shard3', 1]]]].forEach(([t, needs]) =>
+[[1, [['ore1', 2]]], [2, [['ore2', 2], ['dust1', 2]]], [3, [['ore3', 2], ['ess2', 1]]], [4, [['ore4', 2], ['shard3', 1]]], [5, [['ore5', 2], ['shard4', 1]]]].forEach(([t, needs]) =>
   RECIPES.push({ id: 'rod' + t, prof: 'enchanting', tier: t, req: PROF_TIER_REQ[t - 1], needs, out: ['rod' + t, 1] }));
-for (const E of ENCHANTS) for (let t = 1; t <= 4; t++) {
+for (const E of ENCHANTS) for (let t = 1; t <= PROF_TIERS; t++) {
   const big = E.slot === 'weapon' || E.slot === 'chest';
   const needs = t === 1 ? [['dust1', 2]].concat(big ? [['ess1', 1]] : [])
     : t === 2 ? [['dust2', 3], ['ess2', 1]]
     : t === 3 ? [['dust3', 3], ['ess3', 2]].concat(E.slot === 'weapon' ? [['shard3', 1]] : [])
-    : [['dust4', 4], ['ess4', 2], ['shard4', 1]].concat(E.slot === 'weapon' ? [['xcrystal', 1]] : []);
-  RECIPES.push({ id: `en_${E.k}_${t}`, prof: 'enchanting', tier: t, req: PROF_TIER_REQ[t - 1] + ENCH_SLOT_OFF[E.slot], needs, out: [`scroll_${E.k}_${t}`, 1], rod: t, formula: t === 4, ench: E.k, slotG: E.slot });
+    : [['dust' + t, 4], ['ess' + t, 2], ['shard' + t, 1]].concat(E.slot === 'weapon' ? [['xcrystal', 1]] : []); // (tiers 4 and 5)
+  RECIPES.push({ id: `en_${E.k}_${t}`, prof: 'enchanting', tier: t, req: PROF_TIER_REQ[t - 1] + ENCH_SLOT_OFF[E.slot], needs, out: [`scroll_${E.k}_${t}`, 1], rod: t, formula: t >= 4, ench: E.k, slotG: E.slot });
 }
 RECIPE_BANDS.enchanting = [1, 2, 74]; // (many recipes close together: orange and yellow are short, green is long — about 850 actions to 300)
 // ---------- disenchanting ----------
-function enchTierOf(it) { const d = gearDef(it); const g = d && !d.boss && d.tier !== undefined ? d.tier : gearTierFor(clamp(it.ilvl || 1, 1, 100)); return Math.min(4, (g >> 1) + 1); }
+function enchTierOf(it) { const d = gearDef(it); const g = d && !d.boss && d.tier !== undefined ? d.tier : gearTierFor(clamp(it.ilvl || 1, 1, MAX_LEVEL)); return Math.min(PROF_TIERS, (g >> 1) + 1); }
 function canDisenchant(it) { const d = it && it.kind === 'gear' && gearDef(it); return !!(d && !d.tower && !d.novice && (it.rarity | 0) >= 1); }
 // what an item breaks into (random amounts; the kinds are fixed by its quality and tier)
 function disenchantOut(it) {
@@ -16791,7 +17225,7 @@ function recipeLocked(p, r) {
 }
 // formulas from the dungeon bosses, their hoards and vaults, and the world bosses (any enchant, at random)
 const FORMULA_ODDS = { group: 0.04, groupHoard: 0.03, solo: 0.025, soloVault: 0.02, wboss: 0.03 };
-function rollFormula(odds) { const ch = FORMULA_ODDS[odds] || 0; return Math.random() < ch ? profItem('formula_' + pick(ENCHANTS).k, 1) : null; }
+function rollFormula(odds, L) { const ch = FORMULA_ODDS[odds] || 0; return Math.random() < ch ? profItem((L > 100 ? 'formula5_' : 'formula_') + pick(ENCHANTS).k, 1) : null; } // (bosses above level 100: the Crowned scripts)
 // ---------- the Profession Trainer ----------
 function profTrainInfo(p, id) {
   const r = profRank(p, id), nx = PROF_RANKS[r + 1]; if (!nx) return null;
@@ -16889,23 +17323,23 @@ const SECONDARY_PROFS = ['cooking', 'fishing'];
   after('blacksmithing', { id: 'leatherworking', name: 'Leatherworking', kind: 'craft', icon: 'pelt', desc: 'Make mail armor, bows, quivers, armor kits and leather packs from leather, pelts and drakescale.' });
   after('leatherworking', { id: 'tailoring', name: 'Tailoring', kind: 'craft', icon: 'leaf', desc: 'Weave cloth from humanoid and undead monsters into cloth armor, staves, wands, tomes and bags.' });
 })();
-function lvlTier(l) { return l < 25 ? 1 : l < 50 ? 2 : l < 75 ? 3 : 4; }
-const LEATHER_NAMES = ['Scrap Hide Leather', 'Bogtanned Leather', 'Frostcured Leather', 'Cinderhide Leather'];
-const PELT_NAMES = ['Scrap Pelt', 'Bog Pelt', 'Frost Pelt', 'Cinder Pelt'];
-const DSCALE_NAMES = ['Whelp Drakescale', 'Sand Drakescale', 'Rime Drakescale', 'Pyre Drakescale'];
-const CLOTH_NAMES = ['Hempcloth', 'Mirewool', 'Gravesilk', 'Ashsilk'];
-const TWINE_NAMES = ['Hemp Twine', 'Mire Twine', 'Grave Twine', 'Ash Twine'];
-const LEATHER_COL = ['#a08060', '#7a6a48', '#a8b8c0', '#b0583a'], CLOTH_COL = ['#c8b890', '#8a9a70', '#9a90a8', '#c07a60'];
-for (let t = 1; t <= 4; t++) {
-  const lv = ['tier 1 (levels 1–24)', 'tier 2 (levels 25–49)', 'tier 3 (levels 50–74)', 'tier 4 (levels 75+)'][t - 1];
-  PROF_ITEMS['ingot' + t] = { name: ORE_NAMES[t - 1] + ' Ingot', type: 'bar', tier: t, col: ORE_COL[t - 1], value: [9, 22, 48, 85][t - 1], desc: `Smelted from 2 ${ORE_NAMES[t - 1]} Ore at the forge (Mining). Used by Blacksmithing, Leatherworking and Enchanting.` };
-  PROF_ITEMS['leather' + t] = { name: LEATHER_NAMES[t - 1], type: 'leather', tier: t, col: LEATHER_COL[t - 1], value: [3, 8, 18, 34][t - 1], desc: `Skinned from ${lv} beasts, insects and drakes. Used by Leatherworking (and a little by Blacksmithing and Tailoring).` };
-  PROF_ITEMS['pelt' + t] = { name: PELT_NAMES[t - 1], type: 'pelt', tier: t, col: LEATHER_COL[t - 1], value: [10, 24, 50, 90][t - 1], desc: `A whole pelt, now and then skinned from ${lv} beasts. Leatherworkers tan it with Curing Salts.` };
-  PROF_ITEMS['tpelt' + t] = { name: 'Tanned ' + PELT_NAMES[t - 1], type: 'tpelt', tier: t, col: LEATHER_COL[t - 1], value: [16, 36, 74, 130][t - 1], desc: 'A tanned pelt, for the better Leatherworking recipes.' };
-  PROF_ITEMS['dscale' + t] = { name: DSCALE_NAMES[t - 1], type: 'scale', tier: t, col: ['#6aa040', '#c8a050', '#90c8e8', '#e07040'][t - 1], value: [25, 60, 130, 240][t - 1], desc: `A rare scale skinned from ${lv} drakes. Used by the best Leatherworking recipes.` };
-  PROF_ITEMS['cloth' + t] = { name: CLOTH_NAMES[t - 1], type: 'cloth', tier: t, col: CLOTH_COL[t - 1], value: [2, 6, 14, 28][t - 1], desc: `Dropped by ${lv} humanoid and undead monsters. Tailors weave it.` };
-  PROF_ITEMS['woven' + t] = { name: 'Woven ' + CLOTH_NAMES[t - 1], type: 'woven', tier: t, col: CLOTH_COL[t - 1], value: [6, 16, 36, 70][t - 1], desc: `Woven from 2 ${CLOTH_NAMES[t - 1]} (Tailoring). Used by Tailoring.` };
-  PROF_ITEMS['twine' + t] = { name: TWINE_NAMES[t - 1], type: 'twine', tier: t, col: CLOTH_COL[t - 1], value: [1, 3, 8, 16][t - 1], desc: t <= 2 ? 'Sold by the supplies trader. Used by Tailoring and Leatherworking.' : `Spun from ${CLOTH_NAMES[t - 1]} by tailors. Used by Tailoring and Leatherworking.` };
+function lvlTier(l) { return l < 25 ? 1 : l < 50 ? 2 : l < 75 ? 3 : l <= 100 ? 4 : 5; } // (5: Verdrath, above 100)
+const LEATHER_NAMES = ['Scrap Hide Leather', 'Bogtanned Leather', 'Frostcured Leather', 'Cinderhide Leather', 'Mosshide Leather'];
+const PELT_NAMES = ['Scrap Pelt', 'Bog Pelt', 'Frost Pelt', 'Cinder Pelt', 'Moss Pelt'];
+const DSCALE_NAMES = ['Whelp Drakescale', 'Sand Drakescale', 'Rime Drakescale', 'Pyre Drakescale', 'Mossjaw Scaleplate'];
+const CLOTH_NAMES = ['Hempcloth', 'Mirewool', 'Gravesilk', 'Ashsilk', 'Drownsilk'];
+const TWINE_NAMES = ['Hemp Twine', 'Mire Twine', 'Grave Twine', 'Ash Twine', 'Drown Twine'];
+const LEATHER_COL = ['#a08060', '#7a6a48', '#a8b8c0', '#b0583a', '#7a8a5a'], CLOTH_COL = ['#c8b890', '#8a9a70', '#9a90a8', '#c07a60', '#7a9a88'];
+for (let t = 1; t <= PROF_TIERS; t++) {
+  const lv = ['tier 1 (levels 1–24)', 'tier 2 (levels 25–49)', 'tier 3 (levels 50–74)', 'tier 4 (levels 75–100)', 'tier 5 (levels 101–110, Verdrath)'][t - 1];
+  PROF_ITEMS['ingot' + t] = { name: ORE_NAMES[t - 1] + ' Ingot', type: 'bar', tier: t, col: ORE_COL[t - 1], value: [9, 22, 48, 85, 150][t - 1], desc: `Smelted from 2 ${ORE_NAMES[t - 1]} Ore at the forge (Mining). Used by Blacksmithing, Leatherworking and Enchanting.` };
+  PROF_ITEMS['leather' + t] = { name: LEATHER_NAMES[t - 1], type: 'leather', tier: t, col: LEATHER_COL[t - 1], value: [3, 8, 18, 34, 60][t - 1], desc: `Skinned from ${lv} beasts, insects and drakes. Used by Leatherworking (and a little by Blacksmithing and Tailoring).` };
+  PROF_ITEMS['pelt' + t] = { name: PELT_NAMES[t - 1], type: 'pelt', tier: t, col: LEATHER_COL[t - 1], value: [10, 24, 50, 90, 160][t - 1], desc: `A whole pelt, now and then skinned from ${lv} beasts. Leatherworkers tan it with Curing Salts.` };
+  PROF_ITEMS['tpelt' + t] = { name: 'Tanned ' + PELT_NAMES[t - 1], type: 'tpelt', tier: t, col: LEATHER_COL[t - 1], value: [16, 36, 74, 130, 230][t - 1], desc: 'A tanned pelt, for the better Leatherworking recipes.' };
+  PROF_ITEMS['dscale' + t] = { name: DSCALE_NAMES[t - 1], type: 'scale', tier: t, col: ['#6aa040', '#c8a050', '#90c8e8', '#e07040', '#9ab070'][t - 1], value: [25, 60, 130, 240, 420][t - 1], desc: t === 5 ? 'A plate of bone and scale, now and then skinned from Mossjaw Hewers in Verdrath. Used by the best Leatherworking recipes.' : `A rare scale skinned from ${lv} drakes. Used by the best Leatherworking recipes.` };
+  PROF_ITEMS['cloth' + t] = { name: CLOTH_NAMES[t - 1], type: 'cloth', tier: t, col: CLOTH_COL[t - 1], value: [2, 6, 14, 28, 50][t - 1], desc: `Dropped by ${lv} humanoid and undead monsters. Tailors weave it.` };
+  PROF_ITEMS['woven' + t] = { name: 'Woven ' + CLOTH_NAMES[t - 1], type: 'woven', tier: t, col: CLOTH_COL[t - 1], value: [6, 16, 36, 70, 125][t - 1], desc: `Woven from 2 ${CLOTH_NAMES[t - 1]} (Tailoring). Used by Tailoring.` };
+  PROF_ITEMS['twine' + t] = { name: TWINE_NAMES[t - 1], type: 'twine', tier: t, col: CLOTH_COL[t - 1], value: [1, 3, 8, 16, 28][t - 1], desc: t <= 2 ? 'Sold by the supplies trader. Used by Tailoring and Leatherworking.' : `Spun from ${CLOTH_NAMES[t - 1]} by tailors. Used by Tailoring and Leatherworking.` };
 }
 PROF_ITEMS.salts = { name: 'Curing Salts', type: 'supply', tier: 1, col: '#e8e0d0', value: 4, desc: 'Sold by the supplies trader. Leatherworkers tan pelts with it.' };
 PROF_ITEMS.phial1 = { name: 'Glass Phial', type: 'supply', tier: 1, col: '#c8d8e0', value: 1, desc: 'Sold by the supplies trader. Alchemists fill it.' };
@@ -16917,14 +17351,15 @@ const SUPPLIES = [['sblade', 50], ['salts', 15], ['phial1', 5], ['phial2', 20], 
 // ---------- Skinning ----------
 // skinnable monsters (beasts, insects and drakes); drakes also give drakescale
 const SKIN_TYPES = ['boar', 'thornling', 'spider', 'toad', 'scorpion', 'dustwraith', 'frostwolf', 'wisp', 'imp', 'hellhound',
-  'tomb_scarab', 'rime_crawler', 'rime_wisp', 'cinder_imp', 'cinder_hound', 'ice_wraith', 'ice_wolf', 'forge_imp', 'forge_hound'];
-const DRAKE_TYPES = ['thornling', 'dustwraith', 'wisp', 'imp', 'rime_wisp', 'cinder_imp', 'ice_wraith', 'forge_imp'];
+  'tomb_scarab', 'rime_crawler', 'rime_wisp', 'cinder_imp', 'cinder_hound', 'ice_wraith', 'ice_wolf', 'forge_imp', 'forge_hound',
+  'vd_reaver', 'vd_bowman', 'vd_hewer']; // (Verdrath has no beasts: the Mossjaw orcs' hides are its leather)
+const DRAKE_TYPES = ['thornling', 'dustwraith', 'wisp', 'imp', 'rime_wisp', 'cinder_imp', 'ice_wraith', 'forge_imp', 'vd_hewer']; // (vd_hewer: its scaleplate)
 // cloth from humanoid and undead monsters
 const CLOTH_TYPES = ['wolf', 'cutthroat', 'archer', 'lurker', 'hag', 'raider', 'skeleton', 'ghoul', 'bonearcher', 'troll', 'voidstalker', 'horror', 'voidspawn',
   'barracks_footman', 'barracks_bowman', 'barracks_chaplain', 'barracks_brute', 'tomb_mummy', 'tomb_guard', 'tomb_priest', 'rime_troll', 'rime_ghoul',
-  'cinder_skel', 'cinder_brute', 'crypt_skel', 'crypt_ghoul', 'crypt_mage'];
+  'cinder_skel', 'cinder_brute', 'crypt_skel', 'crypt_ghoul', 'crypt_mage', 'vd_reaver', 'vd_bowman', 'vd_hewer', 'vd_warchief', 'vd_barrow'];
 const SKIN_LIFE = 25, SKIN_CAST = 2.0, SKIN_RANGE = 2.6, CLOTH_CHANCE = 0.28;
-function skinReq(m) { return clamp(Math.round((m.lvl - 1) * 3), 1, PROF_MAX); }
+function skinReq(m) { return m.lvl > 100 ? Math.min(PROF_MAX - 5, 300 + (m.lvl - 101) * 8) : clamp(Math.round((m.lvl - 1) * 3), 1, PROF_MAX); } // (Verdrath, 101-110: skill 300-370, so Skinning can reach 375)
 // skill-up bands: there is a beast of almost every level, so (unlike a vein) there is always one right at your skill:
 // never orange, yellow for 2 points, then green — about 850 skins from 1 to 300
 function skinBands(req) { return [req, req, req + 2, req + 20]; }
@@ -16973,7 +17408,7 @@ function clothDrop(m, lm) {
 
 // ---------- smelting, tanning, weaving, spinning ----------
 // (smelting is part of Mining and done at the forge; it does not raise Mining, which grows from the veins)
-for (let t = 1; t <= 4; t++) {
+for (let t = 1; t <= PROF_TIERS; t++) {
   const r = PROF_TIER_REQ[t - 1];
   RECIPES.push({ id: 'smelt' + t, prof: 'mining', station: 'blacksmithing', cat: 'Smelting', tier: t, req: r, noSkill: true, needs: [['ore' + t, 2]], out: ['ingot' + t, 1] });
   RECIPES.push({ id: 'tan' + t, prof: 'leatherworking', cat: 'Materials', tier: t, req: r + 5, needs: [['pelt' + t, 1], ['salts', 1]], out: ['tpelt' + t, 1] });
@@ -16998,14 +17433,15 @@ const CRAFT_PIECES = {
   leatherworking: [['mail_belt', 0, 0], ['mail_hands', 3, 0], ['mail_feet', 6, 0], ['mail_head', 9, 1], ['quiver', 12, 0], ['bow', 16, 2], ['mail_chest', 20, 2]],
   tailoring: [['cloth_belt', 0, 0], ['cloth_hands', 2, 0], ['cloth_feet', 5, 0], ['cloth_head', 8, 1], ['wand', 11, 0], ['ward', 13, 1], ['tome', 15, 1], ['staff', 18, 2], ['cloth_chest', 20, 2]],
 }; // [item, skill above the gear tier's start, size: 0 small · 1 middle · 2 large]
-const CRAFT_TIER_REQ = [1, 40, 75, 115, 150, 190, 225, 265]; // gear tiers 1–8 (two per material tier)
+const CRAFT_TIER_REQ = [1, 40, 75, 115, 150, 190, 225, 265, 300]; // gear tiers 1–8 (two per material tier), tier 9 on tier 5
 // which profession makes a tier item (for its tooltip): its name, or null (rings, amulets: nobody)
 function craftProfOfGid(gid) { const piece = String(gid || '').replace(/^t\d+_/, ''); for (const prof in CRAFT_PIECES) if (CRAFT_PIECES[prof].some(c => c[0] === piece)) return PROFS.find(x => x.id === prof).name; return null; }
 const CRAFT_BLESS_MAX = 0.35;
 function craftBlessCh(p, r) { return r.holy ? 0 : clamp((profSkill(p, r.prof) - r.req) / 60, 0, CRAFT_BLESS_MAX); }
-const STAIN_NAMES = ['Frostbloom Stain', 'Voidpetal Stain'];
+const STAIN_NAMES = ['Frostbloom Stain', 'Voidpetal Stain', 'Drownbloom Stain'];
 PROF_ITEMS.stain3 = { name: STAIN_NAMES[0], type: 'reagent', tier: 3, col: '#a8e8ff', value: 30, desc: 'An alchemist\'s stain. Needed for tier 5–6 crafted armor.' };
 PROF_ITEMS.stain4 = { name: STAIN_NAMES[1], type: 'reagent', tier: 4, col: '#c070ff', value: 60, desc: 'An alchemist\'s stain. Needed for tier 7–8 crafted armor.' };
+PROF_ITEMS.stain5 = { name: STAIN_NAMES[2], type: 'reagent', tier: 5, col: '#70c0a0', value: 110, desc: 'An alchemist\'s stain. Needed for tier 9 crafted armor.' };
 // the old "forge any item" recipes are replaced by these
 for (let i = RECIPES.length - 1; i >= 0; i--) if (/^forge\d$/.test(RECIPES[i].id)) RECIPES.splice(i, 1);
 const DRAFTS = []; // the Holy recipes (each learned from a Master's Draft)
@@ -17036,13 +17472,14 @@ for (const r of RECIPES) if (/^whet\d$/.test(r.id)) r.cat = 'Whetstones';
 for (const r of RECIPES) if (r.prof === 'alchemy') { r.cat = r.id.startsWith('elixir') ? 'Elixirs' : 'Draughts'; r.needs.push([r.tier >= 3 ? 'phial2' : 'phial1', 1]); }
 RECIPES.push({ id: 'stain3', prof: 'alchemy', cat: 'Stains', tier: 3, req: 160, needs: [['herb3', 2], ['phial1', 1]], out: ['stain3', 1] });
 RECIPES.push({ id: 'stain4', prof: 'alchemy', cat: 'Stains', tier: 4, req: 235, needs: [['herb4', 2], ['phial2', 1]], out: ['stain4', 1] });
-const FLASK_NAMES = ['Rimeheart Flask', 'Voidheart Flask'];
-[3, 4].forEach((t, k) => {
-  const v = [45, 65][k];
-  PROF_ITEMS['flask' + t] = { name: FLASK_NAMES[k], type: 'cons', tier: t, col: '#ff90e0', value: [140, 260][k], dur: 3600, buff: { id: 'elixir', name: FLASK_NAMES[k], mods: { mainStat: v } }, desc: `+${v} to your class's main attribute for 60 min. Takes the place of an elixir.` };
-  RECIPES.push({ id: 'flask' + t, prof: 'alchemy', cat: 'Flasks', tier: t, req: [185, 260][k], needs: [['herb' + t, 4], ['herb' + (t - 1), 3], ['phial2', 1]], out: ['flask' + t, 1] });
+RECIPES.push({ id: 'stain5', prof: 'alchemy', cat: 'Stains', tier: 5, req: 310, needs: [['herb5', 2], ['phial2', 1]], out: ['stain5', 1] });
+const FLASK_NAMES = ['Rimeheart Flask', 'Voidheart Flask', 'Crownheart Flask'];
+[3, 4, 5].forEach((t, k) => {
+  const v = [45, 65, 85][k];
+  PROF_ITEMS['flask' + t] = { name: FLASK_NAMES[k], type: 'cons', tier: t, col: '#ff90e0', value: [140, 260, 450][k], dur: 3600, buff: { id: 'elixir', name: FLASK_NAMES[k], mods: { mainStat: v } }, desc: `+${v} to your class's main attribute for 60 min. Takes the place of an elixir.` };
+  RECIPES.push({ id: 'flask' + t, prof: 'alchemy', cat: 'Flasks', tier: t, req: [185, 260, 335][k], needs: [['herb' + t, 4], ['herb' + (t - 1), 3], ['phial2', 1]], out: ['flask' + t, 1] });
 });
-for (let t = 1; t <= 3; t++) {
+for (let t = 1; t < PROF_TIERS; t++) {
   RECIPES.push({ id: 'refh' + t, prof: 'alchemy', cat: 'Refining', tier: t + 1, req: PROF_TIER_REQ[t], name: `Distil ${HERB_NAMES[t]}`, needs: [['herb' + t, 3]], out: ['herb' + (t + 1), 1] });
   RECIPES.push({ id: 'refo' + t, prof: 'alchemy', cat: 'Refining', tier: t + 1, req: PROF_TIER_REQ[t] + 5, name: `Refine ${ORE_NAMES[t]} Ore`, needs: [['ore' + t, 3]], out: ['ore' + (t + 1), 1] });
 }
@@ -17236,8 +17673,8 @@ UI.bindRankBox = function (o) {
 UI.profNextBox = function (p, id) {
   const P = PROFS.find(x => x.id === id), v = profSkill(p, id);
   if (P.kind === 'gather') {
-    const rows = id === 'skinning' ? [[1, 'Levels 1–24', PROF_ITEMS.leather1.name], [75, 'Levels 26–49', PROF_ITEMS.leather2.name], [150, 'Levels 51–74', PROF_ITEMS.leather3.name], [225, 'Levels 76+', PROF_ITEMS.leather4.name]]
-      : [1, 2, 3, 4].map(t => [PROF_TIER_REQ[t - 1], `${ZONES[(t - 1) * 2].name}, ${ZONES[(t - 1) * 2 + 1].name}`, PROF_ITEMS[(id === 'mining' ? 'ore' : id === 'herbalism' ? 'herb' : 'fish') + (id === 'fishing' ? (t - 1) * 2 : t)].name]);
+    const rows = id === 'skinning' ? [[1, 'Levels 1–24', PROF_ITEMS.leather1.name], [75, 'Levels 26–49', PROF_ITEMS.leather2.name], [150, 'Levels 51–74', PROF_ITEMS.leather3.name], [225, 'Levels 76–100', PROF_ITEMS.leather4.name], [300, 'Verdrath (levels 101–110): Mossjaw orcs', PROF_ITEMS.leather5.name]]
+      : [1, 2, 3, 4, 5].map(t => [PROF_TIER_REQ[t - 1], t === 5 ? ZONES[VZ].name : `${ZONES[(t - 1) * 2].name}, ${ZONES[(t - 1) * 2 + 1].name}`, PROF_ITEMS[(id === 'mining' ? 'ore' : id === 'herbalism' ? 'herb' : 'fish') + (id === 'fishing' ? (t - 1) * 2 : t)].name]);
     return `<h4 class="sub">Where to gather</h4><div class="rlist">` + rows.map(([rq, where, what]) => { const col = v < rq ? '#ff5040' : SKILL_COL[skillColor(v, id === 'skinning' ? skinBands(rq) : rq)];
       return `<div class="rrow"><div><b style="color:${col}">${what}</b> <small class="rq" style="color:${col}">${id === 'skinning' ? 'from Skinning ' : ''}${rq}</small><small>${where}</small></div></div>`; }).join('') + '</div>';
   }
@@ -17406,7 +17843,7 @@ UI.pwDetail = function () {
   const P = PROFS.find(x => x.id === tab), r = RECIPES.find(x => x.id === UI.pw.sel[tab]);
   if (!r) { // gathering without recipes: a few words; Fishing: the Angler's Log
     if (tab === 'fishing') { const L = p.fish || {};
-      el.innerHTML = `<h4 class="sub">Angler's Log</h4><div class="rlist">` + FISH.map(([nm, col], z) => { const e = L['fish' + z], t = Math.min(4, (z >> 1) + 1);
+      el.innerHTML = `<h4 class="sub">Angler's Log</h4><div class="rlist">` + FISH.map(([nm, col], z) => { const e = L['fish' + z], t = Math.min(PROF_TIERS, (z >> 1) + 1);
         return `<div class="rrow ${e ? '' : 'locked'}" style="padding:3px 6px"><div><b style="color:${e ? col : '#7a7060'}">${e ? nm : '???'}</b> <small class="rq">Tier ${t} · ${ZONES[z].name}</small><small>${e ? `${fmt(e[0])} caught · heaviest ${e[1]} lb${e[2] ? ` · <span style="color:#ffd060">${e[2]} giant${e[2] > 1 ? 's' : ''}</span>` : ''}` : 'Not caught yet.'}</small></div></div>`; }).join('') + '</div><div class="hint">Fishing spots bubble along lakes, rivers and ponds. Click one and you keep fishing until your bags are full; now and then the fish move to another place nearby.</div>';
     } else el.innerHTML = `<div class="pw-info"><img src="${profIconURL(tab)}"><p>${P.desc}</p><p class="hint">${tab === 'skinning' ? "Kill a beast, an insect or a drake, loot it, then click it again to skin it (2 seconds; moving stops it). Each corpse can be skinned once. Keep a Skinner's Blade in your bags — Corra sells them in Emberwright Hollow." : 'Veins and herbs are marked on your map (M) and mini-map. Left- or right-click one to gather it (2 seconds); it comes back after 2.5 minutes.'}</p></div>`;
     return;
@@ -17802,7 +18239,7 @@ function startGame(i, fresh, swap) {
   G.charIdx = i; G.titleScene = false;
   if (G.zoomPlay !== undefined) { G.zoom = G.zoomPlay; G.zoomPlay = undefined; }
   P_ = makePlayer(G.save.chars[i]);
-  enterWorld(safeLoginPos(G.save.chars[i].pos));
+  { const pos = G.save.chars[i].pos; if (pos && pos.m === 'vd') enterVerdrath(vdSafePos(pos)); else enterWorld(safeLoginPos(pos)); } // (logged out in Verdrath: back there)
   normalizeStacks(P_.bag); normalizeStacks(G.save.stash);
   for (const it of [...Object.values(P_.equip), ...P_.bag, ...G.save.stash]) fixSockets(it, P_.bag, G.save.stash);
   G.mode = 'play'; G.firstFrame = true; NET.start(); NET.party = null; NET.trade = null;
