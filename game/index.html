@@ -739,6 +739,92 @@ body:not(.playing) #announce.below{top:200px}
 .escmenu.hidden{display:none}
 .escmenu .brushbtn{min-width:270px;flex:none}
 .escmenu{max-height:none;overflow:visible} /* (it is drawn smaller to fit the window instead: fitEscMenu) */
+
+/* ===== window kit: the Professions window's look, shared by every window ===== */
+.wk-head{display:flex;align-items:center;gap:10px;padding:6px 8px;border:1px solid #3a2e22;background:rgba(0,0,0,.25)}
+.wk-head>img{width:40px;height:40px;border:1px solid #6a5030;background:#0c0b0a;object-fit:cover;flex:none}
+.wk-ht{min-width:120px}.wk-ht b{display:block;font:600 16px var(--serif);color:var(--gold2);line-height:1.2}.wk-ht small{color:var(--dim);font-size:11.5px}
+.wk-hb{flex:1}.wk-hb .pfbar{height:16px}.wk-hb .pfbar b{line-height:16px}.wk-hb small{display:block;margin-top:4px;font-size:11px;color:var(--dim)}
+.wk-tabs{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+.wk-tab{display:flex;align-items:center;gap:6px;padding:4px 10px 4px 5px;border:1px solid #3a2e22;background:rgba(0,0,0,.3);cursor:pointer;font:600 12px var(--serif);color:#b8a888;letter-spacing:.3px}
+.wk-tab img{width:20px;height:20px}.wk-tab:hover{border-color:#6a5030;color:#f0e0c0}.wk-tab.on{border-color:var(--gold);background:rgba(217,164,65,.1);color:var(--gold2)}
+.wk-sec{border:1px solid #3a2e22;background:rgba(0,0,0,.22)}
+.wk-sh{padding:6px 9px 4px;font:600 11px var(--serif);color:var(--gold);letter-spacing:.6px;text-transform:uppercase;border-bottom:1px solid rgba(58,46,34,.6)}
+.wk-sh+.wk-rows{padding:3px 0}.wk-sec+.wk-sec{margin-top:8px}
+.wk-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 10px;font-size:12.5px;color:#d8d0c0}
+.wk-row:hover{background:rgba(255,220,160,.06);box-shadow:inset 2px 0 0 var(--gold)}.wk-row b{font:600 12.5px var(--sans);color:#f0e8d8}.wk-row.dim{opacity:.55}.wk-row.gold b{color:var(--gold2)}
+.wk-foot{font-size:11px;color:var(--dim);line-height:1.45;margin-top:8px}
+.wk-bar{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:6px 8px;border:1px solid #3a2e22;background:rgba(0,0,0,.25);font-size:12px;color:var(--dim)}
+.wk-gold{display:flex;align-items:center;gap:6px;color:#f0d060;font:600 13px var(--sans)}
+/* character */
+#charBody .wk-cmain{display:grid;grid-template-columns:236px 1fr;gap:10px;margin-top:0}
+#charBody .wk-doll{display:grid;grid-template-columns:48px 1fr 48px;gap:6px;padding:8px}
+#charBody .wk-doll .eqcol{gap:10px;align-items:center}#charBody .wk-doll{padding:12px 8px}
+#charBody .islot.eq{width:44px;height:44px}
+#charBody .islot.eqempty img{opacity:.16;filter:grayscale(1) brightness(1.4)}
+#charBody .wk-fig{display:flex;flex-direction:column;align-items:center;justify-content:center}
+#charBody .wk-fig .cport{width:108px;height:108px;border-radius:50%;border:2px solid #5a4630;box-shadow:0 0 0 1px #000,0 0 14px rgba(0,0,0,.8)}
+#charBody .wk-fig small{margin-top:8px;font:600 10px var(--serif);color:var(--dim);letter-spacing:1px;text-transform:uppercase}
+#charBody .wk-fig b{font:600 15px var(--sans);color:var(--gold2)}
+#p_char .pb#charBody{padding:10px 12px}#charBody .cright.wk-stats{padding:0 2px 0 0}#charBody .wk-stats{max-height:372px;overflow-y:auto;padding-right:2px}
+#charBody .wk-head{padding:5px 8px}#charBody .wk-head>img{width:36px;height:36px}#charBody .wk-foot{margin-top:6px}
+#charBody .wk-stats .wk-row .pbtn{display:none}
+/* inventory */
+#p_bag .wk-pad{padding:7px}
+#p_bag #bagGrid{grid-template-columns:repeat(8,40px)}
+#p_bag .bagslots{margin:0 auto 0 0;padding:0;border:0;gap:4px}#p_bag .wk-bar{gap:8px}.wk-bl{font:600 11px var(--serif);color:var(--gold);letter-spacing:.6px;text-transform:uppercase}
+#p_bag .bagslots>span{display:none}
+#charBody .cgrp.wk-sec{margin:0 0 8px;padding:0 0 3px}#charBody .cgrp.wk-sec::before{content:attr(data-t);display:block;padding:6px 9px 4px;margin-bottom:3px;font:600 11px var(--serif);color:var(--gold);letter-spacing:.6px;text-transform:uppercase;border-bottom:1px solid rgba(58,46,34,.6)}
+#charBody .wk-tabs{margin:0 0 8px}#charBody .ctab.wk-tab{flex:none;padding:4px 10px 4px 5px;letter-spacing:.3px}#charBody .ctab.wk-tab::after{display:none}#charBody .wk-tabs.ctabs{justify-content:flex-start;border:0;background:none}
+#charBody .crow.wk-row{border:0;margin:0;padding:2px 10px}#charBody .cgrp.wk-sec::before{padding:5px 9px 3px}
+#p_bag .bslot{width:30px;height:30px}
+#charBody .wk-nm{font:600 15px var(--serif);color:var(--gold2);text-align:center;line-height:1.2}#charBody .wk-lv{font-size:11.5px;color:var(--dim);margin-bottom:8px;text-align:center}
+#charBody .wk-xp{width:100%;margin-top:10px;height:15px}#charBody .wk-xp b{line-height:15px;font-size:9.5px}
+
+/* ===== window kit, part 2: every other window ===== */
+/* the NPC's header strip (portrait, name, role) in NPC windows */
+.npc-head{margin:10px 12px 0;flex:none}.npc-head.hidden{display:none}
+.npc-head .wk-ht{min-width:0}
+/* what the NPC says */
+.npctext{font:italic 13px/1.5 Georgia,serif;color:#d8cdb8;margin:0 0 10px;padding:7px 10px;border-left:2px solid #8a6a3a;background:rgba(0,0,0,.22)}
+/* framed sections */
+.qrow,.pm-box,.qrw,.pnote,.lvbox{border:1px solid #3a2e22;background:rgba(0,0,0,.22)}
+.qrow{padding:8px 10px}.qrow.offer{border-color:#6a5030;box-shadow:inset 2px 0 0 var(--gold)}
+.pnote{padding:8px 10px 6px}.pnote .pnh{border-bottom-color:rgba(58,46,34,.8)}
+.keys{border:1px solid #3a2e22;background:rgba(0,0,0,.22);padding:8px 10px}
+/* section titles: small gold capitals over a thin line */
+.qgrp,#dlgBody h4.sub,#jewelBody h4.sub,#enchanterBody h4.sub,.qrw-h{font:600 11px var(--serif);color:var(--gold);letter-spacing:.6px;text-transform:uppercase;border-bottom:1px solid rgba(58,46,34,.8);padding-bottom:3px}
+.qgrp{margin:12px 0 6px}.qgrp small{text-transform:none;letter-spacing:0;font-family:var(--sans)}
+/* list rows: light up with a gold edge */
+.rlist{border:1px solid #3a2e22;background:rgba(0,0,0,.22)}
+.vrow,.rlist .rrow,.nrow,.spell,.srow{transition:background .12s}
+.vrow:hover,.rlist .rrow:hover,.nrow:hover,.spell:hover,.srow:hover{background:rgba(255,220,160,.06);box-shadow:inset 2px 0 0 var(--gold)}
+.vrow,.rlist .rrow{padding:6px 8px}.spell{padding:7px 8px}.nrow{padding:5px 8px}
+.vrow img,.spell img{border:1px solid #6a5030;background:#0c0b0a}
+.vrow b,.rlist .rrow b{font:600 13px var(--serif);color:#f0e0c0}
+/* tabs: the Professions window's chips */
+#stashTabs{gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.stp,.ntabs button,.stab,#ggBody .ctab{flex:none;padding:4px 10px;border:1px solid #3a2e22;background:rgba(0,0,0,.3);color:#b8a888;font:600 12px var(--serif);letter-spacing:.3px;border-radius:0;cursor:pointer}
+.stp{min-width:32px}
+.stp:hover,.ntabs button:hover,.stab:hover,#ggBody .ctab:hover{border-color:#6a5030;color:#f0e0c0}
+.stp.on,.ntabs button.on,.stab.on,#ggBody .ctab.on{border-color:var(--gold);background:rgba(217,164,65,.1);color:var(--gold2)}
+.stabs{gap:4px;border-bottom:0;margin:0 0 10px;flex-wrap:wrap}
+#ggBody .ctabs{gap:4px;justify-content:flex-start;border:0;background:none;margin:8px 0}#ggBody .ctab::after{display:none}
+.ntabs{gap:4px}
+/* stash: the grid in a frame, a bottom bar */
+#p_stash #stashGrid{border:1px solid #3a2e22;background:rgba(0,0,0,.22);padding:7px}
+#p_stash .pfoot{align-items:center;padding:6px 8px;border:1px solid #3a2e22;background:rgba(0,0,0,.25)}
+/* footnotes */
+.hint{font:11px/1.45 var(--sans);color:var(--dim)}
+#p_ways{width:340px!important}.wk-ways{padding:3px 0}
+.wk-ways .wbtn{display:flex;justify-content:space-between;align-items:center;width:100%;margin:0;padding:6px 10px;background:none;border:0;border-radius:0;box-shadow:none;text-shadow:none;font:600 13px var(--serif);color:#f0e0c0;text-align:left;letter-spacing:0}
+.wk-ways .wbtn+.wbtn{border-top:1px solid rgba(58,46,34,.6)}.wk-ways .wbtn:hover:not([disabled]){background:rgba(255,220,160,.06);box-shadow:inset 2px 0 0 var(--gold);color:var(--gold2)}
+.wk-ways .wbtn[disabled]{color:#6a5e50;cursor:default;font-style:italic}.wk-ways .wbtn small{font:11px var(--sans);color:var(--dim);font-style:normal}
+.lrow{transition:background .12s}.lrow:hover{background:rgba(255,220,160,.06);box-shadow:inset 2px 0 0 var(--gold)}
+/* tab bars made of small buttons (Arena, Guild Hall, Trial Tower, Trading Post, Drop Rates): the chip look */
+.btn.small[data-atab],.btn.small[data-htab],.btn.small[data-twc],.btn.small[data-tptab],.spelltabs .btn.small{background:rgba(0,0,0,.3);border:1px solid #3a2e22;border-radius:0;box-shadow:none;text-shadow:none;color:#b8a888;font:600 12px var(--serif);padding:4px 10px;letter-spacing:.3px}
+.btn.small[data-atab]:hover,.btn.small[data-htab]:hover,.btn.small[data-twc]:hover,.btn.small[data-tptab]:hover,.spelltabs .btn.small:hover{border-color:#6a5030;color:#f0e0c0}
+.btn.small[data-atab][style*="var(--gold)"],.btn.small[data-htab][style*="var(--gold)"],.btn.small[data-twc][style*="var(--gold)"],.btn.small[data-tptab][style*="var(--gold)"],.spelltabs .btn.small.on{background:rgba(217,164,65,.1);border-color:var(--gold)!important;color:var(--gold2)!important}
 </style>
 </head>
 <body>
@@ -786,14 +872,14 @@ body:not(.playing) #announce.below{top:200px}
   <div id="godTag" class="hidden">GOD MODE</div>
 </div>
 <div id="p_loot" class="panel frame hidden" style="width:280px"><div class="ph"><h3 id="lootTitle">Loot</h3><span class="x" onclick="UI.close('loot')">✕</span></div><div class="pb"><div id="lootList"></div><div class="lfoot"><button class="btn" id="lootAllBtn">Loot All</button><small>F = loot all</small></div></div></div>
-<div id="p_bag" class="panel frame hidden"><div class="ph"><h3>Inventory</h3><span class="x" onclick="UI.close('bag')">✕</span></div><div class="pb"><div id="bagGrid" class="grid"></div><div id="bagSlots" class="bagslots"></div><div class="pfoot"><span id="bagGold"></span><span><button class="btn small" id="sortBag">Sort</button> <span id="bagCount"></span></span></div></div></div>
+<div id="p_bag" class="panel frame hidden"><div class="ph"><h3>Inventory</h3><span class="x" onclick="UI.close('bag')">✕</span></div><div class="pb"><div class="wk-head"><img id="bagHeadIcon" alt=""><div class="wk-ht"><b>Inventory</b><small id="bagSub"></small></div><div class="wk-hb"><div class="pfbar"><i id="bagFill"></i><b id="bagCount"></b></div></div></div><div class="wk-sec" style="margin-top:8px"><div class="wk-pad"><div id="bagGrid" class="grid"></div></div></div><div class="wk-bar"><span class="wk-bl">Bags</span><div id="bagSlots" class="bagslots"></div><span id="bagGold" class="wk-gold"></span><button class="btn small" id="sortBag">Sort</button></div></div></div>
 <div id="p_char" class="panel frame hidden" style="width:600px"><div class="ph"><h3>Character</h3><span class="x" onclick="UI.close('char')">✕</span></div><div class="pb" id="charBody"></div></div>
-<div id="p_stash" class="panel frame hidden"><div class="ph"><h3>Stash</h3><span class="x" onclick="UI.close('stash')">✕</span></div><div class="pb"><div id="stashTabs"></div><div id="stashGrid" class="grid"></div><div class="pfoot"><button class="btn small" id="sortStash">Sort</button><span id="stashCount"></span></div><div class="hint">Drag items between your bag and stash, or click to move them.</div></div></div>
-<div id="p_vendor" class="panel frame hidden" style="width:360px"><div class="ph"><h3 id="vendorTitle">Merchant</h3><span class="x" onclick="UI.close('vendor')">✕</span></div><div class="pb" id="vendorBody"></div></div>
+<div id="p_stash" class="panel frame hidden"><div class="ph"><h3>Stash</h3><span class="x" onclick="UI.close('stash')">✕</span></div><div class="pb"><div class="wk-head" style="margin-bottom:8px"><div class="wk-ht"><b>Stash</b><small>Shared by all your characters</small></div><div class="wk-hb"><div class="pfbar"><i id="stashFill"></i><b id="stashFillT"></b></div></div></div><div id="stashTabs"></div><div id="stashGrid" class="grid"></div><div class="pfoot"><button class="btn small" id="sortStash">Sort</button><span id="stashCount"></span></div><div class="hint">Drag items between your bag and stash, or click to move them.</div></div></div>
+<div id="p_vendor" class="panel frame hidden" style="width:360px"><div class="ph"><h3 id="vendorTitle">Merchant</h3><span class="x" onclick="UI.close('vendor')">✕</span></div><div class="wk-head npc-head hidden" data-nh></div><div class="pb" id="vendorBody"></div></div>
 <div id="p_gearguide" class="panel frame hidden" style="width:560px"><div class="ph"><h3>Gear Guide</h3><span class="x" onclick="UI.close('gearguide')">✕</span></div><div class="pb" id="ggBody"></div></div>
-<div id="p_enchanter" class="panel frame hidden" style="width:440px"><div class="ph"><h3>Ysolde — Enchanter</h3><span class="x" onclick="UI.close('enchanter')">✕</span></div><div class="pb" id="enchanterBody" style="max-height:520px;overflow-y:auto"></div></div>
-<div id="p_jeweler" class="panel frame hidden" style="width:330px"><div class="ph"><h3>Calder — Gems</h3><span class="x" onclick="UI.close('jeweler')">✕</span></div><div class="pb" id="jewelBody"></div></div>
-<div id="p_dialog" class="panel frame hidden" style="width:360px"><div class="ph"><h3 id="dlgTitle"></h3><span class="x" onclick="UI.close('dialog')">✕</span></div><div class="pb" id="dlgBody"></div></div>
+<div id="p_enchanter" class="panel frame hidden" style="width:440px"><div class="ph"><h3>Ysolde — Enchanter</h3><span class="x" onclick="UI.close('enchanter')">✕</span></div><div class="wk-head npc-head hidden" data-nh></div><div class="pb" id="enchanterBody" style="max-height:520px;overflow-y:auto"></div></div>
+<div id="p_jeweler" class="panel frame hidden" style="width:330px"><div class="ph"><h3>Calder — Gems</h3><span class="x" onclick="UI.close('jeweler')">✕</span></div><div class="wk-head npc-head hidden" data-nh></div><div class="pb" id="jewelBody"></div></div>
+<div id="p_dialog" class="panel frame hidden" style="width:360px"><div class="ph"><h3 id="dlgTitle"></h3><span class="x" onclick="UI.close('dialog')">✕</span></div><div class="wk-head npc-head hidden" data-nh></div><div class="pb" id="dlgBody"></div></div>
 <div id="p_spells" class="panel frame hidden" style="width:380px"><div class="ph"><h3>Abilities</h3><span class="x" onclick="UI.close('spells')">✕</span></div><div class="pb" id="spellBody"></div></div>
 <div id="p_quests" class="panel frame hidden" style="width:360px"><div class="ph"><h3>Quest Log</h3><span class="x" onclick="UI.close('quests')">✕</span></div><div class="pb" id="questBody"></div></div>
 <div id="p_ways" class="panel frame hidden" style="width:300px"><div class="ph"><h3>Waystones</h3><span class="x" onclick="UI.close('ways')">✕</span></div><div class="pb" id="waysBody"></div></div>
@@ -10395,7 +10481,10 @@ const UI = {
       }
     }
     $('bagGold').innerHTML = `<span class="coin"></span>${p.gold.toLocaleString()} gold`;
-    $('bagCount').textContent = `${p.bag.filter(Boolean).length}/${p.bag.length}`;
+    { const used = p.bag.filter(Boolean).length, nb = (p.bags || []).filter(Boolean).length;
+      $('bagCount').textContent = `${used} / ${p.bag.length}`; $('bagFill').style.width = (used / Math.max(1, p.bag.length) * 100) + '%';
+      $('bagSub').textContent = `${p.bag.length} slots · ${nb} of 4 bags worn`;
+      const hi = $('bagHeadIcon'); if (hi && !hi.src && typeof PROF_ITEMS !== 'undefined' && PROF_ITEMS.lpack2) hi.src = itemIcon({ kind: 'prof', id: 'lpack2', qty: 1 }); }
     UI.bindSlots(el, i => p.bag[i], (i, e) => bagClick(+i, e), i => bagRight(+i), 'bag');
     if (UI.open_.enchant && !DRAG.active) UI.refreshEnchant();
     if (UI.open_.gemsock && !DRAG.active) UI.refreshGemSock();
@@ -10439,51 +10528,50 @@ const UI = {
   refreshChar() {
     if (!UI.open_.char || !P_) return;
     const p = P_, st = p.st, C = CLASSES[p.cls], tab = UI.charTab || 'general', P = UI.pend || (UI.pend = {});
-    const eq = s => UI.slotHTML(p.equip[s], `data-i="${s}" data-drop="equip"`).replace('class="islot', `class="islot eq${p.equip[s] ? '' : ' eqempty'}`).replace('></div>', `>${p.equip[s] ? '' : `<span class="slotlbl">${SLOT_NAMES[s]}</span>`}</div>`);
+    const SIL = { head: 'helm', neck: 'amulet', chest: 'chest', belt: 'belt', hands: 'gloves', weapon: C.weapons[0], ring1: 'ring', ring2: 'ring', feet: 'boots', offhand: C.offhands[0] };
+    const silURL = s => { try { return itemIcon({ kind: 'gear', base: SIL[s], rarity: 0, ilvl: 1, sockets: [] }); } catch (e) { return ''; } };
+    const eq = s => UI.slotHTML(p.equip[s], `data-i="${s}" data-drop="equip" title=""`).replace('class="islot', `class="islot eq${p.equip[s] ? '' : ' eqempty'}`).replace('></div>', `>${p.equip[s] ? '' : `<img src="${silURL(s)}" alt="${SLOT_NAMES[s]}">`}</div>`);
     const xn = xpToNext(p.level), cost = UI.pendCost(), left = (p.expBank || 0) - cost, L = p.level;
     const pend = (kind, k) => P[kind + ':' + k] || 0;
     const sm = false; // (stats grow by themselves: nothing to spend)
     const plus = (kind, k, ok = true) => !sm ? '<span class="pbtn none"></span>' : ok ? `<button class="pbtn" data-sp="${kind}:${k}" title="Click: +1 · Shift+click: +10 · Right-click: undo">+</button>` : '<span class="pbtn none"></span>';
-    const row = (l, v, cls = '', kind, k, ok) => { const n = kind ? pend(kind, k) : 0; return `<div class="crow ${cls}${n ? ' edited' : ''}" data-tipk="${esc(l)}"${kind === 's' ? ` data-skill="${k}"` : ''}><span>${l}:</span><b>${v}${n ? `<em> +${n}</em>` : ''}</b>${kind ? plus(kind, k, ok) : '<span class="pbtn none"></span>'}</div>`; };
+    const row = (l, v, cls = '', kind, k, ok) => { const n = kind ? pend(kind, k) : 0; return `<div class="crow wk-row ${cls}${n ? ' edited' : ''}" data-tipk="${esc(l)}"${kind === 's' ? ` data-skill="${k}"` : ''}><span>${l}</span><b>${v}${n ? `<em> +${n}</em>` : ''}</b>${kind ? plus(kind, k, ok) : '<span class="pbtn none"></span>'}</div>`; };
     const pct = v => (v * 100).toFixed(1) + '%';
     const bv = k => Math.min((p.bought || {})[k] || 0, boughtCap(p, k));
     let right = '';
     if (tab === 'general') {
-      right = `<div class="cgrp">${row('Health', `<i class="cv" style="color:#ff6a50">${fmt(st.maxHp + pend('b', 'hp'))}</i>`, '', 'b', 'hp')}${row('Mana', `<i class="cv" style="color:#5aa8ff">${fmt(st.maxMp + pend('b', 'mp'))}</i>`, '', 'b', 'mp')}${row('Armor Value', fmt(st.armor))}</div>
-        <div class="cgrp">${['str', 'agi', 'wil', 'int', 'vit'].map(k => row(STAT_NAMES[k], st[k] + pend('a', k), '', 'a', k)).join('')}</div>
-        <div class="cgrp">${row('Regeneration', st.regenR + pend('b', 'regen'), '', 'b', 'regen')}${row('Meditate', st.medR + pend('b', 'med'), '', 'b', 'med')}</div>
-        <div class="cgrp">${row('Player Kills', fmt(p.pk || 0))}${row('Arena Rating', fmt(p.arena || 0))}</div>`;
+      right = `<div class="cgrp wk-sec" data-t="Vitals">${row('Health', `<i class="cv" style="color:#ff6a50">${fmt(st.maxHp + pend('b', 'hp'))}</i>`, '', 'b', 'hp')}${row('Mana', `<i class="cv" style="color:#5aa8ff">${fmt(st.maxMp + pend('b', 'mp'))}</i>`, '', 'b', 'mp')}${row('Armor Value', fmt(st.armor))}</div>
+        <div class="cgrp wk-sec" data-t="Attributes">${['str', 'agi', 'wil', 'int', 'vit'].map(k => row(STAT_NAMES[k], st[k] + pend('a', k), '', 'a', k)).join('')}</div>
+        <div class="cgrp wk-sec" data-t="Recovery">${row('Regeneration', st.regenR + pend('b', 'regen'), '', 'b', 'regen')}${row('Meditate', st.medR + pend('b', 'med'), '', 'b', 'med')}</div>
+        <div class="cgrp wk-sec" data-t="Player vs Player">${row('Player Kills', fmt(p.pk || 0))}${row('Arena Rating', fmt(p.arena || 0))}</div>`;
     } else if (tab === 'combat') {
       const w = p.equip.weapon, ranged = w && w.base === 'bow', wv = w ? (st.wdmg[0] + st.wdmg[1]) / 2 : 0, mVal = Math.round((w && !ranged ? wv : 0) + st.str / 2), rVal = Math.round((ranged ? wv : 0) + st.agi / 2);
-      right = `<div class="cgrp">${row('Melee Value', fmt(mVal))}${row('Melee Speed', (w && !ranged ? st.wspd : 2).toFixed(2))}${row('Ranged Value', fmt(rVal))}${row('Ranged Speed', (ranged ? st.wspd : 4).toFixed(2))}</div>
-        <div class="cgrp">${row('Melee Critical', st.mcritR + pend('b', 'mcrit'), '', 'b', 'mcrit')}${row('Ranged Critical', st.rcritR + pend('b', 'rcrit'), '', 'b', 'rcrit')}${row('Spell Critical', st.scritR + pend('b', 'scrit'), '', 'b', 'scrit')}</div>
-        <div class="cgrp">${row('Dodge Rating', st.dodgeR + pend('b', 'dodge'), '', 'b', 'dodge')}${row('Block Rating', st.blockR + pend('b', 'block'), C.offhands.includes('shield') ? '' : 'dim', 'b', 'block', C.offhands.includes('shield'))}</div>
-        <div class="cgrp">${row('Resist Frost', `<i class="cv" style="color:#7fd8ff">${st.resistR.frost + pend('b', 'rfrost')}</i>`, '', 'b', 'rfrost')}${row('Resist Fire', `<i class="cv" style="color:#ff9a40">${st.resistR.fire + pend('b', 'rfire')}</i>`, '', 'b', 'rfire')}${row('Resist Shadow', `<i class="cv" style="color:#a070ff">${st.resistR.shadow + pend('b', 'rshadow')}</i>`, '', 'b', 'rshadow')}${row('Resist Holy', `<i class="cv" style="color:#ff70d0">${st.resistR.holy + pend('b', 'rholy')}</i>`, '', 'b', 'rholy')}</div>
-        <div class="cgrp">${row('Combat Rating', fmt(combatRating(p)), 'gold')}</div>`;
+      right = `<div class="cgrp wk-sec" data-t="Weapon">${row('Melee Value', fmt(mVal))}${row('Melee Speed', (w && !ranged ? st.wspd : 2).toFixed(2))}${row('Ranged Value', fmt(rVal))}${row('Ranged Speed', (ranged ? st.wspd : 4).toFixed(2))}</div>
+        <div class="cgrp wk-sec" data-t="Critical strikes">${row('Melee Critical', st.mcritR + pend('b', 'mcrit'), '', 'b', 'mcrit')}${row('Ranged Critical', st.rcritR + pend('b', 'rcrit'), '', 'b', 'rcrit')}${row('Spell Critical', st.scritR + pend('b', 'scrit'), '', 'b', 'scrit')}</div>
+        <div class="cgrp wk-sec" data-t="Defense">${row('Dodge Rating', st.dodgeR + pend('b', 'dodge'), '', 'b', 'dodge')}${row('Block Rating', st.blockR + pend('b', 'block'), C.offhands.includes('shield') ? '' : 'dim', 'b', 'block', C.offhands.includes('shield'))}</div>
+        <div class="cgrp wk-sec" data-t="Resistances">${row('Resist Frost', `<i class="cv" style="color:#7fd8ff">${st.resistR.frost + pend('b', 'rfrost')}</i>`, '', 'b', 'rfrost')}${row('Resist Fire', `<i class="cv" style="color:#ff9a40">${st.resistR.fire + pend('b', 'rfire')}</i>`, '', 'b', 'rfire')}${row('Resist Shadow', `<i class="cv" style="color:#a070ff">${st.resistR.shadow + pend('b', 'rshadow')}</i>`, '', 'b', 'rshadow')}${row('Resist Holy', `<i class="cv" style="color:#ff70d0">${st.resistR.holy + pend('b', 'rholy')}</i>`, '', 'b', 'rholy')}</div>
+        <div class="cgrp wk-sec" data-t="Rating">${row('Combat Rating', fmt(combatRating(p)), 'gold')}</div>`;
     } else {
       const srow = ([k, n]) => { const ok = classSkillOk(p.cls, k), v = skillVal(p, k); return row(n, `<i class="cv" style="color:${!ok ? '#e04a3a' : v ? '#9fe07a' : '#e8e0d0'}">${ok ? v + pend('s', k) : 0}</i>`, ok ? '' : 'dim', 's', k, ok && skillTrained(p, k) + pend('s', k) < skillCap(p, k)); };
-      right = `<div class="cgrp">${SKILL_DEFS.slice(0, 8).map(srow).join('')}</div>
-        <div class="cgrp">${SKILL_DEFS.slice(8).map(srow).join('')}</div>
-        <div class="chint">Weapon skills grow by themselves from your attributes (STR/AGI/CUR for weapons and bows, INT/CUR for staves and wands, CUR for shields) and from gear. Lockpicking rises each time you pick a lock, Bartering each time you sell to a merchant. A red 0 means your class cannot use that weapon type. The total of each weapon skill goes up to <b>${skillCap(p, 'staves')}</b> at your level (5 per level, max 500); Bartering and Lockpicking max out at 100.</div>`;
+      right = `<div class="cgrp wk-sec" data-t="Weapon skills">${SKILL_DEFS.slice(0, 8).map(srow).join('')}</div>
+        <div class="cgrp wk-sec" data-t="Other skills">${SKILL_DEFS.slice(8).map(srow).join('')}</div>
+        <div class="chint wk-foot">Weapon skills grow by themselves from your attributes (STR/AGI/CUR for weapons and bows, INT/CUR for staves and wands, CUR for shields) and from gear. Lockpicking rises each time you pick a lock, Bartering each time you sell to a merchant. A red 0 means your class cannot use that weapon type. The total of each weapon skill goes up to <b>${skillCap(p, 'staves')}</b> at your level (5 per level, max 500); Bartering and Lockpicking max out at 100.</div>`;
     }
+    const tabIcon = { general: silURL('chest'), combat: silURL('weapon'), skills: silURL('offhand') };
+    const cr = combatRating(p);
     $('charBody').innerHTML = `
-      <div class="ctabs">${['general', 'combat', 'skills'].map(t => `<button class="ctab ${t === tab ? 'on' : ''}" data-ct="${t}">${t.toUpperCase()}</button>`).join('')}</div>
-      <div class="cmain">
-        <div class="cleft">
-          <div class="paperdoll2">
+      <div class="wk-tabs ctabs">${['general', 'combat', 'skills'].map(t => `<button class="ctab wk-tab ${t === tab ? 'on' : ''}" data-ct="${t}"><img src="${tabIcon[t]}" alt="">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div>
+      <div class="wk-cmain">
+        <div class="wk-sec"><div class="wk-sh">Equipment</div>
+          <div class="paperdoll2 wk-doll">
             <div class="eqcol">${['head', 'neck', 'chest', 'belt', 'hands', 'weapon'].map(eq).join('')}</div>
-            <div class="cinfo">
-              <div class="cname">${esc(p.name)}</div><div class="csub">Level ${p.level} ${C.name}</div>
-              <img class="cport" src="${portraitURL(p.cls, p.gender, p, true, true) || BLANK_POR}">
-              <div class="clbl">Progression</div><div class="cval">${p.level >= MAX_LEVEL ? 'Max level' : fmt(p.xp) + ' / ' + fmt(xn)}</div>
-              ${sm ? `<div class="clbl">Cost</div><div class="cval ${cost ? 'cost' : ''}">${fmt(cost)}</div>` : ''}
-            </div>
+            <div class="wk-fig"><div class="wk-nm">${esc(p.name)}</div><div class="wk-lv">Level ${p.level} ${C.name}</div><img class="cport" src="${portraitURL(p.cls, p.gender, p, true, true) || BLANK_POR}" alt=""><div class="pfbar wk-xp" data-tipk="Progression"><i style="width:${p.level >= MAX_LEVEL ? 100 : Math.min(100, p.xp / Math.max(1, xn) * 100)}%"></i><b>${p.level >= MAX_LEVEL ? 'Max level' : fmt(p.xp) + ' / ' + fmt(xn)}</b></div><small>Combat Rating</small><b>${fmt(cr)}</b></div>
             <div class="eqcol">${['ring1', 'ring2', 'feet', 'offhand'].map(eq).join('')}</div>
           </div>
-          <div class="chint" style="margin-top:6px">Your stats grow by themselves with every level. Your gear adds the rest.</div>
         </div>
-        <div class="cright">${right}</div>
-      </div>`;
+        <div class="cright wk-stats">${right}</div>
+      </div>
+      <div class="wk-foot">Your stats grow by themselves with every level. Your gear adds the rest.</div>`;
     const eqEl = $('charBody').querySelector('.paperdoll2');
     UI.bindSlots(eqEl, s => p.equip[s], (s) => equipClick(s), s => equipClick(s), 'equip');
     $('charBody').querySelectorAll('[data-sp]').forEach(b => { const [kind, k] = b.dataset.sp.split(':'); b.onclick = e => UI.pendAdd(kind, k, e.shiftKey ? 10 : 1); b.oncontextmenu = e => { e.preventDefault(); UI.pendRemove(kind, k); }; });
@@ -10531,6 +10619,7 @@ const UI = {
       'Melee Speed': `Represents how often you can perform a melee attack.`,
       'Critical Chance': `Melee / ranged / spell critical chance. Critical hits deal 150% damage.`,
       'Combat Rating': `Overall power of your gear (item level, quality and gems) plus your level. 10,000 is a full set of level 100 Godly items with their gems at level 100.`,
+      'Progression': `Your EXP towards the next level.`,
       'Rank': `Combat Rating ranks: Unproven, Novice (500), Seasoned (1,500), Veteran (3,000), Renowned (4,200), Heroic (6,000), Legendary (7,500), Mythic (9,000).`,
     };
     $('charBody').querySelectorAll('[data-tipk]').forEach(r => { const t = TIPS[r.dataset.tipk]; if (!t || r.dataset.skill) return; r.onmouseenter = e => UI.tip(`<div class="tt-desc stattip">${t}</div>`, e); r.onmouseleave = () => UI.tip(null); });
@@ -10546,6 +10635,7 @@ const UI = {
     $('stashTabs').innerHTML = Array.from({ length: STASH_PAGES }, (_, i) => { const n = S.slice(i * STASH_PAGE, (i + 1) * STASH_PAGE).filter(Boolean).length; return `<button class="stp ${i === pg ? 'on' : ''}" data-drop="stashpage" data-i="${i}" title="Page ${i + 1}: ${n}/${STASH_PAGE} used — drop an item here to move it to this page">${i + 1}</button>`; }).join('');
     $('stashTabs').querySelectorAll('.stp').forEach(b => b.onclick = () => { UI.stashPage = +b.dataset.i; sfx('click', 0.4); UI.refreshStash(); });
     el.innerHTML = S.slice(o, o + STASH_PAGE).map((it, i) => UI.slotHTML(it, `data-i="${o + i}" data-drop="stash"`)).join('');
+    { const u = S.filter(Boolean).length; $('stashFill').style.width = (u / STASH_SIZE * 100) + '%'; $('stashFillT').textContent = `${u} / ${STASH_SIZE}`; }
     $('stashCount').textContent = `Page ${pg + 1}/${STASH_PAGES} · ${S.slice(o, o + STASH_PAGE).filter(Boolean).length}/${STASH_PAGE} · ${S.filter(Boolean).length}/${STASH_SIZE} total · shared by all your characters`;
     const take = i => stashTake(i);
     UI.bindSlots(el, i => S[i], i => take(+i), i => take(+i), 'stash');
@@ -10588,8 +10678,21 @@ const UI = {
     $('combine').onclick = () => combineGemsAtJeweler();
     $('extract').onclick = () => { G.extractMode = !G.extractMode; UI.refreshJeweler(); if (G.extractMode) { UI.open('bag'); log('Click an item in your bag or on your character to extract its gems.', '#d0b0ff'); } };
   },
+  // the header strip of NPC windows: their portrait, name and role (hidden for windows that are not an NPC's)
+  setNpcHead(o) {
+    let por = '';
+    if (o) { if (!o._por) { try { const rg = o.rig || (typeof npcRig === 'function' ? npcRig(o) : null); o._por = rg && FL.meta && rigReady(rg) ? (rigPortrait(rg, 96, '#3a2e22') || '') : ''; } catch (e) { o._por = ''; } } por = o._por; } // (kept once drawn; tried again while the art is still loading)
+    document.querySelectorAll('[data-nh]').forEach(h => {
+      if (!o) { h.classList.add('hidden'); h.innerHTML = ''; return; }
+      h.classList.remove('hidden');
+      h.innerHTML = `${por ? `<img src="${por}" alt="">` : ''}<div class="wk-ht"><b>${esc(o.name || '')}</b><small>${esc(o.title || '')}</small></div>`;
+    });
+    // their art may still be loading (they were off-screen): try again shortly while this NPC's window is up
+    G.npcHeadO = o;
+    if (o && !por) { const n = (o._porTry = (o._porTry | 0) + 1); if (n <= 20) setTimeout(() => { if (G.npcHeadO === o) UI.setNpcHead(o); }, 300); } else if (o) o._porTry = 0;
+  },
   openNpc(o) {
-    const p = P_;
+    const p = P_; UI.setNpcHead(o);
     if (o.role === 'tower') { UI.openTower(o); return; }
     if (o.role === 'quartermaster') { UI.openGoal(o); return; }
     if (o.role === 'arena') { UI.openArena(o); return; }
@@ -10668,17 +10771,19 @@ const UI = {
   openWaystones() {
     const p = P_;
     const all = G.world.waystones;
-    $('waysBody').innerHTML = `<div class="hint">Travel instantly to any waystone you have discovered.</div>` + all.map(w => {
+    const nK = all.filter(w => p.ws.includes(w.id)).length;
+    $('waysBody').innerHTML = `<div class="wk-head" style="margin-bottom:8px"><div class="wk-ht"><b>Waystones</b><small>Travel instantly to any you have found</small></div><div class="wk-hb"><div class="pfbar"><i style="width:${nK / all.length * 100}%"></i><b>${nK} / ${all.length} found</b></div></div></div><div class="wk-sec wk-ways">` + all.map(w => {
       const known = p.ws.includes(w.id), z = w.zone >= 0 ? ZONES[w.zone] : null;
       return `<button class="btn wbtn" ${known ? '' : 'disabled'} data-w="${w.id}">${known ? w.name : 'Undiscovered'}${z ? ` <small>Lv ${z.min}-${z.max}</small>` : ''}</button>`;
-    }).join('');
+    }).join('') + '</div>';
     $('waysBody').querySelectorAll('[data-w]').forEach(b => b.onclick = () => travelTo(b.dataset.w));
     UI.open('ways');
   },
   refreshSpells() {
     if (!UI.open_.spells) return;
     const p = P_, C = CLASSES[p.cls];
-    const tabs = `<div class="hint">${C.name}: ${C.abilities.length} abilities, all learned by level ${Math.max(...C.abilities.map(a => a.lvl))}.</div>`;
+    const nOk = C.abilities.filter(a => p.level >= a.lvl).length, top = Math.max(...C.abilities.map(a => a.lvl));
+    const tabs = `<div class="wk-head" style="margin-bottom:8px"><img src="${abilityIcon(C.abilities.slice().sort((a, b) => a.lvl - b.lvl)[0])}" alt=""><div class="wk-ht"><b>${C.name}</b><small>${C.abilities.length} abilities · all by level ${top}</small></div><div class="wk-hb"><div class="pfbar"><i style="width:${nOk / C.abilities.length * 100}%"></i><b>${nOk} / ${C.abilities.length} learned</b></div></div></div>`;
     const list = C.abilities.slice().sort((a, b) => a.lvl - b.lvl);
     $('spellBody').innerHTML = tabs + list.map(ab => {
       const locked = p.level < ab.lvl, on = p.bar.includes(ab.id);
@@ -10822,8 +10927,8 @@ const UI = {
     $('trackq').innerHTML = h;
   },
   refreshQuestLog() {
-    const p = P_;
-    $('questBody').innerHTML = (p.quests.active.length ? p.quests.active.map(a => { const q = questDef(a.id); return `<div class="qrow"><b>${q.name}</b><p>${q.text}</p><div class="qprog">${a.prog >= q.count ? '✔ Complete — return to the quest-giver' : questGoal(q, a)}</div>${questRewardsHTML(q, a)}</div>`; }).join('') : '<div class="qnote">No active quests. Visit Warden Halvic and Archivist Seln in Cinderhallow.</div>') +
+    const p = P_, ms = Math.min(p.quests.main, QUESTS.length);
+    $('questBody').innerHTML = `<div class="wk-head" style="margin-bottom:8px"><div class="wk-ht"><b>Quest Log</b><small>${p.quests.active.length} active · ${p.quests.done.length} completed</small></div><div class="wk-hb"><div class="pfbar"><i style="width:${ms / QUESTS.length * 100}%"></i><b>Main story ${ms} / ${QUESTS.length}</b></div></div></div>` + (p.quests.active.length ? p.quests.active.map(a => { const q = questDef(a.id); return `<div class="qrow"><b>${q.name}</b><p>${q.text}</p><div class="qprog">${a.prog >= q.count ? '✔ Complete — return to the quest-giver' : questGoal(q, a)}</div>${questRewardsHTML(q, a)}</div>`; }).join('') : '<div class="qnote">No active quests. Visit Warden Halvic and Archivist Seln in Cinderhallow.</div>') +
       `<div class="hint">${p.quests.done.length} quests completed · Main story ${Math.min(p.quests.main, QUESTS.length)}/${QUESTS.length}</div>`;
     bindQuestRewardTips($('questBody'));
   },
@@ -14387,6 +14492,15 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-15c', date: '15 December 2026', title: 'A new look for every window',
+    items: [
+      'Every window now has the same clean look as the Professions window: framed sections with clear titles, tabs you can see at a glance, and rows that light up when you point at them.',
+      'Talking to someone shows their portrait, name and role at the top of their window.',
+      'Character: your name, level, portrait, EXP and Combat Rating sit in the middle of your equipment, and empty slots show a faint outline of what goes there. Stats are grouped under clear headings.',
+      'Inventory, Stash, Abilities, Quest Log and Waystones each have a header with how full or how far along you are.',
+    ],
+  },
+  {
     id: '2026-12-15b', date: '15 December 2026', title: 'The people of Emberwright Hollow',
     items: [
       'Fixed: the masters of Emberwright Hollow, Hadrik, Corra and Ysolde were invisible (only their names showed). Everyone is there now, each dressed for their trade.',
@@ -15572,6 +15686,7 @@ UI.faireWheelSpin = function (idx, text) {
 };
 // the wardrobe (Esc menu): which lantern, trail and title you show
 UI.openWardrobe = function () {
+  UI.setNpcHead(null);
   const p = P_, F = faireOf(p), on = faireOn(), tr = towerRank(p.tower);
   G.faireNpc = null; G.towerNpc = null; $('p_dialog').style.width = '460px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
   const opt = (slot, id, name, col, cur) => `<button class="btn small" data-fw="${slot}|${id}" style="margin:2px;${cur ? 'border-color:var(--gold);color:#fff' : ''}${col ? `;color:${col}` : ''}" ${on ? '' : 'disabled'}>${esc(name)}</button>`;
@@ -15946,6 +16061,7 @@ UI.openHall = function (o, refresh) {
 };
 // ----- the Guild Stash -----
 UI.openGuildStash = function (refresh) {
+  UI.setNpcHead(null);
   const S = G.ghStash, on = ghOn();
   if (!refresh && on) GR.ghStash();
   G.hallNpc = null; G.goalNpc = null; G.towerNpc = null; G.faireNpc = null; G.questNpc = null; G.arenaNpc = null; G.gstashOpen = true;
@@ -17070,7 +17186,7 @@ UI.openSupplies = function (o) {
   UI.open('dialog'); UI.open('bag');
 };
 // ---------- choosing your two main professions (old characters that used more than two) ----------
-UI.openChooseMains = function () {
+UI.openChooseMains = function () { UI.setNpcHead(null);
   const p = P_; if (!p.mainsPick) return;
   UI.closeAll(); G.npcDlg = null; UI.choosePick = (UI.choosePick || []).filter(id => p.mainsPick.includes(id)).slice(0, 2);
   $('dlgTitle').textContent = 'Choose your two professions'; $('p_dialog').style.width = '470px';
