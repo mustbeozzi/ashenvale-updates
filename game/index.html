@@ -737,7 +737,7 @@ body:not(.playing) #announce.below{top:200px}
 .fwtext{font:600 20px Georgia,serif;color:#e0d2bc;text-align:center;line-height:1.6;margin:-4vh 0 28px;text-shadow:0 2px 4px #000}
 .escmenu{left:50%;top:50%;transform:translate(-50%,-50%);padding:26px 26px 22px;background:linear-gradient(180deg,rgba(8,6,5,.86),rgba(8,6,5,.8));border:0;box-shadow:0 0 0 1px rgba(0,0,0,.6),0 12px 40px rgba(0,0,0,.7);display:flex;flex-direction:column;align-items:center;gap:14px;z-index:58}
 .escmenu.hidden{display:none}
-.escmenu .brushbtn{min-width:270px;flex:none}
+.escmenu .brushbtn{box-sizing:border-box;width:390px;min-width:0;padding-left:40px;padding-right:40px;white-space:nowrap;flex:none}
 .escmenu{max-height:none;overflow:visible} /* (it is drawn smaller to fit the window instead: fitEscMenu) */
 
 /* ===== window kit: the Professions window's look, shared by every window ===== */
@@ -771,7 +771,7 @@ body:not(.playing) #announce.below{top:200px}
 #charBody .wk-stats .wk-row .pbtn{display:none}
 /* inventory */
 #p_bag .wk-pad{padding:7px}
-#p_bag #bagGrid{grid-template-columns:repeat(8,40px)}
+#p_bag #bagGrid{grid-template-columns:repeat(8,40px);max-height:none;overflow:visible}#p_bag{max-height:none}#p_bag .pb{overflow:visible}
 #p_bag .bagslots{margin:0 auto 0 0;padding:0;border:0;gap:4px}#p_bag .wk-bar{gap:8px}.wk-bl{font:600 11px var(--serif);color:var(--gold);letter-spacing:.6px;text-transform:uppercase}
 #p_bag .bagslots>span{display:none}
 #charBody .cgrp.wk-sec{margin:0 0 8px;padding:0 0 3px}#charBody .cgrp.wk-sec::before{content:attr(data-t);display:block;padding:6px 9px 4px;margin-bottom:3px;font:600 11px var(--serif);color:var(--gold);letter-spacing:.6px;text-transform:uppercase;border-bottom:1px solid rgba(58,46,34,.6)}
@@ -832,6 +832,22 @@ body:not(.playing) #announce.below{top:200px}
 #lootList .lrow:hover{background:rgba(255,220,160,.06);box-shadow:inset 2px 0 0 var(--gold)}
 #lootList .lrow span{font:600 13px var(--serif)}#lootList .lrow span small{display:block;margin-top:1px;font:11px var(--sans);color:var(--dim)}
 #p_loot .lfoot.wk-bar{margin-top:8px;padding:6px 8px;border-top:1px solid #3a2e22}
+/* Drop Rates window */
+#dropsBody .wk-tabs{margin:8px 0}
+.dr2-lv{margin-left:auto;display:flex;align-items:center;gap:5px;font:600 12px var(--serif);color:#c8b890}.dr2-lv input{width:52px;height:24px;text-align:center;background:rgba(0,0,0,.5);border:1px solid #4a3a28;color:#f0e8d8;font:12px var(--sans)}
+.dr2-lv .btn.small{padding:2px 8px;min-width:24px}.dr2-lv em{font-style:normal;font:11.5px var(--sans);color:var(--dim);margin-left:6px}
+.dr2-main{display:grid;grid-template-columns:200px 1fr;gap:10px;min-height:0}
+.dr2-left{padding:3px 0;align-self:start}.dr2-left .wk-sh+.dr2-r{margin-top:2px}.dr2-left .dr2-r+.wk-sh{margin-top:6px;border-top:1px solid rgba(58,46,34,.6)}
+.dr2-r{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:4px 10px;font:600 12.5px var(--serif);color:#e0d4bc;cursor:pointer}
+.dr2-r em{font:10.5px var(--sans);font-style:normal;color:var(--dim)}.dr2-r:hover{background:rgba(255,220,160,.06)}.dr2-r.on{background:rgba(217,164,65,.14);box-shadow:inset 2px 0 0 var(--gold);color:var(--gold2)}
+.dr2-right{min-width:0}.dr2-right .wk-sec+.wk-sec{margin-top:8px}
+.dr2-dh{margin:0 0 8px}.dr2-dh b{display:block;font:600 15px var(--serif);color:var(--gold2)}.dr2-dh small{color:var(--dim);font-size:11.5px}
+.dr2-pad{padding:7px 10px 8px}
+.dr2-big{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.dr2-big b{font:600 15px var(--sans);color:#f0e8d8}.dr2-big small{color:var(--dim);font-size:11.5px}
+.dr2-bar{display:flex;height:10px;border:1px solid #3a2e22;background:#0b0908;overflow:hidden}.dr2-bar i{display:block;height:100%;opacity:.85}
+.dr2-leg{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:5px;font-size:11.5px;color:#c8c0b0}.dr2-leg span{display:flex;align-items:center;gap:4px}.dr2-leg i{display:inline-block;width:8px;height:8px}.dr2-leg b{color:#f0e8d8;font-weight:600}
+.dr2-pad .wk-row{padding:3px 0}.dr2-pad .wk-row:hover{box-shadow:none;background:none}
+.wk-row small{font:11px var(--sans);color:var(--dim)}
 </style>
 </head>
 <body>
@@ -901,7 +917,7 @@ body:not(.playing) #announce.below{top:200px}
 <b>U</b><span>Drop rates for monsters, chests and dungeons</span><b>Mouse wheel</b><span>Zoom</span><b>Esc</b><span>Close windows · clear your target · then open the menu (Resume / Settings / Quit)</span></div>
 <p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Cinderhallow open at levels 40, 60, 80 and 100. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt).</div></div></div>
 
-<div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escNotes">Update Log</button><button class="brushbtn" id="escWardrobe">Wardrobe</button><button class="brushbtn" id="escGear">Gear Guide</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Exit Game</button><button class="brushbtn" id="escResume">Resume Game</button></div>
+<div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escNotes">Update Log</button><button class="brushbtn" id="escWardrobe">Wardrobe</button><button class="brushbtn" id="escGear">Gear Guide</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Character Screen</button><button class="brushbtn" id="escResume">Resume Game</button></div>
 <div id="p_settings" class="panel frame hidden" style="left:50%;top:60px;transform:translateX(-50%);width:640px;max-height:calc(100vh - 90px)"><div class="ph"><h3>Settings</h3><span class="x" onclick="UI.close('settings')">✕</span></div><div class="pb" id="settingsBody"></div></div>
 <div id="p_gemsock" class="panel frame hidden" style="width:420px"><div class="ph"><h3>Gem Socketing</h3><span class="x" onclick="UI.close('gemsock')">✕</span></div><div class="pb" id="gsBody"></div></div>
 <div id="p_enchant" class="panel frame hidden" style="width:400px"><div class="ph"><h3>Enchanting</h3><span class="x" onclick="UI.close('enchant')">✕</span></div><div class="pb" id="enchBody"></div></div>
@@ -912,7 +928,7 @@ body:not(.playing) #announce.below{top:200px}
 <div id="p_trade" class="panel frame hidden" style="left:50%;top:80px;transform:translateX(-50%);width:470px"><div class="ph"><h3>Trade</h3><span class="x" onclick="UI.close('trade')">✕</span></div><div class="pb" id="tradeBody"></div></div>
 <div id="ctxmenu" class="frame hidden"></div>
 <div id="netpops"></div>
-<div id="p_drops" class="panel frame hidden" style="left:50%;top:70px;transform:translateX(-50%);width:560px;max-height:calc(100vh - 110px)"><div class="ph"><h3>Drop Rates</h3><span class="x" onclick="UI.close('drops')">✕</span></div><div class="pb" id="dropsBody"></div></div>
+<div id="p_drops" class="panel frame hidden" style="left:50%;top:70px;transform:translateX(-50%);width:760px;max-width:96vw;max-height:calc(100vh - 110px)"><div class="ph"><h3>Drop Rates</h3><span class="x" onclick="UI.close('drops')">✕</span></div><div class="pb" id="dropsBody"></div></div>
 <div id="tooltip"></div>
 <div id="death" class="hidden"><h1>YOU DIED</h1><div id="rezBtns" style="display:flex;flex-direction:column;gap:8px;margin-bottom:10px"></div><button class="btn big" id="respawnBtn">Return to Cinderhallow</button></div>
 <div id="title" class="hidden"><div id="titleInner"></div></div>
@@ -5027,7 +5043,7 @@ function wchestGold(L, t) { return chestGold(L) * (1 + t * 0.6); }
 // solo vaults 2.3x at the bottom rising to ~6x near level 90, group hoards 4-5x at level 40 rising to 10x at level 100.
 function vaultMult(L, kind) { const f = Math.pow(clamp(L, 1, 100) / 100, 1.5); return kind === 'group' ? 3 + 7 * f : 2.3 + 4.7 * f; }
 function vaultGold(L, kind) { return wchestGold(L, 2) * vaultMult(L, kind); }
-function wchestLoot(t) { return { q: 'wchest', gearN: t >= 3 ? 2 : 1, gear: 0.6 + t * 0.08, gem: 0.15 + t * 0.1, gemLvl: t * 4, orbBonus: t * 0.4, potion: 0.4, mat: 0.5 }; }
+function wchestLoot(t) { return { q: 'wchest', gearN: t >= 3 ? [2, 2] : [1, 1], gear: 0.6 + t * 0.08, gem: 0.15 + t * 0.1, gemLvl: t * 4, orbBonus: t * 0.4, potion: 0.4, mat: 0.5 }; }
 // exact odds, for the viewer
 function qualityOdds(src, level, mf = 0, boost = 0, minQ = 0) {
   const T = DROP_TABLES[src], m = 1 + mf, g = T.g * m, h = (T.dungeon || level >= 50 ? T.h : 0) * m;
@@ -10475,6 +10491,23 @@ const UI = {
       el.oncontextmenu = e => { e.preventDefault(); onRight(i, e); UI.tip(null); };
     });
   },
+  // the inventory never scrolls: with more slots (bags) the grid gets wider instead of taller, and the window is kept
+  // fully on the screen (it moves up if its bottom would go off it)
+  fitBag() {
+    if (!UI._fbRes) { UI._fbRes = 1; addEventListener('resize', () => UI.fitBag()); }
+    const P = $('p_bag'), el = $('bagGrid'); if (!P || !el || !P_ || P.classList.contains('hidden')) return;
+    const n = P_.bag.length, z = typeof LAYOUT !== 'undefined' ? LAYOUT.zoomOf(P) : 1, cell = 43;
+    const chrome = P.offsetHeight - el.offsetHeight; // (the header, frames and bottom bar around the grid)
+    // first: as wide as needed to fit below where the window stands now (it keeps clear of the minimap); only when even
+    // 16 columns would not fit there does it move up
+    const top = Math.max(8, P.getBoundingClientRect().top), rowsHere = Math.floor(((innerHeight - 8 - top) / z - chrome + 3) / cell), rowsAll = Math.floor(((innerHeight - 16) / z - chrome + 3) / cell);
+    const rowsMax = Math.max(5, Math.ceil(n / 16) <= rowsHere ? rowsHere : rowsAll);
+    const cols = Math.max(8, Math.min(16, Math.ceil(n / rowsMax)));
+    if (el.dataset.cols !== String(cols)) { el.dataset.cols = cols; el.style.gridTemplateColumns = `repeat(${cols},40px)`; }
+    const r = P.getBoundingClientRect();
+    if (r.bottom > innerHeight - 8) { P.style.transform = 'none'; P.style.bottom = 'auto'; P.style.top = Math.max(8, Math.round((innerHeight - 8 - r.height) / z)) + 'px'; }
+    if (r.right > innerWidth - 4) { P.style.right = 'auto'; P.style.left = Math.max(4, Math.round((innerWidth - 4 - r.width) / z)) + 'px'; }
+  },
   refreshBag() {
     if (!P_) return;
     const p = P_, el = $('bagGrid');
@@ -10502,6 +10535,7 @@ const UI = {
       $('bagSub').textContent = `${p.bag.length} slots · ${nb} of 4 bags worn`;
       const hi = $('bagHeadIcon'); if (hi && !hi.src && typeof PROF_ITEMS !== 'undefined' && PROF_ITEMS.lpack2) hi.src = itemIcon({ kind: 'prof', id: 'lpack2', qty: 1 }); }
     UI.bindSlots(el, i => p.bag[i], (i, e) => bagClick(+i, e), i => bagRight(+i), 'bag');
+    UI.fitBag();
     if (UI.open_.enchant && !DRAG.active) UI.refreshEnchant();
     if (UI.open_.gemsock && !DRAG.active) UI.refreshGemSock();
   },
@@ -12300,22 +12334,65 @@ function lootCard(C, L, title, extra = '') {
     ${['mob', 'elite', 'named', 'dmob', 'delite'].includes(C.q) ? Object.keys(KEYS).map(id => { const ch = keyChance(id, { lvl: L, elite: C.q === 'elite' || C.q === 'delite', named: C.q === 'named' }); return ch ? `<div class="drrow"><span>${KEYS[id].name}</span><b>${pct(ch)}</b></div>` : ''; }).join('') : ''}
     ${C.potion ? `<div class="drrow"><span>Potions</span><b>${pct(C.potion)}</b></div>` : ''}${C.mat ? `<div class="drrow"><span>Materials</span><b>${pct(C.mat)} (55% when a quest needs them)</b></div>` : ''}</div>`;
 }
+// the Drop Rates window, laid out like the Professions window: the sources on the left, the picked one in detail on the right
+const DR_SECS = [['world', 'World monsters'], ['chests', 'World chests'], ['dungeon', 'Dungeons']];
+function drSources(L) {
+  const W = [['mob', LOOT.mob, 'Normal monster', ''], ['elite', LOOT.elite, 'Elite monster', 'gold name'], ['named', LOOT.named, 'Zone champion', 'one per zone'], ['wboss', LOOT.wboss, 'World boss', '']];
+  const D = [['delite', LOOT.delite, 'Elite', 'group dungeon'], ['dchest', LOOT.dchest, 'Chest', 'group dungeon'], ['dboss', LOOT.dboss, 'Boss', 'group dungeon'], ['dfinal', LOOT.dfinal, 'Hoard', 'group dungeon'],
+    ['belite', LOOT.belite, 'Elite', 'solo dungeon'], ['bchest', LOOT.bchest, 'Chest', 'solo dungeon'], ['bboss', LOOT.bboss, 'Boss', 'solo dungeon'], ['bfinal', LOOT.bfinal, 'Vault', 'solo dungeon']];
+  const C = CHEST_TIERS.map((T, t) => ['ch' + t, Object.assign(wchestLoot(t), { chestT: t }), T.name, 'world chest']);
+  return { world: W, chests: C, dungeon: D };
+}
+// a bar split into parts, each in its colour, with the shares written under it
+function drSplit(parts) {
+  const P = parts.filter(x => x[1] > 0), tot = P.reduce((a, x) => a + x[1], 0) || 1;
+  return `<div class="dr2-bar">${P.map(([n, v, c]) => `<i style="width:${v / tot * 100}%;background:${c}" title="${n} ${pct(v / tot)}"></i>`).join('')}</div>
+    <div class="dr2-leg">${P.map(([n, v, c]) => `<span><i style="background:${c}"></i>${n} <b>${pct(v / tot)}</b></span>`).join('')}</div>`;
+}
+function drDetail(key, C, L, title, sub) {
+  const t = gearTierFor(clamp(L, 1, MAX_LEVEL)), T = GEAR_TIERS[t], row = (l, v) => `<div class="wk-row"><span>${l}</span><b>${v}</b></div>`;
+  const sec = (h, body) => `<div class="wk-sec"><div class="wk-sh">${h}</div><div class="dr2-pad">${body}</div></div>`;
+  let h = `<div class="dr2-dh"><b>${esc(title)}</b><small>${esc(sub || '')}${sub ? ' · ' : ''}level ${L}</small></div>`;
+  // gear
+  const w = C.chestT !== undefined ? GEAR_Q.wchest : (GEAR_Q[C.q] || GEAR_Q.mob), qs = w.map((x, i) => [RARITY[i].name, x, RARITY[i].color]);
+  const per = C.gearN ? (Array.isArray(C.gearN) ? (C.gearN[0] === C.gearN[1] ? C.gearN[0] : C.gearN[0] + '–' + C.gearN[1]) : C.gearN) + ` item${(Array.isArray(C.gearN) ? C.gearN[1] : C.gearN) > 1 ? 's' : ''}${C.gear !== undefined ? ', each ' + pct(C.gear) : ''}` : `${pct(C.gear)} per kill`;
+  const O = C.boss && BOSS_ODDS[C.boss];
+  h += sec('Gear', `<div class="dr2-big"><b>${per}</b><small>${T.word} tier gear (tier ${t + 1})</small></div>${drSplit(qs)}
+    ${C.champ ? row(`And a <span style="color:${RARITY[2].color}">Blessed</span> piece every kill`, `<span style="color:${RARITY[3].color}">Holy</span> instead 10%`) : ''}
+    ${O ? row(`A <span style="color:${RARITY[3].color}">Holy</span> tier item`, O[0] >= 1 ? 'every kill' : pct(O[0])) + row(`One of its <span style="color:${RARITY[4].color}">Godly</span> items`, pct(O[1])) : ''}`);
+  // gems
+  if (C.gem) { const g = gemOdds(L, gemBonus(C)); h += sec('Gems', `<div class="dr2-big"><b>${C.gemN > 1 ? C.gemN + ' × ' : ''}${pct(C.gem)}</b><small>chance of a gem</small></div>${drSplit(g.map((x, i) => [GEM_TIERS[i] || 'Regular', x, ['#8a8478', '#b8b0a0', '#d8d0c0', '#e8d890', '#f0b860', '#ff9050'][i] || '#d0c8b8']))}`); }
+  // gold and the rest
+  let o = '';
+  if (C.chestT !== undefined) o += row('Gold', `about ${fmt(Math.round(wchestGold(L, C.chestT)))}g`);
+  else if (C.gold !== undefined) o += row('Gold', `${pct(C.gold)} · ${Math.round((2 + L * 1.6) * C.goldMul)}–${Math.round(2.2 * (2 + L * 1.6) * C.goldMul)}g`);
+  else if (C.goldK) o += row('Gold', `about ${fmt(Math.round(chestGold(L) * C.goldK))}g`);
+  if (['mob', 'elite', 'named', 'dmob', 'delite'].includes(C.q)) for (const id of Object.keys(KEYS)) { const ch = keyChance(id, { lvl: L, elite: C.q === 'elite' || C.q === 'delite', named: C.q === 'named' }); if (ch) o += row(KEYS[id].name, pct(ch)); }
+  if (C.potion) o += row('Potions', pct(C.potion));
+  if (C.mat) o += row('Materials', `${pct(C.mat)} <small>(55% when a quest needs them)</small>`);
+  if (o) h += `<div class="wk-sec"><div class="wk-sh">Gold and more</div><div class="wk-rows">${o}</div></div>`;
+  return h;
+}
 function dropRatesHTML() {
-  const L = UI.drLvl || P_.level, sec = UI.drSec || 'world';
-  let h = `<div class="drtop"><label>Level</label><input type="number" id="drLvl" min="1" max="110" value="${L}"></div>
-    <div class="spelltabs">${[['world', 'World monsters'], ['chests', 'World chests'], ['dungeon', 'Dungeons']].map(([k, l]) => `<button class="btn small ${sec === k ? 'on' : ''}" data-drsec="${k}">${l}</button>`).join('')}</div>`;
-  if (sec === 'world') h += lootCard(LOOT.mob, L, 'Normal monster') + lootCard(LOOT.elite, L, 'Elite monster', ' <small>gold name</small>') + lootCard(LOOT.named, L, 'Zone champion', ' <small>★ one per zone</small>') + lootCard(LOOT.wboss, L, 'World boss');
-  else if (sec === 'chests') h += `<table class="drtable"><tr><th>Chest</th><th>Tier gear</th><th>Gems</th><th>Gold</th></tr>${CHEST_TIERS.map((T, t) => { const C = wchestLoot(t); return `<tr><td>${T.name}</td><td>${C.gearN} × ${pct(C.gear)}</td><td>${C.gem ? pct(C.gem) : '—'}</td><td>about ${fmt(Math.round(wchestGold(L, t)))}g</td></tr>`; }).join('')}</table><div class="drq">${qChips([...GEAR_Q.wchest.map(x => x / GEAR_Q.wchest.reduce((a, b) => a + b, 0)), 0])}</div>`;
-  else h += lootCard(LOOT.delite, L, 'Group dungeon elite') + lootCard(LOOT.dchest, L, 'Group dungeon chest') + lootCard(LOOT.dboss, L, 'Group dungeon boss') + lootCard(LOOT.dfinal, L, 'Group dungeon hoard')
-    + lootCard(LOOT.belite, L, 'Solo dungeon elite') + lootCard(LOOT.bchest, L, 'Solo dungeon chest') + lootCard(LOOT.bboss, L, 'Solo dungeon boss') + lootCard(LOOT.bfinal, L, 'Solo dungeon vault');
-  h += `<div class="hint">Every item is always the same. Holy and Godly drops are for your own class 3 times in 4. Which boss drops which items: the Gear Guide (Esc menu), or "Drops" on a boss you target.</div>`;
+  const L = clamp(UI.drLvl || P_.level, 1, MAX_LEVEL), sec = UI.drSec || 'world', S = drSources(L), list = S[sec] || S.world;
+  if (!list.some(x => x[0] === UI.drPick)) UI.drPick = list[0][0];
+  const cur = list.find(x => x[0] === UI.drPick), t = gearTierFor(clamp(L, 1, MAX_LEVEL));
+  let h = `<div class="wk-head"><div class="wk-ht"><b>Drop Rates</b><small>What drops, and how often</small></div>
+    <div class="dr2-lv"><span>Level</span><button class="btn small" data-drl="-1">−</button><input type="number" id="drLvl" min="1" max="${MAX_LEVEL}" value="${L}"><button class="btn small" data-drl="1">+</button><em>${GEAR_TIERS[t].word} · tier ${t + 1}</em></div></div>
+    <div class="wk-tabs">${DR_SECS.map(([k, l]) => `<button class="wk-tab ${sec === k ? 'on' : ''}" data-drsec="${k}">${l}</button>`).join('')}</div>
+    <div class="dr2-main"><div class="dr2-left wk-sec">${list.map(([k, , n, sb], i) => (sec === 'dungeon' && (i === 0 || i === 4) ? `<div class="wk-sh">${i ? 'Solo dungeons' : 'Group dungeons'}</div>` : '') + `<div class="dr2-r ${k === UI.drPick ? 'on' : ''}" data-drp="${k}"><span>${esc(n)}</span>${sb && sec === 'world' ? `<em>${esc(sb)}</em>` : ''}</div>`).join('')}</div>
+    <div class="dr2-right">${drDetail(cur[0], cur[1], L, cur[2], cur[3])}</div></div>
+    <div class="wk-foot">Every item is always the same. Holy and Godly drops are for your own class 3 times in 4. Which boss drops which items: the Gear Guide (Esc menu), or "Drops" on a boss you target.</div>`;
   return h;
 }
 UI.refreshDrops = function () {
   if (!UI.open_.drops) return;
   const B = $('dropsBody'); B.innerHTML = dropRatesHTML();
-  $('drLvl').onchange = () => { UI.drLvl = clamp(parseInt($('drLvl').value, 10) || 1, 1, 110); UI.refreshDrops(); };
-  B.querySelectorAll('[data-drsec]').forEach(b => b.onclick = () => { UI.drSec = b.dataset.drsec; UI.refreshDrops(); });
+  const setL = v => { UI.drLvl = clamp(parseInt(v, 10) || 1, 1, MAX_LEVEL); UI.refreshDrops(); };
+  $('drLvl').onchange = () => setL($('drLvl').value);
+  B.querySelectorAll('[data-drl]').forEach(b => b.onclick = () => setL((UI.drLvl || P_.level) + +b.dataset.drl));
+  B.querySelectorAll('[data-drsec]').forEach(b => b.onclick = () => { UI.drSec = b.dataset.drsec; UI.drPick = null; sfx('click', 0.4); UI.refreshDrops(); });
+  B.querySelectorAll('[data-drp]').forEach(b => b.onclick = () => { UI.drPick = b.dataset.drp; sfx('click', 0.4); UI.refreshDrops(); });
 };
 
 // ---------- Online players: moderation and staff ranks (on the game server, checked there) ----------
@@ -14507,6 +14584,16 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15e', date: '15 December 2026', title: 'Character Screen, Drop Rates and world chests',
+    items: [
+      'The Esc menu has a Character Screen button in place of Exit Game: it takes you back to your characters, so you can switch to another one without logging in again.',
+      'The Drop Rates window has a new look: pick a monster, chest or dungeon stage on the left to see its gear, gems, gold and more, with a bar showing the quality split.',
+      'Fixed: world chests drop tier gear again, as the Drop Rates window shows: crates and Iron Chests usually 1 piece, Strongboxes and Ebony Chests up to 2. Before, they gave none.',
+      'Your bags never need scrolling any more: the window grows wider to fit all your slots.',
+      'Fixed: switching characters quickly no longer moves the new character to where the last one stood.',
+    ],
+  },
   {
     id: '2026-12-15d', date: '15 December 2026', title: 'A new loot window',
     items: [
@@ -17597,6 +17684,12 @@ setInterval(() => { const on = G.mode === 'play'; if (document.body.classList.co
 // rank of one of my characters on the game server: Owner only for the owner's own character(s), staff ranks per account
 function srvRankFor(name) { return (G.srvOwnerChars || []).includes(String(name || '').toLowerCase()) ? 'owner' : G.srvAcctRank || null; }
 function logout() { PLAY.stop(); saveGame(); try { NET.party = null; NET.trade = null; } catch (e) { } if (window.SRV) window.SRV.logout(); showLogin('You have been logged out.'); }
+// back to the character list (still logged in): leave the world, save, and pick or create a character there
+function toCharacterScreen() {
+  PLAY.stop(); saveGame(); try { NET.party = null; NET.trade = null; } catch (e) { }
+  if (window.SRV && window.SRV.setChar) window.SRV.setChar('');
+  showTitle();
+}
 function exitGame() {
   saveGame(); G.mode = 'title'; UI.closeAll();
   $('hud').classList.add('hidden'); $('title').classList.add('hidden'); $('login').classList.add('hidden'); $('farewell').classList.remove('hidden');
@@ -17856,7 +17949,7 @@ async function boot() {
   $('escWardrobe').onclick = () => { UI.close('escmenu'); UI.openWardrobe(); };
   $('escGear').onclick = () => { UI.close('escmenu'); UI.openGearGuide(); };
   $('escLogout').onclick = () => { UI.close('escmenu'); logout(); };
-  $('escExit').onclick = () => { UI.close('escmenu'); exitGame(); };
+  $('escExit').onclick = () => { UI.close('escmenu'); toCharacterScreen(); };
   $('escResume').onclick = () => UI.close('escmenu');
   addEventListener('resize', () => { if (UI.open_ && UI.open_.escmenu) fitEscMenu(); });
   $('loading').classList.add('hidden');

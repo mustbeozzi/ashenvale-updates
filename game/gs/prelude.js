@@ -976,12 +976,13 @@ SRV.liveOf = function (s) {
     try { buffs.push(JSON.parse(JSON.stringify(o))); } catch (e) { }
   }
   const cds = {}; for (const k in p.cds) if (p.cds[k] > 0) cds[k] = p.cds[k];
-  return { v: 1, where: I === SRV.world ? 'w' : faire ? 'faire' : 'run', x: p.x, y: p.y, hp: p.hp, mp: p.mp, absorb: p.absorb || 0, dead: !!p.dead, buffs, cds,
+  return { v: 1, name: String(p.name || ''), where: I === SRV.world ? 'w' : faire ? 'faire' : 'run', x: p.x, y: p.y, hp: p.hp, mp: p.mp, absorb: p.absorb || 0, dead: !!p.dead, buffs, cds,
     gcd: p.gcd || 0, potCd: p.potCd || 0, combatT: p.combatT || 0, back: s.returnPos ? { x: s.returnPos.x, y: s.returnPos.y } : null, party: s.party || null, ft: s.ftName || null,
     move: Object.keys(s.move || {}).filter(k => s.move[k]), q: s.lastSeq | 0, tgt: p.target && p.target.nid && !p.target.dead ? p.target.nid : 0, atk: !!p.attacking, at: Date.now() };
 };
 SRV.liveApply = function (s, L) {
   if (!L || L.v !== 1) return;
+  if (L.name !== undefined && String(L.name).toLowerCase() !== String(s.p.name || '').toLowerCase()) return; // (kept per account: only for the same character, not one switched to on the character screen)
   const p = s.p, age = Math.max(0, (Date.now() - (+L.at || Date.now())) / 1000); if (age > 120) return; // too long ago: as from the save
   const ok = (x, y) => Number.isFinite(x) && Number.isFinite(y);
   if (L.where === 'faire' && SRV.hasFaire && SRV.faire.open && SRV.faire.inst && ok(L.x, L.y) && !SRV.faire.inst.map.blocked(L.x, L.y)) {
