@@ -825,6 +825,13 @@ body:not(.playing) #announce.below{top:200px}
 .btn.small[data-atab],.btn.small[data-htab],.btn.small[data-twc],.btn.small[data-tptab],.spelltabs .btn.small{background:rgba(0,0,0,.3);border:1px solid #3a2e22;border-radius:0;box-shadow:none;text-shadow:none;color:#b8a888;font:600 12px var(--serif);padding:4px 10px;letter-spacing:.3px}
 .btn.small[data-atab]:hover,.btn.small[data-htab]:hover,.btn.small[data-twc]:hover,.btn.small[data-tptab]:hover,.spelltabs .btn.small:hover{border-color:#6a5030;color:#f0e0c0}
 .btn.small[data-atab][style*="var(--gold)"],.btn.small[data-htab][style*="var(--gold)"],.btn.small[data-twc][style*="var(--gold)"],.btn.small[data-tptab][style*="var(--gold)"],.spelltabs .btn.small.on{background:rgba(217,164,65,.1);border-color:var(--gold)!important;color:var(--gold2)!important}
+/* loot window */
+#p_loot .ph h3{color:var(--gold2)}#lootHead{margin-bottom:8px}#lootHead>img{object-fit:cover}
+#lootList.wk-sec{padding:3px 0}
+#lootList .lrow{padding:4px 8px;border:0;gap:10px}#lootList .lrow+.lrow{border-top:1px solid rgba(58,46,34,.6)}
+#lootList .lrow:hover{background:rgba(255,220,160,.06);box-shadow:inset 2px 0 0 var(--gold)}
+#lootList .lrow span{font:600 13px var(--serif)}#lootList .lrow span small{display:block;margin-top:1px;font:11px var(--sans);color:var(--dim)}
+#p_loot .lfoot.wk-bar{margin-top:8px;padding:6px 8px;border-top:1px solid #3a2e22}
 </style>
 </head>
 <body>
@@ -871,7 +878,7 @@ body:not(.playing) #announce.below{top:200px}
   <div id="fps"></div>
   <div id="godTag" class="hidden">GOD MODE</div>
 </div>
-<div id="p_loot" class="panel frame hidden" style="width:280px"><div class="ph"><h3 id="lootTitle">Loot</h3><span class="x" onclick="UI.close('loot')">✕</span></div><div class="pb"><div id="lootList"></div><div class="lfoot"><button class="btn" id="lootAllBtn">Loot All</button><small>F = loot all</small></div></div></div>
+<div id="p_loot" class="panel frame hidden" style="width:300px"><div class="ph"><h3 id="lootTitle">Loot</h3><span class="x" onclick="UI.close('loot')">✕</span></div><div class="pb"><div class="wk-head" id="lootHead"></div><div id="lootList" class="wk-sec"></div><div class="lfoot wk-bar"><small>Click an item to take it · F takes all</small><button class="btn small" id="lootAllBtn">Loot All</button></div></div></div>
 <div id="p_bag" class="panel frame hidden"><div class="ph"><h3>Inventory</h3><span class="x" onclick="UI.close('bag')">✕</span></div><div class="pb"><div class="wk-head"><img id="bagHeadIcon" alt=""><div class="wk-ht"><b>Inventory</b><small id="bagSub"></small></div><div class="wk-hb"><div class="pfbar"><i id="bagFill"></i><b id="bagCount"></b></div></div></div><div class="wk-sec" style="margin-top:8px"><div class="wk-pad"><div id="bagGrid" class="grid"></div></div></div><div class="wk-bar"><span class="wk-bl">Bags</span><div id="bagSlots" class="bagslots"></div><span id="bagGold" class="wk-gold"></span><button class="btn small" id="sortBag">Sort</button></div></div></div>
 <div id="p_char" class="panel frame hidden" style="width:600px"><div class="ph"><h3>Character</h3><span class="x" onclick="UI.close('char')">✕</span></div><div class="pb" id="charBody"></div></div>
 <div id="p_stash" class="panel frame hidden"><div class="ph"><h3>Stash</h3><span class="x" onclick="UI.close('stash')">✕</span></div><div class="pb"><div class="wk-head" style="margin-bottom:8px"><div class="wk-ht"><b>Stash</b><small>Shared by all your characters</small></div><div class="wk-hb"><div class="pfbar"><i id="stashFill"></i><b id="stashFillT"></b></div></div></div><div id="stashTabs"></div><div id="stashGrid" class="grid"></div><div class="pfoot"><button class="btn small" id="sortStash">Sort</button><span id="stashCount"></span></div><div class="hint">Drag items between your bag and stash, or click to move them.</div></div></div>
@@ -10272,11 +10279,20 @@ const UI = {
   refreshLoot(place) {
     const src = G.lootSrc, el = $('p_loot');
     if (!hasLoot(src)) { UI.close('loot'); return; }
-    $('lootTitle').textContent = lootName(src);
+    $('lootTitle').textContent = 'Loot';
+    { // the header: who or what it came from, and how much is left in it
+      let img = '';
+      try { if (src.def) img = monsterPortrait(src); else { const d = buildChest(src.tier !== undefined ? src.tier : src.kind || 'small', true), c = d && (d.c || d); img = c && c.toDataURL ? c.toDataURL() : ''; } } catch (e) { img = ''; }
+      const what = src.def ? `${src.boss ? 'Boss' : src.named ? 'Named' : src.elite ? 'Elite' : 'Monster'}${src.lvl ? ' · Level ' + src.lvl : ''}` : 'Chest', n = src.loot.length;
+      $('lootHead').innerHTML = `${img ? `<img src="${img}" alt="">` : ''}<div class="wk-ht"><b>${esc(lootName(src))}</b><small>${what} · ${n} ${n === 1 ? 'thing' : 'things'} left</small></div>`;
+      // its art may still be loading (like the target frame): draw the header again shortly until the real portrait is there
+      if (src.def && src.rig && !ART.iconURL['fmp_' + src.key] && (src._lpTry = (src._lpTry | 0) + 1) <= 15) setTimeout(() => { if (G.lootSrc === src && UI.open_.loot) UI.refreshLoot(true); }, 400);
+    }
+    const sub = it => it.kind === 'gear' ? `${RARITY[it.rarity].name}${BASES[it.base] ? ' ' + (BASES[it.base].slot === 'weapon' ? 'weapon' : BASES[it.base].slot === 'offhand' ? 'off-hand' : SLOT_NAMES[BASES[it.base].slot] || '') : ''} · Level ${it.ilvl || it.lvl || 1}` : it.qty > 1 ? `Stack of ${it.qty}` : (it.kind === 'gem' ? 'Gem' : it.kind === 'potion' ? 'Potion' : it.kind === 'key' ? 'Key' : 'Material');
     $('lootList').innerHTML = src.loot.map((e, i) => {
-      if (e.gold) return `<div class="lrow" data-li="${i}"><div class="islot"><img src="${dropSprite('gold') ? dropSprite('gold').toDataURL() : ''}"></div><span style="color:#f0d060">${e.gold} Gold</span></div>`;
+      if (e.gold) return `<div class="lrow" data-li="${i}"><div class="islot"><img src="${dropSprite('gold') ? dropSprite('gold').toDataURL() : ''}"></div><span style="color:#f0d060">${e.gold} Gold<small>Coins</small></span></div>`;
       const it = e.item;
-      return `<div class="lrow" data-li="${i}">${UI.slotHTML(it)}<span style="color:${itemColor(it)}">${esc(itemName(it))}${it.qty > 1 ? ' x' + it.qty : ''}</span></div>`;
+      return `<div class="lrow" data-li="${i}">${UI.slotHTML(it)}<span style="color:${itemColor(it)}">${esc(itemName(it))}${it.qty > 1 ? ' x' + it.qty : ''}<small>${esc(sub(it))}</small></span></div>`;
     }).join('');
     $('lootList').querySelectorAll('.lrow').forEach(r => {
       const i = +r.dataset.li, e = src.loot[i];
@@ -14491,6 +14507,13 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15d', date: '15 December 2026', title: 'A new loot window',
+    items: [
+      'The loot window shows who or what the loot came from (its portrait and level, or the chest) and how many things are left in it.',
+      'Each item shows its quality and level under its name, so you can see at a glance what is worth taking.',
+    ],
+  },
   {
     id: '2026-12-15c', date: '15 December 2026', title: 'A new look for every window',
     items: [
