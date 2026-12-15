@@ -3010,6 +3010,12 @@ async function loadAssets(progress) {
       const [mw, mp] = await Promise.all([fetch('spr/mstalls.json?v=1').then(r => r.json()), loadImg('spr/mstalls.webp?v=1')]);
       WA.propImg3 = mp; for (const k in mw.props) WA.props[k] = mw.props[k];
     } catch (e) { console.warn('stall art load failed', e); }
+    // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
+    try {
+      const [wj, wi, fj, fi] = await Promise.all([fetch('spr/water.json?v=1').then(r => r.json()), loadImg('spr/water.webp?v=1'), fetch('spr/wfall.json?v=1').then(r => r.json()), loadImg('spr/wfall.webp?v=1')]);
+      WA.wsurf = []; for (let k = 0; k < wj.n; k++) { const c = makeCanvas(wj.w, wj.h); c.getContext('2d').drawImage(wi, 0, k * wj.h, wj.w, wj.h, 0, 0, wj.w, wj.h); WA.wsurf.push(c); }
+      WA.wfall = { img: fi, j: fj };
+    } catch (e) { console.warn('water art load failed', e); WA.wsurf = null; WA.wfall = null; }
     abil.forEach((id, i) => WA.abilIdx[id] = i);
     // ground textures -> pixel arrays
     const gw = world.ground.w, gh = world.ground.h, c = makeCanvas(gw, ground.height), x = c.getContext('2d');
@@ -5164,9 +5170,9 @@ function buildMinimap(map) {
 const TL_CHIMNEY = {
   '3x4': [-68, -117], '4x3': [67, -117], '4x4': [52, -121], '5x3': [93, -103], '5x4': [70, -111],
 };
-// the water: a pond under a waterfall in the north-east corner, and a stream from it south to a lily pond,
+// the water: a pond under a waterfall in the north-east corner (TL_LIP: the foot of the cliff the water pours from), and a stream from it south to a lily pond,
 // under a bridge on the east road (town tiles, from the town centre)
-const TL_POND = { x: 25.5, y: -23.5, r: 3.3 }, TL_CLIFF = { x: 23.4, y: -26.0, r: 2.0 }, TL_LILY = { x: 27.5, y: 13.0, r: 2.4 };
+const TL_POND = { x: 25.5, y: -23.5, r: 3.3 }, TL_LIP = { x: 24.0, y: -25.0 }, TL_LILY = { x: 27.5, y: 13.0, r: 2.4 };
 const TL_STREAM = [[26.8, -20.5], [27.9, -16], [28.4, -10], [28.6, -4], [28.6, 2], [28.4, 7], [27.9, 11]];
 
 function rgb2hsv(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; }
@@ -5242,22 +5248,30 @@ function buildTownLife(map) {
       }
     }
   }
-  // the rock ledge behind the pond
-  const cliff = [];
-  for (let y = Math.floor(TL_CLIFF.y - TL_CLIFF.r - 1); y <= TL_CLIFF.y + TL_CLIFF.r + 1; y++) for (let x = Math.floor(TL_CLIFF.x - TL_CLIFF.r - 1); x <= TL_CLIFF.x + TL_CLIFF.r + 1; x++) if (Math.hypot(x + 0.5 - TL_CLIFF.x, y + 0.5 - TL_CLIFF.y) < TL_CLIFF.r && inTown(x, y) && !near[I(x, y)] && !house[I(x, y)]) cliff.push([x, y]);
+  // the rock ledge behind the pond: the Blender cliff when its art is loaded (it faces the pond; u runs out towards the
+  // pond, v along the cliff), otherwise the older pile of boulders
+  // (the same tiles whether or not the art loaded: the server builds the town without art)
+  const cliff = [], R2 = Math.SQRT1_2;
+  {
+    for (let y = Math.floor(TL_LIP.y - 4); y <= TL_LIP.y + 4; y++) for (let x = Math.floor(TL_LIP.x - 4); x <= TL_LIP.x + 4; x++) {
+      const dx = x + 0.5 - TL_LIP.x, dy = y + 0.5 - TL_LIP.y, u = (dx + dy) * R2, v = (dx - dy) * R2;
+      if (u > -2.5 && u < 0.15 && Math.abs(v) < 2.5 - Math.max(0, -u - 1.9) && inTown(x, y) && !near[I(x, y)] && !house[I(x, y)]) { cliff.push([x, y]); if (u < -0.35) water.delete(x + ',' + y); }   // (the pond stops at the foot of the rock)
+    }
+  }
   const wetSet = new Set([...water.keys(), ...cliff.map(c => c[0] + ',' + c[1])].map(k => { const [x, y] = k.split(',').map(Number); return (TX + x) + ',' + (TY + y); }));
   clearDecor(wetSet);
   for (const [k, kind] of water) { const [x, y] = k.split(',').map(Number), i = I(x, y); take(x, y); if (kind === 'b') { map.ground[i] = 16; map.block[i] = 0; } else { map.ground[i] = 15; map.block[i] = 1; } }
   for (const [x, y] of cliff) { const i = I(x, y); take(x, y); map.block[i] = 1; if (map.ground[i] !== 15) map.ground[i] = 0; }
-  map.tlFalls = { x: TX + TL_POND.x - 1.3, y: TY + TL_POND.y - 1.5 };
   // the ledge and the falling water are one prop, drawn by drawTownFalls (07x)
-  map.addProp({ x: TX + TL_CLIFF.x + 0.9, y: TY + TL_CLIFF.y + 0.9, kind: 'decor', spr: tlCliffSprite(), tall: true, falls: true });
+  map.tlFalls = { x: TX + TL_LIP.x + 0.5 * R2, y: TY + TL_LIP.y + 0.5 * R2 };   // where the water lands
+  map.addProp({ x: TX + TL_LIP.x, y: TY + TL_LIP.y, kind: 'decor', spr: tlCliffSprite(), tall: true, falls: true });
+  const FL = map.tlFalls;
   // the banks: reeds, and lily pads on the still water
   for (const [k, kind] of water) {
     if (kind !== 'w') continue; const [x, y] = k.split(',').map(Number);
     let shore = false; for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!water.has((x + ox) + ',' + (y + oy))) shore = true;
     const h = hash2(TX + x, TY + y, 41);
-    if (shore && h < 0.32 && Math.hypot(x - TL_POND.x + 1.3, y - TL_POND.y + 1.5) > 2.2) put(x + 0.3 + hash2(x, y, 3) * 0.4, y + 0.3 + hash2(x, y, 4) * 0.4, buildDecor('reeds', (h * 40) | 0), { flat: true });
+    if (shore && h < 0.32 && Math.hypot(TX + x + 0.5 - FL.x, TY + y + 0.5 - FL.y) > 2.2) put(x + 0.3 + hash2(x, y, 3) * 0.4, y + 0.3 + hash2(x, y, 4) * 0.4, buildDecor('reeds', (h * 40) | 0), { flat: true });
     else if (!shore && h < 0.42 && (Math.hypot(x - TL_LILY.x, y - TL_LILY.y) < TL_LILY.r + 0.5 || (Math.hypot(x - TL_POND.x, y - TL_POND.y) < TL_POND.r && x + y > TL_POND.x + TL_POND.y))) put(x + 0.25 + hash2(x, y, 5) * 0.5, y + 0.25 + hash2(x, y, 6) * 0.5, tlLilySprite((h * 100) | 0), { flat: true });
   }
 
@@ -5414,6 +5428,12 @@ function buildHollowLife(map) {
 // ---- pictures made for the town (textured, from the game's own art where there is some) ----
 // the rock ledge: the game's boulders, enlarged and piled into an outcrop with a gap in the middle for the waterfall
 function tlCliffSprite() {
+  // the Blender cliff and waterfall: the still picture, and the frames of the part that moves (drawn by drawTownFalls)
+  if (WA.wfall) {
+    const key = 'tl_falls3'; if (ART.decor[key]) return ART.decor[key];
+    const J = WA.wfall.j, c = makeCanvas(J.w, J.h); c.getContext('2d').drawImage(WA.wfall.img, 0, 0, J.w, J.h, 0, 0, J.w, J.h);
+    return (ART.decor[key] = { c, ax: J.ax, ay: J.ay, anim: J });
+  }
   const key = 'tl_cliff'; if (ART.decor[key]) return ART.decor[key];
   const W = 340, H = 250, ax = 170, ay = 214, c = makeCanvas(W, H);
   try {
@@ -10270,9 +10290,9 @@ function drawProp(pr, pss, p) {
     if (pss.x > sx + 10 && pss.x < sx + spr.c.width - 10 && pss.y - 30 > sy && pss.y - 20 < sy + spr.c.height - (pr.house ? 0 : 20)) alpha = 0.4;
   }
   if (alpha < 1) ctx.globalAlpha = alpha;
-  ctx.drawImage(spr.c, s.x - spr.ax, s.y - spr.ay);
+  if (!spr.anim) ctx.drawImage(spr.c, s.x - spr.ax, s.y - spr.ay);   // (an animated prop draws its own frame)
   if (alpha < 1) ctx.globalAlpha = 1;
-  if (pr.falls) drawTownFalls(pr, s);
+  if (pr.falls) drawTownFalls(pr, s, alpha);
   if (pr.fire) drawFlame(s.x, s.y - (pr.fy || 18), 1, (pr.x * 7 + pr.y * 3) % 10, pr.flameCol || (G.map.kind === 'dungeon' ? DUNGEONS[G.map.dungeon].torch : '#ff9a30'));
 }
 function drawFlame(x, y, sc, seed, col) {
@@ -11185,6 +11205,16 @@ class GL2D {
     this.v(x0, y0, u0, v0, k, al); this.v(x0 + ax, y0 + ay, u1, v0, k, al); this.v(x0 + bx, y0 + by, u0, v1, k, al);
     this.v(x0 + ax, y0 + ay, u1, v0, k, al); this.v(x0 + ax + bx, y0 + ay + by, u1, v1, k, al); this.v(x0 + bx, y0 + by, u0, v1, k, al);
   }
+  // textured triangles where the texture repeats (the water surface): pts holds n vertices as x, y, u, v, alpha
+  // (x, y in the current transform; the texture must be a power of two in both sides)
+  trisRepeat(src, pts, n, stride, uo) {
+    if (this.globalAlpha <= 0) return;
+    this.setBlend(); const t = this.texFor(src); if (!t) return;
+    if (!t.rep) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); t.rep = true; this.curTex = t.tex; }
+    this.setTex(t.tex);
+    const m = this.m, k = WHITE4, al = this.globalAlpha;
+    for (let i = 0; i < n; i++) { const o = i * stride, x = pts[o], y = pts[o + 1]; this.v(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5], pts[o + uo], pts[o + uo + 1], k, al * pts[o + stride - 1]); }
+  }
   // ---- shapes ----
   solid() { this.setBlend(); this.setTex(this.white); }
   fillRect(x, y, w, h) {
@@ -11383,17 +11413,62 @@ function waterFxChunk(map, cx, cy) {
   const r = (gl.length || fo.length) ? { gl, sw, fo } : null;
   all.set(k, r); return r;
 }
+// ---- the water surface (WebGL): light reflected off moving ripples, rendered in Blender (spr/water.webp) ----
+// The frames repeat every 4 tiles (256 x 128 px on screen) and loop in WSURF_LOOP seconds. Two layers are added on
+// top of the painted water: the frames as rendered, and the same frames half a loop later, 1.75 times as big and
+// mirrored, so together they only repeat every 28 tiles. Each tile's corners fade out towards the shore.
+const WSURF_LOOP = 8, WSURF_KIND = { 15: 1, 18: 1.1, 28: 0.5 };
+function waterSurfChunk(map, cx, cy) {
+  const all = map._wsf || (map._wsf = new Map()), k = cx + ',' + cy;
+  if (all.has(k)) return all.get(k);
+  const d = waterDepth(map), N = map.w, H = map.h, out = [];
+  // how strongly a tile shows the surface: none on land, faint by the shore (the bed shows there), full further out
+  const dw = (x, y) => { if (x < 0 || y < 0 || x >= N || y >= H) return 0; const v = d[y * N + x]; return v ? (v === 1 ? 0.4 : v === 2 ? 0.8 : 1) : 0; };
+  const cw = (x, y) => { const m = (dw(x - 1, y - 1) + dw(x, y - 1) + dw(x - 1, y) + dw(x, y)) / 4; return m * m; };   // per corner, so it fades smoothly
+  const mod = (a, m) => ((a % m) + m) % m;
+  for (let y = cy * CHUNK; y < Math.min(H, cy * CHUNK + CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(N, cx * CHUNK + CHUNK); x++) {
+    if (!d[y * N + x]) continue;
+    const kk = WSURF_KIND[map.ground[y * N + x]] || 1;
+    const sx = (x - y) * HW, sy = (x + y) * HH, ua = mod(sx, 256) / 256, va = mod(sy, 128) / 128, ub = mod(-sx, 448) / 448 + 0.37, vb = mod(sy, 224) / 224 + 0.21;
+    // corners: top, right, bottom, left (screen offsets from the top corner)
+    const C = [[0, 0, cw(x, y)], [HW, HH, cw(x + 1, y)], [0, TH, cw(x + 1, y + 1)], [-HW, HH, cw(x, y + 1)]];
+    for (const i of [0, 1, 2, 0, 2, 3]) { const [ox, oy, a] = C[i]; out.push(sx + ox, sy + oy, ua + ox / 256, va + oy / 128, ub - ox / 448, vb + oy / 224, a * kk); }
+  }
+  const r = out.length ? new Float32Array(out) : null;
+  all.set(k, r); return r;
+}
+function drawWaterSurf(map, cx0, cx1, cy0, cy1, l, tp, r, b, t) {
+  if (!GLX || ctx !== GLX || !WA.wsurf || !WA.wsurf.length) return false;
+  const F = WA.wsurf, NF = F.length, list = [];
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+    const x0 = cx * CHUNK, y0 = cy * CHUNK, ox = (x0 - y0 - CHUNK) * HW, oy = (x0 + y0) * HH;
+    if (ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp) continue;
+    const a = waterSurfChunk(map, cx, cy); if (a) list.push(a);
+  }
+  if (!list.length) return true;
+  const ph = ((t / WSURF_LOOP) % 1 + 1) % 1 * NF, i0 = Math.floor(ph) % NF, i1 = (i0 + 1) % NF, fr = ph - Math.floor(ph), h = NF >> 1;
+  const S = WSURF_STRENGTH, two = (GFX.light | 0) >= 1;
+  ctx.globalCompositeOperation = 'lighter';
+  const pass = (fi, al, uo) => { if (al <= 0.002) return; ctx.globalAlpha = al; for (const a of list) ctx.trisRepeat(F[fi], a, a.length / 7, 7, uo); };
+  const kA = two ? 0.45 : 0.8, kB = 0.6;
+  pass(i0, S * kA * (1 - fr), 2); pass(i1, S * kA * fr, 2);
+  if (two) { pass((i0 + h) % NF, S * kB * (1 - fr), 4); pass((i1 + h) % NF, S * kB * fr, 4); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  return true;
+}
+let WSURF_STRENGTH = 0.42;
 // drawn over the ground (under ground clutter and everything else), for the chunks on screen
 function drawWaterFx(map, cx0, cx1, cy0, cy1, l, tp, r, b, t) {
   if (!map || map.kind === 'dungeon' || map.kind === 'tower' || map.kind === 'faire') return;
   const q = GFX.light | 0;
+  const surf = drawWaterSurf(map, cx0, cx1, cy0, cy1, l, tp, r, b, t);   // with it, the old swells and glints are not needed
   ctx.globalCompositeOperation = 'source-over';
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
     const x0 = cx * CHUNK, y0 = cy * CHUNK, ox = (x0 - y0 - CHUNK) * HW, oy = (x0 + y0) * HH;
     if (ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp) continue;
     const F = waterFxChunk(map, cx, cy); if (!F) continue;
     // swells: slow, broad
-    if (q >= 1) for (const [x, y, ph, dark, a] of F.sw) {
+    if (q >= 1 && !surf) for (const [x, y, ph, dark, a] of F.sw) {
       const s = toScreen(x + Math.sin(t * 0.21 + ph) * 0.6, y + Math.cos(t * 0.17 + ph) * 0.6), sp = wfxSprite('swell', dark);
       ctx.globalAlpha = a * (0.55 + 0.45 * Math.sin(t * 0.35 + ph * 1.7)) * (dark ? 0.55 : 0.32); ctx.drawImage(sp, s.x - 64, s.y - 28);
     }
@@ -11405,6 +11480,7 @@ function drawWaterFx(map, cx0, cx1, cy0, cy1, l, tp, r, b, t) {
     }
   }
   // glints last, added as light
+  if (surf) { ctx.globalAlpha = 1; return; }
   ctx.globalCompositeOperation = 'lighter';
   for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
     const x0 = cx * CHUNK, y0 = cy * CHUNK, ox = (x0 - y0 - CHUNK) * HW, oy = (x0 + y0) * HH;
@@ -11465,9 +11541,17 @@ function tfxSprite(kind) {
   return (TFX[kind] = c);
 }
 // the waterfall: drawn with its ledge (a prop marked `falls`)
-function drawTownFalls(pr, s) {
+function drawTownFalls(pr, s, alpha = 1) {
   const map = G.map, F = map.tlFalls; if (!F) return;
-  const t = G.time, base = toScreen(F.x, F.y), lipY = s.y + (pr.spr.lip ? pr.spr.lip.y : -98);
+  const t = G.time, base = toScreen(F.x, F.y), A = pr.spr.anim;
+  if (A) { // the Blender waterfall: the whole picture, frame by frame, then ripples spreading out over the pond
+    const n = A.frames.length, fi = Math.floor(((t / A.loop) % 1 + 1) % 1 * n) % n, [fx, fy] = A.frames[fi];
+    ctx.globalAlpha = alpha; ctx.drawImage(WA.wfall.img, fx, fy, A.w, A.h, s.x - A.ax, s.y - A.ay, A.w, A.h);
+    const ring = tfxSprite('ring');
+    for (let k = 0; k < 3; k++) { const a = ((t * 0.4 + k / 3) % 1), sc = 0.6 + a * 1.2; ctx.globalAlpha = (1 - a) * (1 - a) * 0.22; ctx.drawImage(ring, base.x - 48 * sc, base.y + 4 - 20 * sc, 96 * sc, 40 * sc); }
+    ctx.globalAlpha = 1; return;
+  }
+  const lipY = s.y + (pr.spr.lip ? pr.spr.lip.y : -98);
   const top = Math.min(lipY, base.y - 20), h = Math.min(128, base.y - top);
   const sheet = tfxSprite('sheet'), fall = tfxSprite('fall'), SL = 6;
   // the falling water widens a little as it drops; drawn in slices
@@ -16006,6 +16090,13 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15r', date: '15 December 2026', title: 'A new waterfall and living water',
+    items: [
+      'Cinderhallow has a new waterfall: a stream runs out over a cliff of layered, mossy rock and pours into the pond, with white water, spray and ripples where it lands.',
+      'Rivers, lakes, ponds and the sea have a new surface: small waves that move all the time and catch the light of the sky, with a glint of sun here and there. It is calmer near the shore, where you can still see the bed. (This needs the WebGL renderer, which most computers use; on the Canvas 2D renderer the water stays as it was.)',
+    ],
+  },
   {
     id: '2026-12-15q', date: '15 December 2026', title: 'Every merchant has their own stall',
     items: [
