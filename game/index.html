@@ -3012,37 +3012,37 @@ async function loadAssets(progress) {
     } catch (e) { console.warn('Verdrath art load failed', e); }
     // the merchants' own stalls (rendered for Grimpyre in the same style: their own file)
     try {
-      const [mw, mp] = await Promise.all([fetch('spr/mstalls.json?v=1').then(r => r.json()), loadImg('spr/mstalls.webp?v=1')]);
+      const [mw, mp] = await Promise.all([fetch('spr/mstalls.json?v=2').then(r => r.json()), loadImg('spr/mstalls.webp?v=2')]);
       WA.propImg3 = mp; for (const k in mw.props) WA.props[k] = mw.props[k];
     } catch (e) { console.warn('stall art load failed', e); }
     // the houses (rendered in Blender for Grimpyre: their own file)
     try {
-      const [hw, hp] = await Promise.all([fetch('spr/houses.json?v=1').then(r => r.json()), loadImg('spr/houses.webp?v=1')]);
+      const [hw, hp] = await Promise.all([fetch('spr/houses.json?v=2').then(r => r.json()), loadImg('spr/houses.webp?v=2')]);
       WA.propImg4 = hp; for (const k in hw.props) WA.props[k] = hw.props[k]; WA.houseChim = hw.chim;
     } catch (e) { console.warn('house art load failed', e); }
     // trees, bushes and stumps (Blender: their own file; they take the old ones' names, so they appear wherever those did)
     try {
-      const [tw, tp] = await Promise.all([fetch('spr/trees.json?v=1').then(r => r.json()), loadImg('spr/trees.webp?v=1')]);
+      const [tw, tp] = await Promise.all([fetch('spr/trees.json?v=2').then(r => r.json()), loadImg('spr/trees.webp?v=2')]);
       WA.propImg5 = tp; for (const k in tw.props) WA.props[k] = tw.props[k];
     } catch (e) { console.warn('tree art load failed', e); }
     // town decorations, flower beds, lily pads and butterflies (Blender: their own file). The decorations take the old
     // ones' names; the beds and wild flowers come with colour masks (red: the main colour, green: the second)
     try {
-      const [dw, dp] = await Promise.all([fetch('spr/decor.json?v=2').then(r => r.json()), loadImg('spr/decor.webp?v=2')]);
+      const [dw, dp] = await Promise.all([fetch('spr/decor.json?v=3').then(r => r.json()), loadImg('spr/decor.webp?v=3')]);
       WA.propImg6 = dp; for (const k in dw.props) WA.props[k] = dw.props[k];
       WA.tlArt = true;
     } catch (e) { console.warn('decoration art load failed', e); }
     // the lava land and the purple land (Blender): their props under the old names, their fortress pieces in place of the
     // old ones (entries by index: rtower / keep 2 and 3 only), their own waystones (ws_lava, ws_void and the lit _on)
     try {
-      const [zw, zp] = await Promise.all([fetch('spr/zones.json?v=1').then(r => r.json()), loadImg('spr/zones.webp?v=1')]);
+      const [zw, zp] = await Promise.all([fetch('spr/zones.json?v=2').then(r => r.json()), loadImg('spr/zones.webp?v=2')]);
       WA.propImg7 = zp;
       for (const k in zw.props) { const old = WA.props[k] ? WA.props[k].slice() : []; for (const i in zw.props[k]) old[+i] = zw.props[k][i]; WA.props[k] = old; }
     } catch (e) { console.warn('zone art load failed', e); }
     // chests and crates (the lockpicking tiers, dungeon, boss and Stash chests: closed and open), the work stations
     // (st_tailoring, st_leatherworking, st_alchemy), the portal gates (pgate, by theme) and the portal swirl (vortex)
     try {
-      const [cw, cp] = await Promise.all([fetch('spr/chests.json?v=1').then(r => r.json()), loadImg('spr/chests.webp?v=1')]);
+      const [cw, cp] = await Promise.all([fetch('spr/chests.json?v=2').then(r => r.json()), loadImg('spr/chests.webp?v=2')]);
       WA.propImg8 = cp; for (const k in cw.props) WA.props[k] = cw.props[k];
     } catch (e) { console.warn('chest art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
@@ -4380,10 +4380,12 @@ function buildTown(map, reserved) {
     [2.5, 7.5, 'Cragen', 'Town Crier', 'crier', look('#3a4a6a', '#2a3a5a', { helm: 'hair_short' })],
     [2.5, -16.5, 'Regal', 'Guard', 'guard', look('#8a8f98', '#2a3a6a', { helm: 'helm', weapon: 'sword', shield: true })],
     [-2.5, 16.5, 'Bastian', 'Guard', 'guard', look('#8a8f98', '#2a3a6a', { helm: 'helm', weapon: 'sword', shield: true })],
-    [-17, -2.5, 'Orren', 'Guard', 'guard', look('#8a8f98', '#2a3a6a', { helm: 'helm', weapon: 'axe', shield: true })],
+    [-16.5, -2.5, 'Orren', 'Guard', 'guard', look('#8a8f98', '#2a3a6a', { helm: 'helm', weapon: 'axe', shield: true })],
     [16.5, 2.5, 'Mira', 'Guard', 'guard', look('#8a8f98', '#2a3a6a', { helm: 'helm', weapon: 'sword', shield: true, female: true })],
   ];
   for (const n of npcs) { n[0] = Math.round(n[0] * TS_ * 2) / 2 + (n[0] % 1 ? 0 : 0); n[1] = Math.round(n[1] * TS_ * 2) / 2; if (n[0] % 1 === 0) n[0] += 0.5; if (n[1] % 1 === 0) n[1] += 0.5; }
+  // (two guards stood behind a house, hidden by it: they keep their gates from a spot in the open)
+  for (const n of npcs) { if (n[2] === 'Regal') { n[0] = 2.5; n[1] = -21.5; } if (n[2] === 'Orren') { n[0] = -25.5; n[1] = 2.5; } }
   for (const [dx, dy, name, title, role, lk, bases, stallV] of npcs) {
     O.push({ type: 'npc', role, x: TX + dx, y: TY + dy, name, title, look: lk, bases, r: 2 });
     block(Math.floor(dx), Math.floor(dy));
@@ -5638,6 +5640,33 @@ function tlMirrored(spr) {
   } catch (e) { return spr; }
 }
 const TL_STALL_LOOK = { Dragos: 'wands', Hezakoth: 'blades', Lowe: 'axes', Selena: 'ranged', Karl: 'armor', Robin: 'cloth', Vikram: 'jewels', Calder: 'gems', Argas: 'food', 'Trade Clerk': 'trade', Corra: 'supplies' };
+// Nothing in Cinderhallow or Emberwright Hollow stands where a house would hide it (behind its walls or roof, as seen
+// on screen): such a tree, lantern or piece of dressing is taken away. Worked out from the ground plan only (no
+// pictures), so the server and every page agree.
+function tlClearBehindHouses(map) {
+  if (map.kind !== 'world') return;
+  const inTown = (x, y) => Math.hypot(x - TOWN.x, y - TOWN.y) < 44 || (map.hollow && Math.hypot(x - map.hollow.x, y - map.hollow.y) < 30);
+  const houses = map.props.filter(p => p.house && p.house.w && inTown(p.x, p.y)), gone = new Set();
+  const hidden = (x, y) => houses.some(({ house: H }) => {
+    const sx = (x - y) * 32, sy = (x + y) * 16, dX = (H.x - H.y - H.h) * 32, bX = (H.x + H.w - H.y) * 32, cX = (H.x + H.w - H.y - H.h) * 32;
+    if (sx < dX + 10 || sx > bX - 10) return false;
+    const front = sx <= cX ? (H.x + H.y + H.h) * 16 + (sx - dX) / 2 : (H.x + H.w + H.y + H.h) * 16 - (sx - cX) / 2; // (the house's two front edges)
+    return sy < front - 2 && sy > (H.x + H.y) * 16 - 70;
+  });
+  const hiddenP = p => { const f = p.spr && p.spr.fp; if (hidden(p.x, p.y)) return true; if (!f || (f[0] < 0.6 && f[1] < 0.6)) return false; // (big pieces: a haystack, a tent, a cart: any part of them)
+    for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) if (hidden(p.x + a * f[0], p.y + b * f[1])) return true; return false; };
+  for (const p of map.props) if (!p.house && !p.wall && !p.flat && !p.fence && (p.kind === 'decor' || p.kind === 'tree') && inTown(p.x, p.y) && hiddenP(p)) gone.add(p); // (a fence running behind a house is fine)
+  map.behindList = [...gone].map(p => [Math.round((p.x - TOWN.x) * 10) / 10, Math.round((p.y - TOWN.y) * 10) / 10, p.kind]);
+  if (!gone.size) return;
+  for (const p of gone) {
+    const tx = Math.floor(p.x), ty = Math.floor(p.y);
+    if (!map.objects.some(o => Math.floor(o.x) === tx && Math.floor(o.y) === ty) && !map.props.some(q => q !== p && !gone.has(q) && !q.flat && Math.floor(q.x) === tx && Math.floor(q.y) === ty)) map.block[map.idx(tx, ty)] = 0;
+    map.lights = map.lights.filter(l => !(Math.abs(l.x - p.x) < 0.6 && Math.abs(l.y - p.y) < 0.6));
+  }
+  map.props = map.props.filter(p => !gone.has(p));
+  for (const G2 of [map.propGrid, map.flatGrid]) if (G2) for (const [k, arr] of G2) G2.set(k, arr.filter(p => !gone.has(p)));
+  map.behindGone = gone.size;
+}
 // (a leafy plant keeps clear of trees, standing things and other plants: never one drawn into another)
 function tlRoomFor(map, x, y) { return !map.props.some(p => (p.bush || (!p.flat && !p.house)) && Math.hypot(p.x - x, p.y - y) < 0.95); }
 function tlFixStalls(map) {
@@ -6721,7 +6750,7 @@ const Ambient = {
       SFX.out = this.wGain;
       try { for (let k = 0; k < n; k++) { const f = 500 + Math.random() * Math.random() * 3200; noise(0.03 + Math.random() * 0.09, 'bandpass', f, f * (0.7 + Math.random() * 0.6), 0.22 + Math.random() * 0.25, Math.random() * 0.25, 2.5 + Math.random() * 4, 0.004); } } finally { SFX.out = null; }
     }
-    if (this.inVillage() && this.allowed('ambbirds') && !document.hidden) {
+    if (this.inVillage() && this.allowed('ambbirds') && !document.hidden && !(typeof wxNight === 'function' && (wxNight() > 0.5 || (WX.v.rain || 0) > 0.3))) { // (the birds are quiet at night and in the rain)
       if (performance.now() > this.nextBird) {
         this.nextBird = performance.now() + 2200 + Math.random() * 5200;
         const pan = c.createStereoPanner ? c.createStereoPanner() : null, g = c.createGain(); g.gain.value = 1;
@@ -9675,7 +9704,7 @@ const HOLLOW_SHOPS = [
   ['leatherworking', 'Tamsin', 15, 15, 'S', 2], ['cooking', 'Bramble', 0, 18, 'S', 1], ['skinning', 'Haldor', -15, 15, 'S', -1],
   ['herbalism', 'Wren', -19, 6, 'W', -1], ['mining', 'Orsk', -19, -8, 'W', 3], ['blacksmithing', 'Gerda', -15, -15, 'N', 0]];
 const HOLLOW_POND = { x0: 19, y0: 19, x1: 24, y1: 24 };
-const HOLLOW_HOMES = [[-9, -23, 4, 3, 1], [6, -23, 4, 3, 0], [-9, 21, 4, 3, 2], [6, 21, 4, 3, 3]]; // [x, y, w, h, variant]: homes between the workshops
+const HOLLOW_HOMES = [[-9, -23, 4, 3, 1], [6, -23, 4, 3, 0], [-9, 21, 4, 3, 2], [9, 21, 4, 3, 3]]; // [x, y, w, h, variant] (the south-east one a little east: clear of the Cooking Fire): homes between the workshops
 function buildHollow(map, reserved) {
   const HX = TOWN.x + HOLLOW.dx, HY = TOWN.y + HOLLOW.dy, R = HOLLOW.R;
   const I = (dx, dy) => map.idx(HX + dx, HY + dy);
@@ -9751,7 +9780,15 @@ function buildHollow(map, reserved) {
     if (ns) along(clamp(cx, -6, 5), dir < 0 ? -9 : 8, cx, dir < 0 ? yy1 + 1 : yy0 - 1, true);
     else along(dir > 0 ? 8 : -9, clamp(cy, -6, 5), dir > 0 ? yx0 - 1 : yx1 + 1, cy, false);
     // the house: beyond the yard, away from the square (so it never stands on a path)
-    if (hv >= 0) { if (ns) house(cx - 2, dir < 0 ? yy0 - 3 : yy1 + 1, 4, 3, hv); else house(dir > 0 ? yx1 + 1 : yx0 - 3, cy - 2, 3, 4, hv); }
+    // the house: behind the yard on screen (north or west of it), so it never stands in front of the yard and hides it,
+    // its door (on its south face) opening onto the yard's flagstones; a house to the west gets flagstones from its door
+    // into the yard. (never on a path or on anything else)
+    if (hv >= 0) {
+      const fits = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!free(x + i, y + j) || isPath(x + i, y + j) || map.ground[I(x + i, y + j)] === 19) return false; return true; };
+      const north = () => { const hx = ns ? cx - 2 : yx0; if (!fits(hx, yy0 - 3, 4, 3)) return false; house(hx, yy0 - 3, 4, 3, hv); return true; };
+      const west = () => { const hx = yx0 - 3, hy = yy0, sr = hy + 4, x1 = sr <= yy1 ? yx0 - 1 : yx0; if (!fits(hx, hy, 3, 4) || !fits(hx, sr, x1 - hx + (sr <= yy1 ? 1 : 0), 1)) return false; house(hx, hy, 3, 4, hv); for (let x = hx; x <= x1; x++) if (!isPath(x, sr)) G0(x, sr, 19); return true; };
+      if (side === 'N' || side === 'E') north() || west(); else west() || north();
+    }
     if (STATIONS[prof]) station(prof, cx, cy);
     // the master: a step from the work place, behind it on screen, so their name tag sits clear above the work
     // place's at every zoom (where there is no work place: at the yard's near side)
@@ -9768,7 +9805,8 @@ function buildHollow(map, reserved) {
     if (prof === 'alchemy') { D(far[0][0], far[0][1], 'cauldron', 0); map.lights.push({ x: HX + far[0][0] + 0.5, y: HY + far[0][1] + 0.5, r: 4, col: '#8ac060' }); D(far[1][0], far[1][1], 'barrel', 1); D(near[0], near[1], 'crate', 0); }
     if (prof === 'enchanting') { D(far[0][0], far[0][1], 'rune_obelisk', 0); D(cx, cy, 'rune_obelisk', 1); map.lights.push({ x: HX + cx + 0.5, y: HY + cy + 0.5, r: 4.5, col: '#a090d0' }); D(far[1][0], far[1][1], 'crate', 2); }
     if (prof === 'tailoring') { D(far[0][0], far[0][1], 'crate', 2); D(far[1][0], far[1][1], 'crate', 1); D(near[0], near[1], 'barrel', 0); }
-    if (prof === 'leatherworking') { D(far[0][0], far[0][1], 'haystack', 0); D(far[1][0], far[1][1], 'barrel', 1); D(near[0], near[1], 'cart', 0); }
+    if (prof === 'leatherworking') { D(far[0][0], far[0][1], 'crate', 3); // (a crate of hides: a haystack is too big for the corner by the house)
+      D(far[1][0], far[1][1], 'barrel', 1); D(near[0], near[1], 'cart', 0); }
     if (prof === 'cooking') { D(far[0][0], far[0][1], 'cauldron', 0); D(far[1][0], far[1][1], 'barrel', 0); D(near[0], near[1], 'crate', 3); }
     if (prof === 'skinning') { D(cx - 1, yy1 + 2, 'tent', 1); D(cx + 2, yy1 + 2, 'tent', 3); lightProp(map, HX + cx + 0.5, HY + cy + 0.5, 'campfire', 0); blk(cx, cy); D(far[0][0], far[0][1], 'haystack', 1); D(far[1][0], far[1][1], 'crate', 0); }
     if (prof === 'herbalism') { D(cx, cy, 'bush', 2); D(near[0], near[1], 'barrel', 1); for (let y = yy0; y <= yy1; y++) for (let x = yx0; x <= yx1; x++) if ((x + y) % 2 === 0) D(x, y, 'flowers', (x * 3 + y) & 1, false, false); }
@@ -10334,9 +10372,12 @@ function render() {
   for (const m of G.monsters) if (m.dead && hasLoot(m)) drawLootGlitter(m, 1, t);
   for (const o of map.objects) if ((o.type === 'chest' || o.type === 'wchest') && o.opened && hasLoot(o)) drawLootGlitter(o, o.kind === 'large' ? 1.8 : 1.3, t);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  // ---- the weather: cloud shadows, rain, snow, ash, embers, motes, blown sand, fog and mist (07y_weather.js)
+  drawWeather(map, W, H, t);
   // ---- lighting
   ctx.setTransform(RS, 0, 0, RS, 0, 0);
   drawLighting(map, z, W, H, t);
+  drawWeatherTop(map, W, H, t); // (a lightning flash lights up everything)
   // ---- overlay (text and labels: always Canvas 2D)
   if (GLX) { GLX.end(); ctx = OVX; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, ovl.width, ovl.height); ctx.setTransform(RS, 0, 0, RS, 0, 0); }
   drawOverlay();
@@ -10767,7 +10808,8 @@ function drawObject(o) {
 }
 function drawLighting(map, z, W, H, t) {
   const dungeon = map.kind === 'dungeon' || map.kind === 'tower';
-  const dark = dungeon ? 0.58 : 0.18; // dungeons: dim, never pitch black (every room has its own lamps)
+  const wl = dungeon ? null : wxLight(map); // (outdoors: the time of day and the weather, 07y_weather.js)
+  const dark = dungeon ? 0.58 : 0.18 + (wl ? wl.dark : 0); // dungeons: dim, never pitch black (every room has its own lamps)
   const lw = lc.width, lh = lc.height;
   lctx.globalCompositeOperation = 'source-over';
   lctx.clearRect(0, 0, lw, lh);
@@ -10779,12 +10821,14 @@ function drawLighting(map, z, W, H, t) {
     if (sx < -rr2 || sy < -rr2 || sx > lw + rr2 || sy > lh + rr2) return;
     lctx.globalAlpha = a; lctx.drawImage(lightSprite('hole'), sx - rr2, sy - rr2, rr2 * 2, rr2 * 2); lctx.globalAlpha = 1;
   };
-  hole(P_.x, P_.y, dungeon ? 12 : 12);
+  const nt = wl ? wl.night : 0; // (at night you see a little less far round you, and every lamp lights more of the dark)
+  hole(P_.x, P_.y, 12 - 3 * nt);
   const lights = map.lights;
-  for (const L0 of lights) hole(L0.x, L0.y, L0.r * (L0.fire ? 1 + Math.sin(t * 11 + L0.x) * 0.05 : 1), 0.9);
+  for (const L0 of lights) hole(L0.x, L0.y, L0.r * (1 + 0.3 * nt) * (L0.fire ? 1 + Math.sin(t * 11 + L0.x) * 0.05 : 1), 0.9 + 0.1 * nt);
   for (const pr of G.projs) if (!pr.enemy || dungeon) hole(pr.x, pr.y, 2.2, 0.7);
   lctx.globalCompositeOperation = 'source-over';
   if (tintC) { lctx.fillStyle = `rgba(${tintC[0]},${tintC[1]},${tintC[2]},${tintC[3]})`; lctx.fillRect(0, 0, lw, lh); }
+  if (wl) for (const c of wl.tints) { lctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`; lctx.fillRect(0, 0, lw, lh); }
   lctx.drawImage(vign, 0, 0, lw, lh);
   lc._ver = (lc._ver || 0) + 1; // light map changes every frame: re-upload it
   ctx.drawImage(lc, 0, 0, W, H);
@@ -10794,7 +10838,7 @@ function drawLighting(map, z, W, H, t) {
   for (const L0 of lights) {
     const s = w2s(L0.x, L0.y, 16), rr2 = L0.r * HW * z * 0.8;
     if (s.x < -rr2 || s.y < -rr2 || s.x > W + rr2 || s.y > H + rr2) continue;
-    ctx.globalAlpha = L0.soft ? 0.05 : (L0.fire ? 0.16 + Math.sin(t * 9 + L0.y) * 0.03 : 0.12);
+    ctx.globalAlpha = Math.min(0.5, (L0.soft ? 0.05 : (L0.fire ? 0.16 + Math.sin(t * 9 + L0.y) * 0.03 : 0.12)) * (wl ? wl.glow : 1));
     ctx.drawImage(lightSprite(L0.col), s.x - rr2, s.y - rr2, rr2 * 2, rr2 * 2);
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -11765,6 +11809,299 @@ function drawTownLife(map, t, l, tp, r, b) {
   ctx.globalAlpha = 1;
 }
 
+// ===== Day and night, and the weather (December 2026) =====
+// One day lasts 2 hours: 80 minutes of daylight, 40 of night, with a warm dawn and dusk between. Every land has its own
+// weather, which changes every 15 minutes (fading from one to the next over a minute and a half). Both are worked out
+// from the clock alone, so everyone online sees the same sky at the same time; nothing comes from the server.
+// The rain, snow, ash, embers, motes, blown sand, fog, mist, cloud shadows and lightning are Blender renders
+// (spr/weather.webp, spr/wx_*.webp). They change only how things look and sound, never the game.
+// Options: Graphics > World (Weather, Day and night); Sound > Weather, night and land sounds.
+const WX_DAY = 7200, WX_SLOT = 900, WX_FADE = 90;
+const WX = { v: {}, last: 0, parts: [], flash: 0, flashCol: '#c8d8ff', bolt: null, nextBolt: 0, tex: {}, tint: {}, region: 'vale', lastCam: null, ready: false };
+function wxSec() { return Date.now() / 1000; }
+function wxOutdoor(map) { map = map || G.map; return !!map && G.mode !== 'title' && (map.kind === 'world' || !!map.vd); }
+// the time of day: 0 the middle of the night, 0.5 noon. Night: from 1/6 before midnight to 1/6 after
+function wxPhase() { return WX.force && WX.force.phase !== undefined ? WX.force.phase : ((wxSec() / WX_DAY) % 1 + 1) % 1; } // (WX.force: for testing only)
+function wxSmooth(a, b, x) { const k = Math.max(0, Math.min(1, (x - a) / (b - a))); return k * k * (3 - 2 * k); }
+// how much it is night (0 day .. 1 full night) and how much it is dawn or dusk (0 .. 1), where you are
+function wxNight() { if (SETTINGS.daynight === false || !wxOutdoor()) return 0; const p = wxPhase(), d = Math.min(p, 1 - p); return 1 - wxSmooth(1 / 6 - 0.03, 1 / 6 + 0.03, d); }
+function wxTwilight() { if (SETTINGS.daynight === false || !wxOutdoor()) return 0; const p = wxPhase(), d = Math.min(p, 1 - p); return Math.exp(-Math.pow((d - 1 / 6) / 0.032, 2)); }
+function wxIsDawn() { return wxPhase() < 0.5; }
+// the in-game hour (for the clock on the minimap tooltip): 0..24, with 06:00 dawn and 18:00 dusk... spread to fit the 2 hours
+function wxHour() { const p = wxPhase(); return (p * 24) % 24; }
+
+// ---- the lands and their weathers
+function wxRegion() {
+  const map = G.map; if (!map) return 'vale';
+  if (map.vd) return 'verdrath';
+  const z = G.curZone;
+  return z === 2 ? 'swamp' : z === 4 ? 'bone' : z === 3 ? 'dunes' : z === 5 ? 'frost' : z === 6 ? 'hell' : z === 7 ? 'void' : 'vale';
+}
+// what each weather is made of (0..1 each): falling things, overlays, how much darker, lightning, wind
+const WX_TYPES = {
+  clear: { cloud: 0.12 },
+  cloudy: { cloud: 0.75, dark: 0.05, wind: 0.35 },
+  rain: { rain: 0.45, cloud: 0.85, dark: 0.1, wind: 0.25 },
+  storm: { rain: 1, cloud: 1, dark: 0.19, thunder: 1, wind: 0.6 },
+  fog: { fog: 0.7, dark: 0.04 },
+  mist: { mist: 0.75, dark: 0.06 },
+  drizzle: { rain: 0.22, mist: 0.4, cloud: 0.6, dark: 0.08 },
+  heat: { haze: 1, warm: 0.6 },
+  sandstorm: { sand: 1, fog: 0.35, dark: 0.12, warm: 1, wind: 0.5 },
+  snow: { snow: 0.5, cloud: 0.5, dark: 0.05, wind: 0.3 },
+  blizzard: { snow: 1, fog: 0.95, dark: 0.13, blizz: 1, wind: 0.4 },
+  ashfall: { ash: 0.55, ember: 0.45 },
+  firestorm: { ash: 1, ember: 1, dark: 0.12, red: 1 },
+  calm: { mote: 0.25 },
+  motes: { mote: 0.65 },
+  voidstorm: { mote: 1, mist: 0.45, dark: 0.13, thunder: 0.6, violet: 1 },
+};
+const WX_LANDS = {
+  vale: [['clear', 42], ['cloudy', 24], ['rain', 15], ['storm', 7], ['fog', 12]],
+  swamp: [['mist', 40], ['drizzle', 26], ['cloudy', 18], ['storm', 6], ['clear', 10]],
+  bone: [['fog', 34], ['mist', 18], ['cloudy', 24], ['drizzle', 12], ['clear', 12]],
+  verdrath: [['mist', 45], ['drizzle', 30], ['cloudy', 15], ['clear', 10]],
+  dunes: [['clear', 45], ['heat', 33], ['sandstorm', 22]],
+  frost: [['snow', 45], ['blizzard', 20], ['clear', 20], ['cloudy', 15]],
+  hell: [['ashfall', 62], ['firestorm', 25], ['clear', 13]],
+  void: [['motes', 55], ['voidstorm', 25], ['calm', 20]],
+};
+function wxHash(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+function wxPick(region, slot) {
+  const L = WX_LANDS[region] || WX_LANDS.vale, tot = L.reduce((s, e) => s + e[1], 0); let r = wxHash(slot, region.length * 131 + region.charCodeAt(0)) * tot;
+  for (const [k, w] of L) { if ((r -= w) < 0) return k; } return L[0][0];
+}
+function wxNowType(region) { return wxPick(region || wxRegion(), Math.floor(wxSec() / WX_SLOT)); }
+// what the sky should be doing now (a mix of the last weather and this one while it changes)
+function wxTargets(region) {
+  const s = wxSec(), slot = Math.floor(s / WX_SLOT), k = wxSmooth(0, 1, (s - slot * WX_SLOT) / WX_FADE);
+  const A = WX_TYPES[wxPick(region, slot - 1)], B = WX.force && WX.force.type ? WX_TYPES[WX.force.type] : WX_TYPES[wxPick(region, slot)], out = {};
+  if (WX.force && WX.force.type) { for (const key in B) out[key] = B[key]; return out; }
+  for (const key of ['rain', 'snow', 'ash', 'ember', 'mote', 'sand', 'fog', 'mist', 'cloud', 'dark', 'thunder', 'wind', 'haze', 'warm', 'blizz', 'red', 'violet']) out[key] = (A[key] || 0) * (1 - k) + (B[key] || 0) * k;
+  return out;
+}
+// every frame: ease what is shown towards the targets (so walking into another land changes the sky over a few seconds)
+function wxUpdate(dt) {
+  const on = SETTINGS.weather !== false && wxOutdoor();
+  const region = wxRegion(); WX.region = region;
+  const T = on ? wxTargets(region) : {};
+  const k = 1 - Math.exp(-dt / 2.5);
+  for (const key of ['rain', 'snow', 'ash', 'ember', 'mote', 'sand', 'fog', 'mist', 'cloud', 'dark', 'thunder', 'wind', 'haze', 'warm', 'blizz', 'red', 'violet']) {
+    const cur = WX.v[key] || 0, tg = T[key] || 0; WX.v[key] = !wxOutdoor() ? 0 : cur + (tg - cur) * k;
+  }
+}
+// the lighting's share (drawLighting): extra darkness, a colour over everything, how much brighter the lamps glow
+function wxLight(map) {
+  if (!wxOutdoor(map)) return null;
+  const n = wxNight(), tw = wxTwilight(), v = WX.v;
+  const dark = 0.27 * n + (v.dark || 0) * (1 - n * 0.4);
+  // colours: deep blue at night, a warm orange-pink at dawn and dusk, a dusty orange in sandstorms and heat, red
+  // in a firestorm, violet in a void storm
+  const tints = [];
+  if (n > 0.01) tints.push([16, 26, 66, 0.2 * n]);
+  if (tw > 0.01) tints.push(wxIsDawn() ? [255, 140, 110, 0.1 * tw] : [255, 105, 45, 0.12 * tw]);
+  if (v.warm > 0.01) tints.push([150, 95, 30, 0.13 * v.warm]);
+  if (v.red > 0.01) tints.push([120, 20, 0, 0.12 * v.red]);
+  if (v.violet > 0.01) tints.push([60, 10, 90, 0.14 * v.violet]);
+  return { dark, tints, night: n, glow: 1 + 1.6 * n + 0.5 * tw };
+}
+
+// ---- the pictures
+function wxSprite(kind, i) { const L = WX.props && WX.props[kind]; return L && L.length ? L[i % L.length] : null; }
+function wxLoad() {
+  if (WX.loading) return; WX.loading = true;
+  Promise.all([fetch('spr/weather.json?v=1').then(r => r.json()), loadImg('spr/weather.webp?v=1')]).then(([j, im]) => { WX.props = j.props; WX.img = im; WX.ready = true; }).catch(e => console.warn('weather art', e));
+  for (const t of ['fog', 'mist', 'cloud', 'sand']) loadImg('spr/wx_' + t + '.webp?v=1').then(im => { WX.tex[t] = im; }).catch(() => { });
+}
+// a texture recoloured (fog that is violet in the Rift, smoky red in a firestorm): made once, kept
+function wxTinted(t, col) {
+  const key = t + col; if (WX.tint[key]) return WX.tint[key]; const im = WX.tex[t]; if (!im) return null;
+  const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0);
+  x.globalCompositeOperation = 'source-atop'; x.fillStyle = col; x.globalAlpha = 0.75; x.fillRect(0, 0, c.width, c.height);
+  return (WX.tint[key] = c);
+}
+// a repeating texture laid over the screen, fixed to the ground as the camera moves, drifting with the wind
+function wxLayer(im, alpha, scale, dx, dy, W, H, mode) {
+  if (!im || alpha < 0.01) return;
+  const z = G.zoom, S = Math.max(64, Math.round(512 * scale * z)), cx = G.cam.x, cy = G.cam.y;
+  const ox = -Math.round((((cx + dx * z) % S) + S) % S), oy = -Math.round((((cy + dy * z) % S) + S) % S); // (whole pixels: no seams between the tiles)
+  ctx.globalAlpha = Math.min(1, alpha); ctx.globalCompositeOperation = mode || 'source-over';
+  for (let y = oy; y < H; y += S) for (let x = ox; x < W; x += S) ctx.drawImage(im, x, y, S, S);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+}
+// particles live in ground-screen space (unzoomed): x, y where they would touch the ground, h how high above it
+function wxSpawn(kind, l, tp, r, b, fresh) {
+  const P = { kind, x: l + Math.random() * (r - l), y: tp + Math.random() * (b - tp + 200), h: 0, vx: 0, vh: 0, age: 0, life: 99, v: (Math.random() * 4) | 0, s: 0.7 + Math.random() * 0.6, ph: Math.random() * 6.28 };
+  const w = WX.v.wind || 0;
+  if (kind === 'rain') { P.h = fresh ? Math.random() * 520 : 420 + Math.random() * 160; P.vh = -(850 + Math.random() * 250); P.vx = -60 - 160 * w; P.v = (Math.random() * 3) | 0; }
+  else if (kind === 'snow') { const bz = WX.v.blizz || 0; P.h = fresh ? Math.random() * 420 : 340 + Math.random() * 140; P.vh = -(38 + Math.random() * 34) * (1 + bz * 1.6); P.vx = -(18 + 40 * w + 260 * bz) * (0.7 + Math.random() * 0.6); P.life = 30; }
+  else if (kind === 'ash') { P.h = fresh ? Math.random() * 380 : 320 + Math.random() * 120; P.vh = -(22 + Math.random() * 22); P.vx = -(10 + Math.random() * 30); P.life = 30; }
+  else if (kind === 'ember') { P.h = Math.random() * 20; P.vh = 35 + Math.random() * 70; P.vx = (Math.random() - 0.5) * 40; P.life = 2.5 + Math.random() * 3.5; P.v = (Math.random() * 2) | 0; }
+  else if (kind === 'mote') { P.h = 10 + Math.random() * 160; P.vh = (Math.random() - 0.5) * 16; P.vx = (Math.random() - 0.5) * 24; P.life = 5 + Math.random() * 6; }
+  else if (kind === 'sand') { P.h = Math.random() * 70; P.vh = (Math.random() - 0.4) * 10; P.vx = -(340 + Math.random() * 320); P.life = 1.4 + Math.random() * 1.2; P.v = (Math.random() * 3) | 0; P.x = r + Math.random() * 120; }
+  if (fresh && P.life < 30) P.age = Math.random() * P.life;
+  return P;
+}
+const WX_RATE = { rain: 520, snow: 380, ash: 260, ember: 110, mote: 130, sand: 220 };
+function drawWeather(map, W, H, t) {
+  const now = performance.now(), dt = Math.min(0.1, WX.last ? (now - WX.last) / 1000 : 0.016); WX.last = now;
+  if (!wxOutdoor(map)) { WX.parts.length = 0; WX.v = {}; WX.flash = 0; return; }
+  if (!WX.loading) wxLoad();
+  wxUpdate(dt);
+  if (SETTINGS.weather === false) { WX.parts.length = 0; return; }
+  const v = WX.v, z = G.zoom, l = G.cam.x / z - 60, tp = G.cam.y / z - 40, r = (G.cam.x + W) / z + 60, b = (G.cam.y + H) / z + 40;
+  ctx.setTransform(RS, 0, 0, RS, 0, 0);
+  // cloud shadows sliding over the land, and low fog and mist
+  const gust = Math.sin(t * 0.13) * 0.5 + 0.5;
+  wxLayer(WX.tex.cloud, (v.cloud || 0) * 0.32, 2.2, -t * 9, -t * 4, W, H);
+  // ---- falling things
+  const q = Math.max(0.25, GFX.parts / 600), area = (r - l) * (b - tp) / (1400 * 800);
+  const want = {}; for (const k in WX_RATE) want[k] = Math.round((v[k] || 0) * WX_RATE[k] * q * Math.min(1.6, area) * (k === 'snow' ? 1 + 1.2 * (v.blizz || 0) : 1)); // (a blizzard: twice the snow)
+  const have = {}; for (const P of WX.parts) have[P.kind] = (have[P.kind] || 0) + 1;
+  for (const k in want) { let n = (have[k] || 0); const fresh = n === 0; let add = Math.min(want[k] - n, fresh ? want[k] : Math.ceil(want[k] * dt * 1.5) + 1); while (add-- > 0) WX.parts.push(wxSpawn(k, l, tp, r, b, fresh)); }
+  if (!WX.ready) { WX.parts.length = 0; return; }
+  const img = WX.img, keep = []; const count = {};
+  for (const P of WX.parts) {
+    P.age += dt; P.x += P.vx * dt; P.h += P.vh * dt; P.ph += dt;
+    // too many of a kind (the weather is easing off), off screen, landed or burnt out: gone (some become splashes)
+    count[P.kind] = (count[P.kind] || 0) + 1;
+    const over = count[P.kind] > (want[P.kind] === undefined ? 99 : want[P.kind]);
+    if (P.kind === 'rain' && P.h <= 0) { if (Math.random() < 0.35 && !over) keep.push({ kind: 'splash', x: P.x, y: P.y, h: 0, vx: 0, vh: 0, age: 0, life: 0.28, v: 0, s: 0.6 + Math.random() * 0.5 }); if (!over) keep.push(wxSpawn('rain', l, tp, r, b, false)); continue; }
+    if ((P.kind === 'snow' || P.kind === 'ash') && P.h <= 0) { if (P.life > 2) { P.life = P.age + 1.2; P.vh = 0; P.vx = 0; P.h = 0; } }
+    if (P.age > P.life || P.x < l - 200 || P.x > r + 260 || P.y < tp - 100 || P.y > b + 300) { if (!over && P.kind !== 'splash') keep.push(wxSpawn(P.kind, l, tp, r, b, false)); continue; }
+    if (over && P.kind !== 'splash' && Math.random() < dt * 2) continue;
+    keep.push(P);
+  }
+  WX.parts = keep;
+  // draw: back to front is not needed for these; glowing things are added
+  for (const P of WX.parts) {
+    const sx = P.x * z - G.cam.x, sy = (P.y - P.h) * z - G.cam.y; if (sx < -80 || sy < -200 || sx > W + 80 || sy > H + 80) continue;
+    let e, a = 1, sc = P.s * 0.5 * z, add = false;
+    if (P.kind === 'rain') { e = wxSprite('rain', P.v); a = 0.5; sc = 0.5 * z; }
+    else if (P.kind === 'splash') { e = wxSprite('splash', Math.min(5, Math.floor(P.age / P.life * 6))); a = 0.55; sc = 0.5 * z * P.s; }
+    else if (P.kind === 'snow') { e = wxSprite('snow', P.v); P.x += Math.sin(P.ph * 1.6 + P.v) * 12 * dt; a = P.h <= 0 ? Math.max(0, 1 - (P.age - (P.life - 1.2)) / 1.2) : 0.95; sc = P.s * 0.42 * z; }
+    else if (P.kind === 'ash') { e = wxSprite('ash', P.v); P.x += Math.sin(P.ph * 1.1 + P.v) * 10 * dt; a = P.h <= 0 ? Math.max(0, 1 - (P.age - (P.life - 1.2)) / 1.2) : 0.9; sc = P.s * 0.6 * z; }
+    else if (P.kind === 'ember') { e = wxSprite('ember', P.v); const k = P.age / P.life; a = Math.sin(Math.PI * Math.min(1, k)) * (0.75 + 0.25 * Math.sin(P.ph * 14)); P.vx += (Math.random() - 0.5) * 60 * dt; sc = P.s * 0.6 * z; add = true; }
+    else if (P.kind === 'mote') { e = wxSprite('mote', 0); const k = P.age / P.life; a = Math.sin(Math.PI * Math.min(1, k)) * (0.6 + 0.4 * Math.sin(P.ph * 3)); sc = P.s * 0.6 * z; add = true; }
+    else if (P.kind === 'sand') { e = wxSprite('sand', P.v); const k = P.age / P.life; a = Math.sin(Math.PI * Math.min(1, k)) * 0.7; sc = P.s * 0.55 * z; }
+    if (!e || a <= 0.01) continue;
+    ctx.globalAlpha = Math.min(1, a); ctx.globalCompositeOperation = add ? 'lighter' : 'source-over';
+    ctx.drawImage(img, e[0], e[1], e[2], e[3], sx - e[4] * sc, sy - e[5] * sc, e[2] * sc, e[3] * sc);
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  // fog and mist over it all (two layers each, drifting at different speeds, so the repeat never shows)
+  const reg = WX.region, fogCol = reg === 'void' ? '#9a60ff' : reg === 'hell' ? '#8a4a3a' : reg === 'frost' ? '#e8f0ff' : null;
+  const fogIm = fogCol ? wxTinted('fog', fogCol) : WX.tex.fog, mistIm = reg === 'void' ? wxTinted('mist', '#8040d0') : WX.tex.mist;
+  const bz = v.blizz || 0;
+  wxLayer(fogIm, (v.fog || 0) * 0.42, 1.6, -t * (6 + 120 * bz), -t * 2, W, H);
+  wxLayer(fogIm, (v.fog || 0) * 0.3, 2.7, t * (4 - 70 * bz), t * 3, W, H);
+  wxLayer(mistIm, (v.mist || 0) * 0.45, 1.8, -t * 5, t * 1.5, W, H);
+  wxLayer(mistIm, (v.mist || 0) * 0.3, 1.1, t * 7, -t * 2, W, H);
+  wxLayer(WX.tex.sand, (v.sand || 0) * (0.55 + 0.2 * gust), 1.3, t * 260, t * 12, W, H);
+  wxLayer(WX.tex.sand, (v.sand || 0) * 0.4, 2.4, t * 170, -t * 8, W, H);
+  // heat haze over the dunes: a faint shimmering brightness rising off the sand
+  if ((v.haze || 0) > 0.01) wxLayer(WX.tex.fog, v.haze * (0.07 + 0.03 * Math.sin(t * 2.3)), 0.9, t * 6, t * 22, W, H, 'lighter');
+  // ---- lightning: now and then in a storm (a forked bolt in the sky, the world lit for a moment, thunder after it)
+  if ((v.thunder || 0) > 0.4) {
+    if (!WX.nextBolt) WX.nextBolt = now + 4000 + Math.random() * 12000;
+    if (now > WX.nextBolt) {
+      WX.nextBolt = now + (9000 + Math.random() * 22000) / v.thunder;
+      const near = Math.random() < 0.4, vio = (v.violet || 0) > 0.5;
+      WX.flash = near ? 1 : 0.55; WX.flashT = now; WX.flashCol = vio ? '#b070ff' : '#c8d8ff';
+      WX.bolt = { i: (Math.random() * 3) | 0, x: 0.15 + Math.random() * 0.7, near, flip: Math.random() < 0.5 };
+      if (typeof WXA !== 'undefined') WXA.thunder(near ? 0.25 + Math.random() * 0.6 : 1.2 + Math.random() * 2.2, near);
+    }
+  } else WX.nextBolt = 0;
+}
+// after the lighting: the lightning's flash lights up the whole scene, the bolt itself bright in the sky
+function drawWeatherTop(map, W, H, t) {
+  if (!WX.flash || !wxOutdoor(map) || SETTINGS.weather === false) return;
+  const k = (performance.now() - WX.flashT) / 1000;
+  // a flash flickers: bright, a dip, a second strike, then fades
+  const f = k < 0.06 ? 1 : k < 0.12 ? 0.25 : k < 0.2 ? 0.85 : Math.max(0, 0.85 * (1 - (k - 0.2) / 0.5));
+  if (k > 0.75) { WX.flash = 0; WX.bolt = null; return; }
+  ctx.setTransform(RS, 0, 0, RS, 0, 0); ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = f * WX.flash * 0.28; ctx.fillStyle = WX.flashCol; ctx.fillRect(0, 0, W, H);
+  const B = WX.bolt, e = B && WX.ready && B.near && wxSprite('bolt', B.i);
+  if (e && k < 0.45) {
+    const hgt = H * 0.62, sc = hgt / e[3], x = W * B.x;
+    ctx.globalAlpha = f; ctx.save(); ctx.translate(x, 0); if (B.flip) ctx.scale(-1, 1);
+    ctx.drawImage(WX.img, e[0], e[1], e[2], e[3], -e[2] * sc / 2, -hgt * 0.04, e[2] * sc, hgt); ctx.restore();
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+}
+
+// ---- the sounds (Blender's partner: rendered offline with a studio chain, see snd/): long beds that cross-fade
+// into themselves, and single calls (thunder, owls)
+const WXA = {
+  bufs: {}, loading: {}, beds: {}, gain: null, nextOwl: 0,
+  allowed(k) { return SETTINGS.sfxOn && !SETTINGS.off[k] && !SETTINGS.off['cat:weather']; },
+  buf(name) {
+    if (this.bufs[name]) return this.bufs[name]; if (this.loading[name] || !SFX.ctx) return null; this.loading[name] = 1;
+    fetch('snd/' + name + '.mp3?v=1').then(r => r.arrayBuffer()).then(a => new Promise((res, rej) => SFX.ctx.decodeAudioData(a, res, rej))).then(b => { this.bufs[name] = b; }).catch(e => { console.warn('sound', name, e); });
+    return null;
+  },
+  out() { if (!this.gain) { this.gain = SFX.ctx.createGain(); this.gain.gain.value = 1; this.gain.connect(SFX.bus); } return this.gain; },
+  // a bed: plays its file over and over, each pass fading in over the last one's fading end, so it never loops audibly
+  bed(name, target) {
+    const c = SFX.ctx; let B = this.beds[name];
+    if (!B) { if (target < 0.003) return; B = this.beds[name] = { g: c.createGain(), next: 0, cur: 0 }; B.g.gain.value = 0; B.g.connect(this.out()); }
+    B.g.gain.setTargetAtTime(target, c.currentTime, 1.4); B.cur = target;
+    if (target < 0.003) return;
+    const buf = this.buf(name); if (!buf) return;
+    const t = c.currentTime, XF = 2.5;
+    if (t > B.next - 1) {
+      const st = Math.max(t + 0.05, B.next), off = B.next ? 0 : Math.random() * (buf.duration - XF * 2), len = buf.duration - off;
+      const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.connect(g); g.connect(B.g);
+      g.gain.setValueAtTime(0, st); g.gain.linearRampToValueAtTime(1, st + XF); g.gain.setValueAtTime(1, st + len - XF); g.gain.linearRampToValueAtTime(0, st + len);
+      s.start(st, off); s.stop(st + len + 0.05); B.next = st + len - XF;
+    }
+  },
+  one(name, vol, delay, panv, dur) {
+    const c = SFX.ctx, buf = this.buf(name); if (!buf) return;
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = vol;
+    if (dur) { const t0 = c.currentTime + (delay || 0); g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.4); g.gain.setValueAtTime(vol, t0 + dur - 1); g.gain.linearRampToValueAtTime(0, t0 + dur); } // (a preview: a few seconds of a long bed)
+    const p = c.createStereoPanner ? c.createStereoPanner() : null; if (p) { p.pan.value = panv || 0; s.connect(g); g.connect(p); p.connect(this.out()); } else { s.connect(g); g.connect(this.out()); }
+    s.start(c.currentTime + (delay || 0));
+    if (dur) s.stop(c.currentTime + (delay || 0) + dur + 0.05);
+  },
+  thunder(delay, near) {
+    if (!SFX.ctx || !this.allowed('ambthunder')) return;
+    const n = near ? (Math.random() < 0.5 ? 0 : 2) : (Math.random() < 0.5 ? 1 : 3); this.buf('thunder_' + n);
+    setTimeout(() => this.one('thunder_' + n, near ? 0.85 : 0.6, 0, Math.random() * 1.2 - 0.6), delay * 1000);
+  },
+  tick() {
+    if (!SFX.ctx) return;
+    const v = WX.v, out = wxOutdoor(), on = out && SETTINGS.weather !== false, reg = WX.region, n = out ? wxNight() : 0, tw = out ? wxTwilight() : 0;
+    const W = this.allowed('ambweather') && on, N = this.allowed('ambnight') && out, L = this.allowed('ambland') && out;
+    const rain = W ? v.rain || 0 : 0, heavy = wxSmooth(0.5, 0.95, rain);
+    this.bed('rain_light', Math.min(1, rain * 2.2) * (1 - heavy) * 0.55);
+    this.bed('rain_heavy', heavy * 0.6);
+    this.bed('wind', W ? Math.max(v.wind || 0, (v.cloud || 0) * 0.2) * (1 - (v.blizz || 0)) * (1 - (v.sand || 0)) * 0.35 : 0);
+    this.bed('blizzard', W ? (v.blizz || 0) * 0.55 : 0);
+    this.bed('sandstorm', W ? (v.sand || 0) * 0.55 : 0);
+    // the lands' own sound under everything: the Hellscape's fires, the Rift's hum
+    this.bed('embers', L && reg === 'hell' ? 0.22 + 0.3 * (on ? v.ember || 0 : 0) : 0);
+    this.bed('void', L && reg === 'void' ? 0.2 + 0.2 * (on ? v.mote || 0 : 0) : 0);
+    // night: crickets in the green lands, frogs in the swamps, owls now and then; birdsong at dawn
+    const green = reg === 'vale' || reg === 'bone' || reg === 'dunes', wet = reg === 'swamp' || reg === 'verdrath';
+    this.bed('crickets', N && green ? n * (1 - Math.min(1, rain * 2)) * 0.3 : 0);
+    this.bed('frogs', N && wet ? (0.12 + 0.3 * n) * (1 - rain * 0.5) : 0);
+    this.bed('dawn', N && reg === 'vale' && wxIsDawn() ? tw * (1 - Math.min(1, rain * 2)) * 0.4 : 0);
+    if (N && n > 0.6 && (reg === 'vale' || reg === 'bone' || wet) && rain < 0.3) {
+      const now = performance.now(); if (!this.nextOwl) this.nextOwl = now + 8000 + Math.random() * 20000;
+      if (now > this.nextOwl) { this.nextOwl = now + 25000 + Math.random() * 45000; const k = (Math.random() * 3) | 0; this.buf('owl_' + k); setTimeout(() => this.one('owl_' + k, 0.32, 0, Math.random() * 1.6 - 0.8), 400); }
+    } else this.nextOwl = 0;
+  },
+};
+// Options > Sound: the groups and their previews
+SOUND_CATS.weather = { name: 'Weather, night and land sounds', list: ['ambweather', 'ambthunder', 'ambnight', 'ambland'] };
+SOUND_CAT.ambweather = 'weather'; SOUND_CAT.ambthunder = 'weather'; SOUND_CAT.ambnight = 'weather'; SOUND_CAT.ambland = 'weather';
+SOUND_LABEL.ambweather = 'Rain, wind, blizzards and sandstorms'; SOUND_LABEL.ambthunder = 'Thunder'; SOUND_LABEL.ambnight = 'Night and dawn (crickets, frogs, owls, birds)'; SOUND_LABEL.ambland = 'Hellscape fires and the Rift\'s hum';
+const WX_PREVIEW = (name, vol, dur) => () => { const b = WXA.buf(name); if (!b) { setTimeout(() => { if (WXA.bufs[name]) WXA.one(name, vol, 0, 0, dur); }, 900); return; } WXA.one(name, vol, 0, 0, dur); };
+SOUNDS.ambweather = WX_PREVIEW('rain_light', 0.6, 5); SOUNDS.ambthunder = WX_PREVIEW('thunder_0', 0.8); SOUNDS.ambnight = WX_PREVIEW('owl_0', 0.6); SOUNDS.ambland = WX_PREVIEW('embers', 0.6, 5);
+if (typeof document !== 'undefined' && typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) setInterval(() => { try { WXA.tick(); } catch (e) { } }, 250);
+
 // ===== DOM UI =====
 const $ = id => document.getElementById(id);
 const UI = {
@@ -12425,6 +12762,9 @@ const UI = {
         ${tog('shadows', GFX.shadows, 'Shadows', 'Soft shadows under characters, monsters and dropped items')}
         ${choice('rscale', S.rscale || 'auto', [['auto', 'Auto'], ['0.5', '50%'], ['0.67', '67%'], ['0.8', '80%'], ['1', '100%']], 'Resolution scale', 'Auto follows the quality setting. Lower = faster')}
         ${choice('particles', S.particles || 'auto', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'Particle effects')}
+        <h4>World</h4>
+        ${tog('daynight', S.daynight !== false, 'Day and night', 'A day lasts 2 hours: a warm dawn, 80 minutes of daylight, a red dusk and 40 minutes of night. Off: always daytime')}
+        ${tog('weather', S.weather !== false, 'Weather', 'Rain and thunderstorms, fog, swamp mist, snow and blizzards, sandstorms, falling ash and embers, drifting void motes. Every land has its own')}
         <h4>Performance</h4>
         ${choice('renderer', S.renderer || 'auto', [['auto', 'Auto'], ['webgl', 'WebGL'], ['canvas', 'Canvas']], 'Renderer', (GLX ? 'Running on WebGL (graphics card).' : GFX.software ? 'Running on Canvas: this browser draws 3D on the processor instead of the graphics card, and Canvas is about twice as fast there.' : S.renderer === 'canvas' ? '<b style="color:#ff9050">Running on Canvas, which is much slower on this computer: it has a graphics card. Choose Auto or WebGL for full speed.</b>' : 'Running on Canvas — WebGL is not available in this browser.') + ' Auto picks the fastest for this computer. Changing this reloads the game.')}
         ${choice('fpsCap', S.fpsCap || '300', [['vsync', 'VSync'], ['60', '60'], ['144', '144'], ['240', '240'], ['300', '300'], ['unlimited', 'Unlimited']], 'Frame rate limit', 'VSync matches your monitor. Higher limits respond faster but use more power')}
@@ -12472,7 +12812,7 @@ const UI = {
     // Interface size: the number follows while dragging, the size changes when you let go (the window itself resizes)
     const us = B.querySelector('#setUiScale'); if (us) { us.oninput = () => { us.nextElementSibling.textContent = us.value + '%'; }; us.onchange = () => { SETTINGS.uiScale = String(us.value / 100); saveSettings(); UI.applyVisualSettings(); }; }
     B.querySelectorAll('[data-vol="sfx"]').forEach(el => el.onchange = () => sfx('loot', 1, undefined, undefined, true));
-    B.querySelectorAll('[data-tog]').forEach(el => el.onclick = () => { const k = el.dataset.tog; const cur = k === 'shadows' || k === 'confirmDestroy' || k === 'tracker' || k === 'bars34' ? SETTINGS[k] !== false : !!SETTINGS[k]; SETTINGS[k] = !cur; saveSettings(); UI.applyVisualSettings(); if (k === 'bagSplit') UI.refreshBag(); UI.refreshSettings(); });
+    B.querySelectorAll('[data-tog]').forEach(el => el.onclick = () => { const k = el.dataset.tog; const cur = k === 'shadows' || k === 'confirmDestroy' || k === 'tracker' || k === 'bars34' || k === 'weather' || k === 'daynight' ? SETTINGS[k] !== false : !!SETTINGS[k]; SETTINGS[k] = !cur; saveSettings(); UI.applyVisualSettings(); if (k === 'bagSplit') UI.refreshBag(); UI.refreshSettings(); });
     B.querySelectorAll('[data-set]').forEach(el => el.onclick = () => { const k = el.dataset.set; let v = el.dataset.v;
       if (k === 'renderer') { if ((SETTINGS.renderer || 'auto') === v) return; SETTINGS[k] = v; saveSettings(); saveGame(); location.reload(); return; }
       SETTINGS[k] = v; if (k === 'gfx') { SETTINGS.rscale = 'auto'; SETTINGS.particles = 'auto'; } if (k === 'moveMode') { G.move = {}; if (P_) P_.path = null; G.mouse.down = false; G.mouse.holdMove = false; } saveSettings(); UI.applyVisualSettings(); UI.refreshSettings(); });
@@ -15490,6 +15830,7 @@ function placeProfNodes(map) {
   if (typeof buildTownLife === 'function') buildTownLife(map); // (and the town's gardens, water and lanterns: town ground only)
   if (typeof buildHollowLife === 'function') buildHollowLife(map); // (and Emberwright Hollow's gardens: its own ground only)
   if (typeof tlFixStalls === 'function') tlFixStalls(map); // (merchants behind their stalls' counters)
+  if (typeof tlClearBehindHouses === 'function') tlClearBehindHouses(map); // (nothing left standing hidden behind a house)
 }
 // fishing spots: on the water (lakes, rivers; lava and the abyss further out) right beside open shore, about 12 per zone,
 // well apart. Placed after everything else, with an RNG of their own, so nothing else in the world moves.
@@ -16218,6 +16559,17 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15y', date: '15 December 2026', title: 'Day and night, and weather in every land',
+    items: [
+      'The world now has day and night. A full day lasts 2 hours: a warm dawn, 80 minutes of daylight, a red dusk and 40 minutes of night. At night the land turns a cool blue, and every window, lantern and fire glows brighter. Everyone online sees the same time of day.',
+      'Every land has its own weather, changing every 15 minutes: rain and thunderstorms with lightning in the Greenwood and the towns, morning fog, mist and drizzle over the swamps and the Bonefields, snow and blizzards on Frostpeak, heat haze and sandstorms in the Scorched Dunes, falling ash and drifting embers in the Ashen Hellscape, violet motes and void storms in the Voidscar Rift. Clouds cast slow shadows across the land. Dungeons stay as they are.',
+      'New sounds to go with it: light and heavy rain, rolling thunder, wind, howling blizzards, hissing sand, the crackle of the Hellscape\'s fires, the deep hum of the Rift, crickets and owls at night, frogs in the swamps and birdsong at dawn.',
+      'Weather and day and night only change how the world looks and sounds. Both can be turned off under Options, Graphics, and the new sounds under Options, Sound.',
+      'In Emberwright Hollow every workshop\'s house now stands behind its yard, with flagstones from its door to the work place, so no house hides a work table or a master any more. Two guards in Cinderhallow moved out from behind houses, and trees, lanterns and dressing that stood hidden behind a house are gone.',
+      'Shadows of trees, houses and other things no longer end in a straight line: they fade out softly.',
+    ],
+  },
   {
     id: '2026-12-15x', date: '15 December 2026', title: 'New portals, chests and work tables',
     items: [
