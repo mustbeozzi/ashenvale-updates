@@ -2166,6 +2166,9 @@ function buildDecor(type, variant) {
 // Isometric house
 function buildHouse(fw, fd, variant) {
   if (WA.ready) {
+    // the Blender houses (spr/houses: timber, stone, thatch, jetty, for the old variants 0-3), with their chimney tops
+    const bk = 'bh_' + fw + 'x' + fd + '_' + (Math.abs(variant | 0) % 4), bp = WA.props[bk] && propSprite(bk, 0);
+    if (bp) { if (!bp.chim && WA.houseChim) bp.chim = WA.houseChim[bk]; return bp; }
     let fp = propSprite('house_' + fw + 'x' + fd + '_' + (variant % 4), 0);
     if (!fp) for (const k in WA.props) if (k.startsWith('house_' + fw + 'x' + fd)) { fp = propSprite(k, 0); break; }
     if (fp) return fp;
@@ -2991,7 +2994,7 @@ function rigPortrait(rig, size, bg, full) {
 
 // ===== World art, ground textures and icons (from FLARE, CC-BY-SA 3.0) =====
 const WA = { ready: false, props: null, propImg: null, ground: null, icons: null, abil: null, abilIdx: {} };
-let GTEX = null; // per ground type: { d: Uint8ClampedArray, w, h }
+let GTEX = null, GTEX_TOWNROAD = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
 function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { if (window.createImageBitmap) createImageBitmap(im, { premultiplyAlpha: 'none' }).then(res, () => res(im)); else res(im); }; im.onerror = rej; im.src = src; }); }
 async function loadAssets(progress) {
   const steps = 6; let n = 0; const tick = () => progress && progress(++n / steps);
@@ -3010,6 +3013,11 @@ async function loadAssets(progress) {
       const [mw, mp] = await Promise.all([fetch('spr/mstalls.json?v=1').then(r => r.json()), loadImg('spr/mstalls.webp?v=1')]);
       WA.propImg3 = mp; for (const k in mw.props) WA.props[k] = mw.props[k];
     } catch (e) { console.warn('stall art load failed', e); }
+    // the houses (rendered in Blender for Grimpyre: their own file)
+    try {
+      const [hw, hp] = await Promise.all([fetch('spr/houses.json?v=1').then(r => r.json()), loadImg('spr/houses.webp?v=1')]);
+      WA.propImg4 = hp; for (const k in hw.props) WA.props[k] = hw.props[k]; WA.houseChim = hw.chim;
+    } catch (e) { console.warn('house art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
     try {
       const [wj, wi, fj, fi] = await Promise.all([fetch('spr/water.json?v=1').then(r => r.json()), loadImg('spr/water.webp?v=1'), fetch('spr/wfall.json?v=1').then(r => r.json()), loadImg('spr/wfall.webp?v=1')]);
@@ -3029,13 +3037,19 @@ async function loadAssets(progress) {
     GTEX = [];
     world.ground.types.forEach((t, k) => { GTEX[t] = { d: x.getImageData(0, k * gh, gw, gh).data, w: gw, h: gh }; });
     if (WA.vground) { const V = WA.vground; V.types.forEach((t, k) => { GTEX[t] = { d: V.c.getImageData(0, k * V.h, V.w, V.h).data, w: V.w, h: V.h }; }); }
+    // the roads (Blender): packed-earth country road (spr/road.webp) and cobbled street in the villages
+    // (spr/road_town.webp); both repeat every 6 tiles, like the other ground pictures
+    try {
+      const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
+      const [ri, ti] = await Promise.all([loadImg('spr/road.webp?v=1'), loadImg('spr/road_town.webp?v=1')]);
+      GTEX[9] = pix(ri); GTEX_TOWNROAD = pix(ti);
+    } catch (e) { console.warn('road art load failed', e); }
     WA.ready = true; tick();
     ART.decor = {}; ART.iconURL = {};
   } catch (e) { console.warn('art load failed, using drawn art', e); }
 }
 // textured ground colour for a world position
-function texPix(t, wx, wy, out) {
-  const T = GTEX[t];
+function texPix(t, wx, wy, out, T = GTEX[t]) {
   const sx = (wx - wy) * HW, sy = (wx + wy) * HH;
   let px = Math.floor(sx) % T.w; if (px < 0) px += T.w;
   let py = Math.floor(sy) % T.h; if (py < 0) py += T.h;
@@ -3050,7 +3064,7 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : WA.propImg;
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
@@ -3430,11 +3444,16 @@ class GameMap {
 
 // ---------- Ground chunk rendering ----------
 const _col = [0, 0, 0];
+const GP_TMP = [0, 0, 0];
 function groundPix(t, wx, wy, out) {
   const G = GROUND[t];
   if (GTEX && GTEX[t]) {
     texPix(t, wx, wy, out);
     let r = out[0], g = out[1], b = out[2];
+    if (t === 9 && GTEX_TOWNROAD && GP_MAP && GP_MAP.lush) for (const L of GP_MAP.lush) { // in the villages the road is cobbled (a ragged edge where it turns to earth)
+      const k = clamp((L.r + 3 - Math.max(Math.abs(wx - L.x), Math.abs(wy - L.y))) / 4 + (ns(NOISE_B, wx * 0.9, wy * 0.9) - 0.5) * 1.2, 0, 1);
+      if (k > 0) { const o2 = GP_TMP; texPix(9, wx, wy, o2, GTEX_TOWNROAD); r = lerp(r, o2[0], k); g = lerp(g, o2[1], k); b = lerp(b, o2[2], k); break; }
+    }
     if (t === 0 && GP_MAP && GP_MAP.lush) for (const L of GP_MAP.lush) { // the towns' grass: a little fresher and greener, fading out at the edge
       const k = clamp((L.r + 4 - Math.max(Math.abs(wx - L.x), Math.abs(wy - L.y))) / 8, 0, 1) * 0.6;
       if (k > 0) { r *= 1 - 0.06 * k; g *= 1 + 0.16 * k; b *= 1 - 0.1 * k; break; }
@@ -5181,6 +5200,15 @@ const TL_CHIMNEY = {
 const TL_POND = { x: 25.5, y: -23.5, r: 3.3 }, TL_LIP = { x: 24.0, y: -25.0 }, TL_LILY = { x: 27.5, y: 13.0, r: 2.4 };
 const TL_STREAM = [[26.8, -20.5], [27.9, -16], [28.4, -10], [28.6, -4], [28.6, 2], [28.4, 7], [27.9, 11]];
 
+// where a house's chimney top is, from the house's top corner (screen px); null if it has none
+function tlChimney(pr) {
+  if (!pr.spr || !pr.spr.c || !pr.house || !pr.house.w) return null;
+  if (pr.spr.chim) return [pr.spr.chim[0] + (pr.house.w - pr.house.h) / 2 * HW, pr.spr.chim[1] + (pr.house.w + pr.house.h) / 2 * HH];   // (the Blender houses: every style has one)
+  const C = TL_CHIMNEY[pr.house.w + 'x' + pr.house.h]; if (!C) return null;
+  const key = Object.keys(ART.decor).find(k => ART.decor[k] === pr.spr) || '';
+  if (!/^fp_house_/.test(key) || /^fp_house_\dx\d_2_/.test(key)) return null; // (the old thatched houses have no chimney)
+  return C;
+}
 function rgb2hsv(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; }
 function hsv2rgb(h, s, v) { const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c; let r = 0, g = 0, b = 0; if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; } return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; }
 // a copy of a prop picture with some of its colours changed (the same texture and shading, only the colour moves)
@@ -5348,9 +5376,7 @@ function buildTownLife(map) {
   // ---- 5. chimneys that smoke, and a light, lusher green over the town's grass
   map.tlSmoke = [];
   for (const pr of map.props) if (pr.house && Math.abs(pr.house.x - TX) <= TOWN_R && Math.abs(pr.house.y - TY) <= TOWN_R) {
-    const C = TL_CHIMNEY[pr.house.w + 'x' + pr.house.h]; if (!C || !pr.spr || !pr.spr.c) continue;
-    const key = Object.keys(ART.decor).find(k => ART.decor[k] === pr.spr) || '';
-    if (!/^fp_house_/.test(key) || /^fp_house_\dx\d_2_/.test(key)) continue; // (the thatched houses have no chimney)
+    const C = tlChimney(pr); if (!C) continue;
     map.tlSmoke.push({ hx: pr.house.x, hy: pr.house.y, ox: C[0], oy: C[1], ph: hash2(pr.house.x, pr.house.y, 3) * 10 });
   }
   map.lush = (map.lush || []).concat([{ x: TX, y: TY, r: TOWN_R + 2 }]);
@@ -5422,9 +5448,7 @@ function buildHollowLife(map) {
   // chimney smoke from the homes and workshop houses
   map.tlSmoke = map.tlSmoke || [];
   for (const pr of map.props) if (pr.house && Math.abs(pr.house.x - HX) <= R + 6 && Math.abs(pr.house.y - HY) <= R + 6) {
-    const C = TL_CHIMNEY[pr.house.w + 'x' + pr.house.h]; if (!C || !pr.spr || !pr.spr.c) continue;
-    const key = Object.keys(ART.decor).find(k => ART.decor[k] === pr.spr) || '';
-    if (!/^fp_house_/.test(key) || /^fp_house_\dx\d_2_/.test(key)) continue;
+    const C = tlChimney(pr); if (!C) continue;
     map.tlSmoke.push({ hx: pr.house.x, hy: pr.house.y, ox: C[0], oy: C[1], ph: hash2(pr.house.x, pr.house.y, 3) * 10 });
   }
   map.lush = (map.lush || []).concat([{ x: HX, y: HY, r: HOLLOW.R + 1 }]);
@@ -16096,6 +16120,13 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15t', date: '15 December 2026', title: 'New houses and roads',
+    items: [
+      'Every house in the world has been rebuilt with a new look, in four styles: oak-framed houses with clay-tile roofs, fieldstone houses with slate roofs and dressed corner stones, cottages under deep reed thatch, and houses with a stone ground floor and an overhanging timber upper floor under wooden shingles. Each has its own chimney, shuttered windows lit from inside, and a proper door and step. They stand in the same places and take up the same ground as before.',
+      'New roads: cobbled streets in Cinderhallow and Emberwright Hollow, and packed-earth country roads with stones pressed into them everywhere else. Where a road leaves a village, the cobbles give way to earth.',
+    ],
+  },
   {
     id: '2026-12-15s', date: '15 December 2026', title: 'New fishing spots',
     items: [
