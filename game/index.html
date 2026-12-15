@@ -2338,7 +2338,9 @@ function buildWaystone() {
   for (let i = 0; i < 3; i++) L(ctx, -4, -20 - i * 16, -2, -28 - i * 16, '#80d0ff', 1.5);
   const d = { c, ax: 35, ay: 100 }; ART.decor.waystone = d; return d;
 }
-function buildPortalFrame(col) {
+// theme: 0 plain stone, 1 the Crypt, 2 frost, 3 the Forge, 4 the Sanctum (void), 5 Verdrath's palace (Blender gates)
+function buildPortalFrame(col, theme) {
+  const gp = WA.props && WA.props.pgate && propSprite('pgate', Math.min(WA.props.pgate.length - 1, theme | 0)); if (gp) return gp;
   const fpf = propSprite('portalframe', 0); if (fpf) return fpf;
   const key = 'portal' + col; if (ART.decor[key]) return ART.decor[key];
   const c = makeCanvas(110, 130), ctx = c.getContext('2d'); ctx.translate(55, 120);
@@ -3026,7 +3028,7 @@ async function loadAssets(progress) {
     // town decorations, flower beds, lily pads and butterflies (Blender: their own file). The decorations take the old
     // ones' names; the beds and wild flowers come with colour masks (red: the main colour, green: the second)
     try {
-      const [dw, dp] = await Promise.all([fetch('spr/decor.json?v=1').then(r => r.json()), loadImg('spr/decor.webp?v=1')]);
+      const [dw, dp] = await Promise.all([fetch('spr/decor.json?v=2').then(r => r.json()), loadImg('spr/decor.webp?v=2')]);
       WA.propImg6 = dp; for (const k in dw.props) WA.props[k] = dw.props[k];
       WA.tlArt = true;
     } catch (e) { console.warn('decoration art load failed', e); }
@@ -3037,6 +3039,12 @@ async function loadAssets(progress) {
       WA.propImg7 = zp;
       for (const k in zw.props) { const old = WA.props[k] ? WA.props[k].slice() : []; for (const i in zw.props[k]) old[+i] = zw.props[k][i]; WA.props[k] = old; }
     } catch (e) { console.warn('zone art load failed', e); }
+    // chests and crates (the lockpicking tiers, dungeon, boss and Stash chests: closed and open), the work stations
+    // (st_tailoring, st_leatherworking, st_alchemy), the portal gates (pgate, by theme) and the portal swirl (vortex)
+    try {
+      const [cw, cp] = await Promise.all([fetch('spr/chests.json?v=1').then(r => r.json()), loadImg('spr/chests.webp?v=1')]);
+      WA.propImg8 = cp; for (const k in cw.props) WA.props[k] = cw.props[k];
+    } catch (e) { console.warn('chest art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
     try {
       const [wj, wi, fj, fi] = await Promise.all([fetch('spr/water.json?v=1').then(r => r.json()), loadImg('spr/water.webp?v=1'), fetch('spr/wfall.json?v=1').then(r => r.json()), loadImg('spr/wfall.webp?v=1')]);
@@ -3095,7 +3103,7 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : WA.propImg;
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
@@ -4372,7 +4380,7 @@ function buildTown(map, reserved) {
     [2.5, 7.5, 'Cragen', 'Town Crier', 'crier', look('#3a4a6a', '#2a3a5a', { helm: 'hair_short' })],
     [2.5, -16.5, 'Regal', 'Guard', 'guard', look('#8a8f98', '#2a3a6a', { helm: 'helm', weapon: 'sword', shield: true })],
     [-2.5, 16.5, 'Bastian', 'Guard', 'guard', look('#8a8f98', '#2a3a6a', { helm: 'helm', weapon: 'sword', shield: true })],
-    [-16.5, -2.5, 'Orren', 'Guard', 'guard', look('#8a8f98', '#2a3a6a', { helm: 'helm', weapon: 'axe', shield: true })],
+    [-17, -2.5, 'Orren', 'Guard', 'guard', look('#8a8f98', '#2a3a6a', { helm: 'helm', weapon: 'axe', shield: true })],
     [16.5, 2.5, 'Mira', 'Guard', 'guard', look('#8a8f98', '#2a3a6a', { helm: 'helm', weapon: 'sword', shield: true, female: true })],
   ];
   for (const n of npcs) { n[0] = Math.round(n[0] * TS_ * 2) / 2 + (n[0] % 1 ? 0 : 0); n[1] = Math.round(n[1] * TS_ * 2) / 2; if (n[0] % 1 === 0) n[0] += 0.5; if (n[1] % 1 === 0) n[1] += 0.5; }
@@ -5395,7 +5403,7 @@ function buildTownLife(map) {
     pts.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
     pts.forEach(([px, py], q) => put(px, py, tlBedSprite(q % 2 ? c2 : c1, q % 2 ? c1 : c2, (k * 3 + q) % 6), { flat: true }));
     // a few leafy plants round the back of the bed
-    for (let q = 0; q < 2; q++) { const a = -2.4 + q * 0.9 + rng.next() * 0.4, bx = x + Math.cos(a) * 1.3, by = y + Math.sin(a) * 1.1; if (grass(Math.floor(bx), Math.floor(by)) && free(Math.floor(bx), Math.floor(by))) put(bx, by, buildDecor('bush', (rng.next() * 6) | 0), { flat: true }); }
+    for (let q = 0; q < 2; q++) { const a = -2.4 + q * 0.9 + rng.next() * 0.4, bx = x + Math.cos(a) * 1.3, by = y + Math.sin(a) * 1.1; if (grass(Math.floor(bx), Math.floor(by)) && free(Math.floor(bx), Math.floor(by))) { const bv = (rng.next() * 6) | 0; if (tlRoomFor(map, TX + bx, TY + by)) put(bx, by, buildDecor('bush', bv), { flat: true, bush: true }); } }
     if (pts.length) map.tlBeds.push({ x: TX + x, y: TY + y });
   });
   for (let q = 0; q < 160; q++) {
@@ -5468,7 +5476,7 @@ function buildHollowLife(map) {
     for (let q = 0; q < 24 && pts.length < 3 + (k % 2); q++) { const a = rng.next() * 6.28, rr0 = Math.sqrt(rng.next()) * 1.15, px = x + Math.cos(a) * rr0, py = y + Math.sin(a) * rr0 * 0.8; if (grass(Math.floor(px), Math.floor(py)) && free(Math.floor(px), Math.floor(py))) pts.push([px, py]); }
     pts.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
     pts.forEach(([px, py], q) => put(px, py, tlBedSprite(q % 2 ? c2 : c1, q % 2 ? c1 : c2, (k * 5 + q) % 6), { flat: true }));
-    for (let q = 0; q < 2; q++) { const a = -2.4 + q * 0.9 + rng.next() * 0.4, bx = x + Math.cos(a) * 1.3, by = y + Math.sin(a) * 1.1; if (grass(Math.floor(bx), Math.floor(by)) && free(Math.floor(bx), Math.floor(by))) put(bx, by, buildDecor('bush', (rng.next() * 6) | 0), { flat: true }); }
+    for (let q = 0; q < 2; q++) { const a = -2.4 + q * 0.9 + rng.next() * 0.4, bx = x + Math.cos(a) * 1.3, by = y + Math.sin(a) * 1.1; if (grass(Math.floor(bx), Math.floor(by)) && free(Math.floor(bx), Math.floor(by))) { const bv = (rng.next() * 6) | 0; if (tlRoomFor(map, HX + bx, HY + by)) put(bx, by, buildDecor('bush', bv), { flat: true, bush: true }); } }
     if (pts.length) map.tlBeds.push({ x: HX + x, y: HY + y });
   });
   for (let q = 0; q < 110; q++) {
@@ -5630,6 +5638,8 @@ function tlMirrored(spr) {
   } catch (e) { return spr; }
 }
 const TL_STALL_LOOK = { Dragos: 'wands', Hezakoth: 'blades', Lowe: 'axes', Selena: 'ranged', Karl: 'armor', Robin: 'cloth', Vikram: 'jewels', Calder: 'gems', Argas: 'food', 'Trade Clerk': 'trade', Corra: 'supplies' };
+// (a leafy plant keeps clear of trees, standing things and other plants: never one drawn into another)
+function tlRoomFor(map, x, y) { return !map.props.some(p => (p.bush || (!p.flat && !p.house)) && Math.hypot(p.x - x, p.y - y) < 0.95); }
 function tlFixStalls(map) {
   if (map.kind !== 'world' || map.stallsFixed) return;
   map.stallsFixed = true;
@@ -9317,7 +9327,7 @@ function buildGoalBoard(map) {
   const bx = TOWN.x + GOAL_SITE.dx, by = TOWN.y + GOAL_SITE.dy;
   map.block[map.idx(bx, by)] = 1;
   map.addProp({ x: bx + 0.5, y: by + 0.5, kind: 'decor', spr: (WA.ready && propSprite('goal_board', 0)) || buildDecor('crate', 0), tall: true });
-  for (const [x, y, t, v] of [[bx - 1, by, 'crate', 1], [bx - 1, by - 1, 'barrel', 0], [bx, by - 1, 'crate', 2]]) { map.block[map.idx(x, y)] = 1; map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(t, v) }); }
+  for (const [x, y, t, v] of [[bx - 2, by, 'crate', 1], [bx - 1, by - 1, 'barrel', 0], [bx, by - 1, 'crate', 2]]) { map.block[map.idx(x, y)] = 1; map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(t, v) }); }
   // the board itself: click it to see the goal (its name and the progress show above it). Its spot stands just in front
   // of the board: the world's tidy-up takes away any decoration on an object's own spot. Its name and progress are drawn
   // (and it is pointed at) on the board itself (lx, ly), so the text always sits straight above the board
@@ -9757,7 +9767,7 @@ function buildHollow(map, reserved) {
     if (prof === 'blacksmithing') { if (!near3(far[0][0], far[0][1])) { lightProp(map, HX + far[0][0] + 0.5, HY + far[0][1] + 0.5, 'forge_brazier', 0); blk(far[0][0], far[0][1]); map.lights.push({ x: HX + far[0][0] + 0.5, y: HY + far[0][1] + 0.5, r: 5, col: '#ff8a30', fire: true }); } D(far[1][0], far[1][1], 'crucible', 0); D(near[0], near[1], 'wrack', 0); }
     if (prof === 'alchemy') { D(far[0][0], far[0][1], 'cauldron', 0); map.lights.push({ x: HX + far[0][0] + 0.5, y: HY + far[0][1] + 0.5, r: 4, col: '#8ac060' }); D(far[1][0], far[1][1], 'barrel', 1); D(near[0], near[1], 'crate', 0); }
     if (prof === 'enchanting') { D(far[0][0], far[0][1], 'rune_obelisk', 0); D(cx, cy, 'rune_obelisk', 1); map.lights.push({ x: HX + cx + 0.5, y: HY + cy + 0.5, r: 4.5, col: '#a090d0' }); D(far[1][0], far[1][1], 'crate', 2); }
-    if (prof === 'tailoring') { D(far[0][0], far[0][1], 'stall', 3); D(far[1][0], far[1][1], 'crate', 1); D(near[0], near[1], 'barrel', 0); }
+    if (prof === 'tailoring') { D(far[0][0], far[0][1], 'crate', 2); D(far[1][0], far[1][1], 'crate', 1); D(near[0], near[1], 'barrel', 0); }
     if (prof === 'leatherworking') { D(far[0][0], far[0][1], 'haystack', 0); D(far[1][0], far[1][1], 'barrel', 1); D(near[0], near[1], 'cart', 0); }
     if (prof === 'cooking') { D(far[0][0], far[0][1], 'cauldron', 0); D(far[1][0], far[1][1], 'barrel', 0); D(near[0], near[1], 'crate', 3); }
     if (prof === 'skinning') { D(cx - 1, yy1 + 2, 'tent', 1); D(cx + 2, yy1 + 2, 'tent', 3); lightProp(map, HX + cx + 0.5, HY + cy + 0.5, 'campfire', 0); blk(cx, cy); D(far[0][0], far[0][1], 'haystack', 1); D(far[1][0], far[1][1], 'crate', 0); }
@@ -10484,13 +10494,42 @@ function vortexSprite(col) {
   x.putImageData(img, 0, 0);
   return (VORTEX[col] = c);
 }
+// which gate a portal gets: a dungeon entrance its dungeon's, an exit the dungeon it leads out of, the rest plain stone
+const PORTAL_THEME_OF = [1, 2, 3, 4, 0, 0, 2, 3, 5]; // (by dungeon: Crypt, Frostbound, Forge, Sanctum, Barracks, Tomb, Rimebound, Ossuary, Crownfall)
+const PORTAL_THEME_COL = ['#80c0ff', '#40ff90', '#60d0ff', '#ff6020', '#c060ff', '#b080ff'];
+function portalTheme(o) {
+  if (o.type === 'portal' && o.dungeon !== undefined) return PORTAL_THEME_OF[o.dungeon] | 0;
+  if (o.type === 'exit' && o.vd) return 4; // (out of Verdrath, back to the Voidscar Rift)
+  if (o.type === 'exit' && G.map && G.map.kind === 'dungeon' && G.map.dungeon !== undefined) return PORTAL_THEME_OF[G.map.dungeon] | 0;
+  return 0;
+}
+// the Blender swirl (spr: vortex frames, white): coloured per portal colour, kept per colour
+const VORTEX_T = {};
+function vortexFrames(col) {
+  if (VORTEX_T[col]) return VORTEX_T[col];
+  const F = WA.props && WA.props.vortex; if (!F || !WA.propImg8) return null;
+  const rgb = hex2rgb(col), out = [];
+  for (const e of F) {
+    const c = makeCanvas(e[2], e[3]), x = c.getContext('2d'); x.drawImage(WA.propImg8, e[0], e[1], e[2], e[3], 0, 0, e[2], e[3]);
+    try { const d = x.getImageData(0, 0, e[2], e[3]), px = d.data; for (let i = 0; i < px.length; i += 4) { const w = px[i] / 255, k = Math.max(0, w - 0.7) / 0.3; px[i] = Math.min(255, rgb[0] * w * (1 - k) + 255 * k); px[i + 1] = Math.min(255, rgb[1] * w * (1 - k) + 255 * k); px[i + 2] = Math.min(255, rgb[2] * w * (1 - k) + 255 * k); } x.putImageData(d, 0, 0); } catch (er) { }
+    out.push(c);
+  }
+  return (VORTEX_T[col] = out);
+}
 function drawPortalVortex(x, y, rw, rh, col, t) {
   // depth: the opening is darker than the world behind it
   ctx.fillStyle = 'rgba(4,6,10,0.55)'; ctx.beginPath(); ctx.ellipse(x, y, rw, rh, 0, 0, Math.PI * 2); ctx.fill();
-  const V = vortexSprite(col);
+  const VF = vortexFrames(col);
   ctx.globalCompositeOperation = 'lighter';
-  for (const [sp, al, sc] of [[0.6, 0.55, 1], [-0.9, 0.35, 0.8]]) {
-    ctx.save(); ctx.translate(x, y); ctx.scale(rw / 48 * sc, rh / 48 * sc); ctx.rotate(t * sp); ctx.globalAlpha = al; ctx.drawImage(V, -48, -48, 96, 96); ctx.restore();
+  if (VF) { // the swirl turns once every 2.4 s (16 frames, blended from one to the next)
+    const ph = ((t / 2.4) % 1 + 1) % 1 * VF.length, i0 = Math.floor(ph) % VF.length, fr = ph - Math.floor(ph), W2 = rw / 22 * 32, H2 = rh / 41 * 48;
+    ctx.globalAlpha = 1 - fr; ctx.drawImage(VF[i0], x - W2, y - H2, W2 * 2, H2 * 2);
+    ctx.globalAlpha = fr; ctx.drawImage(VF[(i0 + 1) % VF.length], x - W2, y - H2, W2 * 2, H2 * 2);
+  } else {
+    const V = vortexSprite(col);
+    for (const [sp, al, sc] of [[0.6, 0.55, 1], [-0.9, 0.35, 0.8]]) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(rw / 48 * sc, rh / 48 * sc); ctx.rotate(t * sp); ctx.globalAlpha = al; ctx.drawImage(V, -48, -48, 96, 96); ctx.restore();
+    }
   }
   ctx.globalAlpha = 0.16 + Math.sin(t * 2) * 0.04; ctx.drawImage(lightSprite(col), x - rw * 1.6, y - rh * 1.15, rw * 3.2, rh * 2.3);
   // light pooling on the ground in front of the gate
@@ -10712,9 +10751,10 @@ function drawObject(o) {
     case 'fchest': { const d = buildChest('small', false); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 + 0.15 * Math.sin(t * 3 + o.x); ctx.drawImage(lightSprite('#ffd060'), s.x - 34, s.y - 46, 68, 68); ctx.restore(); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); break; }
     case 'portal': case 'exit': case 'igate': case 'fgate': case 'ghgate': case 'vgate': {
       if (o.stairs) break; // the barracks stairs are a 3D prop
-      const d = buildPortalFrame(o.col); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay);
+      const d = buildPortalFrame(o.col, portalTheme(o)); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay);
       const big = !!propSprite('portalframe', 0), cy = s.y - (big ? 56 : 44), rw = big ? 20 : 16, rh = big ? 38 : 30;
-      drawPortalVortex(s.x, cy, rw, rh, o.col, t + (o.x || 0));
+      const th = portalTheme(o); // (a way out of a dungeon swirls in that dungeon's own colour)
+      drawPortalVortex(s.x, cy, rw, rh, o.type === 'exit' && th > 0 ? PORTAL_THEME_COL[th] : o.col, t + (o.x || 0));
       break;
     }
     case 'gate': {
@@ -15756,6 +15796,7 @@ function profAnim(p, k, dt) {
 function drawStation(st) {
   const s = toScreen(st.x, st.y), tt = performance.now() / 1000;
   if (st.kind === 'blacksmithing') { const d = buildDecor('anvil', 0); if (d && d.c) ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); }
+  else if ((st.kind === 'leatherworking' || st.kind === 'tailoring' || st.kind === 'alchemy') && WA.props && WA.props['st_' + st.kind]) { const d = propSprite('st_' + st.kind, 0); if (d && d.c) ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); } // (Blender: a tailoring table, a leatherworking bench, an alchemy table)
   else if (st.kind === 'leatherworking' || st.kind === 'tailoring') { const d = buildDecor('wtable', st.kind === 'tailoring' ? 0 : 1); if (d && d.c) ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); }
   else if (st.kind === 'cooking') {
     const d = buildDecor('campfire', 0); if (d && d.c) ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay);
@@ -16177,6 +16218,17 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15x', date: '15 December 2026', title: 'New portals, chests and work tables',
+    items: [
+      'Every portal has a new stone gate with a slowly turning swirl of light. Each dungeon entrance has its own gate: mossy stone with skulls for the Crypt, icy stone hung with icicles for the Frostbound Halls, black basalt bound in iron for the Infernal Forge, and violet stone grown with crystals for the Sanctum. Crownfall Palace has a door of pale stone trimmed in gold.',
+      'The way out of a dungeon matches the dungeon you are in, in its gate and in the colour of its swirl.',
+      'New chests and crates all over the world and in the dungeons: a pine crate, a mahogany crate with brass corners, an iron-plated chest, a gold strongbox, a platinum strongbox and an ebony chest with violet runes, each with its own look when opened. Dungeon chests, boss chests and the Stash are new too.',
+      'Emberwright Hollow has a real Tailoring Table with bolts of cloth, spools and a dress form, a Leatherworking Bench with hides and a stretching frame, and an Alchemy Table with glowing flasks and a still.',
+      'Things in Cinderhallow and Emberwright Hollow no longer stand inside one another: a guard, a few crates and some bushes have moved a step.',
+      'Fixed some fences, signposts and crates that were drawn a little out of place.',
+    ],
+  },
   {
     id: '2026-12-15w', date: '15 December 2026', title: 'A new look for the Ashen Hellscape and the Voidscar Rift',
     items: [
