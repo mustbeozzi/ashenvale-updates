@@ -3418,6 +3418,10 @@ function groundPix(t, wx, wy, out) {
   if (GTEX && GTEX[t]) {
     texPix(t, wx, wy, out);
     let r = out[0], g = out[1], b = out[2];
+    if (t === 0 && GP_MAP && GP_MAP.lush) { // the town's grass: a little fresher and greener, fading out at the edge
+      const L = GP_MAP.lush, k = clamp((L.r + 4 - Math.max(Math.abs(wx - L.x), Math.abs(wy - L.y))) / 8, 0, 1) * 0.6;
+      if (k > 0) { r *= 1 - 0.06 * k; g *= 1 + 0.16 * k; b *= 1 - 0.1 * k; }
+    }
     if (G.water) {
       const w = ns(NOISE_A, wx * 0.05 + 3.3, wy * 0.05 + 1.7), fine = ns(NOISE_B, wx * 2.3, wy * 2.3);
       if (w > 0.6) { const k = clamp((w - 0.6) * 12, 0, 1); r = lerp(r, 18 + fine * 16, k); g = lerp(g, 30 + fine * 20, k); b = lerp(b, 30 + fine * 16, k); }
@@ -3431,13 +3435,7 @@ function groundPix(t, wx, wy, out) {
     out[0] = r; out[1] = g; out[2] = b; return;
   }
   if (G.abyss) { out[0] = 6; out[1] = 6; out[2] = 8; return; }
-  if (G.wat) {
-    const n = ns(NOISE_A, wx * 0.12, wy * 0.12), f = ns(NOISE_B, wx * 0.9 + wy * 0.2, wy * 0.6);
-    let r = G.a[0] + (G.b[0] - G.a[0]) * n, g = G.a[1] + (G.b[1] - G.a[1]) * n, b = G.a[2] + (G.b[2] - G.a[2]) * n;
-    const rp = Math.sin(wx * 3.1 + wy * 1.3 + f * 7);
-    if (rp > 0.93) { const k = (rp - 0.93) * 9; r += 60 * k; g += 70 * k; b += 70 * k; }
-    out[0] = r; out[1] = g; out[2] = b; return;
-  }
+  if (G.wat) { waterPix(t, GP_MAP, wx, wy, out); return; } // (07w_water.js: depth, the bed in the shallows, sky reflections)
   if (G.lavaPool) {
     const n = ns(NOISE_A, wx * 0.2 + G.a[0], wy * 0.2), f = ns(NOISE_B, wx * 0.8, wy * 0.8);
     if (f > 0.62) { out[0] = 50; out[1] = 22; out[2] = 14; return; }
@@ -3494,8 +3492,10 @@ function chunkJob(map, cx, cy) {
   const img = ctx.createImageData(W, H), D = img.data;
   return { map, cx, cy, x0, y0, W, H, W0, H0, ox, oy, ox0, oy0, c, ctx, img, D, py: 0, seed: (cx * 7919 + cy * 104729) | 0 };
 }
+let GP_MAP = null; // the map whose ground is being painted (water needs it for its depth)
 function paintChunkRows(J, pyEnd) {
   const { map, W, ox, oy, D } = J;
+  GP_MAP = map;
   let seed = J.seed;
   for (let py = J.py; py < pyEnd; py++) {
     const sy = oy + py + 0.5;
@@ -3555,10 +3555,18 @@ const FLAT_DECOR = new Set(['bush', 'reeds', 'bones', 'flowers', 'rock', 'iceroc
 const DECOR_PAD = { x: 90, t: 150, b: 30 };
 function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
   const arr = map.flatGrid.get(cx + ',' + cy); if (!arr || !arr.length) return null;
-  const c = makeCanvas(W + DECOR_PAD.x * 2, H + DECOR_PAD.t + DECOR_PAD.b), x = c.getContext('2d');
-  x.translate(-ox + DECOR_PAD.x, -oy + DECOR_PAD.t);
-  for (const pr of arr.slice().sort((a, b) => (a.x + a.y) - (b.x + b.y))) { const s = toScreen(pr.x, pr.y); x.drawImage(decorImg(pr.spr), s.x - pr.spr.ax, s.y - pr.spr.ay); }
-  return { c, ox: ox - DECOR_PAD.x, oy: oy - DECOR_PAD.t };
+  // the picture is only as big as the plants and stones in it (a whole padded ground tile costs far more to draw each frame)
+  const items = []; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const pr of arr.slice().sort((a, b) => (a.x + a.y) - (b.x + b.y))) {
+    const im = decorImg(pr.spr); if (!im || !im.width) continue;
+    const s = toScreen(pr.x, pr.y), dx = s.x - pr.spr.ax, dy = s.y - pr.spr.ay; items.push([im, dx, dy]);
+    if (dx < x0) x0 = dx; if (dy < y0) y0 = dy; if (dx + im.width > x1) x1 = dx + im.width; if (dy + im.height > y1) y1 = dy + im.height;
+  }
+  if (!items.length) return null;
+  x0 = Math.floor(x0); y0 = Math.floor(y0);
+  const c = makeCanvas(Math.max(1, Math.ceil(x1 - x0)), Math.max(1, Math.ceil(y1 - y0))), x = c.getContext('2d');
+  for (const [im, dx, dy] of items) x.drawImage(im, dx - x0, dy - y0);
+  return { c, ox: x0, oy: y0, k: oy - DECOR_PAD.t }; // (k: drawn in the same order as before, by the ground tile's place)
 }
 // paint (part of) a ground tile; unfinished work is kept per key and picked up next time (dropped after a settings change)
 function chunkStep(map, key, cx, cy, ms) {
@@ -5141,6 +5149,294 @@ function buildMinimap(map) {
   return c;
 }
 
+// ===== Cinderhallow comes alive =====
+// Flower beds in many colours, leafy and blossoming trees, a pond fed by a waterfall with a stream and a bridge,
+// lanterns along the streets, bunting round the square, and (drawn every frame) butterflies, birds and chimney smoke.
+// Made after the rest of the world (like the joined roads), on town ground that nothing uses: no merchant, stall,
+// Stash, waystone, portal or road moves, and nothing outside the town changes.
+
+// where the chimney of each house picture is, from its anchor (screen pixels); pictures with no chimney are left out
+const TL_CHIMNEY = {
+  '3x4': [-68, -117], '4x3': [67, -117], '4x4': [52, -121], '5x3': [93, -103], '5x4': [70, -111],
+};
+// the water: a pond under a waterfall in the north-east corner, and a stream from it south to a lily pond,
+// under a bridge on the east road (town tiles, from the town centre)
+const TL_POND = { x: 25.5, y: -23.5, r: 3.3 }, TL_CLIFF = { x: 23.4, y: -26.0, r: 2.0 }, TL_LILY = { x: 27.5, y: 13.0, r: 2.4 };
+const TL_STREAM = [[26.8, -20.5], [27.9, -16], [28.4, -10], [28.6, -4], [28.6, 2], [28.4, 7], [27.9, 11]];
+
+function rgb2hsv(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; let h = 0; if (d) { h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360; } return [h, mx ? d / mx : 0, mx]; }
+function hsv2rgb(h, s, v) { const c = v * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = v - c; let r = 0, g = 0, b = 0; if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; } else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; } return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; }
+// a copy of a prop picture with some of its colours changed (the same texture and shading, only the colour moves)
+// test(h, s, v) picks the pixels; to(h, s, v, k) gives the new [h, s, v] (k: a steady random 0..1 per pixel)
+function tlRecolor(spr, key, test, to) {
+  const ck = 'tl_' + key; if (ART.decor[ck]) return ART.decor[ck];
+  if (!spr || !spr.c || !spr.c.getContext || !spr.c.width) return spr;
+  try {
+    const w = spr.c.width, h = spr.c.height, c = makeCanvas(w, h), x = c.getContext('2d');
+    x.drawImage(spr.c, 0, 0); const im = x.getImageData(0, 0, w, h), D = im.data;
+    for (let i = 0; i < D.length; i += 4) {
+      if (D[i + 3] < 8) continue;
+      const [H, S, V] = rgb2hsv(D[i], D[i + 1], D[i + 2]); if (!test(H, S, V)) continue;
+      const px = (i / 4) % w, py = (i / 4 / w) | 0, k = hash2(px, py, 13);
+      const [h2, s2, v2] = to(H, S, V, k, px, py), o = hsv2rgb(((h2 % 360) + 360) % 360, clamp(s2, 0, 1), clamp(v2, 0, 1));
+      D[i] = o[0]; D[i + 1] = o[1]; D[i + 2] = o[2];
+    }
+    x.putImageData(im, 0, 0);
+    return (ART.decor[ck] = Object.assign({}, spr, { c, cn: null, cs: null }));
+  } catch (e) { return spr; }
+}
+// a tree in blossom: about half of its leaves turn pale pink or white
+function tlBlossom(type, v, white) {
+  const base = buildDecor(type, v);
+  return tlRecolor(base, 'bl' + type + v + (white ? 'w' : 'p'), (h, s) => h > 50 && h < 170 && s > 0.15, (h, s, v2, k, px, py) => {
+    const n = ns(NOISE_A, px * 0.11 + v * 7.3, py * 0.11 + 3.1) + (k - 0.5) * 0.12; // clumps of blossom among the leaves
+    if (n < 0.47) return [h, s, v2];
+    const lit = Math.min(1, v2 * 1.5 + 0.16);
+    return white ? [38, 0.1, lit] : [346, 0.3 + (1 - v2) * 0.15, lit];
+  });
+}
+
+function buildTownLife(map) {
+  if (map.kind !== 'world' || map.townLife) return;
+  const N = map.w, TX = TOWN.x, TY = TOWN.y, rng = new RNG(424242);
+  const I = (dx, dy) => map.idx(TX + Math.floor(dx), TY + Math.floor(dy));
+  const inTown = (dx, dy) => Math.abs(dx) <= TOWN_R - 1 && Math.abs(dy) <= TOWN_R - 1;
+  // tiles something already uses: objects (merchants, the Stash, waystones, chests, nodes...) with room round them
+  const near = new Uint8Array(N * map.h);
+  for (const o of map.objects) { const R = o.type === 'npc' || o.type === 'waystone' || o.type === 'stash' ? 2 : 1; for (let y = Math.floor(o.y) - R; y <= Math.floor(o.y) + R; y++) for (let x = Math.floor(o.x) - R; x <= Math.floor(o.x) + R; x++) if (map.inb(x, y)) near[y * N + x] = 1; }
+  const house = new Uint8Array(N * map.h);
+  for (const pr of map.props) if (pr.house) for (let y = pr.house.y - 1; y <= pr.house.y + pr.house.h; y++) for (let x = pr.house.x - 1; x <= pr.house.x + pr.house.w; x++) if (map.inb(x, y)) house[y * N + x] = 1;
+  const g = (dx, dy) => map.ground[I(dx, dy)];
+  const open = (dx, dy) => { const i = I(dx, dy); return inTown(dx, dy) && !map.block[i] && !near[i] && !house[i]; };
+  const grass = (dx, dy) => open(dx, dy) && g(dx, dy) === 0;
+  // decorations of the town itself that stand on a tile we want: taken away (only flat or town decor, never objects)
+  const clearDecor = (set) => {
+    const keep = [];
+    for (const pr of map.props) { const k = Math.floor(pr.x) + ',' + Math.floor(pr.y); if (!pr.house && pr.kind === 'decor' && set.has(k)) { const i = map.idx(Math.floor(pr.x), Math.floor(pr.y)); map.block[i] = 0; continue; } keep.push(pr); }
+    if (keep.length === map.props.length) return;
+    map.props = keep; map.propGrid = new Map(); map.flatGrid = new Map();
+    for (const pr of keep) { const k = ((pr.x / CHUNK) | 0) + ',' + ((pr.y / CHUNK) | 0), G2 = pr.flat ? map.flatGrid : map.propGrid; if (!G2.has(k)) G2.set(k, []); G2.get(k).push(pr); }
+  };
+  const put = (dx, dy, spr, o = {}) => map.addProp(Object.assign({ x: TX + dx, y: TY + dy, kind: 'decor', spr }, o));
+  const used = new Set(); // tiles taken by the new things
+  const take = (dx, dy) => used.add((TX + Math.floor(dx)) + ',' + (TY + Math.floor(dy)));
+  const free = (dx, dy) => !used.has((TX + Math.floor(dx)) + ',' + (TY + Math.floor(dy)));
+
+  // ---- 1. water: the pond, the stream and the lily pond (only on open ground or road: roads become a bridge)
+  const water = new Map(); // 'dx,dy' -> 'w' water / 'b' bridge
+  const wetOk = (dx, dy) => inTown(dx, dy) && !near[I(dx, dy)] && !house[I(dx, dy)] && (!map.block[I(dx, dy)] || map.props.some(pr => pr.kind === 'decor' && !pr.house && Math.floor(pr.x) === TX + Math.floor(dx) && Math.floor(pr.y) === TY + Math.floor(dy)));
+  const wetDisc = (P) => { for (let y = Math.floor(P.y - P.r - 2); y <= P.y + P.r + 2; y++) for (let x = Math.floor(P.x - P.r - 2); x <= P.x + P.r + 2; x++) { const d = Math.hypot(x + 0.5 - P.x, y + 0.5 - P.y) + (ns(NOISE_B, (TX + x) * 0.31, (TY + y) * 0.31) - 0.5) * 1.6; if (d < P.r && wetOk(x, y)) water.set(x + ',' + y, 'w'); } };
+  wetDisc(TL_POND); wetDisc(TL_LILY);
+  for (let s = 0; s < TL_STREAM.length - 1; s++) {
+    const [ax, ay] = TL_STREAM[s], [bx, by] = TL_STREAM[s + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay) * 4);
+    for (let k = 0; k <= n; k++) {
+      const t = k / n, cx = ax + (bx - ax) * t + Math.sin((ay + (by - ay) * t) * 0.7) * 0.5, cy = ay + (by - ay) * t;
+      for (let y = Math.floor(cy - 1); y <= Math.floor(cy + 1); y++) for (let x = Math.floor(cx - 1.4); x <= Math.floor(cx + 1.4); x++) {
+        if (Math.hypot(x + 0.5 - cx, (y + 0.5 - cy) * 1.4) > 1.05 || !wetOk(x, y)) continue;
+        const k2 = x + ',' + y; if (!water.has(k2)) water.set(k2, g(x, y) === 9 ? 'b' : 'w');
+      }
+    }
+  }
+  // the rock ledge behind the pond
+  const cliff = [];
+  for (let y = Math.floor(TL_CLIFF.y - TL_CLIFF.r - 1); y <= TL_CLIFF.y + TL_CLIFF.r + 1; y++) for (let x = Math.floor(TL_CLIFF.x - TL_CLIFF.r - 1); x <= TL_CLIFF.x + TL_CLIFF.r + 1; x++) if (Math.hypot(x + 0.5 - TL_CLIFF.x, y + 0.5 - TL_CLIFF.y) < TL_CLIFF.r && inTown(x, y) && !near[I(x, y)] && !house[I(x, y)]) cliff.push([x, y]);
+  const wetSet = new Set([...water.keys(), ...cliff.map(c => c[0] + ',' + c[1])].map(k => { const [x, y] = k.split(',').map(Number); return (TX + x) + ',' + (TY + y); }));
+  clearDecor(wetSet);
+  for (const [k, kind] of water) { const [x, y] = k.split(',').map(Number), i = I(x, y); take(x, y); if (kind === 'b') { map.ground[i] = 16; map.block[i] = 0; } else { map.ground[i] = 15; map.block[i] = 1; } }
+  for (const [x, y] of cliff) { const i = I(x, y); take(x, y); map.block[i] = 1; if (map.ground[i] !== 15) map.ground[i] = 0; }
+  map.tlFalls = { x: TX + TL_POND.x - 1.3, y: TY + TL_POND.y - 1.5 };
+  // the ledge and the falling water are one prop, drawn by drawTownFalls (07x)
+  map.addProp({ x: TX + TL_CLIFF.x + 0.9, y: TY + TL_CLIFF.y + 0.9, kind: 'decor', spr: tlCliffSprite(), tall: true, falls: true });
+  // the banks: reeds, and lily pads on the still water
+  for (const [k, kind] of water) {
+    if (kind !== 'w') continue; const [x, y] = k.split(',').map(Number);
+    let shore = false; for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!water.has((x + ox) + ',' + (y + oy))) shore = true;
+    const h = hash2(TX + x, TY + y, 41);
+    if (shore && h < 0.32 && Math.hypot(x - TL_POND.x + 1.3, y - TL_POND.y + 1.5) > 2.2) put(x + 0.3 + hash2(x, y, 3) * 0.4, y + 0.3 + hash2(x, y, 4) * 0.4, buildDecor('reeds', (h * 40) | 0), { flat: true });
+    else if (!shore && h < 0.42 && (Math.hypot(x - TL_LILY.x, y - TL_LILY.y) < TL_LILY.r + 0.5 || (Math.hypot(x - TL_POND.x, y - TL_POND.y) < TL_POND.r && x + y > TL_POND.x + TL_POND.y))) put(x + 0.25 + hash2(x, y, 5) * 0.5, y + 0.25 + hash2(x, y, 6) * 0.5, tlLilySprite((h * 100) | 0), { flat: true });
+  }
+
+  // ---- 2. lanterns along the four streets out of the square, and bunting round the square
+  const lamps = [];
+  for (const [ax, ay, sx, sy] of [[1, 0, 0, 1], [-1, 0, 0, 1], [0, 1, 1, 0], [0, -1, 1, 0]]) [12, 19, 26].forEach((d, k) => {
+    // from the street's middle out to the first open grass at its edge (sides taking turns)
+    const side = k % 2 ? 1 : -1, mx = ax * d + (ay ? 3 : 0), my = ay * d; let best = null;
+    for (let o = 1; o <= 6 && !best; o++) { const x = mx + sx * side * o, y = my + sy * side * o; if (grass(x, y) && free(x, y)) best = [x, y]; }
+    if (best) lamps.push(best);
+  });
+  for (const [x, y] of lamps) { take(x, y); map.block[I(x, y)] = 1; lightProp(map, TX + x + 0.5, TY + y + 0.5, 'lantern_post', 0); map.lights[map.lights.length - 1].r = 4.2; }
+  for (const [x, y] of [[-9, -5], [-9, 5], [9, -5], [9, 5], [-5, -9], [5, -9], [-5, 9], [5, 9]]) {
+    if (!open(x, y) || !free(x, y)) continue; take(x, y); map.block[I(x, y)] = 1;
+    put(x + 0.5, y + 0.5, buildDecor('bunting', ((x * 3 + y * 7) & 7)), { tall: true });
+  }
+
+  // ---- 3. trees: leafy oaks and a few in blossom, on open grass away from the streets and the water
+  const roadNear = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const t = g(x + i, y + j); if (t === 9 || t === 8 || t === 16 || t === 15) return true; } return false; };
+  const trees = [];
+  for (let tries = 0; tries < 900 && trees.length < 22; tries++) {
+    const x = rng.range(-28, 28) | 0, y = rng.range(-28, 28) | 0;
+    if (Math.max(Math.abs(x), Math.abs(y)) < 11) continue;
+    if (!grass(x, y) || !free(x, y) || roadNear(x, y, 2) || trees.some(t => Math.hypot(t[0] - x, t[1] - y) < 5)) continue;
+    let ok = true; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1; i++) if (!open(x + i, y + j)) { ok = false; break; }
+    if (ok) trees.push([x, y]);
+  }
+  trees.forEach(([x, y], k) => {
+    take(x, y); map.block[I(x, y)] = 1;
+    const blossom = k % 4 === 1, type = k % 3 === 2 ? 'oak2' : 'oak', v = (k * 5 + 1) % 6;
+    put(x + 0.5, y + 0.5, blossom ? tlBlossom('oak', v, k % 8 === 5) : buildDecor(type, v), { tall: true });
+  });
+
+  // ---- 4. flower beds by the houses and round the greens, and wild flowers in the grass
+  const cols = ['red', 'yellow', 'white', 'blue', 'orange', 'pink', 'purple'];
+  const beds = [];
+  for (let tries = 0; tries < 1500 && beds.length < 26; tries++) {
+    const x = rng.range(-28, 28), y = rng.range(-28, 28), tx = Math.floor(x), ty = Math.floor(y);
+    if (Math.max(Math.abs(tx), Math.abs(ty)) < 10) continue;
+    if (!grass(tx, ty) || !free(tx, ty) || roadNear(tx, ty, 0) || beds.some(b => Math.hypot(b[0] - x, b[1] - y) < 4.2)) continue;
+    // beside a house or near the water is nicest
+    let nice = false; for (let j = -3; j <= 3 && !nice; j++) for (let i = -3; i <= 3; i++) { const ii = I(tx + i, ty + j); if (house[ii] || map.ground[ii] === 15) { nice = true; break; } }
+    if (!nice && rng.next() < 0.6) continue;
+    beds.push([x, y]);
+  }
+  map.tlBeds = [];
+  beds.forEach(([x, y], k) => {
+    const c1 = cols[k % cols.length], c2 = cols[(k * 3 + 2) % cols.length];
+    const n = 6 + ((k * 7) % 5), pts = [];
+    for (let q = 0; q < n * 3 && pts.length < n; q++) {
+      const a = rng.next() * 6.28, rr0 = Math.sqrt(rng.next()) * 1.15, px = x + Math.cos(a) * rr0, py = y + Math.sin(a) * rr0 * 0.8;
+      if (!grass(Math.floor(px), Math.floor(py)) || !free(Math.floor(px), Math.floor(py))) continue;
+      pts.push([px, py]);
+    }
+    pts.length = Math.min(pts.length, 3 + (k % 2));
+    pts.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+    pts.forEach(([px, py], q) => put(px, py, tlBedSprite(q % 2 ? c2 : c1, q % 2 ? c1 : c2, (k * 3 + q) % 6), { flat: true }));
+    // a few leafy plants round the back of the bed
+    for (let q = 0; q < 2; q++) { const a = -2.4 + q * 0.9 + rng.next() * 0.4, bx = x + Math.cos(a) * 1.3, by = y + Math.sin(a) * 1.1; if (grass(Math.floor(bx), Math.floor(by)) && free(Math.floor(bx), Math.floor(by))) put(bx, by, buildDecor('bush', (rng.next() * 6) | 0), { flat: true }); }
+    if (pts.length) map.tlBeds.push({ x: TX + x, y: TY + y });
+  });
+  for (let q = 0; q < 160; q++) {
+    const x = rng.range(-28, 28), y = rng.range(-28, 28), tx = Math.floor(x), ty = Math.floor(y);
+    if (Math.max(Math.abs(tx), Math.abs(ty)) < 10 || !grass(tx, ty) || !free(tx, ty) || roadNear(tx, ty, 0)) continue;
+    put(x, y, tlWildSprite(cols[(rng.next() * cols.length) | 0], q % 4), { flat: true });
+  }
+
+  // ---- 5. chimneys that smoke, and a light, lusher green over the town's grass
+  map.tlSmoke = [];
+  for (const pr of map.props) if (pr.house && Math.abs(pr.house.x - TX) <= TOWN_R && Math.abs(pr.house.y - TY) <= TOWN_R) {
+    const C = TL_CHIMNEY[pr.house.w + 'x' + pr.house.h]; if (!C || !pr.spr || !pr.spr.c) continue;
+    const key = Object.keys(ART.decor).find(k => ART.decor[k] === pr.spr) || '';
+    if (!/^fp_house_/.test(key) || /^fp_house_\dx\d_2_/.test(key)) continue; // (the thatched houses have no chimney)
+    map.tlSmoke.push({ hx: pr.house.x, hy: pr.house.y, ox: C[0], oy: C[1], ph: hash2(pr.house.x, pr.house.y, 3) * 10 });
+  }
+  map.lush = { x: TX, y: TY, r: TOWN_R + 2 };
+  map.townLife = true;
+}
+
+// ---- pictures made for the town (textured, from the game's own art where there is some) ----
+// the rock ledge: the game's boulders, enlarged and piled into an outcrop with a gap in the middle for the waterfall
+function tlCliffSprite() {
+  const key = 'tl_cliff'; if (ART.decor[key]) return ART.decor[key];
+  const W = 340, H = 250, ax = 170, ay = 214, c = makeCanvas(W, H);
+  try {
+    const x = c.getContext('2d'), rng = new RNG(5150);
+    const rocks = [];
+    // a mound: a few stones high at the back, wider rows lower down in front (the water runs down its face)
+    [[118, 26, 3, 1.35], [92, 50, 4, 1.4], [64, 72, 5, 1.4], [37, 92, 6, 1.35], [10, 108, 7, 1.25]].forEach(([dy, hw, n, sc], row) => {
+      for (let k = 0; k < n; k++) {
+        const u = n === 1 ? 0 : k / (n - 1) * 2 - 1;
+        rocks.push({ x: ax + u * hw + (rng.next() - 0.5) * 10, y: ay - dy + (rng.next() - 0.5) * 6 + Math.abs(u) * 8, s: sc + rng.next() * 0.3, v: (rng.next() * 4) | 0, row });
+      }
+    });
+    rocks.sort((a, b) => a.y - b.y);
+    for (const r of rocks) {
+      const sp = buildDecor('rock', r.v); if (!sp || !sp.c) continue;
+      const w = sp.c.width * r.s, h = sp.c.height * r.s;
+      x.drawImage(sp.c, r.x - sp.ax * r.s, r.y - sp.ay * r.s, w, h);
+    }
+    // moss in the cracks and on the tops, wet dark stone round the falls
+    const im = x.getImageData(0, 0, W, H), D = im.data;
+    for (let i = 0; i < D.length; i += 4) {
+      if (D[i + 3] < 200) continue;
+      const px = (i / 4) % W, py = (i / 4 / W) | 0, n = ns(NOISE_A, px * 0.06, py * 0.06), wet = Math.max(0, 1 - Math.abs(px - ax) / 40) * (py < ay - 6 ? 1 : 0);
+      let r = D[i], g = D[i + 1], b = D[i + 2];
+      // greyer, cooler stone (the boulders are warm brown)
+      const l = (r + g + b) / 3; r = lerp(r, l * 0.95, 0.55); g = lerp(g, l * 0.98, 0.55); b = lerp(b, l * 1.04, 0.55);
+      if (n > 0.58) { const k = Math.min(1, (n - 0.58) * 4) * 0.6; r = lerp(r, 58, k); g = lerp(g, 78, k); b = lerp(b, 36, k); }
+      if (wet) { r *= 1 - wet * 0.45; g *= 1 - wet * 0.4; b *= 1 - wet * 0.3; }
+      D[i] = r; D[i + 1] = g; D[i + 2] = b;
+    }
+    x.putImageData(im, 0, 0);
+    // a soft dark base so the stones sit in the ground (under them)
+    x.globalCompositeOperation = 'destination-over';
+    const sg = x.createRadialGradient(ax, ay - 8, 4, ax, ay - 8, 135); sg.addColorStop(0, 'rgba(0,0,0,0.4)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
+    x.save(); x.translate(0, (ay - 8) * 0.6); x.scale(1, 0.4); x.fillStyle = sg; x.fillRect(ax - 155, ay - 8 - 155, 310, 310); x.restore();
+    x.globalCompositeOperation = 'source-over';
+  } catch (e) { }
+  return (ART.decor[key] = { c, ax, ay, lip: { x: 0, y: -128 } });
+}
+// a lily pad (now and then with a flower): dark glossy green, a notch, faint veins
+function tlLilySprite(v) {
+  const key = 'tl_lily' + (v % 6); if (ART.decor[key]) return ART.decor[key];
+  const c = makeCanvas(40, 24);
+  try {
+    const x = c.getContext('2d'), rng = new RNG(300 + (v % 6)), pads = 1 + (v % 3 === 0 ? 1 : 0);
+    for (let p = 0; p < pads; p++) {
+      const cx = 20 + (p ? 9 : 0) * (rng.next() < 0.5 ? -1 : 1), cy = 12 + (p ? 3 : 0), rx = (p ? 6 : 9) + rng.next() * 2, ry = rx * 0.5, a0 = rng.next() * 6.28;
+      x.save(); x.translate(cx, cy); x.scale(1, ry / rx);
+      x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, rx, a0 + 0.35, a0 + 6.28 - 0.05); x.closePath();
+      const g = x.createRadialGradient(-rx * 0.3, -rx * 0.3, 1, 0, 0, rx); g.addColorStop(0, '#5a7a34'); g.addColorStop(0.7, '#3a5a24'); g.addColorStop(1, '#2a4218');
+      x.fillStyle = g; x.fill(); x.strokeStyle = 'rgba(20,34,12,0.7)'; x.lineWidth = 1; x.stroke();
+      x.strokeStyle = 'rgba(120,150,80,0.35)'; x.lineWidth = 0.6; for (let k = 0; k < 6; k++) { const a = a0 + 0.6 + k * 0.95; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * rx * 0.85, Math.sin(a) * rx * 0.85); x.stroke(); }
+      x.restore();
+    }
+    if (v % 4 === 1) { // a water lily flower
+      const fx = 22, fy = 9;
+      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28; x.fillStyle = k % 2 ? '#e8d8d8' : '#f4ece6'; x.beginPath(); x.ellipse(fx + Math.cos(a) * 2.6, fy + Math.sin(a) * 1.3 - 1, 2.4, 1.2, a, 0, 6.28); x.fill(); }
+      x.fillStyle = '#d8b040'; x.beginPath(); x.ellipse(fx, fy - 1.4, 1.4, 0.9, 0, 0, 6.28); x.fill();
+    }
+  } catch (e) { }
+  return (ART.decor[key] = { c, ax: 20, ay: 12 });
+}
+
+// flower colours, muted like real petals in the open
+const TL_FCOL = { red: [168, 50, 40], yellow: [210, 168, 56], white: [228, 224, 210], blue: [90, 111, 176], orange: [196, 104, 44], pink: [194, 116, 136], purple: [118, 82, 160] };
+function tlBlossomDot(x, cx, cy, r, c) {
+  x.fillStyle = 'rgba(10,20,6,0.35)'; x.beginPath(); x.arc(cx + 0.6, cy + 0.9, r, 0, 6.28); x.fill();
+  const g = x.createRadialGradient(cx - r * 0.35, cy - r * 0.4, 0.1, cx, cy, r);
+  g.addColorStop(0, `rgb(${Math.min(255, c[0] * 1.25 + 24) | 0},${Math.min(255, c[1] * 1.25 + 24) | 0},${Math.min(255, c[2] * 1.25 + 24) | 0})`);
+  g.addColorStop(0.6, `rgb(${c[0]},${c[1]},${c[2]})`); g.addColorStop(1, `rgb(${c[0] * 0.62 | 0},${c[1] * 0.62 | 0},${c[2] * 0.62 | 0})`);
+  x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 6.28); x.fill();
+}
+// a flower bed: the game's leafy plants as the foliage, covered in small shaded blossoms
+function tlBedSprite(c1, c2, v) {
+  const key = 'tl_bed_' + c1 + c2 + v; if (ART.decor[key]) return ART.decor[key];
+  const W = 76, H = 52, ax = 38, ay = 40, c = makeCanvas(W, H);
+  try {
+    const x = c.getContext('2d'), rng = new RNG(700 + v * 31 + c1.length * 7 + c2.length), A = TL_FCOL[c1] || TL_FCOL.red, B = TL_FCOL[c2] || A;
+    for (let q = 0; q < 3; q++) { const sp = buildDecor('bush', (v + q * 2) % 6); if (!sp || !sp.c) continue; const sc = 0.62 + rng.next() * 0.16, dx = (q - 1) * 14 + (rng.next() - 0.5) * 6, dy = (q === 1 ? -3 : 0); x.drawImage(sp.c, ax + dx - sp.ax * sc, ay + dy - sp.ay * sc, sp.c.width * sc, sp.c.height * sc); }
+    const dots = [];
+    for (let q = 0; q < 58; q++) { const a = rng.next() * 6.28, rr0 = Math.sqrt(rng.next()); dots.push([ax + Math.cos(a) * rr0 * 27, ay - 11 + Math.sin(a) * rr0 * 11, 1.3 + rng.next() * 1.3, rng.next() < 0.72 ? A : B, 0.85 + rng.next() * 0.3]); }
+    dots.sort((a, b) => a[1] - b[1]);
+    for (const [px, py, r, col, f] of dots) tlBlossomDot(x, px, py, r, col.map(u => Math.min(255, u * f) | 0));
+    // a few dark or golden hearts
+    for (let q = 0; q < 10; q++) { const d = dots[(rng.next() * dots.length) | 0]; x.fillStyle = d[3] === TL_FCOL.white || d[3] === TL_FCOL.yellow ? 'rgba(150,110,30,0.9)' : 'rgba(40,24,16,0.7)'; x.fillRect(d[0] - 0.5, d[1] - 0.5, 1, 1); }
+  } catch (e) { }
+  return (ART.decor[key] = { c, ax, ay });
+}
+// a few wild flowers in a tuft of grass
+function tlWildSprite(col, v) {
+  const key = 'tl_wild_' + col + v; if (ART.decor[key]) return ART.decor[key];
+  const W = 26, H = 24, ax = 13, ay = 20, c = makeCanvas(W, H);
+  try {
+    const x = c.getContext('2d'), rng = new RNG(1900 + v * 13 + col.length), C = TL_FCOL[col] || TL_FCOL.yellow;
+    x.lineWidth = 1;
+    for (let q = 0; q < 9; q++) { const bx = ax + (rng.next() - 0.5) * 12, h = 5 + rng.next() * 8; x.strokeStyle = ['#2c4418', '#3e5a22', '#4e6c2a'][q % 3]; x.beginPath(); x.moveTo(bx, ay); x.quadraticCurveTo(bx + (rng.next() - 0.5) * 4, ay - h * 0.6, bx + (rng.next() - 0.5) * 5, ay - h); x.stroke(); }
+    const n = 3 + (v % 3);
+    for (let q = 0; q < n; q++) { const px = ax + (rng.next() - 0.5) * 14, py = ay - 7 - rng.next() * 8; tlBlossomDot(x, px, py, 1.4 + rng.next() * 0.9, C.map(u => Math.min(255, u * (0.85 + rng.next() * 0.3)) | 0)); }
+  } catch (e) { }
+  return (ART.decor[key] = { c, ax, ay });
+}
+
 // ===== Items, gems, inventory, stats =====
 // armor values are on the Dreadmyst scale: 300 Armor Value halves physical damage
 const ARMOR_SCALE = 0.3;
@@ -6415,6 +6711,7 @@ function moveToward(e, tx, ty, spd, dt, map) {
   return ok ? d <= s + 0.01 : false;
 }
 
+const CHASE_SPD = 4.4; // a chasing monster runs as fast as a player walks (4.4): walking away keeps your distance, but each shot loses some (slows and stuns win it back)
 function updateMonster(m, dt) {
   const p = P_, map = G.map;
   if (m.dead) { m.deathT += dt; return; }
@@ -6468,7 +6765,9 @@ function updateMonster(m, dt) {
     if ((!tb && (p.dead || G.safe)) || (tb && T.dead) || (!m.add && Math.hypot(m.x - m.sx, m.y - m.sy) > leash) || (map.kind === 'world' && dT > 20) || ((map.kind === 'dungeon' || map.kind === 'tower') && !m.boss && !m.add && dT > 20)) { m.state = 'return'; m.path = null; if (p.target === m && !p.dead) { } return; }
     if (m.boss && !(m.silenceT > 0)) bossMech(m, dt, dp);
     if (dT > m.range || (m.ranged && !map.clearLineR(m.x, m.y, T.x, T.y, 0.1))) {
-      navTo(m, T.x, T.y, spd, dt, map, 1500);
+      // a chasing monster (not a boss) runs as fast as a player walks, so walking away between shots does not shake it off
+      navTo(m, T.x, T.y, m.boss ? spd : Math.max(m.spd, CHASE_SPD) * m.slowF, dt, map, 1500);
+      if (!m.boss && m.atkT > 0) m.atkT -= dt; // its next swing gets ready while it chases (not bosses), so it can hit as soon as it reaches you
       // no safespots: a chasing monster (or boss) that cannot reach you and has barely moved for 3 sec (stuck behind a
       // wall, rock or prop) jumps to open ground next to you. A monster that is walking (e.g. you are kiting it) never jumps.
       if (spd > 0.05) {
@@ -7752,8 +8051,8 @@ function updatePlayer(dt) {
   if (p.god) { if (staffLevel(p) < 3) p.god = false; else { p.hp = p.st.maxHp; p.mp = p.st.maxMp; } }
   // regen
   const inCombat = p.combatT < 5;
-  healPlayer((st.regen + (inCombat ? 0 : st.maxHp * 0.03)) * dt, false);
-  p.mp = Math.min(st.maxMp, p.mp + (st.mpRegen + (inCombat ? 0 : st.maxMp * 0.02)) * dt);
+  healPlayer((st.regen + (inCombat ? 0 : st.maxHp * 0.015)) * dt, false); // out of combat: 1.5% health and 1% mana a second
+  p.mp = Math.min(st.maxMp, p.mp + (st.mpRegen + (inCombat ? 0 : st.maxMp * 0.01)) * dt);
   // timers
   let cdr = 0; for (const b of p.buffs) if (b.mods.cdr) cdr += b.mods.cdr;
   const cdMul = 1 / (1 - Math.min(0.8, cdr));
@@ -9601,10 +9900,12 @@ function render() {
     if (left() <= 0 || (!onScr && budget-- <= 0)) continue;
     const ch = getChunk(map, cx, cy, jump && onScr ? true : Math.max(0.5, left())); if (!ch) continue;
     ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); }
+  // moving water: glints, swells and foam (07w_water.js)
+  drawWaterFx(map, cx0, cx1, cy0, cy1, l, tp, r, b, t);
   // tiles painted before a settings change (shadows): repainted a little at a time, the old one stays visible until then
   for (const [cx, cy] of stale) { if (left() <= 0) break; const nc = chunkStep(map, 's' + cx + ',' + cy, cx, cy, Math.max(0.5, left())); if (nc) map.chunks.set(cx + ',' + cy, nc); }
   // ground clutter layers, back to front
-  VISD.sort((a, b2) => a.oy - b2.oy);
+  VISD.sort((a, b2) => (a.k !== undefined ? a.k : a.oy) - (b2.k !== undefined ? b2.k : b2.oy));
   for (const d of VISD) ctx.drawImage(d.c, d.ox, d.oy);
   VISD.length = 0;
   // ---- ground decals
@@ -9659,6 +9960,8 @@ function render() {
     else if (e.k === 5) drawStation(e.o);
     else drawPlayer(p);
   }
+  // ---- Cinderhallow: chimney smoke, butterflies, birds (07x_townfx.js)
+  drawTownLife(map, t, l, tp, r, b);
   // ---- effects
   ctx.globalCompositeOperation = 'lighter';
   for (const e of G.effects) if (e.t >= 0) drawEffect(e, t);
@@ -9742,6 +10045,7 @@ function drawProp(pr, pss, p) {
   if (alpha < 1) ctx.globalAlpha = alpha;
   ctx.drawImage(spr.c, s.x - spr.ax, s.y - spr.ay);
   if (alpha < 1) ctx.globalAlpha = 1;
+  if (pr.falls) drawTownFalls(pr, s);
   if (pr.fire) drawFlame(s.x, s.y - (pr.fy || 18), 1, (pr.x * 7 + pr.y * 3) % 10, pr.flameCol || (G.map.kind === 'dungeon' ? DUNGEONS[G.map.dungeon].torch : '#ff9a30'));
 }
 function drawFlame(x, y, sc, seed, col) {
@@ -10745,6 +11049,280 @@ class GLGrad {
   }
 }
 
+// ===== Water that looks like water =====
+// Still water is painted with depth: murky shallows (the bed shows through) going down to dark deep water, with soft
+// sky reflections and no painted-on wave lines. On top of that, every frame: sun glints that twinkle and drift, slow
+// light and dark swells, and foam lapping at the shore. All of it is small soft stamps placed only on water tiles, so
+// it needs no clipping and costs little (WebGL draws them in one batch).
+
+// how deep each water tile is: 1 next to the shore, 2 one tile further out, ... (up to 8); 0 = not water
+function waterDepth(map) {
+  if (map._wd) return map._wd;
+  const N = map.w, H = map.h, d = new Uint8Array(N * H), q = [];
+  const wet = i => { const g = GROUND[map.ground[i]]; return !!(g && g.wat); };
+  for (let y = 0; y < H; y++) for (let x = 0; x < N; x++) {
+    const i = y * N + x; if (!wet(i)) continue;
+    let edge = false;
+    for (let dy = -1; dy <= 1 && !edge; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < N && Y < H && !wet(Y * N + X)) { edge = true; break; } }
+    if (edge) { d[i] = 1; q.push(i); }
+  }
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], x = i % N, y = (i / N) | 0, v = d[i]; if (v >= 8) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= N || Y >= H) continue; const j = Y * N + X; if (d[j] || !wet(j)) continue; d[j] = v + 1; q.push(j); }
+  }
+  // open water far from any shore (the sea around the island)
+  for (let i = 0; i < d.length; i++) if (!d[i] && wet(i)) d[i] = 8;
+  return (map._wd = d);
+}
+// the depth at a point, smoothly between tile centres (0 on land)
+function waterDepthAt(map, wx, wy) {
+  const d = waterDepth(map), N = map.w, u = wx - 0.5, v = wy - 0.5, i = Math.floor(u), j = Math.floor(v), fu = u - i, fv = v - j;
+  const g = (x, y) => { x = x < 0 ? 0 : x >= N ? N - 1 : x; y = y < 0 ? 0 : y >= map.h ? map.h - 1 : y; return d[y * N + x]; };
+  return (g(i, j) * (1 - fu) + g(i + 1, j) * fu) * (1 - fv) + (g(i, j + 1) * (1 - fu) + g(i + 1, j + 1) * fu) * fv;
+}
+// colours per kind of water: shallow (the bed showing through), deep, and the soft sky reflection
+const WATER_LOOK = {
+  15: { sh: [58, 66, 46], mid: [30, 60, 64], deep: [14, 38, 48], sky: [104, 132, 140] },   // lakes and rivers
+  18: { sh: [52, 80, 80], mid: [20, 52, 70], deep: [8, 26, 42], sky: [90, 120, 140] },     // the sea
+  28: { sh: [52, 62, 42], mid: [24, 42, 34], deep: [10, 22, 18], sky: [70, 88, 78] },      // Verdrath's sunken water
+};
+function waterPix(t, map, wx, wy, out) {
+  const L = WATER_LOOK[t] || WATER_LOOK[15];
+  const dd = map ? waterDepthAt(map, wx, wy) : 4;
+  // 0 at the shore, 1 in deep water (eased)
+  let k = clamp((dd - 0.7) / 3.2, 0, 1); k = k * k * (3 - 2 * k);
+  const k2 = clamp((dd - 0.7) / 1.4, 0, 1);
+  let r, g, b;
+  if (k2 < 1) { r = lerp(L.sh[0], L.mid[0], k2); g = lerp(L.sh[1], L.mid[1], k2); b = lerp(L.sh[2], L.mid[2], k2); }
+  else { r = L.mid[0]; g = L.mid[1]; b = L.mid[2]; }
+  r = lerp(r, L.deep[0], k); g = lerp(g, L.deep[1], k); b = lerp(b, L.deep[2], k);
+  // the bed in the shallows: pebbles and silt
+  const bed = ns(NOISE_B, wx * 1.7, wy * 1.7) - 0.5, silt = ns(NOISE_A, wx * 0.35 + 9.1, wy * 0.35) - 0.5, sh = (1 - k2) * (1 - k);
+  r += (bed * 26 + silt * 14) * sh; g += (bed * 24 + silt * 12) * sh; b += (bed * 16 + silt * 8) * sh;
+  // soft reflections of the sky, stretched across the view like on a real surface
+  const sky = clamp((ns(NOISE_A, (wx - wy) * 0.035 + 2.2, (wx + wy) * 0.09 + 5.7) - 0.45) * 2.2, 0, 1) * (0.25 + k * 0.35);
+  r = lerp(r, L.sky[0], sky * 0.5); g = lerp(g, L.sky[1], sky * 0.5); b = lerp(b, L.sky[2], sky * 0.5);
+  // fine ripples, faint, along the view
+  const rp = ns(NOISE_B, (wx - wy) * 0.45 + 3.1, (wx + wy) * 1.6) - 0.5;
+  const f = 1 + rp * 0.12 * (0.4 + k * 0.6);
+  out[0] = r * f; out[1] = g * f; out[2] = b * f;
+}
+
+// ---- moving water: stamps per ground chunk, worked out once ----
+const WFX_SPR = {};
+function wfxSprite(kind, v) {
+  const key = kind + (v | 0); if (WFX_SPR[key]) return WFX_SPR[key];
+  let c;
+  if (kind === 'glint') { // a short bright streak of sunlight on a ripple
+    const w = [26, 18, 34][v % 3], h = 5; c = makeCanvas(w, h); const x = c.getContext('2d');
+    const g = x.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); g.addColorStop(0, 'rgba(255,252,236,0.95)'); g.addColorStop(0.35, 'rgba(220,236,240,0.45)'); g.addColorStop(1, 'rgba(200,220,230,0)');
+    x.setTransform(1, 0, 0, h / w, 0, 0); x.fillStyle = g; x.fillRect(0, 0, w, w);
+  } else if (kind === 'swell') { // a broad soft lift (light) or trough (dark) in the surface
+    c = makeCanvas(128, 56); const x = c.getContext('2d');
+    const g = x.createRadialGradient(64, 28, 0, 64, 28, 64); const col = v ? '0,10,18' : '200,225,235';
+    g.addColorStop(0, `rgba(${col},0.55)`); g.addColorStop(0.5, `rgba(${col},0.22)`); g.addColorStop(1, `rgba(${col},0)`);
+    x.setTransform(1, 0, 0, 56 / 128, 0, 0); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  } else { // a patch of foam washing at the shore: faint broken lace, wider than tall
+    const w = 40, h = 18; c = makeCanvas(w, h); const x = c.getContext('2d'), rng = new RNG(911 + v * 37);
+    for (let i = 0; i < 34; i++) {
+      const a = rng.next() * 6.28, rr0 = Math.sqrt(rng.next()), px = w / 2 + Math.cos(a) * rr0 * (w / 2 - 4), py = h / 2 + Math.sin(a) * rr0 * (h / 2 - 3), s2 = 0.7 + rng.next() * 1.6;
+      const g = x.createRadialGradient(px, py, 0, px, py, s2 * 2); g.addColorStop(0, `rgba(236,244,242,${0.25 + rng.next() * 0.4})`); g.addColorStop(1, 'rgba(236,244,242,0)');
+      x.fillStyle = g; x.fillRect(px - s2 * 2.2, py - s2 * 2.2, s2 * 4.4, s2 * 4.4);
+    }
+  }
+  return (WFX_SPR[key] = c);
+}
+function waterFxChunk(map, cx, cy) {
+  const all = map._wfx || (map._wfx = new Map()), k = cx + ',' + cy;
+  if (all.has(k)) return all.get(k);
+  const d = waterDepth(map), N = map.w, gl = [], sw = [], fo = [];
+  const wet = (x, y) => x >= 0 && y >= 0 && x < N && y < map.h && d[y * N + x] > 0;
+  for (let y = cy * CHUNK; y < Math.min(map.h, cy * CHUNK + CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(N, cx * CHUNK + CHUNK); x++) {
+    const v = d[y * N + x]; if (!v) continue;
+    const h = n => hash2(x, y, n);
+    const n = v >= 2 ? 2 : 1;
+    for (let q = 0; q < n; q++) { const a = 0.15 + h(11 + q) * 0.7, b = 0.15 + h(21 + q) * 0.7; if (v === 1 && !(wet(Math.floor(x + a * 2 - 0.5), Math.floor(y + b * 2 - 0.5)))) continue; gl.push([x + a, y + b, h(31 + q) * 6.28, 0.6 + h(41 + q) * 1.2, (h(51 + q) * 3) | 0]); }
+    if (v >= 2 && (x + y * 3) % 3 === 0) sw.push([x + 0.5, y + 0.5, h(61) * 6.28, h(71) < 0.5 ? 1 : 0, 0.18 + h(81) * 0.2]);
+    if (v === 1) { // foam: a few soft patches pushed towards the land side, scattered so they never trace the tiles
+      let lx = 0, ly = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx || dy) && !wet(x + dx, y + dy)) { lx += dx; ly += dy; }
+      const ll = Math.hypot(lx, ly) || 1; lx /= ll; ly /= ll;
+      for (let q = 0; q < 2; q++) fo.push([x + 0.5 + lx * (0.15 + h(93 + q) * 0.25) + (h(95 + q) - 0.5) * 0.7, y + 0.5 + ly * (0.15 + h(99 + q) * 0.25) + (h(101 + q) - 0.5) * 0.7, (h(103 + q) * 4) | 0, h(107 + q) * 6.28, -lx * 0.12, -ly * 0.12]);
+    }
+  }
+  const r = (gl.length || fo.length) ? { gl, sw, fo } : null;
+  all.set(k, r); return r;
+}
+// drawn over the ground (under ground clutter and everything else), for the chunks on screen
+function drawWaterFx(map, cx0, cx1, cy0, cy1, l, tp, r, b, t) {
+  if (!map || map.kind === 'dungeon' || map.kind === 'tower' || map.kind === 'faire') return;
+  const q = GFX.light | 0;
+  ctx.globalCompositeOperation = 'source-over';
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+    const x0 = cx * CHUNK, y0 = cy * CHUNK, ox = (x0 - y0 - CHUNK) * HW, oy = (x0 + y0) * HH;
+    if (ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp) continue;
+    const F = waterFxChunk(map, cx, cy); if (!F) continue;
+    // swells: slow, broad
+    if (q >= 1) for (const [x, y, ph, dark, a] of F.sw) {
+      const s = toScreen(x + Math.sin(t * 0.21 + ph) * 0.6, y + Math.cos(t * 0.17 + ph) * 0.6), sp = wfxSprite('swell', dark);
+      ctx.globalAlpha = a * (0.55 + 0.45 * Math.sin(t * 0.35 + ph * 1.7)) * (dark ? 0.55 : 0.32); ctx.drawImage(sp, s.x - 64, s.y - 28);
+    }
+    // foam lapping at the shore: it washes in and draws back
+    for (const [x, y, v, ph, ix, iy] of F.fo) {
+      const w = Math.sin(t * 0.8 + ph), a = 0.05 + 0.13 * (w * 0.5 + 0.5);
+      const s = toScreen(x + ix * w, y + iy * w), sp = wfxSprite('foam', v);
+      ctx.globalAlpha = a; ctx.drawImage(sp, s.x - 20, s.y - 9);
+    }
+  }
+  // glints last, added as light
+  ctx.globalCompositeOperation = 'lighter';
+  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+    const x0 = cx * CHUNK, y0 = cy * CHUNK, ox = (x0 - y0 - CHUNK) * HW, oy = (x0 + y0) * HH;
+    if (ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp) continue;
+    const F = waterFxChunk(map, cx, cy); if (!F) continue;
+    const step = q >= 2 ? 1 : q === 1 ? 2 : 3;
+    for (let i = 0; i < F.gl.length; i += step) {
+      const [x, y, ph, sp2, v] = F.gl[i];
+      const w = Math.sin(t * sp2 * 1.6 + ph); if (w < 0.25) continue;
+      const a = Math.pow((w - 0.25) / 0.75, 2) * 0.6;
+      const s = toScreen(x + Math.sin(t * 0.13 + ph) * 0.25, y + Math.cos(t * 0.11 + ph) * 0.25), spr = wfxSprite('glint', v);
+      ctx.globalAlpha = a; ctx.drawImage(spr, s.x - spr.width / 2, s.y - spr.height / 2);
+    }
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+}
+
+// ===== Cinderhallow, every frame: the waterfall, chimney smoke, butterflies and birds (see 04u_townlife.js) =====
+const TFX = {};
+function tfxSprite(kind) {
+  if (TFX[kind]) return TFX[kind];
+  let c;
+  if (kind === 'fall') { // falling water: broken vertical streaks, repeating every 128 px so it can scroll forever
+    const W = 36, P = 128; c = makeCanvas(W, P * 2); const x = c.getContext('2d'), rng = new RNG(77);
+    for (let k = 0; k < 90; k++) {
+      const cx = 2 + rng.next() * (W - 4), y0 = rng.next() * P, len = 10 + rng.next() * 46, w = 0.8 + rng.next() * 2.2, a = (0.16 + rng.next() * 0.42) * Math.pow(Math.sin(Math.PI * cx / W), 0.8); // (fainter towards the edges)
+      for (const off of [0, P, -P]) {
+        const g = x.createLinearGradient(0, y0 + off, 0, y0 + off + len); g.addColorStop(0, 'rgba(230,240,244,0)'); g.addColorStop(0.3, `rgba(236,244,246,${a})`); g.addColorStop(1, 'rgba(230,240,244,0)');
+        x.fillStyle = g; x.fillRect(cx - w / 2, y0 + off, w, len);
+      }
+    }
+  } else if (kind === 'sheet') { // the body of the falls: see-through, lighter at the edges of the flow
+    c = makeCanvas(36, 8); const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 36, 0);
+    g.addColorStop(0, 'rgba(150,180,190,0)'); g.addColorStop(0.15, 'rgba(170,200,208,0.5)'); g.addColorStop(0.5, 'rgba(120,160,172,0.42)'); g.addColorStop(0.85, 'rgba(170,200,208,0.5)'); g.addColorStop(1, 'rgba(150,180,190,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 36, 8);
+  } else if (kind === 'mist' || kind === 'smoke') { // a soft round puff
+    c = makeCanvas(64, 64); const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32), col = kind === 'mist' ? '232,240,242' : '206,202,196';
+    g.addColorStop(0, `rgba(${col},0.7)`); g.addColorStop(0.5, `rgba(${col},0.3)`); g.addColorStop(1, `rgba(${col},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  } else if (kind === 'ring') { // a ripple ring on the water (flat, seen from the side)
+    c = makeCanvas(96, 40); const x = c.getContext('2d');
+    x.strokeStyle = 'rgba(220,236,240,0.7)'; x.lineWidth = 1.6; x.beginPath(); x.ellipse(48, 20, 44, 17, 0, 0, 6.28); x.stroke();
+    x.strokeStyle = 'rgba(10,30,40,0.4)'; x.lineWidth = 1.2; x.beginPath(); x.ellipse(48, 21.5, 44, 17, 0, 0.2, 2.9); x.stroke();
+  } else if (kind === 'bird') { // a small songbird, side on: body, wing, tail (2 frames: wing up / down) and one on the ground
+    c = makeCanvas(36, 12); const x = c.getContext('2d');
+    for (let f = 0; f < 3; f++) {
+      const ox = f * 12 + 6, oy = 7;
+      x.fillStyle = '#6a5240'; x.beginPath(); x.ellipse(ox, oy, 3.2, 1.9, 0, 0, 6.28); x.fill(); x.fillStyle = '#b8a688'; x.beginPath(); x.ellipse(ox + 0.6, oy + 0.7, 2.2, 1.0, 0, 0, 6.28); x.fill();
+      x.fillStyle = '#7a5e46'; x.beginPath(); x.arc(ox + 3, oy - 1.2, 1.5, 0, 6.28); x.fill(); x.fillStyle = '#111'; x.fillRect(ox + 3.4, oy - 1.7, 0.8, 0.8);
+      x.fillStyle = '#c8a060'; x.fillRect(ox + 4.2, oy - 1.4, 1.2, 0.8);
+      x.fillStyle = '#2a221c'; x.beginPath(); x.moveTo(ox - 2.5, oy - 0.5); x.lineTo(ox - 5.5, oy - 1.4); x.lineTo(ox - 5.2, oy + 0.4); x.fill();
+      x.fillStyle = '#5a4434';
+      if (f === 0) { x.beginPath(); x.moveTo(ox - 1, oy - 1); x.lineTo(ox + 1.5, oy - 5.5); x.lineTo(ox + 2, oy - 1); x.fill(); }
+      else if (f === 1) { x.beginPath(); x.moveTo(ox - 1, oy); x.lineTo(ox + 1.5, oy + 4); x.lineTo(ox + 2, oy); x.fill(); }
+      else { x.beginPath(); x.ellipse(ox, oy - 0.3, 2.4, 1.2, -0.2, 0, 6.28); x.fill(); }
+    }
+  }
+  return (TFX[kind] = c);
+}
+// the waterfall: drawn with its ledge (a prop marked `falls`)
+function drawTownFalls(pr, s) {
+  const map = G.map, F = map.tlFalls; if (!F) return;
+  const t = G.time, base = toScreen(F.x, F.y), lipY = s.y + (pr.spr.lip ? pr.spr.lip.y : -98);
+  const top = Math.min(lipY, base.y - 20), h = Math.min(128, base.y - top);
+  const sheet = tfxSprite('sheet'), fall = tfxSprite('fall'), SL = 6;
+  // the falling water widens a little as it drops; drawn in slices
+  for (let k = 0; k < SL; k++) {
+    const y0 = top + h * k / SL, hh = h / SL + 0.5, w = 34 + 12 * (k + 0.5) / SL, x0 = s.x - w / 2;
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 0.9; ctx.drawImage(sheet, 0, 0, 36, 8, x0, y0, w, hh);
+    ctx.globalCompositeOperation = 'lighter';
+    for (const [sp, al] of [[150, 0.42], [96, 0.28]]) { const off = (t * sp + (h * k / SL)) % 128; ctx.globalAlpha = al; ctx.drawImage(fall, 0, off, 36, h / SL, x0, y0, w, hh); }
+  }
+  // the lip: water curling over the edge
+  ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.drawImage(tfxSprite('mist'), s.x - 22, top - 6, 44, 12);
+  ctx.globalCompositeOperation = 'source-over';
+  // ripples spreading out from where it lands
+  const ring = tfxSprite('ring');
+  for (let k = 0; k < 3; k++) { const a = ((t * 0.45 + k / 3) % 1), sc = 0.35 + a * 1.05; ctx.globalAlpha = (1 - a) * (1 - a) * 0.28; ctx.drawImage(ring, base.x - 48 * sc, base.y + 6 - 20 * sc, 96 * sc, 40 * sc); }
+  // white water and spray at the foot, mist drifting up
+  const mist = tfxSprite('mist');
+  for (let k = 0; k < 7; k++) {
+    const a = (t * (0.35 + k * 0.04) + k * 0.137) % 1, dx = Math.sin(k * 2.1 + t * 0.6) * 16 + (k - 3) * 4, sz = 18 + a * 34;
+    ctx.globalAlpha = (1 - a) * 0.35; ctx.drawImage(mist, base.x + dx - sz / 2, base.y + 2 - a * 46 - sz / 2, sz, sz * 0.8);
+  }
+  for (let k = 0; k < 5; k++) { const fo = wfxSprite('foam', k % 4), j = Math.sin(t * 3.1 + k * 1.7); ctx.globalAlpha = 0.45 + j * 0.15; ctx.drawImage(fo, base.x - 20 + (k - 2) * 9 + j * 2, base.y - 4 + (k % 2) * 4, 40, 18); }
+  ctx.globalAlpha = 1;
+}
+// smoke from the chimneys, butterflies over the flower beds, and birds that fly off when you come close
+function drawTownLife(map, t, l, tp, r, b) {
+  if (!map || !map.townLife || map !== G.world) return;
+  const p = P_; if (Math.abs(p.x - TOWN.x) > TOWN_R + 40 || Math.abs(p.y - TOWN.y) > TOWN_R + 40) return;
+  const on = (s, m) => s.x > l - m && s.x < r + m && s.y > tp - m && s.y < b + m;
+  ctx.globalCompositeOperation = 'source-over';
+  // smoke: puffs rise, drift with the wind and spread out
+  const sm = tfxSprite('smoke');
+  for (const c of map.tlSmoke || []) {
+    const hs = toScreen(c.hx, c.hy), cx = hs.x + c.ox, cy = hs.y + c.oy - 4; if (!on({ x: cx, y: cy }, 160)) continue;
+    for (let k = 0; k < 10; k++) {
+      const a = (t * 0.08 + k / 10 + c.ph) % 1, sz = 12 + a * 58;
+      ctx.globalAlpha = Math.min(1, a * 5) * (1 - a) * 0.5;
+      ctx.drawImage(sm, cx + a * a * 60 + Math.sin(t * 0.6 + k * 1.3 + c.ph) * 7 * a - sz / 2, cy - a * 110 - sz / 2, sz, sz * 0.85);
+    }
+  }
+  // butterflies: two or three over each bed, flitting about it
+  for (const bd of map.tlBeds || []) {
+    if (bd.hid === undefined) { bd.hid = false; for (let q = 1; q <= 6 && !bd.hid; q++) if (map.blocked(bd.x + 1 + q * 0.6, bd.y + 1 + q * 0.6) || map.blocked(bd.x + q * 0.6, bd.y + q * 0.6)) bd.hid = true; } // (nothing tall in front of it)
+    if (bd.hid) continue;
+    const bs = toScreen(bd.x, bd.y); if (!on(bs, 80)) continue;
+    const seed = (bd.x * 13 + bd.y * 7) % 97;
+    for (let k = 0; k < 2 + (seed % 2); k++) {
+      const ph = seed * 0.37 + k * 2.1, tt = t * (0.5 + k * 0.13);
+      const wx = bd.x + Math.sin(tt * 1.1 + ph) * 1.3 + Math.sin(tt * 2.9 + ph * 2) * 0.3, wy = bd.y + Math.cos(tt * 0.9 + ph) * 1.1 + Math.cos(tt * 2.3 + ph) * 0.3;
+      const s = toScreen(wx, wy), z = 14 + Math.sin(tt * 3.7 + ph) * 6 + Math.sin(tt * 1.3) * 4, flap = Math.abs(Math.sin(t * 16 + ph * 5));
+      const col = ['#f2eee2', '#e8d070', '#d88a40', '#c8c4e8'][(seed + k) % 4];
+      ctx.globalAlpha = 0.12; ctx.fillStyle = '#000'; ctx.fillRect(s.x - 1.5, s.y - 0.5, 3, 1);
+      ctx.globalAlpha = 0.95; ctx.fillStyle = col;
+      ctx.beginPath(); ctx.ellipse(s.x - 2.4 * flap - 0.5, s.y - z, 2.6 * flap + 0.5, 2, -0.3, 0, 6.28); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(s.x + 2.4 * flap + 0.5, s.y - z, 2.6 * flap + 0.5, 2, 0.3, 0, 6.28); ctx.fill();
+      ctx.globalAlpha = 0.7; ctx.fillStyle = '#4a3e34'; ctx.fillRect(s.x - 0.35, s.y - z - 1.2, 0.7, 2.4);
+    }
+  }
+  // birds: small flocks pecking on the grass; they take off when someone comes close and land again later
+  if (!map._birds) {
+    map._birds = []; const R = new RNG(31337), spots = (map.tlBeds || []).slice(0, 8);
+    for (const sp of spots) for (let k = 0; k < 3 + ((sp.x + sp.y) % 3 | 0); k++) { const hx = sp.x + 1.8 + R.next() * 1.6, hy = sp.y + 1.2 + R.next() * 1.6;
+      // (only where nothing tall stands just in front, so a bird never shows on top of a house or tree)
+      let hidden = map.blocked(hx, hy); for (let q = 1; q <= 5 && !hidden; q++) if (map.blocked(hx + q * 0.6, hy + q * 0.6)) hidden = true; if (hidden) continue;
+      map._birds.push({ hx, hy, x: hx, y: hy, z: 0, st: 'ground', vx: 0, vy: 0, vz: 0, tm: R.next() * 3, f: R.next() < 0.5 ? 1 : -1 }); }
+  }
+  const sp = tfxSprite('bird'), dt = clamp(t - (map._tlT || t), 0, 0.05), who = [p].concat(typeof remotePlayersHere === 'function' ? remotePlayersHere() : []);
+  map._tlT = t;
+  for (const bi of map._birds) {
+    bi.tm -= dt;
+    if (bi.st === 'ground') {
+      if (who.some(q => q && Math.hypot(q.x - bi.x, q.y - bi.y) < 3.2)) { const a = Math.atan2(bi.y - p.y, bi.x - p.x) + (Math.random() - 0.5); bi.st = 'fly'; bi.vx = Math.cos(a) * 6; bi.vy = Math.sin(a) * 6; bi.vz = 70; bi.tm = 9 + Math.random() * 10; bi.f = bi.vx - bi.vy > 0 ? 1 : -1; }
+      else if (bi.tm <= 0) { bi.tm = 0.6 + Math.random() * 2.5; const a = Math.random() * 6.28; const nx = bi.x + Math.cos(a) * 0.4, ny = bi.y + Math.sin(a) * 0.4; if (Math.hypot(nx - bi.hx, ny - bi.hy) < 1.6) { bi.f = nx - ny > bi.x - bi.y ? 1 : -1; bi.x = nx; bi.y = ny; } }
+    } else {
+      bi.x += bi.vx * dt; bi.y += bi.vy * dt; bi.z = Math.min(260, bi.z + bi.vz * dt);
+      if (bi.tm <= 0) { bi.st = 'ground'; bi.x = bi.hx + (Math.random() - 0.5); bi.y = bi.hy + (Math.random() - 0.5); bi.z = 0; bi.tm = 1 + Math.random() * 3; }
+    }
+    const s = toScreen(bi.x, bi.y); if (!on(s, 300)) continue;
+    const fly = bi.st === 'fly', fr = fly ? ((t * 14 + bi.hx) | 0) % 2 : 2, peck = !fly && Math.sin(t * 6 + bi.hx * 9) > 0.8 ? 1.2 : 0;
+    if (!fly || bi.z < 200) { ctx.globalAlpha = fly ? Math.max(0, 0.3 - bi.z / 700) : 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 3, 1.2, 0, 0, 6.28); ctx.fill(); }
+    ctx.globalAlpha = fly ? Math.max(0, 1 - bi.z / 260) : 1;
+    ctx.save(); ctx.translate(s.x, s.y - bi.z - 5 + peck); ctx.scale(bi.f * 1.45, 1.45); ctx.drawImage(sp, fr * 12, 0, 12, 12, -6, -7, 12, 12); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
 // ===== DOM UI =====
 const $ = id => document.getElementById(id);
 const UI = {
@@ -11158,8 +11736,8 @@ const UI = {
       'Intelligence': `Spell damage: now +${Math.round((st.powerMul - 1) * 100)}% (more Intelligence for your level, more power). Healing and shields: half as much as Willpower.<br>Spell Critical +0.3 · every Resistance +0.3 · Meditate +0.3 · staff and wand skills +0.3 per point.`,
       'Willpower': `Healing, heals over time and absorb shields you cast: now +${Math.round((cm - 1) * 100)}% (Intelligence counts half here).<br>Every Resistance +0.3 · Meditate +0.3 per point.`,
       'Courage': `Melee and ranged damage: now +${Math.round((cd - 1) * 100)}%.<br>Melee Critical +0.3 · Ranged Critical +0.5 · Spell Critical +0.3 · every Resistance +0.3 · every weapon skill +0.3 · Shields skill (Block) +0.45 per point.`,
-      'Regeneration': `Health back while you fight: 1% of your max health plus 0.2 per point every 5 sec (now ${per5(st.regen)}). Out of combat (5 sec after you last hit or were hit) another 15% of your max health every 5 sec. From Strength and Agility (0.15 per point), gear and food.`,
-      'Meditate': `Mana back while you fight: 6% of your max mana plus 0.15 per point every 5 sec (now ${per5(st.mpRegen)}). Out of combat (5 sec after you last hit or were hit) another 10% of your max mana every 5 sec. From Willpower and Intelligence (0.3 per point), gear and buffs.`,
+      'Regeneration': `Health back while you fight: 1% of your max health plus 0.2 per point every 5 sec (now ${per5(st.regen)}). Out of combat (5 sec after you last hit or were hit) another 7.5% of your max health every 5 sec. From Strength and Agility (0.15 per point), gear and food.`,
+      'Meditate': `Mana back while you fight: 6% of your max mana plus 0.15 per point every 5 sec (now ${per5(st.mpRegen)}). Out of combat (5 sec after you last hit or were hit) another 5% of your max mana every 5 sec. From Willpower and Intelligence (0.3 per point), gear and buffs.`,
       'Melee Critical': `Chance for a melee hit to deal 150% damage. Each point helps a little less than the one before. Against a monster of your level: ${(Math.min(0.75, critPct(st.mcritR, L) + st.crit) * 100).toFixed(1)}% (rating gives at most 50%; with gear and buffs at most 75%).${catLine}<div class="tt-mod">From: Strength, Agility and Courage (0.3 per point), gear</div>`,
       'Ranged Critical': `Chance for a ranged hit to deal 150% damage. Each point helps a little less than the one before. Against a monster of your level: ${(Math.min(0.75, critPct(st.rcritR, L) + st.crit) * 100).toFixed(1)}% (rating gives at most 50%; with gear and buffs at most 75%).${catLine}<div class="tt-mod">From: Strength and Agility (0.3 per point), Courage (0.5 per point), gear</div>`,
       'Spell Critical': `Chance for a spell to deal 150% damage (damage over time never crits). Each point helps a little less than the one before. Against a monster of your level: ${(Math.min(0.75, critPct(st.scritR, L) + st.crit) * 100).toFixed(1)}% (rating gives at most 50%; with gear and buffs at most 75%).${catLine}<div class="tt-mod">From: Intelligence and Courage (0.3 per point), gear</div>`,
@@ -14467,6 +15045,7 @@ function placeProfNodes(map) {
   placeFishSpots(map);
   buildVerdrathGate(map); // (the very last thing placed: nothing else in the world moves)
   if (typeof joinRoads === 'function') joinRoads(map); // (then the roads are joined up: only road ground and landscape decor change)
+  if (typeof buildTownLife === 'function') buildTownLife(map); // (and the town's gardens, water and lanterns: town ground only)
 }
 // fishing spots: on the water (lakes, rivers; lava and the abyss further out) right beside open shore, about 12 per zone,
 // well apart. Placed after everything else, with an RNG of their own, so nothing else in the world moves.
@@ -15194,6 +15773,23 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15o', date: '15 December 2026', title: 'Cinderhallow in bloom, and water that looks like water',
+    items: [
+      'Cinderhallow is greener and full of life: flower beds in red, yellow, white, blue, orange, pink and purple, wild flowers in the grass, leafy and blossoming trees, lanterns along the streets and bunting round the square.',
+      'A waterfall now runs down a rocky outcrop in the north-east of town into a pond with reeds and water lilies. A stream flows from it under a bridge on the east road to a lily pond.',
+      'Smoke rises from the chimneys, butterflies flit over the flower beds and birds peck in the grass (they fly off when you come close).',
+      'All water in the world has been repainted: murky shallows by the shore going down to deep dark water, with soft sky reflections, glints of sunlight that twinkle and drift, slow swells and foam lapping at the shore.',
+      'The ground and its plants are drawn faster, so the game runs more smoothly, out in the wild most of all.',
+    ],
+  },
+  {
+    id: '2026-12-15n', date: '15 December 2026', title: 'Monsters keep up',
+    items: [
+      'Monsters that chase you now run as fast as you walk, and their next swing gets ready while they chase. Walking away between shots no longer keeps you safe for free: slows and stuns are how you win back distance. (Bosses are unchanged.)',
+      'Out of combat you now get back 1.5% of your health and 1% of your mana every second (was 3% and 2%), so after a hard fight a potion or a short rest is worth it.',
+    ],
+  },
   {
     id: '2026-12-15m', date: '15 December 2026', title: 'Upgrades, a Dagger slot and connected roads',
     items: [
