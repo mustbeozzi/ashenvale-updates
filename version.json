@@ -1,8 +1,8 @@
 {
-"version": 1797338521,
+"version": 1797339674,
 "files": {
 "shell.html": "7867d80a20bf8284f6ea85a91c747c405e8be6770c7ebff30f971d6bf64c13fb",
-"index.html": "48c1dec90a566b91de72c0f03fae61e96d2b0dd8cdfe15bfc70804c9f6b18604",
+"index.html": "45c2cc9c4f32b6ad91ed18eae5c9904afcfb3aee5b540b3566790069ea244c49",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
 "spr/m_leather_hood.webp": "beaf9db342f8c30fbbdb4828a611cdbc8b5d3f74b15e5bba5a8dd39c75d9499d",
@@ -27,6 +27,7 @@
 "spr/m_shortbow.webp": "a740abbf4de5ee389682f63e1c6d085132cd1213a9028107530624045c0f7a49",
 "spr/f_mage_vest.webp": "8dd70b20bdf0bde7d99813e204cc94a936434b8e337246465257fff8475b6fd2",
 "spr/e_ice_ant.webp": "31da384431371592e33b9a0d35d1de30a905376ea2f9afb29effbdb42fecbaa0",
+"spr/fishspot.webp": "2a56ecc7cfc44706f2608a6bf96a2dad7a91130a5004db92e978f1eff87cc5bb",
 "spr/m_mage_skirt_alt2.webp": "d34604951ef77adfa3adc8b33c6c1a52cf318fdd91655210974ab76e0f4f9111",
 "spr/e_skeleton_mage.webp": "de6e14177f0f867c944e3ca47ad48cdb0117e1f3037f0c81033a9e36c8cac1d5",
 "spr/f_mage_boots.webp": "c5069ef12520e866f878e844878bb2983e0d2dd1ea922bbfedcaecdf4458cb31",
@@ -76,6 +77,7 @@
 "spr/f_cloth_shirt.webp": "812008d90d2c172ca825715e811652c462afcc3da674cb2ab69e1a87f7ed6366",
 "spr/m_leather_boots.webp": "3f0d8c9bc18e07c1c5121d6c17d8f599f35eeba43ab9ceba04d9483fa4753e19",
 "spr/e_goblin.webp": "c9a9ca001cef17753dbb7b4fd328a308d93e8617d106b1777210ace839caee51",
+"spr/fishspot.json": "2254da2de2ff94ad6c2e7b109f9ad3f76ecbe5688e2c0132a00c8f4191054dc6",
 "spr/f_mage_hood.webp": "dd665b5a2d009f044e2715adaf7b164f3fca74d3462930b1b997904cdd61d65c",
 "spr/e_skeleton_archer.webp": "5cc83f6284f81a966c3e1f925bbeabba6f93e02a42a0f02420bd0b51ee8e085a",
 "spr/m_chain_cuirass.webp": "55f3959209d3882d03dbb55c3fd31f18584406e0b7f3d6c263f301beb75af6ce",

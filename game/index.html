@@ -3016,6 +3016,12 @@ async function loadAssets(progress) {
       WA.wsurf = []; for (let k = 0; k < wj.n; k++) { const c = makeCanvas(wj.w, wj.h); c.getContext('2d').drawImage(wi, 0, k * wj.h, wj.w, wj.h, 0, 0, wj.w, wj.h); WA.wsurf.push(c); }
       WA.wfall = { img: fi, j: fj };
     } catch (e) { console.warn('water art load failed', e); WA.wsurf = null; WA.wfall = null; }
+    // fishing spots (Blender): the stirred water's light frames and the fish under it; lava and abyss get tinted copies
+    try {
+      const [sj, si] = await Promise.all([fetch('spr/fishspot.json?v=1').then(r => r.json()), loadImg('spr/fishspot.webp?v=1')]);
+      const tint = rgb => { const c = makeCanvas(si.width, si.height), x = c.getContext('2d'); x.drawImage(si, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = `rgb(${rgb})`; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(si, 0, 0); return c; };
+      WA.fspot = { img: si, j: sj, lava: tint('255,150,70'), abyss: tint('190,140,255') };
+    } catch (e) { console.warn('fishing spot art load failed', e); WA.fspot = null; }
     abil.forEach((id, i) => WA.abilIdx[id] = i);
     // ground textures -> pixel arrays
     const gw = world.ground.w, gh = world.ground.h, c = makeCanvas(gw, ground.height), x = c.getContext('2d');
@@ -16091,6 +16097,12 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-15s', date: '15 December 2026', title: 'New fishing spots',
+    items: [
+      'Fishing spots have a new look that matches the new water: rings spread out across the surface, bubbles rise and pop, and you can see the dark shapes of fish circling just under the water. On lava and over the abyss the spots glow in their own colours.',
+    ],
+  },
+  {
     id: '2026-12-15r', date: '15 December 2026', title: 'A new waterfall and living water',
     items: [
       'Cinderhallow has a new waterfall: a stream runs out over a cliff of layered, mossy rock and pours into the pond, with white water, spray and ripples where it lands.',
@@ -18151,7 +18163,7 @@ function tmogWire(B, reopen) { B.querySelectorAll('[data-tm]').forEach(el => el.
 // The rod is FLARE's staff with its gem recoloured to dark wood (tools/pack.py: m_/f_fishing_rod). The pose is the
 // cast animation held at its third frame (the rod out over the water), with a short twitch now and then; every cast
 // starts with the cast-out swing. Each page poses its own character and every player it sees fishing (the server
-// sends who fishes where: SRV.snap 'fl'), so a crowd fishing together looks right. Effects only: no new art.
+// sends who fishes where: SRV.snap 'fl'), so a crowd fishing together looks right. An open spot is drawn from Blender renders (spr/fishspot: the stirred water and fish under it).
 // the rod's tip in the held pose, per direction, relative to the feet (px at scale 1; measured by tools/rodtip.py)
 const FISH_TIP = { m: [[12, -95], [36, -80], [57, -55], [-6, -86], [-13, -89], [-13, -95], [-6, -99], [4, -99]], f: [[27, -111], [52, -93], [46, -73], [-16, -97], [-4, -102], [-54, -81], [-46, -102], [-13, -114]] };
 const FISH_CASTOUT = 0.5;
@@ -18222,6 +18234,24 @@ function drawFishing() {
 // an open fishing spot: bubbling water (or bubbling lava, or swirling wisps over the abyss), rings, the odd splash
 function drawFishSpot(o, s) {
   const now = performance.now() / 1000, sd = fishSeed(o.x * 131 + o.y), z = G.world ? G.world.zoneAt(o.x, o.y) : 0, C = FISH_FX_COL(z), Z = G.zoom;
+  const FS = WA.fspot;
+  if (FS) { // the Blender spot: fish circling under the surface, then the light off the rings and bubbles they stir up
+    const J = FS.j, lava = z === 6, abyss = z === 7, img = lava ? FS.lava : abyss ? FS.abyss : FS.img;
+    if (!lava && !abyss) for (let k = 0; k < 2; k++) {
+      const dirn = k ? -1 : 1, sp = (0.55 + sd * 0.3) * (k ? 0.8 : 1), a = now * sp * dirn + sd * 6.28 + k * 2.6, r = 0.3 + 0.12 * Math.sin(now * 0.37 + k * 2 + sd * 4);
+      const fx = Math.cos(a) * r, fy = Math.sin(a) * r * 0.9, hx = -Math.sin(a) * dirn, hy = Math.cos(a) * dirn * 0.9;   // (heading: along the circle)
+      const di = ((Math.round(Math.atan2(hx, hy) / (Math.PI / 4)) % 8) + 8) % 8, [px, py] = J.fish[di], F2 = J.fs;
+      ctx.globalAlpha = 0.72 + 0.18 * Math.sin(now * 0.8 + k * 3 + sd * 9);   // (deeper and shallower)
+      const FZ = F2 * 1.2; ctx.drawImage(FS.img, px, py, F2, F2, s.x + (fx - fy) * HW - FZ / 2, s.y + (fx + fy) * HH - FZ / 2 + 2, FZ, FZ);
+    }
+    const n = J.frames.length, ph = ((now / J.loop + sd) % 1) * n, i0 = Math.floor(ph) % n, i1 = (i0 + 1) % n, fr = ph - Math.floor(ph);
+    ctx.globalCompositeOperation = 'lighter';
+    const one = (i, al) => { const [fx, fy] = J.frames[i]; ctx.globalAlpha = al; ctx.drawImage(img, fx, fy, J.w, J.h, s.x - J.ax, s.y - J.ay, J.w, J.h); };   // (the frames are made at 1.5 times the world scale, so the rings spread over about two tiles)
+    const K = lava || abyss ? 0.9 : 0.6; one(i0, K * (1 - fr)); one(i1, K * fr);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    if (Math.random() < 0.006 && G.parts.length < GFX.parts) for (let i = 0; i < 7; i++) G.parts.push({ x: o.x + rr(-0.15, 0.15), y: o.y + rr(-0.15, 0.15), z: 2, vx: rr(-1.2, 1.2), vy: rr(-1.2, 1.2), vz: rr(40, 80), life: rr(0.35, 0.6), t: 0, col: `rgb(${C[0]},${C[1]},${C[2]})`, size: rr(1.2, 2) });
+    return;
+  }
   ctx.save();
   for (let k = 0; k < 3; k++) { const ph = ((now * 0.55 + sd * 3 + k / 3) % 1); ctx.strokeStyle = `rgba(${C[0]},${C[1]},${C[2]},${(0.42 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = Math.max(1, Z); ctx.beginPath(); ctx.ellipse(s.x, s.y, (4 + ph * 20) * Z, (2 + ph * 10) * Z, 0, 0, Math.PI * 2); ctx.stroke(); }
   // bubbles rising and popping
