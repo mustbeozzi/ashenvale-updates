@@ -1709,7 +1709,7 @@ SRV.gLogin = function (s) {
   s.out.push(['gtop', SRV.gdb.top]);
 };
 SRV.gTitles = function (p) { const F = p.cos && Array.isArray(p.cos.own) ? p.cos.own : []; return F.filter(t => FAIRE_TITLES[t] && FAIRE_TITLES[t].won).slice(0, 12); };
-{ const ap0 = SRV.addPlayer; SRV.addPlayer = function () { const s = ap0.apply(this, arguments); try { if (s && s.p) SRV.gLogin(s); } catch (e) { console.log('[guild] login: ' + e.message); } return s; }; }
+{ const ap0 = SRV.addPlayer; SRV.addPlayer = function () { const s = ap0.apply(this, arguments); try { if (s && s.p) { SRV.gLogin(s); SRV.gDirPush(s); } } catch (e) { console.log('[guild] login: ' + e.message); } return s; }; }
 // ----- founding, inviting, joining, ranks, removing, leaving, disbanding -----
 SRV.gNameOk = function (name) { return /^[A-Za-z0-9 '\-]{3,24}$/.test(name); };
 if (SRV.hasHall) {
@@ -1996,7 +1996,11 @@ SRV.ghGiveOwed = function (s, o) {
   if (!left.length) delete SRV.gdb.owed[SRV.gk(p.name)];
   SRV.gdbDirty = true; s.dirty = true;
 };
+// the Guild list everyone sees: the guilds the server keeps (not what old pages remember)
+SRV.gDirList = function () { return Object.values(SRV.gdb.g).slice(0, 300).map(G => { const mem = Object.values(G.mem || {}), ld = G.ld && G.mem[G.ld] ? G.mem[G.ld].n : (mem.find(e => e.r === 'Leader') || {}).n || ''; return [G.id, G.name, ld, Math.max(1, mem.length), mem.reduce((t, e) => Math.max(t, e.at || 0), G.made || 0)]; }); };
+SRV.gDirPush = function (only) { const L = SRV.gDirList(); for (const s of only ? [only] : SRV.sessions.values()) s.out.push(['gdl', L]); };
 SRV.ghTick = function () {
+  if (Date.now() - (SRV.gdlT || 0) > 2000) { SRV.gdlT = Date.now(); const sig = Object.values(SRV.gdb.g).map(G => G.id + ':' + G.name + ':' + Object.keys(G.mem || {}).length + ':' + G.ld).join('|'); if (sig !== SRV.gdlSig) { SRV.gdlSig = sig; SRV.gDirPush(); } }
   if (!SRV.hasHall) return;
   SRV.ghRoll();
   for (const s of SRV.sessions.values()) {
