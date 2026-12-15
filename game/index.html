@@ -3418,9 +3418,9 @@ function groundPix(t, wx, wy, out) {
   if (GTEX && GTEX[t]) {
     texPix(t, wx, wy, out);
     let r = out[0], g = out[1], b = out[2];
-    if (t === 0 && GP_MAP && GP_MAP.lush) { // the town's grass: a little fresher and greener, fading out at the edge
-      const L = GP_MAP.lush, k = clamp((L.r + 4 - Math.max(Math.abs(wx - L.x), Math.abs(wy - L.y))) / 8, 0, 1) * 0.6;
-      if (k > 0) { r *= 1 - 0.06 * k; g *= 1 + 0.16 * k; b *= 1 - 0.1 * k; }
+    if (t === 0 && GP_MAP && GP_MAP.lush) for (const L of GP_MAP.lush) { // the towns' grass: a little fresher and greener, fading out at the edge
+      const k = clamp((L.r + 4 - Math.max(Math.abs(wx - L.x), Math.abs(wy - L.y))) / 8, 0, 1) * 0.6;
+      if (k > 0) { r *= 1 - 0.06 * k; g *= 1 + 0.16 * k; b *= 1 - 0.1 * k; break; }
     }
     if (G.water) {
       const w = ns(NOISE_A, wx * 0.05 + 3.3, wy * 0.05 + 1.7), fine = ns(NOISE_B, wx * 2.3, wy * 2.3);
@@ -5328,8 +5328,82 @@ function buildTownLife(map) {
     if (!/^fp_house_/.test(key) || /^fp_house_\dx\d_2_/.test(key)) continue; // (the thatched houses have no chimney)
     map.tlSmoke.push({ hx: pr.house.x, hy: pr.house.y, ox: C[0], oy: C[1], ph: hash2(pr.house.x, pr.house.y, 3) * 10 });
   }
-  map.lush = { x: TX, y: TY, r: TOWN_R + 2 };
+  map.lush = (map.lush || []).concat([{ x: TX, y: TY, r: TOWN_R + 2 }]);
   map.townLife = true;
+}
+
+// ---- Emberwright Hollow: the same gardens (its fishing pond, workshops, paths and masters stay as they are) ----
+function buildHollowLife(map) {
+  if (map.kind !== 'world' || map.hollowLife || typeof HOLLOW === 'undefined') return;
+  const N = map.w, HX = TOWN.x + HOLLOW.dx, HY = TOWN.y + HOLLOW.dy, R = HOLLOW.R - 1, rng = new RNG(515151);
+  const I = (dx, dy) => map.idx(HX + Math.floor(dx), HY + Math.floor(dy));
+  const inV = (dx, dy) => Math.abs(dx) <= R && Math.abs(dy) <= R;
+  const near = new Uint8Array(N * map.h);
+  for (const o of map.objects) { if (Math.abs(o.x - HX) > R + 4 || Math.abs(o.y - HY) > R + 4) continue; const Rr = o.type === 'npc' || o.type === 'waystone' || o.type === 'stash' || o.type === 'station' ? 2 : 1; for (let y = Math.floor(o.y) - Rr; y <= Math.floor(o.y) + Rr; y++) for (let x = Math.floor(o.x) - Rr; x <= Math.floor(o.x) + Rr; x++) if (map.inb(x, y)) near[y * N + x] = 1; }
+  const house = new Uint8Array(N * map.h);
+  for (const pr of map.props) if (pr.house && Math.abs(pr.house.x - HX) <= R + 6 && Math.abs(pr.house.y - HY) <= R + 6) for (let y = pr.house.y - 1; y <= pr.house.y + pr.house.h; y++) for (let x = pr.house.x - 1; x <= pr.house.x + pr.house.w; x++) if (map.inb(x, y)) house[y * N + x] = 1;
+  // the tiles where something already stands (decor of the village too): left alone
+  const stand = new Set(); for (const pr of map.props) if (Math.abs(pr.x - HX) <= R + 2 && Math.abs(pr.y - HY) <= R + 2) stand.add(Math.floor(pr.x) + ',' + Math.floor(pr.y));
+  const g = (dx, dy) => map.ground[I(dx, dy)];
+  const open = (dx, dy) => { const i = I(dx, dy); return inV(dx, dy) && !map.block[i] && !near[i] && !house[i] && !stand.has((HX + Math.floor(dx)) + ',' + (HY + Math.floor(dy))); };
+  const grass = (dx, dy) => open(dx, dy) && g(dx, dy) === 0;
+  const wetNear = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const t = g(x + i, y + j); if (t === 15 || t === 16) return true; } return false; };
+  const roadNear = (x, y, r) => { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const t = g(x + i, y + j); if (t === 9 || t === 8 || t === 16 || t === 15) return true; } return false; };
+  const used = new Set(), take = (x, y) => used.add(Math.floor(x) + ',' + Math.floor(y)), free = (x, y) => !used.has(Math.floor(x) + ',' + Math.floor(y));
+  const put = (dx, dy, spr, o = {}) => map.addProp(Object.assign({ x: HX + dx, y: HY + dy, kind: 'decor', spr }, o));
+  // lanterns: beside the paths out to the workshops, a few tiles apart
+  const lamps = [];
+  for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
+    if (g(dx, dy) !== 9 || Math.max(Math.abs(dx), Math.abs(dy)) < 7) continue;
+    for (const [ox, oy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = dx + ox, y = dy + oy; if (!grass(x, y) || !free(x, y) || wetNear(x, y, 2) || lamps.some(l => Math.hypot(l[0] - x, l[1] - y) < 9)) continue;
+      let ok = true; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1; i++) if (!(g(x + i, y + j) === 9 || open(x + i, y + j))) { ok = false; break; }
+      if (ok && lamps.length < 12) lamps.push([x, y]);
+    }
+  }
+  for (const [x, y] of lamps) { take(x, y); map.block[I(x, y)] = 1; lightProp(map, HX + x + 0.5, HY + y + 0.5, 'lantern_post', 0); map.lights[map.lights.length - 1].r = 4.2; }
+  // trees: leafy and in blossom
+  const trees = [];
+  for (let tries = 0; tries < 900 && trees.length < 14; tries++) {
+    const x = rng.range(-R, R) | 0, y = rng.range(-R, R) | 0;
+    if (Math.max(Math.abs(x), Math.abs(y)) < 8 || !grass(x, y) || !free(x, y) || roadNear(x, y, 2) || trees.some(t => Math.hypot(t[0] - x, t[1] - y) < 5)) continue;
+    let ok = true; for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1; i++) if (!open(x + i, y + j)) { ok = false; break; }
+    if (ok) trees.push([x, y]);
+  }
+  trees.forEach(([x, y], k) => { take(x, y); map.block[I(x, y)] = 1; const blossom = k % 3 === 0; put(x + 0.5, y + 0.5, blossom ? tlBlossom('oak', (k * 5 + 2) % 6, k % 6 === 3) : buildDecor(k % 3 === 2 ? 'oak2' : 'oak', (k * 5 + 1) % 6), { tall: true }); });
+  // flower beds by the houses and workshops, and wild flowers
+  const cols = ['yellow', 'red', 'white', 'blue', 'pink', 'orange', 'purple'], beds = [];
+  for (let tries = 0; tries < 1500 && beds.length < 18; tries++) {
+    const x = rng.range(-R, R), y = rng.range(-R, R), tx = Math.floor(x), ty = Math.floor(y);
+    if (Math.max(Math.abs(tx), Math.abs(ty)) < 6 || !grass(tx, ty) || !free(tx, ty) || roadNear(tx, ty, 0) || beds.some(b => Math.hypot(b[0] - x, b[1] - y) < 4.2)) continue;
+    let nice = false; for (let j = -3; j <= 3 && !nice; j++) for (let i = -3; i <= 3; i++) { if (house[I(tx + i, ty + j)]) { nice = true; break; } }
+    if (!nice && rng.next() < 0.5) continue;
+    beds.push([x, y]);
+  }
+  map.tlBeds = map.tlBeds || [];
+  beds.forEach(([x, y], k) => {
+    const c1 = cols[k % cols.length], c2 = cols[(k * 3 + 4) % cols.length], pts = [];
+    for (let q = 0; q < 24 && pts.length < 3 + (k % 2); q++) { const a = rng.next() * 6.28, rr0 = Math.sqrt(rng.next()) * 1.15, px = x + Math.cos(a) * rr0, py = y + Math.sin(a) * rr0 * 0.8; if (grass(Math.floor(px), Math.floor(py)) && free(Math.floor(px), Math.floor(py))) pts.push([px, py]); }
+    pts.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+    pts.forEach(([px, py], q) => put(px, py, tlBedSprite(q % 2 ? c2 : c1, q % 2 ? c1 : c2, (k * 5 + q) % 6), { flat: true }));
+    for (let q = 0; q < 2; q++) { const a = -2.4 + q * 0.9 + rng.next() * 0.4, bx = x + Math.cos(a) * 1.3, by = y + Math.sin(a) * 1.1; if (grass(Math.floor(bx), Math.floor(by)) && free(Math.floor(bx), Math.floor(by))) put(bx, by, buildDecor('bush', (rng.next() * 6) | 0), { flat: true }); }
+    if (pts.length) map.tlBeds.push({ x: HX + x, y: HY + y });
+  });
+  for (let q = 0; q < 110; q++) {
+    const x = rng.range(-R, R), y = rng.range(-R, R), tx = Math.floor(x), ty = Math.floor(y);
+    if (Math.max(Math.abs(tx), Math.abs(ty)) < 6 || !grass(tx, ty) || !free(tx, ty) || roadNear(tx, ty, 0)) continue;
+    put(x, y, tlWildSprite(cols[(rng.next() * cols.length) | 0], q % 4), { flat: true });
+  }
+  // chimney smoke from the homes and workshop houses
+  map.tlSmoke = map.tlSmoke || [];
+  for (const pr of map.props) if (pr.house && Math.abs(pr.house.x - HX) <= R + 6 && Math.abs(pr.house.y - HY) <= R + 6) {
+    const C = TL_CHIMNEY[pr.house.w + 'x' + pr.house.h]; if (!C || !pr.spr || !pr.spr.c) continue;
+    const key = Object.keys(ART.decor).find(k => ART.decor[k] === pr.spr) || '';
+    if (!/^fp_house_/.test(key) || /^fp_house_\dx\d_2_/.test(key)) continue;
+    map.tlSmoke.push({ hx: pr.house.x, hy: pr.house.y, ox: C[0], oy: C[1], ph: hash2(pr.house.x, pr.house.y, 3) * 10 });
+  }
+  map.lush = (map.lush || []).concat([{ x: HX, y: HY, r: HOLLOW.R + 1 }]);
+  map.hollowLife = true;
 }
 
 // ---- pictures made for the town (textured, from the game's own art where there is some) ----
@@ -6411,6 +6485,86 @@ function musicForPlace() {
   if (G.map.kind === 'faire' || G.map.kind === 'fgame') return 'town';
   return G.curZone === -1 || G.curZone < -1 ? 'town' : ZONE_THEME[G.curZone] || 'wild';
 }
+
+// ===== World sounds: running water and birdsong (synthesized, like every other sound in the game) =====
+// Water: a steady rush near the waterfall in Cinderhallow, and a soft lapping by any lake, river or pond in the world.
+// Birdsong: short songbird phrases now and then while you are in Cinderhallow or Emberwright Hollow.
+// Both follow the sound-effects volume, and each can be switched off in Options (World sounds).
+SOUND_CATS.world = { name: 'World sounds', list: ['ambwater', 'ambbirds'] };
+SOUND_CAT.ambwater = 'world'; SOUND_CAT.ambbirds = 'world';
+SOUND_LABEL.ambwater = 'Waterfall and water'; SOUND_LABEL.ambbirds = 'Birdsong';
+// (the previews in Options)
+SOUNDS.ambwater = () => { noise(1.6, 'lowpass', 1400, 900, 0.3, 0, 0.6, 0.25); noise(1.6, 'bandpass', 3200, 2600, 0.12, 0, 0.8, 0.3); };
+SOUNDS.ambbirds = () => { Ambient.phrase(SFX.out || SFX.bus, 0, 0.9); };
+
+const Ambient = {
+  ready: false, wGain: null, wHi: null, nextBird: 0,
+  allowed(k) { return SETTINGS.sfxOn && !SETTINGS.off[k] && !SETTINGS.off['cat:world']; },
+  init() {
+    const c = SFX.ctx; if (!c || this.ready) return;
+    this.ready = true;
+    // two noise layers: a low rush and a bright splashing that swells slowly
+    const mk = (type, f, q) => { const s = c.createBufferSource(); s.buffer = SFX.noiseBuf; s.loop = true; const fl = c.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q; s.connect(fl); s.start(0, Math.random()); return fl; };
+    this.wGain = c.createGain(); this.wGain.gain.value = 0; this.wGain.connect(SFX.bus);
+    const low = mk('lowpass', 720, 0.5), lowG = c.createGain(); lowG.gain.value = 0.9; low.connect(lowG); lowG.connect(this.wGain);
+    const hi = mk('bandpass', 2900, 0.7), hiG = c.createGain(); hiG.gain.value = 0.2; hi.connect(hiG); hiG.connect(this.wGain);
+    const lfo = c.createOscillator(), lfoG = c.createGain(); lfo.frequency.value = 0.23; lfoG.gain.value = 0.09; lfo.connect(lfoG); lfoG.connect(hiG.gain); lfo.start();
+    this.wHi = hiG;
+  },
+  // how loud the water should be where you stand (0..1), and whether it is the waterfall
+  waterLevel() {
+    const map = G.map, p = P_; if (!map || !p || map.kind !== 'world' || G.mode === 'title') return 0;
+    let v = 0;
+    if (map.tlFalls) { const d = Math.hypot(p.x - map.tlFalls.x, p.y - map.tlFalls.y); v = Math.max(v, Math.pow(Math.max(0, 1 - d / 20), 1.7)); }
+    // any water close by: a soft lapping
+    if (typeof waterDepth === 'function') {
+      const D = waterDepth(map), N = map.w, x0 = Math.floor(p.x), y0 = Math.floor(p.y); let best = 99;
+      for (let y = y0 - 6; y <= y0 + 6; y++) for (let x = x0 - 6; x <= x0 + 6; x++) if (x >= 0 && y >= 0 && x < N && y < map.h && D[y * N + x]) { const d = Math.hypot(x + 0.5 - p.x, y + 0.5 - p.y); if (d < best) best = d; }
+      if (best < 7) v = Math.max(v, 0.22 * (1 - best / 7));
+    }
+    return v;
+  },
+  inVillage() {
+    const p = P_, map = G.map; if (!map || map.kind !== 'world' || !map.lush || !p) return false;
+    return map.lush.some(L => Math.abs(p.x - L.x) <= L.r + 3 && Math.abs(p.y - L.y) <= L.r + 3);
+  },
+  tick() {
+    if (!SFX.ctx) return; if (!this.ready) this.init();
+    const c = SFX.ctx, t = c.currentTime;
+    const w = this.allowed('ambwater') ? this.waterLevel() : 0;
+    this.wGain.gain.setTargetAtTime(w * 0.42, t, 1.1);
+    // bubbling and splashing over the rush: short bursts of filtered noise at random, more of them nearer the falls
+    if (w > 0.04) {
+      const n = Math.round(w * 9 + Math.random() * 2);
+      SFX.out = this.wGain;
+      try { for (let k = 0; k < n; k++) { const f = 500 + Math.random() * Math.random() * 3200; noise(0.03 + Math.random() * 0.09, 'bandpass', f, f * (0.7 + Math.random() * 0.6), 0.22 + Math.random() * 0.25, Math.random() * 0.25, 2.5 + Math.random() * 4, 0.004); } } finally { SFX.out = null; }
+    }
+    if (this.inVillage() && this.allowed('ambbirds') && !document.hidden) {
+      if (performance.now() > this.nextBird) {
+        this.nextBird = performance.now() + 2200 + Math.random() * 5200;
+        const pan = c.createStereoPanner ? c.createStereoPanner() : null, g = c.createGain(); g.gain.value = 1;
+        if (pan) { pan.pan.value = Math.random() * 1.6 - 0.8; g.connect(pan); pan.connect(SFX.bus); } else g.connect(SFX.bus);
+        this.phrase(g, 0.05, 0.45 + Math.random() * 0.4);
+      }
+    } else this.nextBird = Math.max(this.nextBird, performance.now() + 1500);
+  },
+  // one songbird phrase: a trill, a two-note whistle or a run of chirps; quiet, high and quick like a real songbird
+  phrase(out, delay, vol) {
+    const c = SFX.ctx; if (!c) return;
+    const t0 = c.currentTime + (delay || 0) + 0.02, kind = (Math.random() * 3) | 0, base = 2600 + Math.random() * 2200;
+    const note = (t, f0, f1, dur, v) => {
+      const o = c.createOscillator(), m = c.createOscillator(), mg = c.createGain(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(300, f1), t + dur);
+      m.frequency.value = 35 + Math.random() * 40; mg.gain.value = 90 + Math.random() * 160; m.connect(mg); mg.connect(o.frequency); // (the little warble in a bird's voice)
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05 * vol, t + Math.min(0.012, dur / 4)); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(out); o.start(t); m.start(t); o.stop(t + dur + 0.02); m.stop(t + dur + 0.02);
+    };
+    if (kind === 0) { const n = 5 + ((Math.random() * 6) | 0), f = base * (1 + Math.random() * 0.2); for (let k = 0; k < n; k++) note(t0 + k * 0.065, f * 1.08, f * 0.92, 0.05, 0.8 + Math.random() * 0.3); }
+    else if (kind === 1) { note(t0, base * 1.25, base * 1.2, 0.22, 0.8); note(t0 + 0.3, base * 0.95, base * 0.82, 0.3, 0.7); if (Math.random() < 0.5) note(t0 + 0.68, base * 1.25, base * 1.2, 0.2, 0.6); }
+    else { let t = t0; const n = 3 + ((Math.random() * 4) | 0); for (let k = 0; k < n; k++) { const f = base * (0.8 + Math.random() * 0.6), d = 0.04 + Math.random() * 0.09; note(t, f, f * (Math.random() < 0.5 ? 1.4 : 0.7), d, 0.7 + Math.random() * 0.4); t += d + 0.04 + Math.random() * 0.12; } }
+  },
+};
+if (typeof document !== 'undefined' && typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) setInterval(() => { try { Ambient.tick(); } catch (e) { } }, 250);
 
 // ===== Key bindings (rebindable in Settings → Controls) =====
 // Each action has up to two keys. A key is written as an event.code with optional modifiers, e.g. 'KeyQ', 'Shift+Digit1'.
@@ -11264,7 +11418,7 @@ function drawTownFalls(pr, s) {
 // smoke from the chimneys, butterflies over the flower beds, and birds that fly off when you come close
 function drawTownLife(map, t, l, tp, r, b) {
   if (!map || !map.townLife || map !== G.world) return;
-  const p = P_; if (Math.abs(p.x - TOWN.x) > TOWN_R + 40 || Math.abs(p.y - TOWN.y) > TOWN_R + 40) return;
+  const p = P_, HXo = typeof HOLLOW !== 'undefined' ? HOLLOW.dx : 70; if ((Math.abs(p.x - TOWN.x) > TOWN_R + 40 || Math.abs(p.y - TOWN.y) > TOWN_R + 40) && (Math.abs(p.x - TOWN.x - HXo) > 70 || Math.abs(p.y - TOWN.y) > 70)) return;
   const on = (s, m) => s.x > l - m && s.x < r + m && s.y > tp - m && s.y < b + m;
   ctx.globalCompositeOperation = 'source-over';
   // smoke: puffs rise, drift with the wind and spread out
@@ -11297,7 +11451,7 @@ function drawTownLife(map, t, l, tp, r, b) {
   }
   // birds: small flocks pecking on the grass; they take off when someone comes close and land again later
   if (!map._birds) {
-    map._birds = []; const R = new RNG(31337), spots = (map.tlBeds || []).slice(0, 8);
+    map._birds = []; const R = new RNG(31337), spots = (map.tlBeds || []).filter((b, i) => i % 3 === 0);
     for (const sp of spots) for (let k = 0; k < 3 + ((sp.x + sp.y) % 3 | 0); k++) { const hx = sp.x + 1.8 + R.next() * 1.6, hy = sp.y + 1.2 + R.next() * 1.6;
       // (only where nothing tall stands just in front, so a bird never shows on top of a house or tree)
       let hidden = map.blocked(hx, hy); for (let q = 1; q <= 5 && !hidden; q++) if (map.blocked(hx + q * 0.6, hy + q * 0.6)) hidden = true; if (hidden) continue;
@@ -15046,6 +15200,7 @@ function placeProfNodes(map) {
   buildVerdrathGate(map); // (the very last thing placed: nothing else in the world moves)
   if (typeof joinRoads === 'function') joinRoads(map); // (then the roads are joined up: only road ground and landscape decor change)
   if (typeof buildTownLife === 'function') buildTownLife(map); // (and the town's gardens, water and lanterns: town ground only)
+  if (typeof buildHollowLife === 'function') buildHollowLife(map); // (and Emberwright Hollow's gardens: its own ground only)
 }
 // fishing spots: on the water (lakes, rivers; lava and the abyss further out) right beside open shore, about 12 per zone,
 // well apart. Placed after everything else, with an RNG of their own, so nothing else in the world moves.
@@ -15773,6 +15928,15 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15p', date: '15 December 2026', title: 'Birdsong, running water and Emberwright Hollow in bloom',
+    items: [
+      'You can hear the waterfall in Cinderhallow as you come near it, and water laps softly by every lake, river and pond in the world.',
+      'Birds sing now and then in Cinderhallow and Emberwright Hollow.',
+      'Both are new World sounds in Options, where each can be switched off; they follow your sound effects volume.',
+      'Emberwright Hollow has its own gardens: flower beds by the homes and workshops, wild flowers, leafy and blossoming trees, lanterns along the paths, smoke from the chimneys, butterflies and birds. The workshops, masters and the fishing pond are as they were.',
+    ],
+  },
   {
     id: '2026-12-15o', date: '15 December 2026', title: 'Cinderhallow in bloom, and water that looks like water',
     items: [
