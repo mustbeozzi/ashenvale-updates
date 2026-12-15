@@ -1,8 +1,8 @@
 {
-"version": 1797306520,
+"version": 1797312064,
 "files": {
 "shell.html": "7867d80a20bf8284f6ea85a91c747c405e8be6770c7ebff30f971d6bf64c13fb",
-"index.html": "0b5fc3a551250ad4048075062243f48f27c6a1d0af691cca1783abbca9554c0e",
+"index.html": "f4f3c1931a6e6297ad04331cd2ce8d92d2a809cec5e4ae777ac7a6d73581b7bc",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
 "spr/m_leather_hood.webp": "beaf9db342f8c30fbbdb4828a611cdbc8b5d3f74b15e5bba5a8dd39c75d9499d",
@@ -83,6 +83,7 @@
 "spr/f_staff.webp": "7d6d36058ca184232f9abc53f55bd7a504f8331265322d966fd975371ad7b09e",
 "spr/f_mage_vest_alt2.webp": "230d7c4cf14f5be7c31592d591635b4d6804616f2af8a64b838bcca9f3473146",
 "spr/props.webp": "215cf78d3c16184085e9d621645672f61eb4023890fd2056237fee6c6d741737",
+"spr/mstalls.webp": "30ca5a28da211e01c3c406c2642652cb9acdf0d4a85745b93d47bcf8a2c3ce2d",
 "spr/m_shortsword.webp": "e231fd302a767970221b401a1b3b2b22fbf98eb7829d561c6d7cd92f8b393ff8",
 "spr/m_mage_vest_alt1.webp": "ae30e291a60c077c2d11de5db77ddd9f9075deffca5a907ab376db83d4e4951a",
 "spr/f_plate_helm.webp": "b1feb36ac3717c073cbafce30a55b2428fc53e0c577b50a2291965ecdb5e37f7",
@@ -100,6 +101,7 @@
 "spr/f_mage_skirt_alt2.webp": "5c1fcb90b4d30b5f149b301d6d633736898076c130b129e181575e9c55aad3e4",
 "spr/m_default_hands.webp": "f051bcf1f486272ad0ce5b6b6e97aeddcf5864a12747664117b94b3ba9f1496c",
 "spr/e_vd_orc_heavy.webp": "57883a22c2a9f85d7f107d0b0731be118c80e4853bbb065fd5c486f633767afd",
+"spr/mstalls.json": "d108305557edb25cd2fd5efa2eab71bd7f26aeb297a2894ef53988b141d58171",
 "spr/e_vd_demon.webp": "2827f7c0a9f071de9f3580f683b06b27f703b3a4af63fe2960f533f2f6ef7b6f",
 "spr/icons.webp": "8289446f21651455cb3db65d3450a8a3d628330c863e5f27bc703a630c2302c5",
 "spr/m_mage_sleeves_alt1.webp": "ab29ac12b2b59c441ee6185fcbee0a61475f5d63231f62b44b708151085e5106",

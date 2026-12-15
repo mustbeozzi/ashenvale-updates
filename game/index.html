@@ -3005,6 +3005,11 @@ async function loadAssets(progress) {
       WA.propImg2 = vp; for (const k in vw.props) WA.props[k] = vw.props[k];
       const c2 = makeCanvas(vw.ground.w, vg.height), x2 = c2.getContext('2d'); x2.drawImage(vg, 0, 0); WA.vground = { c: x2, w: vw.ground.w, h: vw.ground.h, types: vw.ground.types };
     } catch (e) { console.warn('Verdrath art load failed', e); }
+    // the merchants' own stalls (rendered for Grimpyre in the same style: their own file)
+    try {
+      const [mw, mp] = await Promise.all([fetch('spr/mstalls.json?v=1').then(r => r.json()), loadImg('spr/mstalls.webp?v=1')]);
+      WA.propImg3 = mp; for (const k in mw.props) WA.props[k] = mw.props[k];
+    } catch (e) { console.warn('stall art load failed', e); }
     abil.forEach((id, i) => WA.abilIdx[id] = i);
     // ground textures -> pixel arrays
     const gw = world.ground.w, gh = world.ground.h, c = makeCanvas(gw, ground.height), x = c.getContext('2d');
@@ -3033,7 +3038,7 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : WA.propImg;
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
@@ -5509,6 +5514,74 @@ function tlWildSprite(col, v) {
     for (let q = 0; q < n; q++) { const px = ax + (rng.next() - 0.5) * 14, py = ay - 7 - rng.next() * 8; tlBlossomDot(x, px, py, 1.4 + rng.next() * 0.9, C.map(u => Math.min(255, u * (0.85 + rng.next() * 0.3)) | 0)); }
   } catch (e) { }
   return (ART.decor[key] = { c, ax, ay });
+}
+
+// ---- merchants stand at their stall's open end, by their goods (not out front on the customers' side) ----
+// The stall picture has one front: its counter faces down-left on screen (+y) and its open end down-right (+x). Each
+// merchant keeps their spot; the stall moves so its open end is where they stand, mirrored (counter facing down-right)
+// where the square lies more that way. (Behind the counter, under the awning, a merchant could not be seen.)
+function tlMirrored(spr) {
+  if (!spr || !spr.c || !spr.c.getContext) return spr;
+  if (spr._mir) return spr._mir;
+  try {
+    const w = spr.c.width, h = spr.c.height, c = makeCanvas(w, h), x = c.getContext('2d');
+    x.translate(w, 0); x.scale(-1, 1); x.drawImage(spr.c, 0, 0);
+    spr._mir = { c, ax: w - spr.ax, ay: spr.ay, fp: spr.fp ? [spr.fp[1], spr.fp[0]] : null };
+    return spr._mir;
+  } catch (e) { return spr; }
+}
+const TL_STALL_LOOK = { Dragos: 'wands', Hezakoth: 'blades', Lowe: 'axes', Selena: 'ranged', Karl: 'armor', Robin: 'cloth', Vikram: 'jewels', Calder: 'gems', Argas: 'food', 'Trade Clerk': 'trade', Corra: 'supplies' };
+function tlFixStalls(map) {
+  if (map.kind !== 'world' || map.stallsFixed) return;
+  map.stallsFixed = true;
+  const N = map.w, FP = PROP_FOOT.stall || [1.0, 0.65];
+  const roles = new Set(['shop', 'provisioner', 'jeweler', 'tradepost', 'supplies']);
+  const tilesOf = (x, y, fx, fy) => { const o = []; for (let ty = Math.floor(y - fy); ty <= Math.floor(y + fy - 0.001); ty++) for (let tx = Math.floor(x - fx); tx <= Math.floor(x + fx - 0.001); tx++) o.push([tx, ty]); return o; };
+  const isStall = pr => pr.kind === 'decor' && pr.spr && (pr.spr === buildDecor('stall', 0) || [1, 2, 3, 4].some(v => pr.spr === buildDecor('stall', v)) || pr.stallV !== undefined);
+  // (on the server there are no pictures: a stall is known by where it stands, two tiles behind its merchant)
+  const stalls = map.props.filter(pr => pr.kind === 'decor' && (isStall(pr) || (pr.spr && pr.spr.fp && pr.spr.fp[0] === FP[0] && pr.spr.fp[1] === FP[1])));
+  map.stallMoves = [];
+  for (const o of map.objects) {
+    if (o.type !== 'npc' || !roles.has(o.role)) continue;
+    let st = null, bd = 3.7; for (const pr of stalls) { if (pr._claimed || pr.x + pr.y >= o.x + o.y) continue; const d = Math.hypot(pr.x - o.x, pr.y - o.y); if (d < bd) { bd = d; st = pr; } } if (!st) continue; st._claimed = true;
+    // which way is the square (the open middle of the place)?
+    const C = Math.hypot(o.x - TOWN.x, o.y - TOWN.y) < 40 ? TOWN : { x: TOWN.x + (typeof HOLLOW !== 'undefined' ? HOLLOW.dx : 70), y: TOWN.y };
+    const toX = C.x - o.x, toY = C.y - o.y;
+    const opts = toX > toY ? [['x'], ['y']] : [['y'], ['x']];
+    const old = tilesOf(st.x, st.y, FP[0], FP[1]);
+    let done = false;
+    for (const [dir] of opts) {
+      // the merchant stands at the stall's open end (where its shelf and goods show): the stall reaches back from them
+      const gap = typeof hollowAt === 'function' && hollowAt(o.x, o.y) ? 1.55 : 0.55; // (in the Hollow every person keeps open ground all round them)
+      const nx = dir === 'x' ? o.x : o.x - FP[0] - gap, ny = dir === 'x' ? o.y - FP[0] - gap : o.y;
+      const fx = dir === 'x' ? FP[1] : FP[0], fy = dir === 'x' ? FP[0] : FP[1];
+      const T = tilesOf(nx, ny, fx, fy);
+      const oldSet = new Set(old.map(t => t.join(',')));
+      const clear = T.every(([tx, ty]) => {
+        if (!map.inb(tx, ty)) return false;
+        if (map.objects.some(q => Math.floor(q.x) === tx && Math.floor(q.y) === ty)) return false;
+        const g = map.ground[map.idx(tx, ty)]; if (g === 15 || g === 16) return false;
+        return !map.block[map.idx(tx, ty)] || oldSet.has(tx + ',' + ty);
+      });
+      if (!clear) continue;
+      // free the old place (unless something else stands there), take the new one
+      for (const [tx, ty] of old) { if (map.objects.some(q => Math.floor(q.x) === tx && Math.floor(q.y) === ty)) continue; if (map.props.some(p2 => p2 !== st && Math.floor(p2.x) === tx && Math.floor(p2.y) === ty && !p2.flat)) continue; map.block[map.idx(tx, ty)] = 0; }
+      const k0 = ((st.x / CHUNK) | 0) + ',' + ((st.y / CHUNK) | 0), arr = map.propGrid.get(k0); if (arr) { const i = arr.indexOf(st); if (i >= 0) arr.splice(i, 1); }
+      st.x = nx; st.y = ny; st._s = null; st.noBlock = true;
+      // each merchant's own stall, showing what they sell (pictures only: the ground it takes is the same everywhere)
+      const look = TL_STALL_LOOK[o.name], own = look && typeof propSprite === 'function' ? propSprite('mstall_' + look, 0) : null;
+      const base = own ? Object.assign({}, own, { fp: (st.spr && st.spr.fp) || FP }) : st.spr;
+      st.spr = dir === 'x' ? tlMirrored(base) : base;
+      // the goods standing at the stall's front corner (a barrel, a rack, sacks...) take their tile
+      const gx = Math.floor(dir === 'x' ? nx + 0.5 : nx - 1.3), gy = Math.floor(dir === 'x' ? ny - 1.3 : ny + 0.5), gi = map.idx(gx, gy), gg = map.ground[gi];
+      if (map.inb(gx, gy) && !map.block[gi] && gg !== 9 && gg !== 15 && gg !== 16 && !map.objects.some(q => Math.abs(q.x - gx - 0.5) < 1.6 && Math.abs(q.y - gy - 0.5) < 1.6)) map.block[gi] = 1;
+      const k1 = ((st.x / CHUNK) | 0) + ',' + ((st.y / CHUNK) | 0); if (!map.propGrid.has(k1)) map.propGrid.set(k1, []); map.propGrid.get(k1).push(st);
+      for (const [tx, ty] of T) map.block[map.idx(tx, ty)] = 1;
+      o.face = dir === 'x' ? [0, 1] : [1, 0]; // (they look straight out from the open end, away from the stall)
+      map.stallMoves.push([o.name, dir]); done = true; break;
+    }
+    if (!done) map.stallMoves.push([o.name, 'kept']);
+  }
 }
 
 // ===== Items, gems, inventory, stats =====
@@ -10498,7 +10571,11 @@ function drawObject(o) {
     case 'npc': {
       if (o.rig === undefined) o.rig = npcRig(o);
       if (o.rig && rigReady(o.rig)) drawShadow(s.x, s.y, 12);
-      if (o.rig) { const dx = P_.x - o.x, dy = P_.y - o.y, near = dx * dx + dy * dy < 49; if (drawRig(o, o.rig, s.x, s.y, 1, { dir: near ? flDir(dx, dy) : (o.dir0 !== undefined ? o.dir0 : (o.dir0 = flDir(TOWN.x - o.x || 0.1, TOWN.y - o.y))) })) break; }
+      // people stand still facing one way (a merchant: straight out from their stall; others: the town's middle) and
+      // turn only to the one talking to them, while they stay close
+      if (o.rig) { const dx = P_.x - o.x, dy = P_.y - o.y, talk = G.talkNpc === o && dx * dx + dy * dy < 36; if (G.talkNpc === o && !talk) G.talkNpc = null;
+        if (o.dir0 === undefined) { const C = typeof hollowAt === 'function' && hollowAt(o.x, o.y) ? { x: TOWN.x + HOLLOW.dx, y: TOWN.y + HOLLOW.dy } : TOWN; o.dir0 = o.face ? flDir(o.face[0], o.face[1]) : flDir(C.x - o.x || 0.1, C.y - o.y); }
+        if (drawRig(o, o.rig, s.x, s.y, 1, { dir: talk ? flDir(dx, dy) : o.dir0 })) break; }
       break; // art still loading: no placeholder figure
     }
     case 'wchest': { const d = (o.vd && propSprite('vr_chest_spike', Math.min(3, (o.tier | 0) >> 1))) || buildChest(o.tier, !!o.opened); if (o.vd && o.opened) ctx.globalAlpha = 0.55; ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); ctx.globalAlpha = 1; break; } // (Verdrath's: spiked bone chests, dimmed once opened)
@@ -11993,7 +12070,7 @@ const UI = {
     if (o && !por) { const n = (o._porTry = (o._porTry | 0) + 1); if (n <= 20) setTimeout(() => { if (G.npcHeadO === o) UI.setNpcHead(o); }, 300); } else if (o) o._porTry = 0;
   },
   openNpc(o) {
-    const p = P_; UI.setNpcHead(o);
+    const p = P_; UI.setNpcHead(o); G.talkNpc = o; // (they turn to face you while you talk)
     if (o.role === 'tower') { UI.openTower(o); return; }
     if (o.role === 'quartermaster') { UI.openGoal(o); return; }
     if (o.role === 'arena') { UI.openArena(o); return; }
@@ -15201,6 +15278,7 @@ function placeProfNodes(map) {
   if (typeof joinRoads === 'function') joinRoads(map); // (then the roads are joined up: only road ground and landscape decor change)
   if (typeof buildTownLife === 'function') buildTownLife(map); // (and the town's gardens, water and lanterns: town ground only)
   if (typeof buildHollowLife === 'function') buildHollowLife(map); // (and Emberwright Hollow's gardens: its own ground only)
+  if (typeof tlFixStalls === 'function') tlFixStalls(map); // (merchants behind their stalls' counters)
 }
 // fishing spots: on the water (lakes, rivers; lava and the abyss further out) right beside open shore, about 12 per zone,
 // well apart. Placed after everything else, with an RNG of their own, so nothing else in the world moves.
@@ -15928,6 +16006,14 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15q', date: '15 December 2026', title: 'Every merchant has their own stall',
+    items: [
+      'Each merchant now has a stall of their own that shows what they sell: a purple tent of staves and wands, a rack of swords and a grindstone, a timber booth with a chopping block, bows and shields with a straw target, an armour stand and anvil, bolts of cloth and hanging hides, rings in glass cases, crystals and gem trays, baskets of food and potions, the Trade Clerk\'s ledger and scales, and Corra\'s rope, jars and tools in Emberwright Hollow.',
+      'Merchants stand at their stall\'s open end, by their goods, instead of out front on the customers\' side. The stalls turn their counters towards the square; the merchants are where they always were.',
+      'Townsfolk and merchants stand still facing one way (merchants look out from their stall) and turn only to face you while you talk to them.',
+    ],
+  },
   {
     id: '2026-12-15p', date: '15 December 2026', title: 'Birdsong, running water and Emberwright Hollow in bloom',
     items: [
