@@ -3018,6 +3018,11 @@ async function loadAssets(progress) {
       const [hw, hp] = await Promise.all([fetch('spr/houses.json?v=1').then(r => r.json()), loadImg('spr/houses.webp?v=1')]);
       WA.propImg4 = hp; for (const k in hw.props) WA.props[k] = hw.props[k]; WA.houseChim = hw.chim;
     } catch (e) { console.warn('house art load failed', e); }
+    // trees, bushes and stumps (Blender: their own file; they take the old ones' names, so they appear wherever those did)
+    try {
+      const [tw, tp] = await Promise.all([fetch('spr/trees.json?v=1').then(r => r.json()), loadImg('spr/trees.webp?v=1')]);
+      WA.propImg5 = tp; for (const k in tw.props) WA.props[k] = tw.props[k];
+    } catch (e) { console.warn('tree art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
     try {
       const [wj, wi, fj, fi] = await Promise.all([fetch('spr/water.json?v=1').then(r => r.json()), loadImg('spr/water.webp?v=1'), fetch('spr/wfall.json?v=1').then(r => r.json()), loadImg('spr/wfall.webp?v=1')]);
@@ -3044,6 +3049,12 @@ async function loadAssets(progress) {
       const [ri, ti] = await Promise.all([loadImg('spr/road.webp?v=1'), loadImg('spr/road_town.webp?v=1')]);
       GTEX[9] = pix(ri); GTEX_TOWNROAD = pix(ti);
     } catch (e) { console.warn('road art load failed', e); }
+    // grass and forest floor (Blender): also repeat every 6 tiles
+    try {
+      const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
+      const [gi, fi] = await Promise.all([loadImg('spr/grass.webp?v=1'), loadImg('spr/forest.webp?v=1')]);
+      GTEX[0] = pix(gi); GTEX[1] = pix(fi);
+    } catch (e) { console.warn('grass art load failed', e); }
     WA.ready = true; tick();
     ART.decor = {}; ART.iconURL = {};
   } catch (e) { console.warn('art load failed, using drawn art', e); }
@@ -3064,7 +3075,7 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : WA.propImg;
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
@@ -16120,6 +16131,14 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15u', date: '15 December 2026', title: 'New trees, bushes and grass',
+    items: [
+      'New trees all over the world: broad leafy trees with thick crowns, tall dense spruces, bare weathered dead trees and charred black ones, leafy bushes and cut stumps with their roots showing. They stand where the old ones stood.',
+      'New grass: a thick meadow of mixed green blades with clover and the odd tiny flower, and a new forest floor of dark earth, moss and fallen leaves.',
+      'The new houses were drawn a little too big for their ground; they now fit it exactly.',
+    ],
+  },
   {
     id: '2026-12-15t', date: '15 December 2026', title: 'New houses and roads',
     items: [
