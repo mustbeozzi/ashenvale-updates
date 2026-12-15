@@ -3030,6 +3030,13 @@ async function loadAssets(progress) {
       WA.propImg6 = dp; for (const k in dw.props) WA.props[k] = dw.props[k];
       WA.tlArt = true;
     } catch (e) { console.warn('decoration art load failed', e); }
+    // the lava land and the purple land (Blender): their props under the old names, their fortress pieces in place of the
+    // old ones (entries by index: rtower / keep 2 and 3 only), their own waystones (ws_lava, ws_void and the lit _on)
+    try {
+      const [zw, zp] = await Promise.all([fetch('spr/zones.json?v=1').then(r => r.json()), loadImg('spr/zones.webp?v=1')]);
+      WA.propImg7 = zp;
+      for (const k in zw.props) { const old = WA.props[k] ? WA.props[k].slice() : []; for (const i in zw.props[k]) old[+i] = zw.props[k][i]; WA.props[k] = old; }
+    } catch (e) { console.warn('zone art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
     try {
       const [wj, wi, fj, fi] = await Promise.all([fetch('spr/water.json?v=1').then(r => r.json()), loadImg('spr/water.webp?v=1'), fetch('spr/wfall.json?v=1').then(r => r.json()), loadImg('spr/wfall.webp?v=1')]);
@@ -3053,7 +3060,7 @@ async function loadAssets(progress) {
     // (spr/road_town.webp); both repeat every 6 tiles, like the other ground pictures
     try {
       const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
-      const [ri, ti] = await Promise.all([loadImg('spr/road.webp?v=1'), loadImg('spr/road_town.webp?v=1')]);
+      const [ri, ti] = await Promise.all([loadImg('spr/road.webp?v=2'), loadImg('spr/road_town.webp?v=1')]);
       GTEX[9] = pix(ri); GTEX_TOWNROAD = pix(ti);
     } catch (e) { console.warn('road art load failed', e); }
     // grass and forest floor (Blender): also repeat every 6 tiles
@@ -3062,6 +3069,12 @@ async function loadAssets(progress) {
       const [gi, fi] = await Promise.all([loadImg('spr/grass.webp?v=1'), loadImg('spr/forest.webp?v=1')]);
       GTEX[0] = pix(gi); GTEX[1] = pix(fi);
     } catch (e) { console.warn('grass art load failed', e); }
+    // the lava land's basalt and the Rift's violet stone (Blender; the glowing cracks are still drawn over them)
+    try {
+      const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
+      const [si, vi] = await Promise.all([loadImg('spr/ground_scorched.webp?v=1'), loadImg('spr/ground_void.webp?v=1')]);
+      GTEX[6] = pix(si); GTEX[7] = pix(vi);
+    } catch (e) { console.warn('zone ground art load failed', e); }
     WA.ready = true; tick();
     ART.decor = {}; ART.iconURL = {};
   } catch (e) { console.warn('art load failed, using drawn art', e); }
@@ -3082,7 +3095,7 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : WA.propImg;
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
@@ -10386,6 +10399,8 @@ function stripShadow(src) {
   return c;
 }
 // the version of a world image to paint right now (used when ground tiles are painted)
+// lands with their own waystone (Blender): zone -> its picture's name
+const WS_ART = { 6: 'ws_lava', 7: 'ws_void' };
 function decorImg(r) { if (GFX.shadows || !r || !r.c || !r.c.getContext) return r && r.c; if (!r.cs) r.cs = r.c; return r.cn || (r.cn = stripShadow(r.cs)); }
 function syncBakedShadows(force) {
   const on = GFX.shadows, recs = Object.values(ART.decor || {});
@@ -10688,7 +10703,7 @@ function drawObject(o) {
     case 'chest': { const d = (G.map.vdDun && propSprite('vr_chest_spike', o.kind === 'large' ? 3 : 1)) || buildChest(o.kind, !!o.opened); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); break; }
     case 'waystone': {
       const on = P_.ws.includes(o.id);
-      const fw = o.rune ? propSprite(on ? 'vr_rune_on' : 'vr_rune', 0) : propSprite(on ? 'waystone_on' : 'waystone', 0); // (Verdrath's are rune circles)
+      const zk = WS_ART[o.zone], fw = o.rune ? propSprite(on ? 'vr_rune_on' : 'vr_rune', 0) : (zk && WA.props && WA.props[zk] && propSprite(on ? zk + '_on' : zk, 0)) || propSprite(on ? 'waystone_on' : 'waystone', 0); // (Verdrath's are rune circles; some lands have their own)
       // just the rune platform itself (the old floating glow column is gone); hovering it lights the runes up
       if (fw) { ctx.drawImage(fw.c, s.x - fw.ax, s.y - fw.ay); if (G.hover && G.hover.o === o) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.drawImage(fw.c, s.x - fw.ax, s.y - fw.ay); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } break; }
       const d = buildWaystone(); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay);
@@ -16162,6 +16177,15 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15w', date: '15 December 2026', title: 'A new look for the Ashen Hellscape and the Voidscar Rift',
+    items: [
+      'The Ashen Hellscape has new ground of cracked black basalt under its rivers of fire, and everything in it is new: its fortress walls, towers and keep of dark scorched brick with embers glowing in the joints, jagged black spikes, rocks veined with lava, skull braziers, pillars set with skulls, chain posts, molten pools, smoking vents and drifts of ash.',
+      'The Voidscar Rift has new ground of dark violet glassy stone, and its own new walls, towers and keep lit with violet light, clusters of glowing crystal, black spikes, veined rocks, floating orbs on carved pedestals, broken stone rings round glowing runes, and rune-carved obelisks.',
+      'Both lands have their own waystones now: a black stone circle with a ring of fire runes in the Hellscape, and one with violet runes and crystals in the Rift. Their runes blaze once you have found them.',
+      'The country roads are a darker, more natural earth now, so they no longer glare across the land.',
+    ],
+  },
   {
     id: '2026-12-15v', date: '15 December 2026', title: 'New decorations and butterflies',
     items: [
