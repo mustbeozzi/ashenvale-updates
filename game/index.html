@@ -528,6 +528,41 @@ body.nobars34 .slotrow.xbar{display:none}
 #xptext{top:-3px;font-size:8.5px;opacity:0;transition:opacity .2s}#xpbar:hover #xptext{opacity:1}
 #goldbox{right:16px;bottom:16px}
 #staffBtn{position:fixed;right:16px;bottom:16px;z-index:3}
+/* the Staff menu: sections on the left, the page on the right */
+#p_staff .pb{padding:0}
+.stf{display:flex;height:min(600px,calc(100vh - 170px))}
+.stf-nav{width:190px;flex:none;border-right:1px solid #3a2e22;background:rgba(0,0,0,.22);padding:4px 0 12px;overflow:auto}
+.stf-g{font:700 10px var(--sans);letter-spacing:1.6px;text-transform:uppercase;color:#7a6a52;margin:14px 16px 6px}
+.stf-t{display:block;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;color:#c8b890;font:600 13.5px var(--serif);padding:8px 14px 8px 13px;cursor:pointer;transition:background .12s,color .12s}
+.stf-t:hover{background:rgba(255,220,150,.06);color:#f0e0c0}
+.stf-t.on{border-left-color:var(--gold);background:linear-gradient(90deg,rgba(242,196,67,.16),rgba(242,196,67,0));color:#f6dc8a}
+.stf-main{flex:1;min-width:0;overflow:auto;padding:14px 20px 18px}
+.stf-h{border-bottom:1px solid #3a2e22;padding:2px 0 12px;margin-bottom:14px}
+.stf-h h4{margin:0;font:600 19px var(--serif);color:var(--gold);letter-spacing:.4px;text-transform:none}
+.stf-h p{margin:4px 0 0;color:#9a8a70;font:12.5px/1.45 var(--sans)}
+.stf-card,.stf-main .lvbox{border:1px solid #3a2e22;background:rgba(0,0,0,.24);padding:14px 16px;margin:0 0 14px}
+.stf-card>h5,.stf-main .lvbox>b{display:block;margin:0 0 4px;font:600 12px var(--serif);color:var(--gold);text-transform:uppercase;letter-spacing:1.2px}
+.stf-card>p{margin:0 0 12px;color:#9a8a70;font:12.5px/1.5 var(--sans)}
+.stf-on{color:#ffd060}
+.stf-row{display:flex;align-items:center;gap:16px;padding:13px 16px;border:1px solid #3a2e22;background:rgba(0,0,0,.24);margin-bottom:10px}
+.stf-row>div{flex:1}.stf-row b{display:block;font:600 14px var(--serif);color:#f0e0c0;margin-bottom:2px}.stf-row small{color:#9a8a70;font:12.5px var(--sans)}
+.stf-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 14px}
+.stf-fields label{display:flex;flex-direction:column;gap:5px;color:#c8b890;font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.8px}
+.stf-fields label span{display:flex;align-items:center;gap:6px;color:#9a8a70;text-transform:none;letter-spacing:0}
+.stf-act{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+.stf-act label{color:#c8b890;font:600 12px var(--sans);display:flex;align-items:center;gap:8px}
+.stf input,.stf select,.stf textarea,.stf-ta{background:#0c0c10;border:1px solid #4a3a28;color:#f0d8a0;font:13px var(--sans);padding:6px 8px;outline:none;border-radius:0}
+.stf input:focus,.stf select:focus,.stf textarea:focus{border-color:#8a6a38}
+.stf-fields input,.stf-fields select{width:100%}.stf-act input{width:80px}
+.stf-ta{width:100%;box-sizing:border-box;resize:vertical;color:#f0e8d8}
+.stf-main .sform{grid-template-columns:140px 1fr;gap:10px 14px;margin:0}
+.stf-main .sform.edgrid{grid-template-columns:auto 90px auto 90px auto 90px}
+.stf-main h4.sub{margin:16px 0 8px;font:600 12px var(--serif);color:var(--gold);text-transform:uppercase;letter-spacing:1.2px;border-bottom:1px solid #3a2e22;padding-bottom:4px}
+.stf-main .ptable{margin-top:2px}.stf-main .ptable td,.stf-main .ptable th{padding:7px 8px}.stf-main .ptable tr+tr td{border-top:1px solid rgba(58,46,34,.6)}
+.stf-main .hint{margin-top:10px;color:#8a7a62;font:12px/1.5 var(--sans)}
+.stf-main .qbtns{margin-top:12px}
+.stf-wxt td:first-child{color:#d8c8a8}
+
 .sform.edgrid{grid-template-columns:auto 90px auto 90px}.sform.edgrid input{width:80px}
 .school{font:normal 10px var(--sans);padding:1px 5px;border-radius:2px;border:1px solid #3a2e22;color:#c8b890;margin-left:4px}.s-fire{color:#ff9050}.s-frost{color:#9fe8ff}.s-arcane{color:#c8a0ff}.s-holy{color:#ffe48a}.s-shadow{color:#b070e0}.s-nature{color:#8fe070}.s-physical{color:#d0c8b8}
 .stabs{display:flex;gap:2px;margin:-2px 0 10px;border-bottom:1px solid #5a4530}
@@ -937,7 +972,7 @@ body:not(.playing) #announce.below{top:200px}
 <div id="p_settings" class="panel frame hidden" style="left:50%;top:60px;transform:translateX(-50%);width:640px;max-height:calc(100vh - 90px)"><div class="ph"><h3>Settings</h3><span class="x" onclick="UI.close('settings')">✕</span></div><div class="pb" id="settingsBody"></div></div>
 <div id="p_gemsock" class="panel frame hidden" style="width:420px"><div class="ph"><h3>Gem Socketing</h3><span class="x" onclick="UI.close('gemsock')">✕</span></div><div class="pb" id="gsBody"></div></div>
 <div id="p_enchant" class="panel frame hidden" style="width:400px"><div class="ph"><h3>Enchanting</h3><span class="x" onclick="UI.close('enchant')">✕</span></div><div class="pb" id="enchBody"></div></div>
-<div id="p_staff" class="panel frame hidden" style="left:50%;top:80px;transform:translateX(-50%);width:520px;max-height:calc(100vh - 120px)"><div class="ph"><h3>Staff Menu</h3><span class="x" onclick="UI.close('staff')">✕</span></div><div class="pb" id="staffBody"></div></div>
+<div id="p_staff" class="panel frame hidden" style="left:50%;top:70px;transform:translateX(-50%);width:min(900px,calc(100vw - 40px));max-height:calc(100vh - 110px)"><div class="ph"><h3>Staff Menu</h3><span class="x" onclick="UI.close('staff')">✕</span></div><div class="pb" id="staffBody"></div></div>
 <div id="p_social" class="panel frame hidden" style="width:380px"><div class="ph"><h3>Friends &amp; Party</h3><span class="x" onclick="UI.close('social')">✕</span></div><div class="pb" id="socialBody"></div></div>
 <div id="p_prof" class="panel frame hidden" style="width:840px"><div class="ph"><h3>Professions</h3><span class="x" onclick="UI.close('prof')">✕</span></div><div class="pb" id="profBody"></div></div>
 <div id="p_guild" class="panel frame hidden" style="width:600px"><div class="ph"><h3 id="guildTitle">Guild</h3><span class="x" onclick="UI.close('guild')">✕</span></div><div class="pb" id="guildBody"></div></div>
@@ -3042,7 +3077,7 @@ async function loadAssets(progress) {
     // chests and crates (the lockpicking tiers, dungeon, boss and Stash chests: closed and open), the work stations
     // (st_tailoring, st_leatherworking, st_alchemy), the portal gates (pgate, by theme) and the portal swirl (vortex)
     try {
-      const [cw, cp] = await Promise.all([fetch('spr/chests.json?v=2').then(r => r.json()), loadImg('spr/chests.webp?v=2')]);
+      const [cw, cp] = await Promise.all([fetch('spr/chests.json?v=3').then(r => r.json()), loadImg('spr/chests.webp?v=3')]);
       WA.propImg8 = cp; for (const k in cw.props) WA.props[k] = cw.props[k];
     } catch (e) { console.warn('chest art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
@@ -8418,6 +8453,7 @@ function updatePlayer(dt) {
   const inCombat = p.combatT < 5;
   healPlayer((st.regen + (inCombat ? 0 : st.maxHp * 0.015)) * dt, false); // out of combat: 1.5% health and 1% mana a second
   p.mp = Math.min(st.maxMp, p.mp + (st.mpRegen + (inCombat ? 0 : st.maxMp * 0.01)) * dt);
+  if (typeof ventTick === 'function') ventTick(dt); // (the Hellscape's lava vents: 06l_vents.js)
   // timers
   let cdr = 0; for (const b of p.buffs) if (b.mods.cdr) cdr += b.mods.cdr;
   const cdMul = 1 / (1 - Math.min(0.8, cdr));
@@ -10146,6 +10182,93 @@ function useVdGate(o) {
 function returnTo(pos) { if (pos && pos.m === 'vd') enterVerdrath(vdSafePos(pos)); else enterWorld(pos); }
 function leaveVerdrath() { enterWorld(vdGatePos()); UI.closeAll(); log('You leave Verdrath.', '#9ad070'); saveGame(); }
 
+// ===== Lava vents of the Ashen Hellscape (December 2026) =====
+// Cracked basalt mounds round a molten crater (Blender: spr/chests.webp 'vent', 'venterupt'). Each one blows every
+// 20 to 40 seconds, by the clock: for two seconds before, its crater blazes and the ground rumbles; then it throws up
+// a fountain of lava. Anyone standing on it or right beside it when it blows takes fire damage (15% of their health,
+// less with fire resistance). Monsters are never hurt by them. Where they stand is worked out from the world alone,
+// so every page and the server agree; on the game server the server runs them (the same code), so the warning, the
+// eruption and the damage all come from one clock.
+const VENT_MAX = 30, VENT_GAP = 14, VENT_REACH = 1.35, VENT_DMG = 0.15, VENT_WARN = 2, VENT_ERUPT = 1.2;
+if (typeof SCHOOL_BY_TYPE !== 'undefined') SCHOOL_BY_TYPE.vent = 'fire';
+function placeVents(map) {
+  if (map.kind !== 'world' || map.vents) return;
+  const N = map.w, cand = [];
+  const bad = g => g === 9 || g === 15 || g === 16;
+  for (let y = 2; y < map.h - 2; y += 2) for (let x = 2; x < N - 2; x += 2) {
+    if (map.zone[y * N + x] !== 6) continue;
+    let ok = true;
+    for (let j = -1; j <= 1 && ok; j++) for (let i = -1; i <= 1; i++) { const k = (y + j) * N + x + i; if (map.block[k] || bad(map.ground[k]) || map.zone[k] !== 6) { ok = false; break; } }
+    if (ok) cand.push([x, y, hash2(x, y, 77)]);
+  }
+  cand.sort((a, b) => a[2] - b[2]);
+  const far = (x, y) => !map.objects.some(o => Math.hypot(o.x - x, o.y - y) < (o.type === 'waystone' ? 9 : 6)) && !(map.spawns || []).some(s => s.boss && Math.hypot(s.x - x, s.y - y) < 10);
+  const walls = new Set(); for (const p of map.props) if (p.wall || (!p.flat && p.kind === 'decor')) walls.add(Math.floor(p.x) + ',' + Math.floor(p.y));
+  const clearOf = (x, y) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) if (walls.has((x + i) + ',' + (y + j))) return false; return true; };
+  const V = [];
+  for (const [x, y, h] of cand) {
+    if (V.length >= VENT_MAX) break;
+    if (V.some(v => Math.hypot(v.x - x - 0.5, v.y - y - 0.5) < VENT_GAP) || !far(x + 0.5, y + 0.5) || !clearOf(x, y)) continue;
+    const per = 20 + hash2(x, y, 91) * 20;
+    V.push({ id: V.length, x: x + 0.5, y: y + 0.5, per, off: hash2(x, y, 92) * per, warnN: -1, erN: -1 });
+  }
+  map.vents = V;
+  for (const v of V) map.addProp({ x: v.x, y: v.y, kind: 'decor', spr: buildDecor('vent', 0), vent: v, flat: false, tall: false });
+}
+// where a vent is in its round: n (which eruption), ph (seconds since the last one), and how long until the next
+function ventPhase(v, now) { const s = now / 1000 + v.off, n = Math.floor(s / v.per); return { n, ph: s - n * v.per, left: (n + 1) * v.per - s }; }
+// every tick, for the player (on the game server: for each player in turn): warnings, eruptions and the damage
+const VENT_SRC = { type: 'vent', name: 'Lava Vent', lvl: 1, state: 'chase', dead: false, ranged: true };
+function ventTick(dt) {
+  const p = P_, map = G.map;
+  if (!map || !map.vents || !map.vents.length || p.dead) return;
+  if (typeof PLAY !== 'undefined' && PLAY.on) return; // (on the game server the server does this)
+  const now = Date.now();
+  for (const v of map.vents) {
+    if (Math.abs(v.x - p.x) > 24 || Math.abs(v.y - p.y) > 24) continue;
+    const { n, ph, left } = ventPhase(v, now);
+    if (left <= VENT_WARN && v.warnN !== n + 1) { v.warnN = n + 1; G.effects.push({ kind: 'ventwarn', x: v.x, y: v.y, t: VENT_WARN - left, dur: VENT_WARN, col: '#ff6020' }); sfx('ventrumble', 0.8, v.x, v.y); }
+    if (ph < VENT_ERUPT && v.erN !== n) {
+      v.erN = n; G.effects.push({ kind: 'vent', x: v.x, y: v.y, t: ph, dur: VENT_ERUPT, col: '#ff7020' }); sfx('ventblast', 1, v.x, v.y);
+      parts(v.x, v.y, '#ffa030', 16, { spd: 1.6, z0: 20, z1: 60, vz0: 90, vz1: 220, add: true });
+    }
+    // the damage: once per eruption, while the lava is coming down on the vent and the ground right round it
+    if (ph > 0.15 && ph < 0.75 && Math.max(Math.abs(p.x - v.x), Math.abs(p.y - v.y)) <= VENT_REACH && p._ventHit !== v.id + ':' + n) {
+      p._ventHit = v.id + ':' + n;
+      VENT_SRC.lvl = p.level;
+      hurtPlayer(Math.max(1, p.st.maxHp * VENT_DMG), VENT_SRC);
+      ftext(p.x, p.y, 'Burned by lava', '#ff8a30', 13, 70);
+    }
+  }
+}
+// drawing: the vent itself (blazing when about to blow), and the eruption over it
+function ventHot(v) { for (const e of G.effects) if (e.kind === 'ventwarn' && Math.abs(e.x - v.x) < 0.2 && Math.abs(e.y - v.y) < 0.2 && e.t < e.dur) return e; return null; }
+function drawVentFx(e, s, k) {
+  ctx.globalCompositeOperation = 'source-over';
+  if (e.kind === 'ventwarn') {
+    // the crater's glow swells, the ground round it shimmers red
+    const pulse = 0.5 + 0.5 * Math.sin(G.time * 18), a = Math.min(1, k * 1.4) * (0.55 + 0.45 * pulse);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * 0.7;
+    ctx.drawImage(lightSprite('#ff4a10'), s.x - 60, s.y - 34, 120, 64);
+    ctx.globalAlpha = a; ctx.drawImage(lightSprite('#ffb040'), s.x - 18, s.y - 24, 36, 24);
+  } else {
+    const f = Math.min(11, Math.floor(k * 12)), sp = WA.props && WA.props.venterupt && propSprite('venterupt', f);
+    // the light of it on everything round
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, 1 - k) * 0.8;
+    ctx.drawImage(lightSprite('#ff7020'), s.x - 120, s.y - 110, 240, 170);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    if (sp) ctx.drawImage(sp.c, s.x - sp.ax, s.y - sp.ay);
+    else { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1 - k; const h = 160 * Math.sin(Math.PI * Math.min(1, k / 0.6)); ctx.drawImage(lightSprite('#ff8020'), s.x - 16, s.y - 20 - h, 32, h + 20); }
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
+}
+// the sounds (rendered offline like the weather's: snd/vent_rumble.mp3, snd/vent_blast.mp3)
+const VENT_SND = name => () => { if (typeof WXA === 'undefined' || !SFX.ctx) return; const b = WXA.bufs[name]; if (!b) { WXA.buf(name); return; } const s = SFX.ctx.createBufferSource(); s.buffer = b; s.connect(SFX.out || SFX.bus); s.start(); };
+if (typeof SOUNDS !== 'undefined') {
+  SOUNDS.ventrumble = VENT_SND('vent_rumble'); SOUNDS.ventblast = VENT_SND('vent_blast');
+  SOUND_CAT.ventrumble = 'weather'; SOUND_CAT.ventblast = 'weather'; SOUND_LABEL.ventrumble = 'Lava vent rumbling'; SOUND_LABEL.ventblast = 'Lava vent erupting';
+}
+
 // ===== Rendering =====
 let cv, ctx, lc, lctx, vign;
 const SQ2 = Math.SQRT2;
@@ -10412,7 +10535,7 @@ function drawLootGlitter(o, sc, t) {
   ctx.globalAlpha = 1;
 }
 function drawProp(pr, pss, p) {
-  const spr = pr.spr;
+  const spr = pr.vent ? (propSprite('vent', ventHot(pr.vent) ? 1 : 0) || pr.spr) : pr.spr; // (a lava vent blazes before it blows)
   let s = pr.house ? (pr._hs || (pr._hs = toScreen(pr.house.x, pr.house.y))) : (pr._s || (pr._s = toScreen(pr.x, pr.y)));
   let alpha = 1;
   if (pr.tall && pr.x + pr.y > p.x + p.y) {
@@ -10999,6 +11122,7 @@ function updateHover() {
 function drawEffect(e, t) {
   const k = Math.min(1, e.t / e.dur), col = hex2rgb(e.col), s = toScreen(e.x, e.y), fade = 1 - k;
   switch (e.kind) {
+    case 'vent': case 'ventwarn': drawVentFx(e, s, k); break;
     case 'ring': isoEllipse(ctx, e.x, e.y, e.r * (0.3 + k * 0.8), null, rgb(col, 1, fade), 4 * fade + 1); break;
     case 'beam': { const s2 = toScreen(e.x2, e.y2); ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(s.x, s.y - 26); ctx.lineTo(s2.x, s2.y - 26); ctx.strokeStyle = rgb(col, 1, fade); ctx.lineWidth = (e.wide ? 12 : 5) * fade + 1; ctx.stroke(); ctx.strokeStyle = `rgba(255,255,255,${fade})`; ctx.lineWidth = 2; ctx.stroke(); break; }
     case 'pillar': { const w = (e.thin ? 10 : 18) * (1 - k * 0.5), h = e.thin ? 120 : 300; ctx.globalAlpha = fade; ctx.drawImage(lightSprite(e.col), s.x - w * 3, s.y - 30 - w * 3, w * 6, w * 6); const g = ctx.createLinearGradient(0, s.y - h, 0, s.y); g.addColorStop(0, rgb(col, 1, 0)); g.addColorStop(1, rgb(col, 1, 0.85)); ctx.fillStyle = g; ctx.fillRect(s.x - w, s.y - h, w * 2, h); ctx.globalAlpha = 1; break; }
@@ -11873,7 +11997,26 @@ function wxPick(region, slot) {
 }
 function wxNowType(region) { return wxPick(region || wxRegion(), Math.floor(wxSec() / WX_SLOT)); }
 // what the sky should be doing now (a mix of the last weather and this one while it changes)
+// set from the Staff menu: one land (or every land) gets a chosen weather for a while, for everyone (sent through the
+// Owner's announcement message, so the server needs nothing new: see wxAnnounce)
+const WX_NAMES = { clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', storm: 'Thunderstorm', fog: 'Fog', mist: 'Mist', drizzle: 'Drizzle', heat: 'Heat haze', sandstorm: 'Sandstorm', snow: 'Snow', blizzard: 'Blizzard', ashfall: 'Ashfall', firestorm: 'Firestorm', calm: 'Calm', motes: 'Void motes', voidstorm: 'Void storm' };
+const WX_LAND_NAMES = { vale: 'Greenwood, Outlaw Woods and the towns', swamp: 'Murkmire Swamp', bone: 'The Bonefields', dunes: 'Scorched Dunes', frost: 'Frostpeak Reaches', hell: 'Ashen Hellscape', void: 'Voidscar Rift', verdrath: 'Verdrath' };
+const WX_STORM = { vale: 'storm', swamp: 'storm', bone: 'storm', verdrath: 'storm', dunes: 'sandstorm', frost: 'blizzard', hell: 'firestorm', void: 'voidstorm' };
+const WX_CALM = { vale: 'clear', swamp: 'clear', bone: 'clear', verdrath: 'clear', dunes: 'clear', frost: 'clear', hell: 'clear', void: 'calm' };
+function wxOverrideType(region) {
+  const O = WX.override; if (!O || Date.now() >= O.until || (O.land !== 'all' && O.land !== region)) return null;
+  const t = O.land === 'all' ? (O.type === 'storm' ? WX_STORM[region] : O.type === 'clear' ? WX_CALM[region] : O.type) : O.type;
+  return WX_TYPES[t] ? t : null;
+}
+// an announcement that is really a weather order: [[wx:<land|all>:<weather>]] or [[wx:end]] (true: handled, show nothing)
+function wxAnnounce(m) {
+  const r = /^\[\[wx:([a-z]+)(?::([a-z]+))?\]\]$/.exec(String(m && m.text || '')); if (!r) return false;
+  if (r[1] === 'end') WX.override = null;
+  else if ((r[1] === 'all' || WX_LANDS[r[1]]) && r[2] && (WX_TYPES[r[2]] || (r[1] === 'all' && r[2] === 'storm'))) WX.override = { land: r[1], type: r[2], until: Date.now() + Math.max(1000, +m.left || 60000), by: m.by };
+  return true;
+}
 function wxTargets(region) {
+  const ot = wxOverrideType(region); if (ot) { const out = {}; for (const key in WX_TYPES[ot]) out[key] = WX_TYPES[ot][key]; return out; }
   const s = wxSec(), slot = Math.floor(s / WX_SLOT), k = wxSmooth(0, 1, (s - slot * WX_SLOT) / WX_FADE);
   const A = WX_TYPES[wxPick(region, slot - 1)], B = WX.force && WX.force.type ? WX_TYPES[WX.force.type] : WX_TYPES[wxPick(region, slot)], out = {};
   if (WX.force && WX.force.type) { for (const key in B) out[key] = B[key]; return out; }
@@ -12082,6 +12225,7 @@ const WXA = {
     this.bed('sandstorm', W ? (v.sand || 0) * 0.55 : 0);
     // the lands' own sound under everything: the Hellscape's fires, the Rift's hum
     this.bed('embers', L && reg === 'hell' ? 0.22 + 0.3 * (on ? v.ember || 0 : 0) : 0);
+    if (reg === 'hell' && out) { this.buf('vent_rumble'); this.buf('vent_blast'); } // (ready before the first vent blows)
     this.bed('void', L && reg === 'void' ? 0.2 + 0.2 * (on ? v.mote || 0 : 0) : 0);
     // night: crickets in the green lands, frogs in the swamps, owls now and then; birdsong at dawn
     const green = reg === 'vale' || reg === 'bone' || reg === 'dunes', wet = reg === 'swamp' || reg === 'verdrath';
@@ -12095,7 +12239,7 @@ const WXA = {
   },
 };
 // Options > Sound: the groups and their previews
-SOUND_CATS.weather = { name: 'Weather, night and land sounds', list: ['ambweather', 'ambthunder', 'ambnight', 'ambland'] };
+SOUND_CATS.weather = { name: 'Weather, night and land sounds', list: ['ambweather', 'ambthunder', 'ambnight', 'ambland', 'ventrumble', 'ventblast'] };
 SOUND_CAT.ambweather = 'weather'; SOUND_CAT.ambthunder = 'weather'; SOUND_CAT.ambnight = 'weather'; SOUND_CAT.ambland = 'weather';
 SOUND_LABEL.ambweather = 'Rain, wind, blizzards and sandstorms'; SOUND_LABEL.ambthunder = 'Thunder'; SOUND_LABEL.ambnight = 'Night and dawn (crickets, frogs, owls, birds)'; SOUND_LABEL.ambland = 'Hellscape fires and the Rift\'s hum';
 const WX_PREVIEW = (name, vol, dur) => () => { const b = WXA.buf(name); if (!b) { setTimeout(() => { if (WXA.bufs[name]) WXA.one(name, vol, 0, 0, dur); }, 900); return; } WXA.one(name, vol, 0, 0, dur); };
@@ -14137,6 +14281,42 @@ function staffTeleport(wx, wy) {
   log(`Teleported to ${where} (${Math.round(P_.x)}, ${Math.round(P_.y)}).`, '#f0c040');
   UI.close('map'); saveGame();
 }
+// ---------- Staff panel: the weather page ----------
+// Every land's sky now, and a form to change it for everyone (up to 10 minutes: it travels as the Owner's announcement,
+// so players who log in meanwhile get it too) or to try it on your own screen first.
+UI.swx = { land: 'all', type: 'storm', mins: 5 };
+function staffWeatherHTML(srvOn) {
+  const W = UI.swx, now = wxSec(), slot = Math.floor(now / WX_SLOT), nextIn = Math.ceil(((slot + 1) * WX_SLOT - now) / 60);
+  const ph = wxPhase(), d = Math.min(ph, 1 - ph), tod = d < 1 / 6 - 0.03 ? 'Night' : d < 1 / 6 + 0.03 ? (ph < 0.5 ? 'Dawn' : 'Dusk') : 'Day';
+  const toNext = ph < 1 / 6 ? (1 / 6 - ph) : ph < 5 / 6 ? (5 / 6 - ph) : (1 + 1 / 6 - ph), nextName = ph < 1 / 6 || ph >= 5 / 6 ? 'dawn' : 'night';
+  const O = WX.override && Date.now() < WX.override.until ? WX.override : null;
+  const lands = Object.keys(WX_LAND_NAMES);
+  let now_ = `<section class="stf-card"><h5>Right now</h5><p>${tod} · ${nextName === 'dawn' ? 'Dawn' : 'Night'} in ${Math.max(1, Math.round(toNext * WX_DAY / 60))} min · the weather changes in ${nextIn} min${O ? ` · <span class="stf-on">${O.local ? 'On your screen only' : 'Set by staff'}: ${O.land === 'all' ? 'every land' : esc(WX_LAND_NAMES[O.land])}, ${O.land === 'all' ? (O.type === 'storm' ? 'storms' : O.type === 'clear' ? 'clear skies' : esc(WX_NAMES[O.type])) : esc(WX_NAMES[O.type])}, ${Math.ceil((O.until - Date.now()) / 60000)} min left</span>` : ''}</p>
+    <table class="ptable stf-wxt"><tr><th>Land</th><th>Now</th><th>Next</th></tr>${lands.map(l => { const ot = wxOverrideType(l); return `<tr><td>${esc(WX_LAND_NAMES[l])}</td><td>${ot ? `<span class="stf-on">${WX_NAMES[ot]}</span>` : WX_NAMES[wxPick(l, slot)]}</td><td>${WX_NAMES[wxPick(l, slot + 1)]}</td></tr>`; }).join('')}</table></section>`;
+  let h = '';
+  const opts = W.land === 'all' ? [['storm', 'Storms (each land its own)'], ['clear', 'Clear skies']] : Object.keys(WX_NAMES).filter(k => (WX_LANDS[W.land] || []).some(e => e[0] === k) || k === WX_STORM[W.land]).map(k => [k, WX_NAMES[k]]);
+  if (!opts.some(o => o[0] === W.type)) W.type = opts[0][0];
+  h += `<section class="stf-card"><h5>Change the weather</h5><p>Every player in that land sees it at once, and anyone who logs in while it lasts. After that the land's own weather returns.</p>
+    <div class="stf-fields"><label>Land<span><select id="swLand"><option value="all"${W.land === 'all' ? ' selected' : ''}>Every land</option>${lands.map(l => `<option value="${l}"${W.land === l ? ' selected' : ''}>${esc(WX_LAND_NAMES[l])}</option>`).join('')}</select></span></label>
+    <label>Weather<span><select id="swType">${opts.map(([k, n]) => `<option value="${k}"${W.type === k ? ' selected' : ''}>${n}</option>`).join('')}</select></span></label>
+    <label>For<span><select id="swMins">${[1, 2, 5, 10].map(m => `<option value="${m}"${W.mins === m ? ' selected' : ''}>${m} minute${m > 1 ? 's' : ''}</option>`).join('')}</select></span></label></div>
+    <div class="stf-act">${O ? `<button class="btn" id="swEnd">Back to normal</button>` : ''}<button class="btn" id="swTry">Try it on my screen</button><button class="btn" id="swGo"${srvOn ? '' : ' disabled title="On the game server only"'}>Send to everyone</button></div>
+    <div class="hint">It goes out as your announcement message (that is how it reaches everyone), so it replaces an announcement that is showing at that moment. Up to 10 minutes.</div></section>`;
+  return h + now_;
+}
+function staffWeatherWire(B) {
+  if (!$('swLand')) return;
+  const W = UI.swx;
+  $('swLand').onchange = () => { W.land = $('swLand').value; UI.refreshStaff(); };
+  $('swType').onchange = () => { W.type = $('swType').value; };
+  $('swMins').onchange = () => { W.mins = +$('swMins').value; };
+  const label = () => `${W.land === 'all' ? 'every land' : WX_LAND_NAMES[W.land]}: ${W.land === 'all' ? (W.type === 'storm' ? 'storms' : 'clear skies') : WX_NAMES[W.type]} for ${W.mins} minute${W.mins > 1 ? 's' : ''}`;
+  $('swTry').onclick = () => { WX.override = { land: W.land, type: W.type, until: Date.now() + W.mins * 60000, local: true }; log(`Weather on your screen only: ${label()}.`, '#f0c040'); UI.refreshStaff(); };
+  if ($('swEnd')) $('swEnd').onclick = () => { const was = WX.override; WX.override = null; if (was && !was.local && window.SRV && window.SRV.token && window.SRV.token()) window.SRV.announce('[[wx:end]]', 5); log('The weather is back to normal.', '#f0c040'); UI.refreshStaff(); };
+  $('swGo').onclick = () => askConfirm(`Change the weather for everyone?<br><br><b>${esc(label())}</b>`, () => {
+    window.SRV.announce(`[[wx:${W.land}:${W.type}]]`, W.mins * 60).then(r => { log(r.ok ? `Weather sent to ${r.sent} player(s) online: ${label()}.` : (r.err || 'The weather was not sent.'), r.ok ? '#f0c040' : '#ff8060'); if (r.ok) { WX.override = { land: W.land, type: W.type, until: Date.now() + W.mins * 60000 }; UI.refreshStaff(); } });
+  }, 'Send');
+}
 // ---------- Staff panel ----------
 UI.staffTab = 'online';
 UI.refreshStaff = function () {
@@ -14148,20 +14328,41 @@ UI.refreshStaff = function () {
   const lv = staffLevel(P_), srvOn = !!(window.SRV && window.SRV.token && window.SRV.token());
   const toPlayer = srvOn ? `<option value="player">Another player (by name, also offline)</option>` : '';
   if (lv < 2 && tab !== 'online') UI.staffTab = 'online';
-  let h = '';
-  if (lv >= 3) h += `<div class="godrow"><span><b>God mode</b> — unlimited health &amp; mana (only for you)</span><button class="btn small tog ${P_.god ? 'on' : ''}" id="godBtn">${P_.god ? 'On' : 'Off'}</button></div>`;
-  if (lv >= 3) h += `<div class="godrow"><span><b>One-hit kill</b> — every hit kills the monster (only for you)</span><button class="btn small tog ${P_.ohk ? 'on' : ''}" id="ohkBtn">${P_.ohk ? 'On' : 'Off'}</button></div>`;
-  if (lv >= 3) h += `<div class="godrow"><span><b>Map teleport</b> — click anywhere on the map (M) to go there, on any map (the owner only)</span><button class="btn small tog ${SETTINGS.staffMapTp !== false ? 'on' : ''}" id="mapTpBtn">${SETTINGS.staffMapTp !== false ? 'On' : 'Off'}</button></div>`;
-  // only for the owner of the game server: how long the System update countdown lasts
-  if (window.SRV && window.SRV.token && window.SRV.token() && staffLevel(P_) >= 3) h += `<div class="godrow"><span><b>System update countdown</b> — Save starts the countdown for everyone right away, also when no update is waiting (saving again changes it). At zero the newest version goes live and everyone is logged out to the login screen.</span><span style="display:flex;gap:6px;align-items:center"><input type="number" id="updMin" min="1" max="120" step="1" value="${window.SRV.updateMinutes()}" style="width:64px"><button class="btn small" id="updMinBtn">Save</button></span></div>`;
-  if (window.SRV && window.SRV.token && window.SRV.token() && staffLevel(P_) >= 3) h += `<div class="godrow" style="flex-direction:column;align-items:stretch;gap:6px"><span><b>Announcement</b> — a message every player sees at the top of their screen (and in chat)</span><textarea id="annMsg" maxlength="300" rows="2" placeholder="For example: Double EXP weekend starts tonight at 20:00!" style="width:100%;resize:vertical;font:13px var(--sans);background:rgba(0,0,0,.45);color:#f0e8d8;border:1px solid #4a3a28;padding:6px"></textarea><span style="display:flex;gap:8px;align-items:center;justify-content:flex-end"><small>Show for</small><select id="annSecs"><option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select><button class="btn small" id="annGo">Send to everyone</button></span></div>`;
-  if (window.SRV && window.SRV.token && window.SRV.token() && staffLevel(P_) >= 3) { const on = bonusOn(), cur = n => on ? SRV_BONUS[n] : 0;
-    h += `<div class="godrow" style="flex-direction:column;align-items:stretch;gap:6px"><span><b>Server bonus</b> — extra EXP, drop rate and gold for every player online and everyone who logs in while it lasts. Hours: 0 = until you press Stop.${on ? `<br><span style="color:#ffd060">Active now: ${esc(bonusText())}${SRV_BONUS.end ? ' · ' + bonusLeftText() : ''}</span>` : ''}</span>
-      <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><label>EXP +<input type="number" id="bnXp" min="0" max="1000" step="5" value="${cur('xp')}" style="width:58px">%</label><label>Drops +<input type="number" id="bnDrop" min="0" max="1000" step="5" value="${cur('drop')}" style="width:58px">%</label><label>Gold +<input type="number" id="bnGold" min="0" max="1000" step="5" value="${cur('gold')}" style="width:58px">%</label><label>Hours <input type="number" id="bnHours" min="0" max="720" step="1" value="0" style="width:52px"></label>
-      <button class="btn small" id="bnGo">Start</button><button class="btn small" id="bnStop"${on ? '' : ' disabled'}>Stop</button></span></div>`; }
-  h += `<div class="spelltabs">${(lv >= 3 ? [['online', 'Online players'], ['items', 'Spawn items'], ['gold', 'Gold'], ['edit', 'Edit character'], ['players', 'My characters']].concat(srvOn && window.SRV.check ? [['check', 'Character check']] : []) : [['online', 'Online players']]).map(([k, l]) => `<button class="btn small ${tab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
+  // the menu: sections down the left, the picked page on the right (each page with its title and what it is for)
+  const NAV = lv >= 3 ? [
+    ['Players', [['online', 'Online players', 'Everyone playing now: mute, kick, ban and staff ranks. Also by name, for players who are offline.'], ['players', 'My characters', 'The characters on this account: their levels, and who is banned or muted.']].concat(srvOn && window.SRV.check ? [['check', 'Character check', 'Saved characters holding things the game can never make. You decide what happens to each.']] : [])],
+    ['Give and edit', [['items', 'Spawn items', 'Make any item and send it to yourself, your bank, another of your characters or another player.'], ['gold', 'Gold', 'Give gold to one of your characters or to another player.'], ['edit', 'Edit character', 'Set a character\'s level, gold and skills exactly.']]],
+    ['World', [['server', 'Server', 'Announcements, the server bonus and the system update countdown.'], ['weather', 'Weather', 'See the time of day and the weather in every land, and change the weather for everyone.']]],
+    ['You', [['powers', 'Your powers', 'Tools that only work for you while you play.']]],
+  ] : [['Players', [['online', 'Online players', 'Everyone playing now: mute and kick (Admins also ban).']]]];
+  const ALLT = NAV.flatMap(g => g[1]); if (!ALLT.some(t => t[0] === UI.staffTab)) UI.staffTab = 'online';
+  const T0 = ALLT.find(t => t[0] === UI.staffTab);
+  let h = `<div class="stf"><nav class="stf-nav">${NAV.map(([g, list]) => `<div class="stf-g">${g}</div>${list.map(([k, l]) => `<button class="stf-t ${UI.staffTab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}`).join('')}</nav>
+    <main class="stf-main"><header class="stf-h"><h4>${T0[1]}</h4><p>${T0[2]}</p></header>`;
+  const card = (title, desc, body) => `<section class="stf-card">${title ? `<h5>${title}</h5>` : ''}${desc ? `<p>${desc}</p>` : ''}${body}</section>`;
+  const row = (title, desc, ctrl) => `<div class="stf-row"><div><b>${title}</b><small>${desc}</small></div>${ctrl}</div>`;
+  const tog = (id, on) => `<button class="btn small tog ${on ? 'on' : ''}" id="${id}">${on ? 'On' : 'Off'}</button>`;
+  if (UI.staffTab === 'powers') {
+    h += row('God mode', 'Unlimited health and mana.', tog('godBtn', P_.god));
+    h += row('One-hit kill', 'Every hit kills the monster.', tog('ohkBtn', P_.ohk));
+    h += row('Map teleport', 'Click anywhere on the map (M) to go there, on any map.', tog('mapTpBtn', SETTINGS.staffMapTp !== false));
+  } else if (UI.staffTab === 'server') {
+    if (!srvOn) h += `<div class="hint">These work on the game server only: play on grimpyre.com.</div>`;
+    else {
+      const on = bonusOn(), cur = n => on ? SRV_BONUS[n] : 0;
+      h += card('Announcement', 'A message every player sees at the top of their screen and in chat, also those who log in while it shows.',
+        `<textarea id="annMsg" class="stf-ta" maxlength="300" rows="3" placeholder="For example: Double EXP weekend starts tonight at 20:00!"></textarea>
+        <div class="stf-act"><label>Show for <select id="annSecs"><option value="10">10 seconds</option><option value="20" selected>20 seconds</option><option value="60">1 minute</option><option value="300">5 minutes</option></select></label><button class="btn" id="annGo">Send to everyone</button></div>`);
+      h += card('Server bonus', 'Extra EXP, drops and gold for every player online and everyone who logs in while it lasts. Hours 0: until you press Stop.' + (on ? `<br><span class="stf-on">Active now: ${esc(bonusText())}${SRV_BONUS.end ? ' · ' + bonusLeftText() : ''}</span>` : ''),
+        `<div class="stf-fields"><label>EXP<span><input type="number" id="bnXp" min="0" max="1000" step="5" value="${cur('xp')}"> %</span></label><label>Drops<span><input type="number" id="bnDrop" min="0" max="1000" step="5" value="${cur('drop')}"> %</span></label><label>Gold<span><input type="number" id="bnGold" min="0" max="1000" step="5" value="${cur('gold')}"> %</span></label><label>Hours<span><input type="number" id="bnHours" min="0" max="720" step="1" value="0"></span></label></div>
+        <div class="stf-act"><button class="btn" id="bnStop"${on ? '' : ' disabled'}>Stop</button><button class="btn" id="bnGo">Start</button></div>`);
+      h += card('System update countdown', 'Save starts the countdown for everyone at once, also when no update is waiting (saving again changes it). At zero the newest version goes live and everyone is sent to the login screen.',
+        `<div class="stf-act"><label>Minutes <input type="number" id="updMin" min="1" max="120" step="1" value="${window.SRV.updateMinutes()}"></label><button class="btn" id="updMinBtn">Save</button></div>`);
+    }
+  } else if (UI.staffTab === 'weather') h += staffWeatherHTML(srvOn);
   const tabNow = UI.staffTab;
-  if (tabNow === 'online') h += staffOnlineHTML(lv, srvOn);
+  if (tabNow === 'powers' || tabNow === 'server' || tabNow === 'weather') { /* (above) */ }
+  else if (tabNow === 'online') h += staffOnlineHTML(lv, srvOn);
   else if (tab === 'check') h += lv >= 3 && srvOn && window.SRV.check ? staffCheckHTML() : '';
   else if (tab === 'items') {
     h += `<div class="sform"><label>Type</label>${sel('cat', [['gear', 'Gear'], ['gem', 'Gem'], ['potion', 'Potion'], ['mat', 'Material'], ['key', 'Dungeon key']], sp.cat)}`;
@@ -14212,7 +14413,8 @@ UI.refreshStaff = function () {
     }).join('')}</table>
     <div class="hint">${srvOn ? 'Ban, mute and kick other players in the Online players tab.' : 'Banned characters cannot log in. Muted characters cannot chat. Kick sends an online player back to the character screen. The Owner is protected.'}</div>`;
   }
-  const B = $('staffBody'); B.innerHTML = h;
+  h += `</main></div>`;
+  const B = $('staffBody'); B.innerHTML = h; staffWeatherWire(B);
   if ($('godBtn')) $('godBtn').onclick = toggleGod;
   if ($('annGo')) $('annGo').onclick = () => { const t = $('annMsg').value; if (!t.trim()) { log('Type the announcement first.', '#ff8060'); return; } askConfirm(`Send this announcement to everyone online?<br><br><i>${esc(t)}</i>`, () => { sendAnnouncement(t, +$('annSecs').value); $('annMsg').value = ''; }, 'Send'); };
   if ($('bnGo')) $('bnGo').onclick = () => setBonusFromStaff(false);
@@ -14503,6 +14705,7 @@ function setBonusFromStaff(stop) {
 // ---------- Announcements from the Owner: a banner for every player, plus a line in chat ----------
 let ANN_T = null;
 window.showAnnouncement = function (m) {
+  if (typeof wxAnnounce === 'function' && wxAnnounce(m)) { if (UI.open_.staff) UI.refreshStaff(); return; } // (a weather order from the Staff menu, not a message)
   const el = $('announce'); if (!el || !m || !m.text) return;
   $('annText').textContent = m.text; $('annBy').textContent = m.by ? '— ' + m.by : '';
   el.classList.toggle('below', !$('sysupd').classList.contains('hidden'));
@@ -15831,6 +16034,7 @@ function placeProfNodes(map) {
   if (typeof buildHollowLife === 'function') buildHollowLife(map); // (and Emberwright Hollow's gardens: its own ground only)
   if (typeof tlFixStalls === 'function') tlFixStalls(map); // (merchants behind their stalls' counters)
   if (typeof tlClearBehindHouses === 'function') tlClearBehindHouses(map); // (nothing left standing hidden behind a house)
+  if (typeof placeVents === 'function') placeVents(map); // (the lava vents of the Ashen Hellscape: never blocking, so nothing else moves)
 }
 // fishing spots: on the water (lakes, rivers; lava and the abyss further out) right beside open shore, about 12 per zone,
 // well apart. Placed after everything else, with an RNG of their own, so nothing else in the world moves.
@@ -16559,6 +16763,13 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-16a', date: '16 December 2026', title: 'Lava vents in the Ashen Hellscape',
+    items: [
+      'Lava vents have broken out across the Ashen Hellscape: cracked mounds of black rock round a molten crater. Every 20 to 40 seconds one blows, throwing up a fountain of lava that rains down round it.',
+      'Watch for the warning: for two seconds before it blows, the crater blazes, the ground glows red and a deep rumble rises. Anyone standing on a vent or right beside it when it erupts is burned for 15% of their health (less with fire resistance). Monsters do not mind them.',
+    ],
+  },
   {
     id: '2026-12-15y', date: '15 December 2026', title: 'Day and night, and weather in every land',
     items: [
