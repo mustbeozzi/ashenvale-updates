@@ -3023,6 +3023,13 @@ async function loadAssets(progress) {
       const [tw, tp] = await Promise.all([fetch('spr/trees.json?v=1').then(r => r.json()), loadImg('spr/trees.webp?v=1')]);
       WA.propImg5 = tp; for (const k in tw.props) WA.props[k] = tw.props[k];
     } catch (e) { console.warn('tree art load failed', e); }
+    // town decorations, flower beds, lily pads and butterflies (Blender: their own file). The decorations take the old
+    // ones' names; the beds and wild flowers come with colour masks (red: the main colour, green: the second)
+    try {
+      const [dw, dp] = await Promise.all([fetch('spr/decor.json?v=1').then(r => r.json()), loadImg('spr/decor.webp?v=1')]);
+      WA.propImg6 = dp; for (const k in dw.props) WA.props[k] = dw.props[k];
+      WA.tlArt = true;
+    } catch (e) { console.warn('decoration art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
     try {
       const [wj, wi, fj, fi] = await Promise.all([fetch('spr/water.json?v=1').then(r => r.json()), loadImg('spr/water.webp?v=1'), fetch('spr/wfall.json?v=1').then(r => r.json()), loadImg('spr/wfall.webp?v=1')]);
@@ -3075,7 +3082,7 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : WA.propImg;
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
@@ -5517,6 +5524,7 @@ function tlCliffSprite() {
 // a lily pad (now and then with a flower): dark glossy green, a notch, faint veins
 function tlLilySprite(v) {
   const key = 'tl_lily' + (v % 6); if (ART.decor[key]) return ART.decor[key];
+  { const P = WA.tlArt && WA.props.lily && propSprite('lily', v % 6); if (P) return (ART.decor[key] = P); }
   const c = makeCanvas(40, 24);
   try {
     const x = c.getContext('2d'), rng = new RNG(300 + (v % 6)), pads = 1 + (v % 3 === 0 ? 1 : 0);
@@ -5548,8 +5556,24 @@ function tlBlossomDot(x, cx, cy, r, c) {
   x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 6.28); x.fill();
 }
 // a flower bed: the game's leafy plants as the foliage, covered in small shaded blossoms
+// a Blender bed / wild flowers tinted: the petals were rendered white; the mask says which are the main colour (red) and
+// which the second (green), and they are multiplied by those colours
+function tlTinted(kind, v, A, B) {
+  const P = WA.tlArt && WA.props[kind] && propSprite(kind, v % WA.props[kind].length), M = P && propSprite(kind + 'mask', v % WA.props[kind].length);
+  if (!P || !M || !P.c || !M.c) return null;
+  try {
+    const w = P.c.width, h = P.c.height, c = makeCanvas(w, h), x = c.getContext('2d'); x.drawImage(P.c, 0, 0);
+    const d = x.getImageData(0, 0, w, h), mc = makeCanvas(w, h), mx = mc.getContext('2d'); mx.drawImage(M.c, 0, 0, w, h); const m = mx.getImageData(0, 0, w, h).data, px = d.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const a = m[i] / 255, b = B ? m[i + 1] / 255 : 0, k = Math.max(0, 1 - a - b);
+      for (let ch = 0; ch < 3; ch++) px[i + ch] = Math.min(255, px[i + ch] * (k + (a * A[ch] + b * (B ? B[ch] : 0)) / 255 * 1.12));
+    }
+    x.putImageData(d, 0, 0); return { c, ax: P.ax, ay: P.ay };
+  } catch (e) { return null; }
+}
 function tlBedSprite(c1, c2, v) {
   const key = 'tl_bed_' + c1 + c2 + v; if (ART.decor[key]) return ART.decor[key];
+  { const T = tlTinted('bed', v, TL_FCOL[c1] || TL_FCOL.red, TL_FCOL[c2] || TL_FCOL[c1] || TL_FCOL.red); if (T) return (ART.decor[key] = T); }
   const W = 76, H = 52, ax = 38, ay = 40, c = makeCanvas(W, H);
   try {
     const x = c.getContext('2d'), rng = new RNG(700 + v * 31 + c1.length * 7 + c2.length), A = TL_FCOL[c1] || TL_FCOL.red, B = TL_FCOL[c2] || A;
@@ -5566,6 +5590,7 @@ function tlBedSprite(c1, c2, v) {
 // a few wild flowers in a tuft of grass
 function tlWildSprite(col, v) {
   const key = 'tl_wild_' + col + v; if (ART.decor[key]) return ART.decor[key];
+  { const T = tlTinted('wild', v, TL_FCOL[col] || TL_FCOL.yellow, null); if (T) return (ART.decor[key] = T); }
   const W = 26, H = 24, ax = 13, ay = 20, c = makeCanvas(W, H);
   try {
     const x = c.getContext('2d'), rng = new RNG(1900 + v * 13 + col.length), C = TL_FCOL[col] || TL_FCOL.yellow;
@@ -11643,8 +11668,14 @@ function drawTownLife(map, t, l, tp, r, b) {
       const ph = seed * 0.37 + k * 2.1, tt = t * (0.5 + k * 0.13);
       const wx = bd.x + Math.sin(tt * 1.1 + ph) * 1.3 + Math.sin(tt * 2.9 + ph * 2) * 0.3, wy = bd.y + Math.cos(tt * 0.9 + ph) * 1.1 + Math.cos(tt * 2.3 + ph) * 0.3;
       const s = toScreen(wx, wy), z = 14 + Math.sin(tt * 3.7 + ph) * 6 + Math.sin(tt * 1.3) * 4, flap = Math.abs(Math.sin(t * 16 + ph * 5));
-      const col = ['#f2eee2', '#e8d070', '#d88a40', '#c8c4e8'][(seed + k) % 4];
+      const kind = Math.abs(Math.floor(seed + k)) % 4, col = ['#f2eee2', '#e8d070', '#d88a40', '#c8c4e8'][kind];
       ctx.globalAlpha = 0.12; ctx.fillStyle = '#000'; ctx.fillRect(s.x - 1.5, s.y - 0.5, 3, 1);
+      const BF = WA.props && WA.propImg6 && WA.props['bfly' + kind];
+      if (BF) { // the Blender butterfly: six wingbeat frames, turned to the way it flies
+        const fi = Math.floor(((t * 16 + ph * 5) / Math.PI * 6) % 6 + 6) % 6, e = BF[fi], s2 = toScreen(wx + Math.cos(tt * 1.1 + ph) * 0.05, wy - Math.sin(tt * 0.9 + ph) * 0.05), left = s2.x < s.x;
+        ctx.globalAlpha = 1; ctx.save(); ctx.translate(s.x, s.y - z); if (left) ctx.scale(-1, 1);
+        ctx.drawImage(WA.propImg6, e[0], e[1], e[2], e[3], -e[4], -e[5], e[2], e[3]); ctx.restore(); continue;
+      }
       ctx.globalAlpha = 0.95; ctx.fillStyle = col;
       ctx.beginPath(); ctx.ellipse(s.x - 2.4 * flap - 0.5, s.y - z, 2.6 * flap + 0.5, 2, -0.3, 0, 6.28); ctx.fill();
       ctx.beginPath(); ctx.ellipse(s.x + 2.4 * flap + 0.5, s.y - z, 2.6 * flap + 0.5, 2, 0.3, 0, 6.28); ctx.fill();
@@ -16131,6 +16162,13 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15v', date: '15 December 2026', title: 'New decorations and butterflies',
+    items: [
+      'The towns and camps have new decorations: iron lamp posts with glowing lanterns, braziers and campfires, barrels, crates, carts, haystacks, a new fountain in Cinderhallow\'s square, weapon racks, training dummies, the notice board, stone statues, pillars, signposts, flags on tall stands, strings of pennants, fences, long tables with benches, the anvil, rocks and reeds. They stand where the old ones stood.',
+      'New flower beds and wild flowers in all their colours, new lily pads on the pond, and new butterflies with real wings that beat as they flit over the flowers.',
+    ],
+  },
   {
     id: '2026-12-15u', date: '15 December 2026', title: 'New trees, bushes and grass',
     items: [
