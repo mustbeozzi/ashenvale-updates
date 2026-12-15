@@ -8638,7 +8638,7 @@ function buildGoalBoard(map) {
 // The server decides everything; this file holds what both sides need (the rules, the prizes, the shop and the map).
 const ARENA_MIN_LVL = 20;
 const ARENA_MODES = [1, 2, 3];
-const ARENA_BRACKETS = [[20, 39], [40, 59], [60, 79], [80, 100]];
+const ARENA_BRACKETS = [[20, 39], [40, 59], [60, 79], [80, MAX_LEVEL]]; // (the last one takes everyone from 80 up)
 const ARENA_START = 1000;              // everyone's rating at the start of a week
 const ARENA_COUNT = 10, ARENA_FIGHT = 240, ARENA_END_T = 6; // countdown, fight and "who won" (seconds)
 const ARENA_DMG = 0.5;                 // players hit players for half of what they would hit a monster for
@@ -8654,7 +8654,7 @@ const ARENA_PRIZES = [
   { orbs: 1, orbT: 2, gems: 1, gemT: 2, gold: 20 },
 ];
 function arenaWeekMarks(rank) { return rank >= 1 && rank <= 20 ? 105 - rank * 5 : 0; } // rank 1: 100 ... rank 20: 5
-function arenaPrizeGold(b, rank) { const P = ARENA_PRIZES[rank - 1], B = ARENA_BRACKETS[b]; return P && B ? Math.round(chestGold(B[1]) * P.gold) : 0; }
+function arenaPrizeGold(b, rank) { const P = ARENA_PRIZES[rank - 1], B = ARENA_BRACKETS[b]; return P && B ? Math.round(chestGold(Math.min(B[1], 100)) * P.gold) : 0; } // (the top bracket's prizes stay as they were at 100)
 function arenaBracket(lvl) { for (let i = ARENA_BRACKETS.length - 1; i >= 0; i--) if (lvl >= ARENA_BRACKETS[i][0]) return i; return -1; }
 function arenaBracketName(b) { const B = ARENA_BRACKETS[b]; return B ? `Level ${B[0]}–${B[1]}` : ''; }
 function arenaModeName(n) { return n + 'v' + n; }
@@ -15100,6 +15100,12 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15j', date: '15 December 2026', title: 'Arena brackets',
+    items: [
+      'The highest Arena bracket is now called Level 80–110: players above level 100 were already placed in it. Its prizes stay the same.',
+    ],
+  },
   {
     id: '2026-12-15i', date: '15 December 2026', title: 'Bags, damage numbers and more',
     items: [
