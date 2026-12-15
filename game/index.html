@@ -1417,9 +1417,9 @@ const GRADES = [
   { name: 'Exquisite', mul: 1.16, w: 8 }, { name: 'Pristine', mul: 1.25, w: 3 },
 ];
 function rollGrade(bonus = 0) { const w = GRADES.map((g, i) => g.w * (i ? 1 + bonus : 1)); let t = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { t -= w[i]; if (t <= 0) return i; } return 0; }
-const SLOTS = ['weapon', 'offhand', 'head', 'chest', 'hands', 'feet', 'belt', 'neck', 'ring1', 'ring2'];
+const SLOTS = ['weapon', 'offhand', 'head', 'chest', 'hands', 'feet', 'belt', 'neck', 'ring1', 'ring2', 'dagger']; // (dagger: the Ranger's own slot, next to the bow)
 function baseLabel(b) { return (BASES[b] && BASES[b].label) || cap(b); }
-const SLOT_NAMES = { weapon: 'Main Hand', offhand: 'Off Hand', head: 'Head', chest: 'Chest', hands: 'Hands', feet: 'Feet', belt: 'Waist', neck: 'Neck', ring1: 'Ring', ring2: 'Ring' };
+const SLOT_NAMES = { weapon: 'Main Hand', offhand: 'Off Hand', head: 'Head', chest: 'Chest', hands: 'Hands', feet: 'Feet', belt: 'Waist', neck: 'Neck', ring1: 'Ring', ring2: 'Ring', dagger: 'Dagger' };
 const BASES = {
   sword: { slot: 'weapon', name: ['Shortsword', 'Broadsword', 'Longsword', 'Runeblade'], spd: 1.5, dmg: 1.0 },
   axe: { slot: 'weapon', name: ['Hatchet', 'War Axe', 'Cleaver', 'Reaver'], spd: 1.75, dmg: 1.15 },
@@ -2434,7 +2434,7 @@ function itemIconKey(it) {
 function itemIcon(it) {
   const key = itemIconKey(it); if (ART.iconURL[key]) return ART.iconURL[key];
   const fa = faIcon(it); if (fa) return (ART.iconURL[key] = fa.toDataURL());
-  if (it.kind === 'key') { const kc = makeCanvas(64, 64), kx = kc.getContext('2d'); kx.fillStyle = '#0c0b0a'; kx.fillRect(0, 0, 64, 64); drawKeyRing(kx, 64, false, (KEYS[it.id] || KEYS.barracks).tones); return (ART.iconURL[key] = kc.toDataURL()); }
+  if (it.kind === 'key') { const kc = makeCanvas(64, 64), kx = kc.getContext('2d'); drawKeyRing(kx, 64, false, (KEYS[it.id] || KEYS.barracks).tones); return (ART.iconURL[key] = kc.toDataURL()); }
   const s = 44, c = makeCanvas(s, s), ctx = c.getContext('2d');
   ctx.translate(s / 2, s / 2); ctx.lineJoin = 'round';
   if (it.kind === 'orb') {
@@ -2790,7 +2790,7 @@ function playerOutfit(p) {
   if (typeof tmogApply === 'function') tmogApply(p, o, ladder); // the looks chosen in the Wardrobe (transmog)
   // Ranger with bow + off-hand dagger: the dagger is in hand while a melee ability is being used
   if (p.picking && p.picking.tool) o.main = p.picking.tool; // profession tool in hand (hammer for mining / smithing, a blade for herbs)
-  else if (p.cls === 'hunter' && p.hand === 'dagger' && p.handT > 0) { const d = sh && sh.base === 'dagger' ? sh : w && w.base === 'dagger' ? w : null; if (d) o.main = WEAPON_LOOK.dagger[itemTier(d)]; }
+  else if (p.cls === 'hunter' && p.hand === 'dagger' && p.handT > 0) { const d = eq.dagger && eq.dagger.base === 'dagger' ? eq.dagger : sh && sh.base === 'dagger' ? sh : w && w.base === 'dagger' ? w : null; if (d) o.main = WEAPON_LOOK.dagger[itemTier(d)]; }
   return o;
 }
 function classOutfit(cls, gender) {
@@ -2808,7 +2808,8 @@ function updatePlayerRig(p) {
   rigReady(p.rig); // start loading
   // load the dagger look early so the swap shows instantly
   const sh = p.equip && p.equip.offhand;
-  if (p.cls === 'hunter' && sh && sh.base === 'dagger') { const o2 = Object.assign({}, o, { main: WEAPON_LOOK.dagger[itemTier(sh)] }), k2 = JSON.stringify(o2); if (!p._dagRig || p._dagRig.key !== k2) { p._dagRig = { outfit: o2, key: k2, k: 1 }; rigReady(p._dagRig); } }
+  const dgr = p.cls === 'hunter' ? ((p.equip && p.equip.dagger && p.equip.dagger.base === 'dagger') ? p.equip.dagger : sh && sh.base === 'dagger' ? sh : null) : null;
+  if (dgr) { const o2 = Object.assign({}, o, { main: WEAPON_LOOK.dagger[itemTier(dgr)] }), k2 = JSON.stringify(o2); if (!p._dagRig || p._dagRig.key !== k2) { p._dagRig = { outfit: o2, key: k2, k: 1 }; rigReady(p._dagRig); } }
 }
 // ---- monsters ----
 // visual + name for every monster id (procedural shapes are only a fallback while art loads)
@@ -3161,7 +3162,7 @@ const GEM_ICON = { ruby: [70, null], emerald: [69, null], sapphire: [68, null], 
 function faIcon(it, bare) {
   if (!WA.ready) return null;
   const S = 64, c = makeCanvas(S, S), x = c.getContext('2d');
-  if (!bare) { x.fillStyle = '#0c0b0a'; x.fillRect(0, 0, S, S); }
+  // (no background: an icon sits on its slot's own background, like every other item)
   if (it.kind === 'gear') {
     const tier = Math.min(3, Math.floor((it.ilvl || 1) / 26)), arr = ITEM_ICON[it.base];
     if (!arr) return null;
@@ -3618,6 +3619,67 @@ function addMoreWaystones(map, reserved) {
     }
   }
 }
+// roads stay connected (December 2026). Run as the very last step of making the world (after the ponds, fishing spots,
+// ore and herbs and Verdrath's gate), so nothing else moves: where a war camp or fortress was built over a road, the
+// road goes round it over open ground (clear of water, shores and placed things; a landscape tree or rock in the way is
+// taken away) and joins up again on the other side; a stretch left cut off is joined to the nearest road.
+function joinRoads(map) {
+  const N = map.w, roadLines = map._roadLines || []; if (!roadLines.length) return;
+  // keep clear of water (and the shore around it) and of everything placed in the world
+  const keepOff = new Uint8Array(N * N);
+  for (let i = 0; i < N * N; i++) if (map.ground[i] === 15 || map.ground[i] === 14 || map.ground[i] === 17) { const x = i % N, y = (i / N) | 0; for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (map.inb(x + dx, y + dy)) keepOff[(y + dy) * N + x + dx] = 1; }
+  for (const o of map.objects) { const x = Math.floor(o.x), y = Math.floor(o.y); for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (map.inb(x + dx, y + dy)) keepOff[(y + dy) * N + x + dx] = 1; }
+  // roads stay connected: where a war camp or fortress was built over a road, the road goes round it (the shortest way
+  // over open ground, clear of the outpost by a few tiles) and joins up again on the other side
+  { const decorAt = new Map(); for (const pr of map.props) if (pr.kind === 'decor' && pr.nat !== undefined) decorAt.set(pr.nat, pr); const gone = new Set();
+    const free0 = i => map.ground[i] === 9 || map.ground[i] === 16 || (!keepOff[i] && (!map.block[i] || decorAt.has(i))); // (an existing road or bridge can always be walked along) // (a tree or rock of the landscape gives way to the road)
+    const near = (x, y, pad) => map.outposts.find(o => Math.hypot(o.x - x, o.y - y) < o.R + pad);
+    // the ground near each outpost, worked out once (1: within its reach + 1 tile, 2: + 2 tiles)
+    const nearM = new Uint8Array(N * N); for (const o of map.outposts) { const R2 = o.R + 2; for (let y = Math.max(0, Math.floor(o.y - R2)); y <= Math.min(N - 1, Math.ceil(o.y + R2)); y++) for (let x = Math.max(0, Math.floor(o.x - R2)); x <= Math.min(N - 1, Math.ceil(o.x + R2)); x++) { const d = Math.hypot(o.x - x - 0.5, o.y - y - 0.5); if (d < o.R + 1) nearM[y * N + x] = 2; else if (d < R2 && !nearM[y * N + x]) nearM[y * N + x] = 1; } }
+    const paint = (x, y) => { for (let k = -1; k <= 1; k++) for (let m = -1; m <= 1; m++) { const tx = Math.floor(x + k * 0.7), ty = Math.floor(y + m * 0.7); if (!map.inb(tx, ty)) continue; const i = ty * N + tx; if (!free0(i) || map.zone[i] < 0 || map.ground[i] === 16 || nearM[i] === 2) continue; map.ground[i] = 9; if (decorAt.has(i)) gone.add(i); } };
+    const route = (ax, ay, bx, by, pad) => { // a shortest walk on open land round the outposts (8 directions), or null
+      const x0 = Math.max(1, Math.min(ax, bx) - 110), x1 = Math.min(N - 2, Math.max(ax, bx) + 110), y0 = Math.max(1, Math.min(ay, by) - 110), y1 = Math.min(N - 2, Math.max(ay, by) + 110), W = x1 - x0 + 1;
+      const ok = (x, y) => { const i = y * N + x; return free0(i) && map.zone[i] >= -1 && map.ground[i] !== 16 && !nearM[i]; };
+      const prev = new Int32Array(W * (y1 - y0 + 1)).fill(-1), q = [(ay - y0) * W + (ax - x0)]; prev[q[0]] = q[0];
+      for (let h = 0; h < q.length; h++) { const c = q[h], cx = c % W + x0, cy = ((c / W) | 0) + y0; if (cx === bx && cy === by) { const path = []; let k = c; while (k !== prev[k]) { path.push([k % W + x0, ((k / W) | 0) + y0]); k = prev[k]; } return path.reverse(); }
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const nx2 = cx + dx, ny2 = cy + dy; if (nx2 < x0 || nx2 > x1 || ny2 < y0 || ny2 > y1) continue; const j = (ny2 - y0) * W + (nx2 - x0); if (prev[j] >= 0 || !ok(nx2, ny2) || (dx && dy && (!ok(cx + dx, cy) || !ok(cx, cy + dy)))) continue; prev[j] = c; q.push(j); } }
+      return null; };
+    for (const line of roadLines) {
+      for (let i = 0; i < line.length; i++) {
+        if (!near(line[i][0], line[i][1], 4)) continue;
+        let j = i; while (j < line.length && near(line[j][0], line[j][1], 4)) j++;
+        const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, j)];
+        if (i > 0) {
+          // start and end on open ground next to the road's ends (a tree or rock may stand right there); a road that
+          // ends inside the outpost (at a zone's hub) is led to the nearest open ground past it
+          const free = (x, y) => { for (let rr = 0; rr <= (j < line.length ? 4 : 40); rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) { const tx = Math.floor(x) + dx, ty = Math.floor(y) + dy; if (map.inb(tx, ty) && free0(ty * N + tx) && map.zone[ty * N + tx] >= -1 && !nearM[ty * N + tx]) return [tx, ty]; } return null; };
+          const fa = free(a[0], a[1]), fb = j < line.length ? free(b[0], b[1]) : (() => { const o = near(b[0], b[1], 4), dx = b[0] - o.x, dy = b[1] - o.y, L = Math.hypot(dx, dy) || 1; return free(o.x + dx / L * (o.R + 3), o.y + dy / L * (o.R + 3)); })();
+          const pth = fa && fb ? route(fa[0], fa[1], fb[0], fb[1], 2) : null;
+          if (pth) { paint(a[0], a[1]); for (const [x, y] of pth) paint(x + 0.5, y + 0.5); paint(b[0], b[1]); } else map._roadMiss = (map._roadMiss || 0) + 1;
+        }
+        i = j;
+      }
+    }
+  // any piece of road still cut off from the rest (a road's last stretch by a hub inside an outpost's grounds) is joined
+  // to the nearest road of the main network over open ground
+  const isR = i => map.ground[i] === 9 || map.ground[i] === 16, comp = new Int32Array(N * N).fill(-1), sizes = [];
+    for (let i = 0; i < N * N; i++) { if (!isR(i) || comp[i] >= 0) continue; const id = sizes.length, q = [i]; comp[i] = id; let n = 0;
+      while (q.length) { const k = q.pop(); n++; const x = k % N, y = (k / N) | 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const j = (y + dy) * N + x + dx; if (j >= 0 && j < N * N && comp[j] < 0 && isR(j)) { comp[j] = id; q.push(j); } } }
+      sizes.push(n); }
+    const main = sizes.indexOf(Math.max(...sizes));
+    for (let id = 0; id < sizes.length; id++) {
+      if (id === main || sizes[id] < 20) continue;
+      const tiles = []; for (let i = 0; i < N * N; i++) if (comp[i] === id) tiles.push(i);
+      if (tiles.some(i => Math.hypot(i % N - TOWN.x, ((i / N) | 0) - TOWN.y) < 45)) continue; // (the town's own streets)
+      const prev = new Map(), q = tiles.slice(); for (const t of tiles) prev.set(t, t); let hit = -1;
+      for (let h = 0; h < q.length && h < 200000 && hit < 0; h++) { const k = q[h], x = k % N, y = (k / N) | 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = (y + dy) * N + x + dx; if (prev.has(j) || !map.inb(x + dx, y + dy) || !free0(j) || map.zone[j] < -1) continue; prev.set(j, k); if (comp[j] === main) { hit = j; break; } q.push(j); } }
+      if (hit >= 0) { let k = hit; while (prev.get(k) !== k) { const x = k % N, y = (k / N) | 0; for (let dy = -1; dy <= 0; dy++) for (let dx = -1; dx <= 0; dx++) { const j = (y + dy) * N + x + dx; if (j >= 0 && free0(j) && map.zone[j] >= 0 && map.ground[j] !== 16) { map.ground[j] = 9; if (decorAt.has(j)) gone.add(j); } } k = prev.get(k); } }
+    }
+    // the landscape's trees and rocks that stood where the new stretches of road go are taken away
+    if (gone.size) { map.props = map.props.filter(pr => !(pr.kind === 'decor' && gone.has(pr.nat))); for (const G2 of [map.propGrid, map.flatGrid]) for (const [k2, L] of G2) G2.set(k2, L.filter(pr => !(pr.kind === 'decor' && gone.has(pr.nat)))); for (const i of gone) map.block[i] = 0; }
+  }
+}
 function genOverworld() {
   const N = WORLD_N, map = new GameMap(N, N, 'world');
   const reserved = new Uint8Array(N * N), roadMask = new Uint8Array(N * N);
@@ -3669,11 +3731,12 @@ function genOverworld() {
   L_(60, 92, 5); R_(60, 92, 0, 36, 1.3);
   L_(186, 206, 5); L_(100, 196, 4); L_(230, 214, 4); L_(32, 196, 5); L_(270, 160, 5); L_(80, 230, 5); L_(200, 110, 4);
   // roads (with bridges)
+  const roadLines = []; // (each road's centre line, for joining it up again around the outposts built later)
   const road = (ax, ay, bx, by) => {
-    const L0 = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / L0, ny = (bx - ax) / L0;
+    const L0 = Math.hypot(bx - ax, by - ay), nx = -(by - ay) / L0, ny = (bx - ax) / L0, line = []; roadLines.push(line);
     for (let t = 0; t <= L0; t += 0.3) {
       const off = Math.sin(t * 0.07 + ax) * 3 * Math.min(1, t / 10, (L0 - t) / 10);
-      const px = ax + (bx - ax) * t / L0 + nx * off, py = ay + (by - ay) * t / L0 + ny * off;
+      const px = ax + (bx - ax) * t / L0 + nx * off, py = ay + (by - ay) * t / L0 + ny * off; line.push([px, py]);
       for (let k = -1; k <= 1; k++) for (let m = -1; m <= 1; m++) {
         const x = Math.floor(px + k * 0.7), y = Math.floor(py + m * 0.7); if (!map.inb(x, y)) continue;
         const i = y * N + x; if (map.zone[i] === -2 || map.ground[i] === 18) continue;
@@ -4170,6 +4233,7 @@ function genOverworld() {
   buildHollow(map, reserved); // Emberwright Hollow, the profession town east of the town
   buildTradePost(map);
   addMoreWaystones(map, reserved);
+  map._roadLines = roadLines; // (joinRoads, at the very end of the world's making, uses them)
   map.spawnPoint = { x: TOWN.x + 0.5, y: TOWN.y + 5.5 };
   map.reserved = reserved;
   return map;
@@ -5292,20 +5356,26 @@ function canUse(p, it) {
   if (it.slot === 'offhand' && !C.offhands.includes(it.base)) return false;
   return true;
 }
-// Which equipment slot an item may go in. Rangers (only) may hold one dagger in the off hand next to a bow.
+// Which equipment slot an item may go in. Rangers (only) have a Dagger slot of their own: a dagger there is used for
+// their melee abilities while they hold a bow (only its damage counts: its stats do not, so the quiver stays worth it).
 function rangerDualOk(p) { return p.cls === 'hunter' && p.equip.weapon && p.equip.weapon.base === 'bow'; }
 function equipSlotOk(p, it, slot) {
   if (!it || it.kind !== 'gear') return false;
-  if (slot === 'offhand' && it.base === 'dagger') return rangerDualOk(p);
+  if (slot === 'dagger') return it.base === 'dagger' && p.cls === 'hunter';
+  if (slot === 'offhand' && it.base === 'dagger') return false;
   return it.slot === slot || (it.slot === 'ring' && (slot === 'ring1' || slot === 'ring2'));
 }
-// after any equipment change: an off-hand dagger is only allowed next to a bow (one dagger, never two)
+// after any equipment change (and on login): a dagger in the off hand (from before the Dagger slot) moves to the Dagger
+// slot; only Rangers have that slot, anyone else's dagger there goes back to the bag
 function fixRangerHands(p) {
   const od = p.equip.offhand;
-  if (!od || od.base !== 'dagger' || rangerDualOk(p)) return;
-  if (!p.equip.weapon) { p.equip.weapon = od; p.equip.offhand = null; return; }
-  const i = p.bag.indexOf(null);
-  if (i >= 0) { p.bag[i] = od; p.equip.offhand = null; log('Your off-hand dagger went back to your bag: a dagger can only be held next to a bow.', '#ffb060'); }
+  if (od && od.base === 'dagger') {
+    if (p.cls === 'hunter' && !p.equip.dagger) { p.equip.dagger = od; p.equip.offhand = null; }
+    else if (!p.equip.weapon) { p.equip.weapon = od; p.equip.offhand = null; }
+    else { const i = p.bag.indexOf(null); if (i >= 0) { p.bag[i] = od; p.equip.offhand = null; } }
+  }
+  const dg = p.equip.dagger;
+  if (dg && p.cls !== 'hunter') { const i = p.bag.indexOf(null); if (i >= 0) { p.bag[i] = dg; p.equip.dagger = null; } }
 }
 function softAttr(x, L) { const T = 6 * Math.max(1, L); if (x <= T) return x; const e = x - T; return T + e / (1 + e / T); }
 function usableClasses(it) {
@@ -5347,6 +5417,7 @@ function calcStats(p) {
   const ex = { hp: 0, mp: 0, armor: 0, crit: 0, haste: 0, speed: 0, regen: 0, gold: 0, mf: 0, med: 0, wskill: 0, sskill: 0, mcrit: 0, rcrit: 0, scrit: 0, dodge: 0, rfire: 0, rfrost: 0, rshadow: 0, rholy: 0 };
   for (const sl of SLOTS) {
     const it = p.equip[sl]; if (!it || isBroken(it)) continue; // a broken piece gives nothing
+    if (sl === 'dagger') continue; // (the Ranger's Dagger slot: only the dagger's damage counts, below)
     if (it.armor) ex.armor += it.armor;
     for (const k in it.stats) { if (!AFFIXES[k] || AFFIXES[k].kind === 'old') continue; if (k in s) s[k] += it.stats[k]; else ex[k] += it.stats[k]; }
     for (const g of it.sockets || []) { if (!g || !GEMS[g.gem]) continue; s[GEMS[g.gem].stat] += gemValue(g.tier); }
@@ -5399,7 +5470,7 @@ function calcStats(p) {
   st.wspd = w ? w.spd : 1.6;
   { let wp = 0; for (const b of p.buffs || []) if (b.mods && b.mods.wdmgPct) wp += b.mods.wdmgPct; if (wp) st.wdmg = st.wdmg.map(v => Math.round(v * (1 + wp))); } // Sharpening Stone
   // Ranger: a dagger in the off hand next to a bow is used for melee abilities
-  const od = p.equip.offhand;
+  const od = p.equip.dagger;
   if (p.cls === 'hunter' && od && !isBroken(od) && od.base === 'dagger' && w && w.base === 'bow') { st.mdmg = od.dmg.map(v => Math.round(v * upgMul(od))); st.mspd = od.spd; }
   else { st.mdmg = null; st.mspd = null; }
   st.atkInterval = st.wspd / (1 + st.haste);
@@ -6150,6 +6221,7 @@ function makePlayer(c) {
   p.bought = Object.assign({ hp: 0, mp: 0 }, p.bought || {});
   if (p.expBank === undefined) { let t = p.xp || 0; for (let L = 1; L < p.level; L++) t += xpToNext(L); p.expBank = Math.round(t * 0.25); } // one-time grant for older characters
   SLOTS.forEach(sl => migrateItem3(p.equip[sl])); p.bag.forEach(migrateItem3);
+  if (typeof fixRangerHands === 'function') fixRangerHands(p); // (an off-hand dagger from before moves to the Ranger's Dagger slot)
   // fixed gear and automatic stats: old gear, gems and orbs switched once (the stash too: with the first character in)
   { const stash = typeof SRV !== 'undefined' && SRV.ses && SRV.ses.save ? SRV.ses.save.stash : G.save && G.save.stash;
     const was = (p.gearV | 0) < 5, g = gearSwitch(p, stash); if (was || g) p._gearMsg = [was, g]; }
@@ -6652,8 +6724,8 @@ function itemPower(it) {
 }
 const CR_RANKS = [[0, 'Unproven'], [500, 'Novice'], [1500, 'Seasoned'], [3000, 'Veteran'], [4200, 'Renowned'], [6000, 'Heroic'], [7500, 'Legendary'], [9000, 'Mythic']];
 function combatRating(p) {
-  let t = 0; for (const s of SLOTS) t += itemPower(p.equip[s]);
-  const maxGear = SLOTS.length * (100 * 1.38 * 10 + 4 * 14 * 8); // every slot a level 100 Godly item with 4 Exalted gems
+  let t = 0; for (const s of SLOTS) if (s !== 'dagger') t += itemPower(p.equip[s]); // (the Ranger's Dagger slot gives no stats: not counted)
+  const maxGear = 10 * (100 * 1.38 * 10 + 4 * 14 * 8); // every one of the 10 slots a level 100 Godly item with 4 Exalted gems
   return Math.min(10000, Math.round(t / maxGear * 8500 + p.level * 15));
 }
 function crRank(v) { let n = CR_RANKS[0][1]; for (const [m, r] of CR_RANKS) if (v >= m) n = r; return n; }
@@ -10846,7 +10918,7 @@ const UI = {
     { const e = it.ench, E = e && typeof ENCH_BY_K !== 'undefined' && ENCH_BY_K[e.k]; if (E) h += `<div class="tt-ench">Enchanted: ${enchName(E, e.t)} (${enchEffect(E, e.t)})</div>`; }
     if ((it.sockets || []).length) h += `<div class="tt-sock">Gem sockets</div>`;
     for (const g of it.sockets || []) h += g ? `<div class="tt-gem" style="color:${GEMS[g.gem].color}">◆ ${gemName(g)}: <span>${gemStatText(g.gem, g.tier)}</span></div>` : `<div class="tt-gem empty">◇ Empty Slot</div>`;
-    if (gd && gd.line && it.slot !== 'weapon' && it.slot !== 'offhand') h += `<div class="tt-subt">Best for: ${GEAR_LINES[gd.line].cls}</div>`;
+    if (gd && gd.line && it.slot !== 'weapon' && it.slot !== 'offhand') h += `<div class="tt-subt">Best for: ${CLASS_IDS.filter(c => CLASSES[c].main === GEAR_LINES[gd.line].stat).map(c => CLASSES[c].name).join(' and ') || GEAR_LINES[gd.line].cls}</div>`;
     if (gd) { const S = gd.boss && BOSS_SRC[gd.boss]; h += `<div class="tt-subt" style="color:#c8b890">${S ? `Drops from ${esc(S.name)} (${esc(S.where)})` : gd.tower ? `Won on floor ${gd.tower} of the Trial Tower` : gd.novice ? 'Starting gear' : `${(() => { const Z = ZONES[GEAR_TIERS[gd.tier].z].name, cp = typeof craftProfOfGid === 'function' ? craftProfOfGid(gd.id) : null; return ['Drops from monsters in ' + Z + ' · town merchants', 'Drops from monsters in ' + Z + (cp ? ' · made by ' + cp : ''), 'Drops from monsters in ' + Z + ' (more often from elites and chests)' + (cp ? ' · sometimes crafted by ' + cp : ''), 'Dungeons and world bosses' + (cp && gd.tier >= 4 ? ` · ${cp} with a Master's Draft` : ' only')][clamp(it.rarity | 0, 0, 3)]; })()}`}</div>`; }
     if (it.flavor) h += `<div class="tt-flavor">"${it.flavor}"</div>`;
     if (it.trial) h += `<div class="tt-subt" style="color:#d0a0ff">Trial Tower reward · cannot be traded or sold</div>`;
@@ -10856,11 +10928,14 @@ const UI = {
     h += `<div class="${it.req > p.level ? 'tt-req' : 'tt-subt'}">Requires Level ${it.req}</div>`;
     if (where !== 'equip') {
       const cmp = compareGear(it);
-      if (cmp && cmp.cur) {
+      if (it.base === 'dagger' && p.cls === 'hunter') h += `<div class="tt-subt">Ranger: in your Dagger slot (next to a bow) only its damage counts, for your melee abilities; its stats count when it is your main weapon.</div>`;
+      if (cmp) {
         const d = cmp.d, f = (v, dec) => (v > 0 ? '+' : '') + (dec ? v.toFixed(dec) : fmt(Math.round(v)));
         const line = (l, v, dec) => Math.abs(v) >= (dec ? 0.05 : 0.5) ? `<div class="tt-row"><span>${l}</span><b style="color:${v > 0 ? '#60e060' : '#e06060'}">${f(v, dec)}</b></div>` : '';
-        h += `<div class="tt-cmp" style="color:${cmp.score >= 0 ? '#60e060' : '#e06060'}">${cmp.score >= 0 ? '▲ Upgrade' : '▼ Downgrade'} vs. equipped ${esc(itemName(cmp.cur))}</div>`
-          + line('Main attack DPS', d.dps, 1) + line('Ability damage', d.power * 100, 1).replace('</b>', '%</b>') + line('Health', d.hp) + line('Mana', d.mp) + line('Armor', d.armor) + line('Crit chance', d.crit * 100, 1).replace('</b>', '%</b>');
+        // green only when it really raises your damage; same damage but tougher (or weaker) is said so; otherwise red
+        const up = cmp.dmgPct >= 0.1, down = cmp.dmgPct <= -0.1, head = up ? ['#60e060', '▲ Upgrade: more damage'] : down ? ['#e06060', '▼ Downgrade: less damage'] : cmp.defPct >= 0.1 ? ['#e8c470', '● Same damage, more survivability'] : cmp.defPct <= -0.1 ? ['#e8a060', '● Same damage, less survivability'] : ['#a8a090', cmp.cur ? '● The same as' : '● No change'];
+        h += `<div class="tt-cmp" style="color:${head[0]}">${head[1]} ${cmp.cur ? (head[1] === '● The same as' ? 'equipped ' : 'vs. equipped ') + esc(itemName(cmp.cur)) : `(your ${SLOT_NAMES[cmp.sl]} slot is empty)`}</div>`
+          + (up || down ? line('Your damage', cmp.dmgPct, 1).replace('</b>', '%</b>') : '') + line('Health', d.hp) + line('Mana', d.mp) + line('Armor', d.armor);
       }
     }
     h += `<div class="tt-val">Sell: ${fmt(Math.round(itemValue(it) * (1 + barterBonus(p))))}g</div>`;
@@ -11020,7 +11095,7 @@ const UI = {
   refreshChar() {
     if (!UI.open_.char || !P_) return;
     const p = P_, st = p.st, C = CLASSES[p.cls], tab = UI.charTab || 'general', P = UI.pend || (UI.pend = {});
-    const SIL = { head: 'helm', neck: 'amulet', chest: 'chest', belt: 'belt', hands: 'gloves', weapon: C.weapons[0], ring1: 'ring', ring2: 'ring', feet: 'boots', offhand: C.offhands[0] };
+    const SIL = { head: 'helm', neck: 'amulet', chest: 'chest', belt: 'belt', hands: 'gloves', weapon: C.weapons[0], ring1: 'ring', ring2: 'ring', feet: 'boots', offhand: C.offhands[0], dagger: 'dagger' };
     const silURL = s => { try { return itemIcon({ kind: 'gear', base: SIL[s], rarity: 0, ilvl: 1, sockets: [] }); } catch (e) { return ''; } };
     const eq = s => UI.slotHTML(p.equip[s], `data-i="${s}" data-drop="equip" title=""`).replace('class="islot', `class="islot eq${p.equip[s] ? '' : ' eqempty'}`).replace('></div>', `>${p.equip[s] ? '' : `<img src="${silURL(s)}" alt="${SLOT_NAMES[s]}">`}</div>`);
     const xn = xpToNext(p.level), cost = UI.pendCost(), left = (p.expBank || 0) - cost, L = p.level;
@@ -11060,7 +11135,7 @@ const UI = {
           <div class="paperdoll2 wk-doll">
             <div class="eqcol">${['head', 'neck', 'chest', 'belt', 'hands', 'weapon'].map(eq).join('')}</div>
             <div class="wk-fig"><div class="wk-nm">${esc(p.name)}</div><div class="wk-lv">Level ${p.level} ${C.name}</div><img class="cport" src="${portraitURL(p.cls, p.gender, p, true, true) || BLANK_POR}" alt=""><div class="pfbar wk-xp" data-tipk="Progression"><i style="width:${p.level >= MAX_LEVEL ? 100 : Math.min(100, p.xp / Math.max(1, xn) * 100)}%"></i><b>${p.level >= MAX_LEVEL ? 'Max level' : fmt(p.xp) + ' / ' + fmt(xn)}</b></div><small>Combat Rating</small><b>${fmt(cr)}</b></div>
-            <div class="eqcol">${['ring1', 'ring2', 'feet', 'offhand'].map(eq).join('')}</div>
+            <div class="eqcol">${['ring1', 'ring2', 'feet', 'offhand'].concat(p.cls === 'hunter' ? ['dagger'] : []).map(eq).join('')}</div>
           </div>
         </div>
         <div class="cright wk-stats">${right}</div>
@@ -12027,18 +12102,35 @@ function potionPrice() { return 8 + P_.level * 3; }
 function resetCost(spent) { const p = P_; if (p.level <= 25) return 0; const s = spent === undefined ? trainingSpent(p) : spent; return Math.max(1000, Math.round(3.42 * Math.pow(Math.max(0, s), 0.75) / 100) * 100); }
 function extractCost() { return 10 + P_.level * 6; }
 // Compare by really wearing the item for a moment: full stats incl. upgrade level, gems, main stat and skills
-function gearSnapshot(p) { const st = p.st, red = armorReduction(st.armor); return { dps: st.dps * (1 + weaponSkillBonus(p)), power: st.powerMul, hp: st.maxHp, mp: st.maxMp, armor: st.armor, crit: st.crit, ehp: st.maxHp / (1 - Math.min(0.75, red)) }; }
+// your class's damage, the way the game deals it: every damaging ability you have at your level, each with its own %
+// and hit type (melee, ranged or spell), its base (weapon, Strength or Agility, level), Courage or Intelligence power,
+// weapon skill and critical chance against a monster of your level; the main attack (used most) counts three times
+function classDamage(p) {
+  const st = p.st, L = p.level; let tot = 0, ws = 0;
+  for (const a of classAbilities(p.cls)) {
+    if (a.lvl > L || a.type === 'heal' || a.type === 'buff' || a.type === 'rez') continue;
+    const m = a.mult || (a.multRange ? (a.multRange[0] + a.multRange[1]) / 2 : 0) + (a.dot ? a.dot.mult || 0 : 0); if (!(m > 0)) continue;
+    const cat = hitCat(a), wd = cat === 'melee' && st.mdmg ? st.mdmg : st.wdmg, wsp = cat === 'melee' && st.mspd ? st.mspd : st.wspd;
+    const wv = (wd[0] + wd[1]) / 2 * (a.basic ? 1 : 1.5 / wsp);
+    const cr = cat === 'melee' ? st.mcritR : cat === 'ranged' ? st.rcritR : st.scritR, cc = Math.min(0.75, critPct(cr || 0, L) + (st.crit || 0));
+    const hit = (wv + catBonus(st, cat) + 3 + L * 0.6) * catPower(st, cat) * (1 + weaponSkillBonus(p)) * (1 + 0.5 * cc);
+    const w = (a.basic ? 3 : 1) * m; tot += hit * w; ws += w;
+  }
+  return ws ? tot / ws : 0;
+}
+function gearSnapshot(p) { const st = p.st, red = armorReduction(st.armor); return { dmg: classDamage(p), hp: st.maxHp, mp: st.maxMp, armor: st.armor, ehp: st.maxHp / (1 - Math.min(0.75, red)) }; }
 function compareGear(it) {
-  const p = P_; if (!it || it.kind !== 'gear') return null;
-  const slots = it.slot === 'ring' ? ['ring1', 'ring2'] : it.base === 'dagger' && rangerDualOk(p) ? ['offhand'] : [it.slot];
+  const p = P_; if (!it || it.kind !== 'gear' || !canUse(p, it)) return null; // (gear you cannot use is never an upgrade)
+  const slots = it.slot === 'ring' ? ['ring1', 'ring2'] : it.base === 'dagger' && rangerDualOk(p) ? ['dagger'] : [it.slot];
   const hp = p.hp, mp = p.mp, base = gearSnapshot(p);
   let best = null;
   for (const sl of slots) {
     const cur = p.equip[sl]; p.equip[sl] = it; calcStats(p); const s = gearSnapshot(p); p.equip[sl] = cur;
     const d = {}; for (const k in s) d[k] = s[k] - base[k];
-    // damage counts most, then survivability; mana a little
-    const score = d.dps / Math.max(1, base.dps) * 100 + d.ehp / Math.max(1, base.ehp) * 45 + d.mp / Math.max(1, base.mp) * 8;
-    const cand = { cur, d, score, sl };
+    // an upgrade is more damage for your class; with the same damage, more survivability
+    const dmgPct = d.dmg / Math.max(1e-9, base.dmg) * 100, defPct = d.ehp / Math.max(1, base.ehp) * 100;
+    const score = dmgPct * 100 + defPct;
+    const cand = { cur, d, score, sl, dmgPct, defPct };
     if (!best) best = cand; else if (!cur && best.cur) best = cand; else if ((!cur) === (!best.cur) && score > best.score) best = cand;
   }
   calcStats(p); p.hp = hp; p.mp = mp;
@@ -12124,7 +12216,7 @@ function equipFromBag(i) {
   if (!canUse(p, it)) { log(it.req > p.level ? `Requires level ${it.req}.` : `Your class cannot use ${baseLabel(it.base)}s.`, '#ff6040'); return; }
   let slot = it.slot;
   if (slot === 'ring') slot = !p.equip.ring1 ? 'ring1' : !p.equip.ring2 ? 'ring2' : 'ring1';
-  if (it.base === 'dagger' && rangerDualOk(p)) slot = 'offhand'; // Ranger: dagger goes next to the bow
+  if (it.base === 'dagger' && rangerDualOk(p)) slot = 'dagger'; // Ranger: a dagger goes in the Dagger slot, next to the bow
   p.bag[i] = p.equip[slot]; p.equip[slot] = it; sfx('equip');
   fixRangerHands(p); calcStats(p); UI.refreshBag(); UI.refreshChar(); saveGame();
 }
@@ -14374,6 +14466,7 @@ function placeProfNodes(map) {
   }
   placeFishSpots(map);
   buildVerdrathGate(map); // (the very last thing placed: nothing else in the world moves)
+  if (typeof joinRoads === 'function') joinRoads(map); // (then the roads are joined up: only road ground and landscape decor change)
 }
 // fishing spots: on the water (lakes, rivers; lava and the abyss further out) right beside open shore, about 12 per zone,
 // well apart. Placed after everything else, with an RNG of their own, so nothing else in the world moves.
@@ -15101,6 +15194,22 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-15m', date: '15 December 2026', title: 'Upgrades, a Dagger slot and connected roads',
+    items: [
+      'The green "Upgrade" on an item now means it really raises your damage: every ability your class has, with its hit type, your attributes, critical chance and weapon skill. Same damage but tougher (or weaker) says so instead, and gear your class cannot use is never shown as an upgrade.',
+      'Rangers have their own Dagger slot: wear a bow, a quiver and a dagger at once. The dagger is used for your melee abilities while you hold a bow (only its damage counts there). A dagger you held in the off hand has moved to the new slot.',
+      'Roads are joined up: where a war camp or fortress stands on a road, the road now goes around it and carries on.',
+      'Item tooltips now name the classes by their real names (Best for: Paladin, Ranger, Mage and Cleric).',
+    ],
+  },
+  {
+    id: '2026-12-15l', date: '15 December 2026', title: 'Item icons and the Professions window',
+    items: [
+      'Item icons no longer have a black square behind them: every item now sits on its slot like materials do, with its quality border showing.',
+      'The Professions window updates the moment your materials change (crafting, gathering, selling), also while you play online.',
+    ],
+  },
   {
     id: '2026-12-15k', date: '15 December 2026', title: 'Guild list',
     items: [
@@ -15867,6 +15976,8 @@ const PLAY = {
     if (UI.open_.dialog && G.faireNpc) UI.openFaire(G.faireNpc, true);
     if (UI.open_.dialog && G.arenaNpc && $('dlgTitle').textContent.startsWith(G.arenaNpc.name)) UI.openArena(G.arenaNpc, true);
     if (UI.open_.gemsock) UI.refreshGemSock(); if (UI.open_.enchant) UI.refreshEnchant(); if (UI.open_.vendor) UI.refreshVendor(); if (UI.open_.jeweler) UI.refreshJeweler();
+    // the Professions window: what you have (bags and stash) and your skill, the moment they change
+    if (UI.open_.prof) { const k = JSON.stringify([p.bag, G.save.stash, p.prof, p.profR, p.formulas]); if (k !== PLAY.profKey) { PLAY.profKey = k; UI.refreshProf(); } }
     // quests (accepted, progress, handed in): the objectives under the minimap and the quest-giver's window follow
     if (JSON.stringify(p.quests) + '|' + p.level !== q0) { UI.refreshTracker(); if (UI.open_.dialog && G.questNpc && $('dlgTitle').textContent === G.questNpc.name) UI.openNpc(G.questNpc); }
     UI.updateHUD();
@@ -15967,7 +16078,7 @@ function moveItem(from, fi, to, ti) {
   if (to === 'equip') {
     if (from === 'equip' || it.kind !== 'gear') return;
     const ok = equipSlotOk(p, it, ti);
-    if (!ok) { log(ti === 'offhand' && it.base === 'dagger' ? (p.cls === 'hunter' ? 'Equip a bow first: a dagger can only go in the off hand next to a bow.' : 'Only Rangers can hold a dagger next to a bow.') : `That goes in the ${SLOT_NAMES[it.slot === 'ring' ? 'ring1' : it.slot]} slot.`, '#ff6040'); return; }
+    if (!ok) { log(it.base === 'dagger' && (ti === 'offhand' || ti === 'dagger') ? (p.cls === 'hunter' ? 'A dagger goes in your Dagger slot (or in your main hand).' : 'Only Rangers have a Dagger slot.') : `That goes in the ${SLOT_NAMES[it.slot === 'ring' ? 'ring1' : it.slot]} slot.`, '#ff6040'); return; }
     if (!canUse(p, it)) { log(it.req > p.level ? `Requires level ${it.req}.` : `Your class cannot use ${baseLabel(it.base)}s.`, '#ff6040'); return; }
     box(from)[fi] = p.equip[ti]; p.equip[ti] = it; sfx('equip');
   } else if (from === 'equip') {
@@ -18013,7 +18124,13 @@ UI.renderProf = function () {
   if (rs.length) h += `<div class="pw-filters"><input id="pwSearch" placeholder="Search recipes" value="${esc(UI.pw.q)}" autocomplete="off"><label><input type="checkbox" id="pwHave" ${UI.pw.have ? 'checked' : ''}>Have materials</label><label><input type="checkbox" id="pwUp" ${UI.pw.up ? 'checked' : ''}>Skill-ups only</label></div><div class="pw-rows" id="pwRows"></div>`;
   h += `</div><div class="pw-right" id="pwDetail"></div></div>`;
   h += `<div class="pw-foot">Your chance to learn from a recipe or a node: <b style="color:${SKILL_COL[0]}">orange</b> always · <b style="color:${SKILL_COL[1]}">yellow</b> often · <b style="color:${SKILL_COL[2]}">green</b> now and then · <b style="color:${SKILL_COL[3]}">grey</b> never · <b style="color:#ff5040">red</b>: not yet. Materials in your bags and your stash both count.</div>`;
-  const B = $('profBody'); B.innerHTML = h;
+  const B = $('profBody');
+  // a redraw keeps what you were doing: the box being typed in (and where in it) and how far each list was scrolled
+  const ae = document.activeElement, fid = ae && B.contains(ae) && ae.id ? ae.id : '', caret = fid && ae.selectionStart !== undefined && ae.type !== 'number' ? ae.selectionStart : null;
+  const scr = [...B.querySelectorAll('*')].filter(e => e.scrollTop > 0 && e.className).map(e => [String(e.className).split(' ')[0], e.scrollTop]);
+  B.innerHTML = h;
+  for (const [cls, t] of scr) { const e = B.querySelector('.' + cls); if (e) e.scrollTop = t; }
+  if (fid && $(fid)) { const e = $(fid); e.focus(); try { if (caret !== null && e.setSelectionRange) e.setSelectionRange(caret, caret); } catch (x) { } }
   B.querySelectorAll('[data-ptab]').forEach(el => el.onclick = () => { UI.profTab = el.dataset.ptab; UI.refreshProf(); });
   if ($('pwChoose')) $('pwChoose').onclick = () => UI.openChooseMains();
   if ($('craftStop')) $('craftStop').onclick = () => stopCraft();
