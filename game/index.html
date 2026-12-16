@@ -3080,6 +3080,11 @@ async function loadAssets(progress) {
       const [cw, cp] = await Promise.all([fetch('spr/chests.json?v=6').then(r => r.json()), loadImg('spr/chests.webp?v=6')]);
       WA.propImg8 = cp; for (const k in cw.props) WA.props[k] = cw.props[k];
     } catch (e) { console.warn('chest art load failed', e); }
+    // wildlife (Blender): deer, rabbits, foxes, hares, frogs, crows, rats, lizards, the vulture (07zb_animals.js)
+    try {
+      const [aw, ap] = await Promise.all([fetch('spr/animals.json?v=1').then(r => r.json()), loadImg('spr/animals.webp?v=1')]);
+      WA.propImg9 = ap; for (const k in aw.props) WA.props[k] = aw.props[k];
+    } catch (e) { console.warn('animal art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
     try {
       const [wj, wi, fj, fi] = await Promise.all([fetch('spr/water.json?v=1').then(r => r.json()), loadImg('spr/water.webp?v=1'), fetch('spr/wfall.json?v=1').then(r => r.json()), loadImg('spr/wfall.webp?v=1')]);
@@ -3150,7 +3155,7 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : WA.propImg;
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
@@ -10469,6 +10474,7 @@ function render() {
   for (const o of map.objects) { if (objHidden(o)) continue; const s = toScreen(o.x, o.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 40 || s.y > b + 200) continue; DRAW.push({ d: o.x + o.y, k: 1, o }); }
   for (const m of G.monsters) { const s = toScreen(m.x, m.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 40 || s.y > b + 200) continue; DRAW.push({ d: m.x + m.y, k: 2, o: m }); }
   DRAW.push({ d: p.x + p.y, k: 3, o: p });
+  for (const a of wildHere(map)) { const s = toScreen(a.x, a.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 80 || s.y > b + 120) continue; DRAW.push({ d: a.x + a.y, k: 6, o: a }); } // wildlife (07zb_animals.js)
   if (p.picking && p.picking.station && !p.picking.station.fixed) DRAW.push({ d: p.picking.station.x + p.picking.station.y, k: 5, o: p.picking.station });
   for (const rp of remotePlayersHere()) { const s = toScreen(rp.x, rp.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 40 || s.y > b + 200) continue; DRAW.push({ d: rp.x + rp.y, k: 4, o: rp }); }
   DRAW.sort((a, b2) => a.d - b2.d);
@@ -10479,6 +10485,7 @@ function render() {
     else if (e.k === 2) drawMonster(e.o);
     else if (e.k === 4) drawRemote(e.o);
     else if (e.k === 5) drawStation(e.o);
+    else if (e.k === 6) drawWild(e.o);
     else drawPlayer(p);
   }
   // ---- Cinderhallow: chimney smoke, butterflies, birds (07x_townfx.js)
@@ -12330,11 +12337,23 @@ function drawSkyLife(map, W, H, t) {
     const dir = Math.random() < 0.5 ? 1 : -1;
     SKY.flocks.push({ kind: 'owl', x: dir > 0 ? l - 60 : r + 60, y: tp + (b - tp) * (0.25 + Math.random() * 0.45), vx: dir * 55, vy: (Math.random() - 0.5) * 10, birds: [{ dx: 0, dy: 0, ph: 0, glide: 0 }], wob: Math.random() * 6 });
   }
+  if (!SKY.nextVult) SKY.nextVult = now + 8000 + Math.random() * 15000;
+  if (okLand && n < 0.35 && reg === 'dunes' && now > SKY.nextVult && SETTINGS.wildlife !== false && WA.props.an_vulture_fly_a) { // a vulture, soaring in slow wide curves over the dunes
+    SKY.nextVult = now + 30000 + Math.random() * 40000;
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    SKY.flocks.push({ kind: 'vulture', x: dir > 0 ? l - 90 : r + 90, y: tp + (b - tp) * (0.15 + Math.random() * 0.4), vx: dir * 38, vy: 0, birds: [{ dx: 0, dy: 0, ph: Math.random() * 8, glide: 0 }], wob: Math.random() * 6 });
+  }
   ctx.setTransform(RS, 0, 0, RS, 0, 0);
   const keep = [];
   for (const F of SKY.flocks) {
     F.x += F.vx * dt; F.y += (F.vy + Math.sin(t * 0.7 + F.wob) * 6) * dt;
     if ((F.vx > 0 && F.x > r + 260) || (F.vx < 0 && F.x < l - 260)) continue; keep.push(F);
+    if (F.kind === 'vulture') { // (rendered at 1x, lit from the left: mirrored only for its outline, high up there is no shadow)
+      F.vy = Math.sin(t * 0.25 + F.wob) * 14; const B = F.birds[0]; B.ph += dt * 2.5;
+      const sp = propSprite('an_vulture_fly_a', (B.ph | 0) % 8); if (!sp) continue;
+      const x = F.x * z - G.cam.x, y = F.y * z - G.cam.y, k = z * 0.8, face = F.vx > 0 ? 1 : -1;
+      ctx.save(); ctx.translate(x, y); ctx.scale(face * k, k); ctx.drawImage(sp.c, -sp.ax, -sp.ay); ctx.restore(); continue;
+    }
     const face = F.vx > 0 ? 1 : -1, key = F.kind === 'owl' ? 'owl_fly' : 'bird_fly';
     for (const B of F.birds) {
       // beats, then a short glide with the wings held out (frame 2), as small birds do
@@ -12346,6 +12365,190 @@ function drawSkyLife(map, W, H, t) {
     }
   }
   SKY.flocks = keep;
+}
+
+// ===== Wildlife on the ground (December 2026; Blender: spr/animals.webp, keys an_<species>_<pose>_<view>) =====
+// Deer and rabbits in Greenwood Vale, a fox in the Outlaw Woods, frogs and crows in Murkmire, crows and rats in the
+// Bonefields, lizards in the Scorched Dunes, white hares and white foxes in Frostpeak. None in the Hellscape, the
+// Rift or Verdrath, never in a village, on a road, or by a monster camp or a building. Only pictures, like the birds
+// in the sky: nothing here touches the game (they cannot be attacked, never block anyone, give nothing).
+// THE SAME FOR EVERYONE, without the server: every animal has a fixed home in the world (from the world itself), and
+// what it does is worked out from the clock, as the weather is: every few seconds it grazes, sits or walks to a new
+// spot near its home, chosen from its own number and the time. So every player sees the same animal in the same place
+// doing the same thing. When a player comes close (you, or another player you can see), it runs, hops or flies off;
+// every player there sees that same player, so it flees for them all. It comes back to its home a while later, when
+// no one is near.
+// Views (rendered in four, so the light and shadows fall the same way as the world's):
+//   a: facing screen right and towards you, b: right and away, c: left and towards, d: left and away.
+const WILD = { map: null, cells: new Map(), fled: new Map(), spawnGrid: null, force: undefined };
+// z: the lands (zone index); n: how many together; walk / run: tiles a second; stride: tiles per walk cycle (8 frames);
+// flee: how close a player may come; idle: the poses it rests in; roam: how far from home it wanders; seg: seconds
+// between one wander and the next; dens: how often a stretch of its land has some
+const WILD_DEF = {
+  deer: { z: [0], n: [2, 3], walk: 0.55, run: 4.6, stride: 1.1, flee: 6, idle: ['stand', 'graze'], roam: 3, seg: 16, dens: 0.3 },
+  rabbit: { z: [0], n: [1, 2], walk: 0.45, run: 4.2, stride: 0.5, flee: 3.5, idle: ['sit', 'graze'], roam: 2, seg: 12, dens: 0.35 },
+  fox: { z: [1], n: [1, 1], walk: 0.8, run: 4.8, stride: 0.8, flee: 5.5, idle: ['stand', 'graze'], roam: 4, seg: 14, dens: 0.35 },
+  frog: { z: [2], n: [1, 3], hop: true, walk: 0.9, run: 1.8, stride: 0.6, flee: 2.5, idle: ['sit'], roam: 1.5, seg: 9, dens: 0.4 },
+  crow: { z: [2, 4], n: [1, 3], bird: true, walk: 0, run: 0, stride: 0.3, flee: 4, idle: ['perch', 'peck'], roam: 0, seg: 5, dens: 0.3 },
+  rat: { z: [4], n: [1, 2], walk: 0.5, run: 3.6, stride: 0.3, flee: 3, idle: ['stand', 'graze'], roam: 2, seg: 8, dens: 0.35 },
+  lizard: { z: [3], n: [1, 2], dart: true, walk: 2.6, run: 3.4, stride: 0.35, flee: 2.5, idle: ['bask'], roam: 2, seg: 11, dens: 0.4 },
+  hare: { z: [5], n: [1, 2], walk: 0.45, run: 5, stride: 0.6, flee: 4, idle: ['sit', 'graze'], roam: 3, seg: 13, dens: 0.35 },
+  arcticfox: { z: [5], n: [1, 1], walk: 0.8, run: 4.8, stride: 0.8, flee: 5.5, idle: ['stand', 'graze'], roam: 4, seg: 14, dens: 0.2 },
+};
+const WILD_CELL = 18;       // the world in squares of this many tiles; each may have one group of animals
+const WILD_SHOW = 2;        // squares round you that are looked at
+function wildOn() { return !!(WA.props && WA.props.an_deer_stand_a); }
+function wildNow() { return WILD.force !== undefined ? WILD.force : wxSec(); } // (WILD.force: for testing only)
+function wildHash(a, b, c) { let h = (Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 2147483647)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
+// open ground of the land, off the roads and bridges, away from villages
+function wildSpotOk(map, x, y, zone) {
+  const tx = Math.floor(x), ty = Math.floor(y); if (!map.inb(tx, ty)) return false;
+  const i = map.idx(tx, ty); if (map.block[i] || map.zone[i] !== zone || map.ground[i] === 9 || map.ground[i] === 16) return false;
+  for (const L of map.lush || []) if (Math.hypot(x - L.x, y - L.y) < L.r + 4) return false;
+  return true;
+}
+function wildRoomAround(map, x, y, zone, r) {
+  for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (!wildSpotOk(map, x + i, y + j, zone)) return false;
+  return true;
+}
+function wildLineOk(map, ax, ay, bx, by, zone) {
+  const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 0.3);
+  for (let k = 1; k <= n; k++) if (!wildSpotOk(map, ax + (bx - ax) * k / n, ay + (by - ay) * k / n, zone)) return false;
+  return true;
+}
+// a home keeps clear of monster camps (where monsters are placed: the same in every world) and of buildings
+function wildQuiet(map, x, y) {
+  if (!WILD.spawnGrid) { WILD.spawnGrid = new Map(); for (const s of map.spawns || []) { const k = Math.floor(s.x / 16) + ',' + Math.floor(s.y / 16); if (!WILD.spawnGrid.has(k)) WILD.spawnGrid.set(k, []); WILD.spawnGrid.get(k).push(s); } }
+  const gx = Math.floor(x / 16), gy = Math.floor(y / 16);
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) for (const s of WILD.spawnGrid.get((gx + i) + ',' + (gy + j)) || []) if (Math.hypot(s.x - x, s.y - y) < 10) return false;
+  const c0 = Math.floor((x - 5) / CHUNK), c1 = Math.floor((x + 5) / CHUNK), r0 = Math.floor((y - 5) / CHUNK), r1 = Math.floor((y + 5) / CHUNK);
+  for (let cy = r0; cy <= r1; cy++) for (let cx = c0; cx <= c1; cx++) for (const p of map.propGrid.get(cx + ',' + cy) || []) if (p.house && Math.hypot(p.x - x, p.y - y) < 5) return false;
+  return true;
+}
+// the animals of one square of the world: always the same ones in the same homes
+function wildCell(map, cx, cy) {
+  const key = cx + ',' + cy; if (WILD.cells.has(key)) return WILD.cells.get(key);
+  const out = []; WILD.cells.set(key, out);
+  for (let tries = 0; tries < 4; tries++) {
+    const hx = cx * WILD_CELL + 2 + wildHash(cx, cy, 11 + tries) * (WILD_CELL - 4), hy = cy * WILD_CELL + 2 + wildHash(cx, cy, 23 + tries) * (WILD_CELL - 4);
+    const zone = map.zoneAt(hx, hy), kinds = Object.keys(WILD_DEF).filter(k => WILD_DEF[k].z.includes(zone)); if (!kinds.length) continue;
+    const sp = kinds[Math.floor(wildHash(cx, cy, 37) * kinds.length)], D = WILD_DEF[sp];
+    if (wildHash(cx, cy, 41) > D.dens) return out; // (most squares have none)
+    if (!wildRoomAround(map, hx, hy, zone, 1) || !wildQuiet(map, hx, hy)) continue;
+    const n = D.n[0] + Math.floor(wildHash(cx, cy, 53) * (D.n[1] - D.n[0] + 1)), group = [];
+    for (let k = 0; k < n; k++) {
+      let x = hx, y = hy;
+      if (k) { const a = wildHash(cx, cy, 61 + k) * Math.PI * 2, r = 0.8 + wildHash(cx, cy, 71 + k) * 1.4; x = hx + Math.cos(a) * r; y = hy + Math.sin(a) * r; if (!wildSpotOk(map, x, y, zone) || !wildLineOk(map, hx, hy, x, y, zone)) continue; }
+      const id = (Math.imul(cx, 7919) ^ Math.imul(cy, 104729) ^ (k * 977)) | 0;
+      const a = { id, sp, D, zone, hx: x, hy: y, off: wildHash(id, 3, 5) * D.seg, view0: 'abcd'[Math.floor(wildHash(id, 7, 9) * 4)], group, wp: new Map() };
+      group.push(a); out.push(a);
+    }
+    return out;
+  }
+  return out;
+}
+// where it wanders to in its j-th stretch of time: a spot near home it can walk to straight from home (or home itself)
+function wildWaypoint(map, a, j) {
+  if (a.wp.has(j)) return a.wp.get(j);
+  let p = { x: a.hx, y: a.hy };
+  if (a.D.roam > 0 && wildHash(a.id, j, 13) < 0.7) {
+    const ang = wildHash(a.id, j, 17) * Math.PI * 2, r = a.D.roam * Math.sqrt(wildHash(a.id, j, 19)), x = a.hx + Math.cos(ang) * r, y = a.hy + Math.sin(ang) * r;
+    if (wildSpotOk(map, x, y, a.zone) && wildLineOk(map, a.hx, a.hy, x, y, a.zone)) p = { x, y };
+  }
+  a.wp.set(j, p); if (a.wp.size > 8) a.wp.delete(a.wp.keys().next().value);
+  return p;
+}
+// the view for a heading in the world (game +x goes down-right on screen, +y down-left)
+function wildView(dx, dy, v) {
+  const sx = dx - dy, sy = dx + dy; if (Math.abs(sx) < 1e-4 && Math.abs(sy) < 1e-4) return v;
+  return sx >= 0 ? (sy >= 0 ? 'a' : 'b') : (sy >= 0 ? 'c' : 'd');
+}
+// what it is doing at time t, from the clock alone: { x, y, st: 'idle' | 'walk', pose, view, ph }
+function wildSched(map, a, t) {
+  const D = a.D, u = (t + a.off) / D.seg, j = Math.floor(u), f = (u - j) * D.seg;
+  const A = wildWaypoint(map, a, j - 1), B = wildWaypoint(map, a, j), C = wildWaypoint(map, a, j - 2);
+  const H = { x: a.hx, y: a.hy };
+  // the way from A to B: straight, or (if something is in the way) back by home
+  const legs = wildLineOk(map, A.x, A.y, B.x, B.y, a.zone) ? [[A, B]] : [[A, H], [H, B]];
+  let L = 0; for (const [p, q] of legs) L += Math.hypot(q.x - p.x, q.y - p.y);
+  const pose = D.idle[Math.floor(wildHash(a.id, j, 29) * D.idle.length)];
+  // facing: the way it last walked (or its own way, if it has not moved)
+  const lastLeg = legs[legs.length - 1], ldx = lastLeg[1].x - lastLeg[0].x, ldy = lastLeg[1].y - lastLeg[0].y;
+  const prevView = Math.hypot(A.x - C.x, A.y - C.y) > 0.05 ? wildView(A.x - C.x, A.y - C.y, a.view0) : a.view0;
+  if (L < 0.05) return { x: B.x, y: B.y, st: 'idle', pose, view: prevView, ph: 0 };
+  const v = Math.max(D.walk, L / (D.seg * 0.7)); let T = L / v, hop = 0;
+  if (D.hop) { hop = Math.max(1, Math.ceil(L / 0.6)); T = hop * 0.67; }
+  if (f >= T) return { x: B.x, y: B.y, st: 'idle', pose, view: wildView(ldx, ldy, prevView), ph: 0 };
+  // walking (a frog: hop by hop, moving in the middle of each hop)
+  let s; if (D.hop) { const g = f / 0.67, i = Math.floor(g), k = g - i; s = Math.min(L, (i + (k < 0.25 ? 0 : k > 0.75 ? 1 : (k - 0.25) * 2)) * L / hop); } else s = f * v;
+  for (let n = 0; n < legs.length; n++) {
+    const [p, q] = legs[n], l = Math.hypot(q.x - p.x, q.y - p.y);
+    if (s <= l || n === legs.length - 1) { const k = l > 0 ? Math.min(1, s / l) : 1; return { x: p.x + (q.x - p.x) * k, y: p.y + (q.y - p.y) * k, st: 'walk', pose, view: wildView(q.x - p.x, q.y - p.y, prevView), ph: D.hop ? ((f / 0.67) % 1) * 8 : f * v * 8 / D.stride }; }
+    s -= l;
+  }
+  return { x: B.x, y: B.y, st: 'idle', pose, view: prevView, ph: 0 };
+}
+// everyone an animal shies away from: you and the other players you can see
+function wildPeople() { const out = [P_]; if (typeof remotePlayersHere === 'function') for (const rp of remotePlayersHere()) out.push(rp); return out; }
+function wildNearest(x, y, people) { let near = null, nd = 1e9; for (const q of people) { const d = Math.hypot(q.x - x, q.y - y); if (d < nd) { nd = d; near = q; } } return [near, nd]; }
+// a fleeing animal (and the rest of its group: they go together) runs from the player who came close
+function wildStartFlee(map, a, s, from, t) {
+  for (const m of a.group) {
+    if (WILD.fled.has(m.id)) continue;
+    const ms = m === a ? s : wildSched(map, m, t);
+    let dx = ms.x - from.x, dy = ms.y - from.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    const j = (wildHash(m.id, Math.floor(t), 31) - 0.5) * 0.8, c = Math.cos(j), sn = Math.sin(j);
+    WILD.fled.set(m.id, { t0: t, last: t, x: ms.x, y: ms.y, z: 0, dx: dx * c - dy * sn, dy: dx * sn + dy * c, ph: 0, gone: false, view: ms.view });
+  }
+}
+function wildFleeTick(map, a, F, t, people) {
+  const D = a.D, dt = Math.min(0.1, Math.max(0, t - F.last)); F.last = t;
+  if (F.gone) return;
+  if (D.bird) { const e = t - F.t0; F.x += F.dx * 3.6 * dt; F.y += F.dy * 3.6 * dt; F.z += (1.5 + e * 0.8) * dt; F.ph += dt * 14; if (F.z > 9) F.gone = true; }
+  else {
+    const spd = D.run || D.walk, nx = F.x + F.dx * spd * dt, ny = F.y + F.dy * spd * dt;
+    if (wildSpotOk(map, nx, ny, a.zone)) { F.x = nx; F.y = ny; }
+    else { const k = Math.floor(t * 4), j = (wildHash(a.id, k, 37) < 0.5 ? 1 : -1) * (0.9 + wildHash(a.id, k, 41) * 0.8), c = Math.cos(j), s = Math.sin(j), dx = F.dx; F.dx = dx * c - F.dy * s; F.dy = dx * s + F.dy * c; }
+    F.ph += D.hop ? dt * 12 : dt * spd * 8 / (D.stride * 2);
+    const [, nd] = wildNearest(F.x, F.y, people);
+    if (nd > 16 || t - F.t0 > 8) F.gone = true; // out of sight of everyone near: it has gone
+  }
+  F.view = wildView(F.dx, F.dy, F.view);
+}
+// each frame (07_render.js): what to draw, to depth-sort with everything else
+function wildHere(map) {
+  if (!wildOn() || map.kind !== 'world' || G.mode === 'title' || (typeof SETTINGS !== 'undefined' && SETTINGS.wildlife === false)) return [];
+  if (WILD.map !== map) { WILD.map = map; WILD.cells.clear(); WILD.fled.clear(); WILD.spawnGrid = null; }
+  const t = wildNow(), people = wildPeople(), out = [];
+  const pcx = Math.floor(P_.x / WILD_CELL), pcy = Math.floor(P_.y / WILD_CELL);
+  for (let cy = pcy - WILD_SHOW; cy <= pcy + WILD_SHOW; cy++) for (let cx = pcx - WILD_SHOW; cx <= pcx + WILD_SHOW; cx++) {
+    for (const a of wildCell(map, cx, cy)) {
+      const F = WILD.fled.get(a.id);
+      if (F) {
+        wildFleeTick(map, a, F, t, people);
+        // back home after a while, once no one is near its home (so no one sees it appear)
+        if (F.gone) { const [, hd] = wildNearest(a.hx, a.hy, people); if (t - F.t0 > 60 && hd > 18) WILD.fled.delete(a.id); continue; }
+        out.push({ x: F.x, y: F.y, z: F.z, key: a.D.bird ? 'an_crow_fly_' + F.view : a.D.hop ? 'an_frog_hop_' + F.view : 'an_' + a.sp + '_run_' + F.view, f: Math.floor(F.ph) % 8 });
+        continue;
+      }
+      const s = wildSched(map, a, t);
+      const [near, nd] = wildNearest(s.x, s.y, people);
+      if (nd < a.D.flee) { wildStartFlee(map, a, s, near, t); continue; }
+      let key, f = 0;
+      if (s.st === 'walk') { key = 'an_' + a.sp + '_' + (a.D.hop ? 'hop' : a.D.dart ? 'run' : 'walk') + '_' + s.view; f = Math.floor(s.ph) % 8; }
+      else key = 'an_' + a.sp + '_' + s.pose + '_' + s.view;
+      out.push({ x: s.x, y: s.y, z: 0, key, f });
+    }
+  }
+  return out;
+}
+function drawWild(o) {
+  const sp = propSprite(o.key, o.f); if (!sp) return;
+  const s = toScreen(o.x, o.y), lift = o.z * 32;
+  if (o.z > 0.15) { // a flying crow's shadow stays on the ground, fainter the higher it goes
+    ctx.globalAlpha = Math.max(0, 0.35 - o.z * 0.06); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 7, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  ctx.drawImage(sp.c, Math.round(s.x - sp.ax), Math.round(s.y - sp.ay - lift));
 }
 
 // ===== DOM UI =====
@@ -13011,6 +13214,7 @@ const UI = {
         <h4>World</h4>
         ${tog('daynight', S.daynight !== false, 'Day and night', 'A day lasts 2 hours: a warm dawn, 80 minutes of daylight, a red dusk and 40 minutes of night. Off: always daytime')}
         ${tog('weather', S.weather !== false, 'Weather', 'Rain and thunderstorms, fog, swamp mist, snow and blizzards, sandstorms, falling ash and embers, drifting void motes. Every land has its own')}
+        ${tog('wildlife', S.wildlife !== false, 'Wildlife', 'Deer, rabbits, foxes, hares, frogs, crows, rats and lizards out in the lands, and vultures over the dunes. Only for looks')}
         <h4>Performance</h4>
         ${choice('renderer', S.renderer || 'auto', [['auto', 'Auto'], ['webgl', 'WebGL'], ['canvas', 'Canvas']], 'Renderer', (GLX ? 'Running on WebGL (graphics card).' : GFX.software ? 'Running on Canvas: this browser draws 3D on the processor instead of the graphics card, and Canvas is about twice as fast there.' : S.renderer === 'canvas' ? '<b style="color:#ff9050">Running on Canvas, which is much slower on this computer: it has a graphics card. Choose Auto or WebGL for full speed.</b>' : 'Running on Canvas — WebGL is not available in this browser.') + ' Auto picks the fastest for this computer. Changing this reloads the game.')}
         ${choice('fpsCap', S.fpsCap || '300', [['vsync', 'VSync'], ['60', '60'], ['144', '144'], ['240', '240'], ['300', '300'], ['unlimited', 'Unlimited']], 'Frame rate limit', 'VSync matches your monitor. Higher limits respond faster but use more power')}
@@ -13058,7 +13262,7 @@ const UI = {
     // Interface size: the number follows while dragging, the size changes when you let go (the window itself resizes)
     const us = B.querySelector('#setUiScale'); if (us) { us.oninput = () => { us.nextElementSibling.textContent = us.value + '%'; }; us.onchange = () => { SETTINGS.uiScale = String(us.value / 100); saveSettings(); UI.applyVisualSettings(); }; }
     B.querySelectorAll('[data-vol="sfx"]').forEach(el => el.onchange = () => sfx('loot', 1, undefined, undefined, true));
-    B.querySelectorAll('[data-tog]').forEach(el => el.onclick = () => { const k = el.dataset.tog; const cur = k === 'shadows' || k === 'confirmDestroy' || k === 'tracker' || k === 'bars34' || k === 'weather' || k === 'daynight' ? SETTINGS[k] !== false : !!SETTINGS[k]; SETTINGS[k] = !cur; saveSettings(); UI.applyVisualSettings(); if (k === 'bagSplit') UI.refreshBag(); UI.refreshSettings(); });
+    B.querySelectorAll('[data-tog]').forEach(el => el.onclick = () => { const k = el.dataset.tog; const cur = k === 'shadows' || k === 'confirmDestroy' || k === 'tracker' || k === 'bars34' || k === 'weather' || k === 'daynight' || k === 'wildlife' ? SETTINGS[k] !== false : !!SETTINGS[k]; SETTINGS[k] = !cur; saveSettings(); UI.applyVisualSettings(); if (k === 'bagSplit') UI.refreshBag(); UI.refreshSettings(); });
     B.querySelectorAll('[data-set]').forEach(el => el.onclick = () => { const k = el.dataset.set; let v = el.dataset.v;
       if (k === 'renderer') { if ((SETTINGS.renderer || 'auto') === v) return; SETTINGS[k] = v; saveSettings(); saveGame(); location.reload(); return; }
       SETTINGS[k] = v; if (k === 'gfx') { SETTINGS.rscale = 'auto'; SETTINGS.particles = 'auto'; } if (k === 'moveMode') { G.move = {}; if (P_) P_.path = null; G.mouse.down = false; G.mouse.holdMove = false; } saveSettings(); UI.applyVisualSettings(); UI.refreshSettings(); });
@@ -16866,6 +17070,14 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-16f', date: '16 December 2026', title: 'Wildlife in the lands',
+    items: [
+      'The lands are alive: deer and rabbits graze in Greenwood Vale, a red fox slips through the Outlaw Woods, frogs sit by the pools of Murkmire, crows pick at the Bonefields and the swamp, rats scurry among the bones, lizards bask on the Scorched Dunes, and white hares and white foxes roam the snows of Frostpeak. Vultures soar over the dunes by day.',
+      'They graze, sit and wander, and when someone comes too close they run off, hop away or take to the air. Everyone sees the same animals in the same places doing the same things, so you can point out a deer to a friend. They are only there for the look of the world: you cannot attack them and they never get in your way.',
+      'You can turn them off under Options, Graphics, World, Wildlife.',
+    ],
+  },
   {
     id: '2026-12-16e', date: '16 December 2026', title: 'New stairwells into the solo dungeons',
     items: [

@@ -1,8 +1,8 @@
 {
-"version": 1797388118,
+"version": 1797426527,
 "files": {
 "shell.html": "7867d80a20bf8284f6ea85a91c747c405e8be6770c7ebff30f971d6bf64c13fb",
-"index.html": "4203e58fd9b64c626a13307fc230b8c2470017fb86e1bab2b19f4e4084cd3ccd",
+"index.html": "83055111febe3697ed11ad2f8aaf637e2e6984bd81a24af94d8b2cace2c7c3e6",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
 "spr/m_leather_hood.webp": "beaf9db342f8c30fbbdb4828a611cdbc8b5d3f74b15e5bba5a8dd39c75d9499d",
@@ -24,6 +24,7 @@
 "spr/e_skeleton.webp": "137f6f8c5322fcaddad2d078cb9de813ce7367c319c7c5de9773aaa1294a4c25",
 "spr/f_plate_greaves.webp": "e8b25eb4f4aaa78b40091c067625da41545a71e36361c6e0de82de55855d3208",
 "spr/m_iron_buckler.webp": "aa6fbe2904c507459438f3c7081381d0f57dc4e9a9fd1067ee9523227aa18463",
+"spr/animals.json": "50e48f42734dfce2b53c26021d8be3327c704c407535ba66050b7e48d45e7251",
 "spr/f_iron_buckler.webp": "9c655302b35658b0b93434e36fadcf5494d42401a75f28cabf92088053ab1423",
 "spr/f_mage_sleeves.webp": "5f166435cfe806bd6c2757c85023ef8d395a599c5151afbf2d2bcee0152971af",
 "spr/wx_cloud.webp": "fc6b737f51d4017eb28d90966586249ee687cbec5c3a0ad4f0908fa11cd78d40",
@@ -59,6 +60,7 @@
 "spr/chests.webp": "e30352269d3798d16e162010abf3134a3425e2608d4920b519dce522ba5632f4",
 "spr/e_fire_ant.webp": "9b64c9385fa9f5f09b7267b7645990db86f01aed6fb4c4af05f7a7026ddce7c0",
 "spr/wx_sand.webp": "9dcfe0c0c080489141847a145258468742ec989354f1c7e4641e7afb652f7b15",
+"spr/animals.webp": "23ca38e26333094eec7889a0d7b6eaf93fab68725990e95868b5c00a21f54948",
 "spr/f_cloth_gloves.webp": "6a760990d25fc4047e81c3d8ede73932208a552c7a610f05d198c961bd30693a",
 "spr/f_leather_boots.webp": "118f7a3253b912f17b73d5a5b7b8d2afe5b689281b24e18fd22f2558844b3dd1",
 "spr/f_dagger.webp": "728fce45af247caf24218cb1a5ba0132fee5160c0d5ef4fa122545b796f71cd1",
