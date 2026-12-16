@@ -5756,7 +5756,7 @@ function tlFixStalls(map) {
     // which way is the square (the open middle of the place)?
     const C = Math.hypot(o.x - TOWN.x, o.y - TOWN.y) < 40 ? TOWN : { x: TOWN.x + (typeof HOLLOW !== 'undefined' ? HOLLOW.dx : 70), y: TOWN.y };
     const toX = C.x - o.x, toY = C.y - o.y;
-    const opts = o.role === 'tradepost' ? [['front']] : typeof marketAt === 'function' && marketAt(o.x, o.y) ? [['y']] : toX > toY ? [['x'], ['y']] : [['y'], ['x']]; // (in the market every stall faces the same way, in its rows; the Trade Clerk stands in front of his counter)
+    const opts = o.role === 'tradepost' || o.role === 'provisioner' || o.role === 'supplies' ? [['front'], ['x'], ['y']] : typeof marketAt === 'function' && marketAt(o.x, o.y) ? [['y']] : toX > toY ? [['x'], ['y']] : [['y'], ['x']]; // (in the market every stall faces the same way, in its rows; the Trade Clerk, Argas and Corra stand in front of their counters)
     const old = tilesOf(st.x, st.y, FP[0], FP[1]);
     let done = false;
     for (const [dir] of opts) {
@@ -5788,6 +5788,9 @@ function tlFixStalls(map) {
       const k1 = ((st.x / CHUNK) | 0) + ',' + ((st.y / CHUNK) | 0); if (!map.propGrid.has(k1)) map.propGrid.set(k1, []); map.propGrid.get(k1).push(st);
       for (const [tx, ty] of T) map.block[map.idx(tx, ty)] = 1;
       o.face = dir === 'x' || dir === 'front' ? [0, 1] : [1, 0]; // (they look straight out from the open end, away from the stall; the Trade Clerk out over the square)
+      if (dir === 'front' && (o.role === 'provisioner' || o.role === 'supplies')) { // (Argas and Corra stand before the middle of their counters, clear of the goods at the end)
+        const t0 = map.idx(Math.floor(o.x), Math.floor(o.y)), sh = o.role === 'supplies' ? 1.5 : 1; o.x += sh; const ti = map.idx(Math.floor(o.x), Math.floor(o.y)); if (!map.block[ti]) { map.block[ti] = 1; map.block[t0] = 0; } else o.x -= sh;
+      }
       map.stallMoves.push([o.name, dir]); done = true; break;
     }
     if (!done) map.stallMoves.push([o.name, 'kept']);
@@ -17166,6 +17169,12 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-16i', date: '16 December 2026', title: 'Argas and Corra at their counters',
+    items: [
+      'Argas the Provisioner in Cinderhallow and Corra, who sells supplies in Emberwright Hollow, have turned their stalls round where they stand: the counters now face out over the square, and each of them stands in front of the middle of their counter.',
+    ],
+  },
   {
     id: '2026-12-16h', date: '16 December 2026', title: 'Cinderhallow Market',
     items: [
