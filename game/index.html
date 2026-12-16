@@ -3070,7 +3070,7 @@ async function loadAssets(progress) {
     // the lava land and the purple land (Blender): their props under the old names, their fortress pieces in place of the
     // old ones (entries by index: rtower / keep 2 and 3 only), their own waystones (ws_lava, ws_void and the lit _on)
     try {
-      const [zw, zp] = await Promise.all([fetch('spr/zones.json?v=3').then(r => r.json()), loadImg('spr/zones.webp?v=3')]);
+      const [zw, zp] = await Promise.all([fetch('spr/zones.json?v=4').then(r => r.json()), loadImg('spr/zones.webp?v=4')]);
       WA.propImg7 = zp;
       for (const k in zw.props) { const old = WA.props[k] ? WA.props[k].slice() : []; for (const i in zw.props[k]) old[+i] = zw.props[k][i]; WA.props[k] = old; }
     } catch (e) { console.warn('zone art load failed', e); }
@@ -3126,6 +3126,9 @@ async function loadAssets(progress) {
       // (and their roads: trodden snow over Frostpeak, a track of darker sand through the Dunes)
       const [rs, rd] = await Promise.all([loadImg('spr/road_snow.webp?v=1'), loadImg('spr/road_sand.webp?v=1')]);
       GTEX_ROADZ = { 5: pix(rs), 3: pix(rd) };
+      // (Murkmire's wet mud and the Bonefields' grey ash)
+      const [sw, bn] = await Promise.all([loadImg('spr/ground_swamp.webp?v=1'), loadImg('spr/ground_bone.webp?v=1')]);
+      GTEX[2] = pix(sw); GTEX[4] = pix(bn);
     } catch (e) { console.warn('snow and sand ground art load failed', e); }
     WA.ready = true; tick();
     ART.decor = {}; ART.iconURL = {};
@@ -10601,7 +10604,7 @@ function stripShadow(src) {
 }
 // the version of a world image to paint right now (used when ground tiles are painted)
 // lands with their own waystone (Blender): zone -> its picture's name
-const WS_ART = { 3: 'ws_sand', 5: 'ws_frost', 6: 'ws_lava', 7: 'ws_void' };
+const WS_ART = { 0: 'ws_vale', 1: 'ws_woods', 2: 'ws_swamp', 3: 'ws_sand', 4: 'ws_bone', 5: 'ws_frost', 6: 'ws_lava', 7: 'ws_void' };
 function decorImg(r) { if (GFX.shadows || !r || !r.c || !r.c.getContext) return r && r.c; if (!r.cs) r.cs = r.c; return r.cn || (r.cn = stripShadow(r.cs)); }
 function syncBakedShadows(force) {
   const on = GFX.shadows, recs = Object.values(ART.decor || {});
@@ -16863,6 +16866,14 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-16d', date: '16 December 2026', title: 'A new look for the Greenwood, the Outlaw Woods, Murkmire and the Bonefields',
+    items: [
+      'Greenwood Vale and the Outlaw Woods have new birches and beeches among their oaks, new canvas tents with guy ropes, carved goblin totems with skulls and feathers, and new waystones: mossy stone in the Greenwood, ringed with wooden posts in the Woods. The outlaws\' forts in the Woods are of rough fieldstone with green flags.',
+      'Murkmire Swamp has new ground of dark wet mud, moss and sedge, glowing teal mushrooms, toadstools on rotten logs, witches\' cauldrons of green brew, grey ruins wrapped in ivy, waystones lit by glowing mushrooms, and green-stained fortresses hung with vines.',
+      'The Bonefields have new grey ashen ground with dead grass and old bones, weathered headstones, stone crosses and tall monuments, fresh graves, coffins and stone sarcophagi, crypt columns with skulls, candles burnt low on grave slabs, heaps of skulls, waystones guarded by skulls, and pale fortresses with skulls on their battlements and black flags.',
+    ],
+  },
   {
     id: '2026-12-16c', date: '16 December 2026', title: 'Roads of snow and sand',
     items: [
