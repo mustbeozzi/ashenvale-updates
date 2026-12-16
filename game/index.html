@@ -3077,7 +3077,7 @@ async function loadAssets(progress) {
     // chests and crates (the lockpicking tiers, dungeon, boss and Stash chests: closed and open), the work stations
     // (st_tailoring, st_leatherworking, st_alchemy), the portal gates (pgate, by theme) and the portal swirl (vortex)
     try {
-      const [cw, cp] = await Promise.all([fetch('spr/chests.json?v=4').then(r => r.json()), loadImg('spr/chests.webp?v=4')]);
+      const [cw, cp] = await Promise.all([fetch('spr/chests.json?v=6').then(r => r.json()), loadImg('spr/chests.webp?v=6')]);
       WA.propImg8 = cp; for (const k in cw.props) WA.props[k] = cw.props[k];
     } catch (e) { console.warn('chest art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
@@ -4532,7 +4532,7 @@ function tidyOverlaps(map) {
   const gone = new Set(), objT = new Set(map.objects.map(o => key(o.x, o.y)));
   for (const o of map.objects) {
     if (o.type === 'gate' || o.type === 'villager') continue;
-    for (const p of near(o.x, o.y, 0.75)) gone.add(p);
+    for (const p of near(o.x, o.y, 0.75)) if (!(o.stairs && p.house)) gone.add(p); // (never the stairs under their own way out)
   }
   if (gone.size) {
     for (const p of gone) {
@@ -5083,7 +5083,7 @@ function soloWalls(map, D) {
 function soloFinish(map, D, K, o) {
   const { furn, deco, LV } = K, N = map.w;
   map.objects.push({ type: 'exit', stairs: true, x: o.stairs.x + 1, y: o.stairs.y + 1, name: 'Leave Dungeon', col: '#ffd8a0', r: 2 });
-  furn('stairsup', 0, o.stairs.x, o.stairs.y, 2, 2, false);
+  furn('stairsup', Math.max(0, ['barracks', 'tomb', 'rime', 'cinder'].indexOf(D.id)), o.stairs.x, o.stairs.y, 2, 2, false); // in the dungeon's own stone
   map.lights.push({ x: o.stairs.x + 1, y: o.stairs.y + 1, r: 5, col: '#ffe0b0' });
   map.bossSpawn = { x: o.boss.x, y: o.boss.y, lvl: LV(2) };
   map.leaveSpot = o.leave;
@@ -16866,6 +16866,15 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-16e', date: '16 December 2026', title: 'New stairwells into the solo dungeons',
+    items: [
+      'The ways down into the solo dungeons are new: ruined stairwells sunk into the ground, their worn steps leading down to a dark doorway. Mossy stone in the Outlaw Woods, sandstone half filled with blown sand in the Dunes, ice-hung stone under snow in Frostpeak, and black obsidian over a crack of fire in the Hellscape.',
+      'The stairs back up out of each solo dungeon are new as well, built in that dungeon\'s own stone: weathered brick in the Sunken Barracks, sandstone in the Tomb of the Sand King, ice-hung stone in the Rimebound Caverns and black stone veined with fire in the Cinder Ossuary. A walled flight of worn steps climbs to a doorway with the light of the world beyond it.',
+      'Fixed: in three of the solo dungeons the stairs back up were missing, so the way out was an empty spot. They are there now.',
+      'Fixed: the water of the fountain in Cinderhallow jumped up and down by a pixel. It now runs smoothly.',
+    ],
+  },
   {
     id: '2026-12-16d', date: '16 December 2026', title: 'A new look for the Greenwood, the Outlaw Woods, Murkmire and the Bonefields',
     items: [
