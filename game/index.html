@@ -3031,7 +3031,7 @@ function rigPortrait(rig, size, bg, full) {
 
 // ===== World art, ground textures and icons (from FLARE, CC-BY-SA 3.0) =====
 const WA = { ready: false, props: null, propImg: null, ground: null, icons: null, abil: null, abilIdx: {} };
-let GTEX = null, GTEX_TOWNROAD = null, GTEX_ROADZ = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
+let GTEX = null, GTEX_TOWNROAD = null, GTEX_ROADZ = null, GTEX_SQUARE = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
 function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { if (window.createImageBitmap) createImageBitmap(im, { premultiplyAlpha: 'none' }).then(res, () => res(im)); else res(im); }; im.onerror = rej; im.src = src; }); }
 async function loadAssets(progress) {
   const steps = 6; let n = 0; const tick = () => progress && progress(++n / steps);
@@ -3077,7 +3077,7 @@ async function loadAssets(progress) {
     // chests and crates (the lockpicking tiers, dungeon, boss and Stash chests: closed and open), the work stations
     // (st_tailoring, st_leatherworking, st_alchemy), the portal gates (pgate, by theme) and the portal swirl (vortex)
     try {
-      const [cw, cp] = await Promise.all([fetch('spr/chests.json?v=6').then(r => r.json()), loadImg('spr/chests.webp?v=6')]);
+      const [cw, cp] = await Promise.all([fetch('spr/chests.json?v=7').then(r => r.json()), loadImg('spr/chests.webp?v=7')]);
       WA.propImg8 = cp; for (const k in cw.props) WA.props[k] = cw.props[k];
     } catch (e) { console.warn('chest art load failed', e); }
     // wildlife (Blender): deer, rabbits, foxes, hares, frogs, crows, rats, lizards, the vulture (07zb_animals.js)
@@ -3111,6 +3111,11 @@ async function loadAssets(progress) {
       const [ri, ti] = await Promise.all([loadImg('spr/road.webp?v=2'), loadImg('spr/road_town.webp?v=1')]);
       GTEX[9] = pix(ri); GTEX_TOWNROAD = pix(ti);
     } catch (e) { console.warn('road art load failed', e); }
+    // the market square of Cinderhallow (Blender): worn flagstones laid in courses, moss and earth in the joints
+    try {
+      const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
+      GTEX_SQUARE = pix(await loadImg('spr/ground_square.webp?v=2'));
+    } catch (e) { console.warn('square art load failed', e); }
     // grass and forest floor (Blender): also repeat every 6 tiles
     try {
       const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
@@ -3540,13 +3545,26 @@ function groundPix(t, wx, wy, out) {
   const G = GROUND[t];
   if (GTEX && GTEX[t]) {
     const RZ = t === 9 && GTEX_ROADZ && GP_MAP && GP_MAP.zone ? GTEX_ROADZ[GP_MAP.zone[GP_MAP.idx(Math.floor(wx), Math.floor(wy))]] : null; // (the snow's and the sand's own roads)
-    texPix(t, wx, wy, out, RZ || GTEX[t]);
+    // the market square's own flagstones, ending in a worn, ragged edge where they meet the grass and the streets
+    let SQ = false;
+    if (GTEX_SQUARE && GP_MAP && GP_MAP.kind === 'world' && GP_MAP.market && typeof marketAt === 'function' && marketAt(wx, wy)) SQ = true; // (and the market quarter's, inside its walls)
+    else if ((t === 8 || t === 0 || t === 9) && GTEX_SQUARE && GP_MAP && GP_MAP.kind === 'world' && Math.abs(wx - TOWN.x - 0.5) < 11.5 && Math.abs(wy - TOWN.y - 0.5) < 11.5) {
+      const e = 9.5 - Math.max(Math.abs(wx - TOWN.x - 0.5), Math.abs(wy - TOWN.y - 0.5)) + (ns(NOISE_B, wx * 0.9 + 4.1, wy * 0.9 + 2.7) - 0.5) * 5 + (ns(NOISE_A, wx * 3.1, wy * 3.1) - 0.5) * 1.8;
+      SQ = e > 0 && (t === 8 || e > 0.35); // (outside, a stone or two straying onto the grass or the street)
+      if (t === 8 && !SQ) { const near9 = Math.min(Math.abs(wx - TOWN.x - 0.5), Math.abs(wy - TOWN.y - 0.5)) < 2.2; t = near9 ? 9 : 0; } // (inside, the ground showing through at the edge)
+    }
+    texPix(t, wx, wy, out, SQ ? GTEX_SQUARE : (RZ || GTEX[t]));
+    if (SQ) { // the stones are darker and smoother where most feet go: across the square from street to street, and round the fountain
+      const dx = Math.abs(wx - TOWN.x - 0.5), dy = Math.abs(wy - TOWN.y - 0.5), rr = Math.hypot(dx, dy);
+      const k = Math.max(Math.exp(-(Math.min(dx, dy) ** 2) / 5), Math.exp(-((rr - 3.2) ** 2) / 1.6)) * (0.7 + 0.3 * ns(NOISE_B, wx * 0.8, wy * 0.8)) * 0.13;
+      out[0] *= 1 - k; out[1] *= 1 - k; out[2] *= 1 - k * 0.9;
+    }
     let r = out[0], g = out[1], b = out[2];
-    if (t === 9 && GTEX_TOWNROAD && GP_MAP && GP_MAP.lush) for (const L of GP_MAP.lush) { // in the villages the road is cobbled (a ragged edge where it turns to earth)
+    if (t === 9 && !SQ && GTEX_TOWNROAD && GP_MAP && GP_MAP.lush) for (const L of GP_MAP.lush) { // in the villages the road is cobbled (a ragged edge where it turns to earth)
       const k = clamp((L.r + 3 - Math.max(Math.abs(wx - L.x), Math.abs(wy - L.y))) / 4 + (ns(NOISE_B, wx * 0.9, wy * 0.9) - 0.5) * 1.2, 0, 1);
       if (k > 0) { const o2 = GP_TMP; texPix(9, wx, wy, o2, GTEX_TOWNROAD); r = lerp(r, o2[0], k); g = lerp(g, o2[1], k); b = lerp(b, o2[2], k); break; }
     }
-    if (t === 0 && GP_MAP && GP_MAP.lush) for (const L of GP_MAP.lush) { // the towns' grass: a little fresher and greener, fading out at the edge
+    if (t === 0 && !SQ && GP_MAP && GP_MAP.lush) for (const L of GP_MAP.lush) { // the towns' grass: a little fresher and greener, fading out at the edge
       const k = clamp((L.r + 4 - Math.max(Math.abs(wx - L.x), Math.abs(wy - L.y))) / 8, 0, 1) * 0.6;
       if (k > 0) { r *= 1 - 0.06 * k; g *= 1 + 0.16 * k; b *= 1 - 0.1 * k; break; }
     }
@@ -5738,13 +5756,14 @@ function tlFixStalls(map) {
     // which way is the square (the open middle of the place)?
     const C = Math.hypot(o.x - TOWN.x, o.y - TOWN.y) < 40 ? TOWN : { x: TOWN.x + (typeof HOLLOW !== 'undefined' ? HOLLOW.dx : 70), y: TOWN.y };
     const toX = C.x - o.x, toY = C.y - o.y;
-    const opts = toX > toY ? [['x'], ['y']] : [['y'], ['x']];
+    const opts = o.role === 'tradepost' ? [['front']] : typeof marketAt === 'function' && marketAt(o.x, o.y) ? [['y']] : toX > toY ? [['x'], ['y']] : [['y'], ['x']]; // (in the market every stall faces the same way, in its rows; the Trade Clerk stands in front of his counter)
     const old = tilesOf(st.x, st.y, FP[0], FP[1]);
     let done = false;
     for (const [dir] of opts) {
       // the merchant stands at the stall's open end (where its shelf and goods show): the stall reaches back from them
       const gap = typeof hollowAt === 'function' && hollowAt(o.x, o.y) ? 1.55 : 0.55; // (in the Hollow every person keeps open ground all round them)
-      const nx = dir === 'x' ? o.x : o.x - FP[0] - gap, ny = dir === 'x' ? o.y - FP[0] - gap : o.y;
+      // ('front': the stall stands on the grass behind the Trade Clerk, its counter facing the square and him in front of it)
+      const nx = dir === 'x' || dir === 'front' ? o.x : o.x - FP[0] - gap, ny = dir === 'x' || dir === 'front' ? o.y - FP[0] - gap : o.y;
       const fx = dir === 'x' ? FP[1] : FP[0], fy = dir === 'x' ? FP[0] : FP[1];
       const T = tilesOf(nx, ny, fx, fy);
       const oldSet = new Set(old.map(t => t.join(',')));
@@ -5765,10 +5784,10 @@ function tlFixStalls(map) {
       st.spr = dir === 'x' ? tlMirrored(base) : base;
       // the goods standing at the stall's front corner (a barrel, a rack, sacks...) take their tile
       const gx = Math.floor(dir === 'x' ? nx + 0.5 : nx - 1.3), gy = Math.floor(dir === 'x' ? ny - 1.3 : ny + 0.5), gi = map.idx(gx, gy), gg = map.ground[gi];
-      if (map.inb(gx, gy) && !map.block[gi] && gg !== 9 && gg !== 15 && gg !== 16 && !map.objects.some(q => Math.abs(q.x - gx - 0.5) < 1.6 && Math.abs(q.y - gy - 0.5) < 1.6)) map.block[gi] = 1;
+      if (dir !== 'front' && map.inb(gx, gy) && !map.block[gi] && gg !== 9 && gg !== 15 && gg !== 16 && !map.objects.some(q => Math.abs(q.x - gx - 0.5) < 1.6 && Math.abs(q.y - gy - 0.5) < 1.6)) map.block[gi] = 1;
       const k1 = ((st.x / CHUNK) | 0) + ',' + ((st.y / CHUNK) | 0); if (!map.propGrid.has(k1)) map.propGrid.set(k1, []); map.propGrid.get(k1).push(st);
       for (const [tx, ty] of T) map.block[map.idx(tx, ty)] = 1;
-      o.face = dir === 'x' ? [0, 1] : [1, 0]; // (they look straight out from the open end, away from the stall)
+      o.face = dir === 'x' || dir === 'front' ? [0, 1] : [1, 0]; // (they look straight out from the open end, away from the stall; the Trade Clerk out over the square)
       map.stallMoves.push([o.name, dir]); done = true; break;
     }
     if (!done) map.stallMoves.push([o.name, 'kept']);
@@ -10296,6 +10315,82 @@ function sandRuins(map) {
     if (!p.spr || p.flat) continue; const z = map.zone[map.idx(Math.floor(p.x), Math.floor(p.y))]; if (z !== 3) continue;
     for (const key in swap) if (p.spr === swap[key][0] && swap[key][1]) { p.spr = Object.assign({}, swap[key][1], { fp: p.spr.fp }); p._s = null; break; }
   }
+}
+
+// ===== Cinderhallow Market (December 2026): the market quarter on the east road, between the town and the Hollow =====
+// Where every merchant of the town keeps their stall: a walled square of worn flagstones (the town square's own),
+// a stone gateway from the town's side, the road running through it to Emberwright Hollow, four rows of stalls
+// (two each side of the road, their counters facing down-left on screen like every stall), the market cross in the
+// middle, lanterns, bunting, and the market's crates, barrels and sacks. Part of the town's safe ground.
+// Built from the ground plan only (the pictures come later), so the server and every page build the same.
+const MARKET = { x0: 31, x1: 43, y0: -16, y1: 14 };   // (from the town's middle; the Hollow's fence runs just east of it)
+// each merchant's spot (they stand at the open end of their stall, which reaches back west of them)
+const MARKET_SPOTS = {
+  Dragos: [36.5, -12.5], Hezakoth: [41.5, -12.5],
+  Lowe: [36.5, -7.5], Selena: [41.5, -7.5],
+  Karl: [36.5, 4.5], Robin: [41.5, 4.5],
+  Vikram: [36.5, 9.5], Calder: [41.5, 9.5],
+};
+function marketAt(x, y) { return x >= TOWN.x + MARKET.x0 && x < TOWN.x + MARKET.x1 + 1 && y >= TOWN.y + MARKET.y0 && y < TOWN.y + MARKET.y1 + 1; }
+function buildMarket(map, reserved) {
+  const { x0, x1, y0, y1 } = MARKET, TX = TOWN.x, TY = TOWN.y, I = (dx, dy) => map.idx(TX + dx, TY + dy);
+  const inR = (x, y, m) => x >= TX + x0 - m && x <= TX + x1 + m && y >= TY + y0 - m && y <= TY + y1 + m;
+  const zoneOf = (x, y) => map.zone[map.idx(Math.floor(x), Math.floor(y))];
+  // the world chests and the herb and ore spots that stood here move out (in a spiral: no randomness, every page and the server build the same)
+  for (const o of map.objects) if ((o.type === 'wchest' || o.type === 'node') && inR(o.x, o.y, 2)) {
+    const z = o.type === 'node' ? zoneOf(o.x, o.y) : o.zone, ox = Math.floor(o.x), oy = Math.floor(o.y); map.block[map.idx(ox, oy)] = 0;
+    for (let k = 1; k < 2000; k++) {
+      const a = k * 2.39996, d = 6 + Math.sqrt(k) * 1.2, x = Math.floor(ox + Math.cos(a) * d), y = Math.floor(oy + Math.sin(a) * d);
+      if (!map.inb(x, y) || inR(x, y, 3) || zoneOf(x, y) !== z || map.block[map.idx(x, y)] || map.ground[map.idx(x, y)] === 9 || reserved[map.idx(x, y)]) continue;
+      if (map.objects.some(q => q !== o && Math.abs(q.x - x - 0.5) < 3 && Math.abs(q.y - y - 0.5) < 3)) continue;
+      o.x = x + 0.5; o.y = y + 0.5; map.block[map.idx(x, y)] = 1; break;
+    }
+  }
+  // the land: cleared of trees and stones, part of the town's safe ground, paved
+  clearQuarter(map, reserved, x0, y0, x1, y1);
+  for (let dy = y0; dy <= y1; dy++) for (let dx = x0; dx <= x1; dx++) map.ground[I(dx, dy)] = 8;
+  const put = (dx, dy, key, v, extra = {}) => { map.block[I(dx, dy)] = 1; map.addProp(Object.assign({ x: TX + dx + 0.5, y: TY + dy + 0.5, kind: 'decor', spr: WA.ready ? propSprite(key, v) : null, tall: true, wall: true }, extra)); };
+  // the walls: along the north and the south side, and the west side with its gateway on the road; the Hollow's fence closes the east
+  for (let dx = x0 + 1; dx <= x1; dx++) { put(dx, y0, 'mkt_wallx', (dx * 7 + 3) % 3); put(dx, y1, 'mkt_wallx', (dx * 5 + 1) % 3); }
+  for (let dy = y0 + 1; dy <= y1 - 1; dy++) { if (dy >= -2 && dy <= 2) continue; put(x0, dy, 'mkt_wally', (dy * 7 + 30) % 3); }
+  put(x0, y0, 'mkt_post', 0); put(x0, y1, 'mkt_post', 0);
+  // the gateways: pillars with a lantern each side of the road, at the town's end and at the Hollow's
+  for (const [dx, dy] of [[x0, -2], [x0, 2], [x1, -2], [x1, 2]]) { put(dx, dy, 'mkt_gpost', 0); map.lights.push({ x: TX + dx + 1.0, y: TY + dy + 0.5, r: 3.6, col: '#ffb060' }); }
+  // the market cross, in the middle of the north half by the road (2 x 2 tiles)
+  for (const [dx, dy] of [[36, -4], [37, -4], [36, -3], [37, -3]]) map.block[I(dx, dy)] = 1;
+  map.addProp({ x: TX + 37, y: TY - 3, kind: 'decor', spr: WA.ready ? propSprite('mkt_cross', 0) : null, tall: true });
+  // the merchants come to the market: each with their stall (two tiles behind them, as in the town: tlFixStalls turns it round)
+  for (const o of map.objects) {
+    const S = o.type === 'npc' && MARKET_SPOTS[o.name]; if (!S) continue;
+    const st = map.props.find(p => p.kind === 'decor' && !p.wall && Math.abs(p.x - (Math.floor(o.x) + 0.5)) < 0.01 && Math.abs(p.y - (Math.floor(o.y) - 2 + 0.5)) < 0.01);
+    map.block[map.idx(Math.floor(o.x), Math.floor(o.y))] = 0;
+    o.x = TX + S[0]; o.y = TY + S[1]; map.block[map.idx(Math.floor(o.x), Math.floor(o.y))] = 1;
+    if (st) {
+      // (free every tile the stall covered in town, unless something else stands there)
+      const fp = (st.spr && st.spr.fp) || [0.5, 0.5];
+      for (let ty = Math.floor(st.y - fp[1]); ty <= Math.floor(st.y + fp[1] - 0.001); ty++) for (let tx = Math.floor(st.x - fp[0]); tx <= Math.floor(st.x + fp[0] - 0.001); tx++) {
+        if (map.objects.some(q => Math.floor(q.x) === tx && Math.floor(q.y) === ty) || map.props.some(q => q !== st && !q.flat && Math.floor(q.x) === tx && Math.floor(q.y) === ty)) continue;
+        map.block[map.idx(tx, ty)] = 0;
+      }
+      const k0 = ((st.x / CHUNK) | 0) + ',' + ((st.y / CHUNK) | 0), arr = map.propGrid.get(k0); if (arr) { const i = arr.indexOf(st); if (i >= 0) arr.splice(i, 1); }
+      st.x = Math.floor(o.x) + 0.5; st.y = Math.floor(o.y) - 2 + 0.5;
+      for (let ty = Math.floor(st.y - fp[1]); ty <= Math.floor(st.y + fp[1] - 0.001); ty++) for (let tx = Math.floor(st.x - fp[0]); tx <= Math.floor(st.x + fp[0] - 0.001); tx++) map.block[map.idx(tx, ty)] = 1;
+      const k1 = ((st.x / CHUNK) | 0) + ',' + ((st.y / CHUNK) | 0); if (!map.propGrid.has(k1)) map.propGrid.set(k1, []); map.propGrid.get(k1).push(st);
+    }
+  }
+  // lanterns along the aisles, bunting over them, and the market's goods by the walls
+  for (const [dx, dy] of [[32, -10], [42, -10], [32, 7], [42, 7], [32, -5], [42, 12]]) { map.block[I(dx, dy)] = 1; lightProp(map, TX + dx + 0.5, TY + dy + 0.5, 'lantern_post', 0); map.lights[map.lights.length - 1].r = 4.2; }
+  for (const [dx, dy] of [[37, -10], [37, 7]]) { map.block[I(dx, dy)] = 1; map.addProp({ x: TX + dx + 0.5, y: TY + dy + 0.5, kind: 'decor', spr: buildDecor('bunting', (dx * 3 + dy * 7) & 7), tall: true }); }
+  // (along the west wall they stand only where every bit of ground beside the stalls can still be walked to)
+  const goods = [[32, -15, 'barrel', 0], [42, -14, 'crate', 2], [42, -6, 'crate', 1], [32, 3, 'crate', 3], [33, 2, 'barrel', 2],
+    [42, 3, 'barrel', 0], [32, 12, 'crate', 1], [32, 13, 'barrel', 1], [33, 13, 'crate', 0], [41, 13, 'cart', 0]];
+  for (const [dx, dy, t, v] of goods) { if (map.block[I(dx, dy)]) continue; map.block[I(dx, dy)] = 1; map.addProp({ x: TX + dx + 0.5, y: TY + dy + 0.5, kind: 'decor', spr: buildDecor(t, v) }); }
+  // a signpost at the town square's east side, where the street sets off towards the market
+  for (const [dx, dy] of [[11, -2], [12, -2], [11, 2], [12, 2], [13, -2]]) {
+    const i = I(dx, dy); if (map.block[i] || map.ground[i] !== 0 || map.objects.some(o => Math.floor(o.x) === TX + dx && Math.floor(o.y) === TY + dy)) continue;
+    map.block[i] = 1; map.addProp({ x: TX + dx + 0.5, y: TY + dy + 0.5, kind: 'decor', spr: buildDecor('signpost', 0), tall: true }); map.marketSign = [dx, dy]; break;
+  }
+  map.market = { x: TX + (x0 + x1) / 2, y: TY + (y0 + y1) / 2 };
 }
 
 // ===== Rendering =====
@@ -16336,6 +16431,7 @@ function placeProfNodes(map) {
   placeFishSpots(map);
   buildVerdrathGate(map); // (the very last thing placed: nothing else in the world moves)
   if (typeof joinRoads === 'function') joinRoads(map); // (then the roads are joined up: only road ground and landscape decor change)
+  if (typeof buildMarket === 'function') buildMarket(map, map.reserved || new Uint8Array(map.w * map.h)); // (Cinderhallow Market, after all the rest is placed: nothing else in the world moves)
   if (typeof buildTownLife === 'function') buildTownLife(map); // (and the town's gardens, water and lanterns: town ground only)
   if (typeof buildHollowLife === 'function') buildHollowLife(map); // (and Emberwright Hollow's gardens: its own ground only)
   if (typeof tlFixStalls === 'function') tlFixStalls(map); // (merchants behind their stalls' counters)
@@ -17070,6 +17166,22 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-16h', date: '16 December 2026', title: 'Cinderhallow Market',
+    items: [
+      'Cinderhallow has a market: a walled square of worn flagstones on the east road, across the little bridge on the way to Emberwright Hollow, and now part of the town\'s safe ground. A stone gateway with lanterns leads in from the town, the road runs straight through to the Hollow, and the market cross stands in the middle.',
+      'All eight merchants keep their stalls there, in four rows: Dragos, Hezakoth, Lowe and Selena north of the road, Karl, Robin, Vikram and Calder south of it. A signpost at the town square shows the way.',
+      'Argas the Provisioner, the Trade Clerk, the quest givers, the stash and the waystone stay in the town square. The Trading Post\'s stall there now faces the square, with the Trade Clerk standing in front of its counter.',
+      'A world chest and a few herb and ore spots that stood on that ground have moved elsewhere in Greenwood Vale.',
+    ],
+  },
+  {
+    id: '2026-12-16g', date: '16 December 2026', title: 'A new market square in Cinderhallow',
+    items: [
+      'The market square of Cinderhallow is newly paved: worn flagstones laid in courses, every one a little different, with moss and earth in the joints. The stones are darker and smoother where the most feet go, from street to street and round the fountain, and at its edge the paving gives way unevenly to the grass and the cobbled streets.',
+      'Everything in the square stands where it always has.',
+    ],
+  },
   {
     id: '2026-12-16f', date: '16 December 2026', title: 'Wildlife in the lands',
     items: [
