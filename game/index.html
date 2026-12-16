@@ -3031,7 +3031,7 @@ function rigPortrait(rig, size, bg, full) {
 
 // ===== World art, ground textures and icons (from FLARE, CC-BY-SA 3.0) =====
 const WA = { ready: false, props: null, propImg: null, ground: null, icons: null, abil: null, abilIdx: {} };
-let GTEX = null, GTEX_TOWNROAD = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
+let GTEX = null, GTEX_TOWNROAD = null, GTEX_ROADZ = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
 function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { if (window.createImageBitmap) createImageBitmap(im, { premultiplyAlpha: 'none' }).then(res, () => res(im)); else res(im); }; im.onerror = rej; im.src = src; }); }
 async function loadAssets(progress) {
   const steps = 6; let n = 0; const tick = () => progress && progress(++n / steps);
@@ -3123,6 +3123,9 @@ async function loadAssets(progress) {
       const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
       const [ni, di] = await Promise.all([loadImg('spr/ground_snow.webp?v=1'), loadImg('spr/ground_sand.webp?v=1')]);
       GTEX[5] = pix(ni); GTEX[3] = pix(di);
+      // (and their roads: trodden snow over Frostpeak, a track of darker sand through the Dunes)
+      const [rs, rd] = await Promise.all([loadImg('spr/road_snow.webp?v=1'), loadImg('spr/road_sand.webp?v=1')]);
+      GTEX_ROADZ = { 5: pix(rs), 3: pix(rd) };
     } catch (e) { console.warn('snow and sand ground art load failed', e); }
     WA.ready = true; tick();
     ART.decor = {}; ART.iconURL = {};
@@ -3528,7 +3531,8 @@ const GP_TMP = [0, 0, 0];
 function groundPix(t, wx, wy, out) {
   const G = GROUND[t];
   if (GTEX && GTEX[t]) {
-    texPix(t, wx, wy, out);
+    const RZ = t === 9 && GTEX_ROADZ && GP_MAP && GP_MAP.zone ? GTEX_ROADZ[GP_MAP.zone[GP_MAP.idx(Math.floor(wx), Math.floor(wy))]] : null; // (the snow's and the sand's own roads)
+    texPix(t, wx, wy, out, RZ || GTEX[t]);
     let r = out[0], g = out[1], b = out[2];
     if (t === 9 && GTEX_TOWNROAD && GP_MAP && GP_MAP.lush) for (const L of GP_MAP.lush) { // in the villages the road is cobbled (a ragged edge where it turns to earth)
       const k = clamp((L.r + 3 - Math.max(Math.abs(wx - L.x), Math.abs(wy - L.y))) / 4 + (ns(NOISE_B, wx * 0.9, wy * 0.9) - 0.5) * 1.2, 0, 1);
@@ -16859,6 +16863,12 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-16c', date: '16 December 2026', title: 'Roads of snow and sand',
+    items: [
+      'The roads through Frostpeak Reaches are now trodden, hard-packed snow, and the roads through the Scorched Dunes a track of darker sand with sandstone slabs, instead of the same muddy earth everywhere.',
+    ],
+  },
   {
     id: '2026-12-16b', date: '16 December 2026', title: 'A new look for Frostpeak and the Scorched Dunes; birds, owls and a running fountain',
     items: [
