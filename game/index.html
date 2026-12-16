@@ -3031,6 +3031,7 @@ function rigPortrait(rig, size, bg, full) {
 
 // ===== World art, ground textures and icons (from FLARE, CC-BY-SA 3.0) =====
 const WA = { ready: false, props: null, propImg: null, ground: null, icons: null, abil: null, abilIdx: {} };
+const DUN_FLOORS = [[10, 'floor_crypt.webp']]; // (each remade dungeon's floor: ground type, picture)
 let GTEX = null, GTEX_TOWNROAD = null, GTEX_ROADZ = null, GTEX_SQUARE = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
 function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { if (window.createImageBitmap) createImageBitmap(im, { premultiplyAlpha: 'none' }).then(res, () => res(im)); else res(im); }; im.onerror = rej; im.src = src; }); }
 async function loadAssets(progress) {
@@ -3111,6 +3112,13 @@ async function loadAssets(progress) {
       const [ri, ti] = await Promise.all([loadImg('spr/road.webp?v=2'), loadImg('spr/road_town.webp?v=1')]);
       GTEX[9] = pix(ri); GTEX_TOWNROAD = pix(ti);
     } catch (e) { console.warn('road art load failed', e); }
+    // the dungeons, remade in Blender (December 2026): their walls and things (atlas 9) and their floors
+    try {
+      const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
+      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=2').then(r => r.json()), loadImg('spr/dungeons.webp?v=2')]);
+      WA.propImg10 = di; for (const k in dj.props) WA.props[k] = dj.props[k];
+      for (const [t, f] of DUN_FLOORS) GTEX[t] = pix(await loadImg('spr/' + f + '?v=1'));
+    } catch (e) { console.warn('dungeon art load failed', e); }
     // the market square of Cinderhallow (Blender): worn flagstones laid in courses, moss and earth in the joints
     try {
       const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
@@ -3160,7 +3168,7 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : WA.propImg;
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : at === 9 ? WA.propImg10 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
@@ -3696,8 +3704,8 @@ function stepChunkJob(J, ms) {
   return { c, ox, oy, d: renderDecorLayer(map, cx, cy, ox0, oy0, W0, H0) };
 }
 // standing things that hide what is behind them (they fade when you walk behind them)
-const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone']);
-const FLAT_DECOR = new Set(['bush', 'reeds', 'bones', 'flowers', 'rock', 'icerock', 'lavarock', 'rock_void', 'stump']);
+const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone']);
+const FLAT_DECOR = new Set(['bush', 'reeds', 'bones', 'flowers', 'rock', 'icerock', 'lavarock', 'rock_void', 'stump', 'cr_bones']);
 const DECOR_PAD = { x: 90, t: 150, b: 30 };
 function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
   const arr = map.flatGrid.get(cx + ',' + cy); if (!arr || !arr.length) return null;
@@ -4590,11 +4598,16 @@ function tidyOverlaps(map) {
 }
 // each group dungeon's own decorations: columns, room light, room kinds, clutter, corridor debris
 const DUN_SET = {
-  crypt: { col: 'crypt_col', light: 'ghosturn', kinds: ['tombs', 'ossuary', 'chapel', 'catacomb', 'colonnade'], scatter: ['bones', 'skullpile', 'coffin', 'bones'], debris: 'bones' },
+  crypt: { stain: 'cr_stain', col: 'cr_col', light: 'cr_brazier', kinds: ['tombs', 'ossuary', 'chapel', 'catacomb', 'colonnade', 'graves', 'collapse'], scatter: ['cr_bones', 'cr_skulls', 'cr_coffin', 'cr_rubble', 'cr_candles', 'cr_bones'], debris: 'cr_bones' },
   frost: { col: 'ice_col', light: 'ice_lantern', kinds: ['grotto', 'colonnade', 'fallen', 'shards', 'throne'], scatter: ['icerock', 'crystal_ice', 'snowdrift', 'snowdrift'], debris: 'snowdrift' },
   forge: { col: 'iron_col', light: 'forge_brazier', kinds: ['smithy', 'foundry', 'stores', 'chains', 'colonnade'], scatter: ['lavarock', 'crate', 'barrel', 'ash_pile'], debris: 'ash_pile' },
   void: { col: 'rune_obelisk', light: 'void_orb', kinds: ['rift', 'shrine', 'spires', 'rings', 'colonnade'], scatter: ['crystal_void', 'rock_void', 'spike_void'], debris: 'rock_void' },
   palace: { col: 'vr_pillar', light: 'vr_brazier_lit', kinds: ['library', 'statues', 'warband', 'atrium', 'colonnade'], scatter: ['vr_rubble', 'vr_rubble', 'vr_fern', 'vr_pillar_broken'], debris: 'vr_rubble' },
+};
+// the plan of each remade dungeon (the rest keep the old one): base map size, room sizes, the boss hall, passage width and
+// length, and the room shapes it picks from (all before the 1.6x enlargement: a 15-20 room becomes 24-32 tiles across)
+const DUN_LAYOUT = {
+  crypt: { N: 175, room: [15, 20], boss: 23, cor: 4, len: [5, 8], shapes: ['box', 'box', 'round', 'cross'] },
 };
 function genDungeon(di, seed, lvl) {
   const base = genDungeonBase(di, seed, lvl);
@@ -4732,25 +4745,29 @@ function genDungeonBase(di, seed, lvl) {
   if (D.solo) return (D.gen === 'tomb' ? genTomb : D.gen === 'cave' ? genCave : D.gen === 'maze' ? genMaze : genBarracks)(di, seed, lvl || D.range[0]);
   for (let attempt = 0; attempt < 50; attempt++) {
     const rng = new RNG(seed + attempt * 977);
-    const N = 130, map = new GameMap(N, N, 'dungeon'); map.deferWalls = true;
+    // a remade dungeon has its own, roomier plan (DUN_LAYOUT); the others keep the old one exactly
+    const LY = DUN_LAYOUT[D.id], cw0 = LY ? LY.cor : 3;
+    const N = LY ? LY.N : 130, map = new GameMap(N, N, 'dungeon'); map.deferWalls = true;
     map.theme = D.floor; map.dungeon = di; map.spawns = []; map.waystones = []; map.lvl = D.lvl; if (D.vd) map.vdDun = true;
     const rooms = [{ x: 4, y: 48, w: 10, h: 10 }];
     const corridors = [];
     const overlaps = (r) => rooms.some(o => r.x < o.x + o.w + 2 && r.x + r.w + 2 > o.x && r.y < o.y + o.h + 2 && r.y + r.h + 2 > o.y);
     let ok = true;
-    const place = (prev, w, h, dirs) => {
+    // cw: the passage's width (the vault's is always 3, for its gate); the rooms overlap by `ov` tiles where it joins them
+    const place = (prev, w, h, dirs, cw = 3) => {
+      const ov = LY ? cw + 2 : 4, half = cw >> 1;
       for (let t = 0; t < 40; t++) {
-        const dir = rng.pick(dirs), len = rng.int(4, 7);
+        const dir = rng.pick(dirs), len = LY ? rng.int(LY.len[0], LY.len[1]) : rng.int(4, 7);
         let r, cor;
         if (dir === 'E') {
-          const ny = prev.y + rng.int(-(h - 4), prev.h - 4); r = { x: prev.x + prev.w + len, y: ny, w, h };
+          const ny = prev.y + rng.int(-(h - ov), prev.h - ov); r = { x: prev.x + prev.w + len, y: ny, w, h };
           const a = Math.max(prev.y, ny), b = Math.min(prev.y + prev.h, ny + h), m = Math.floor((a + b) / 2);
-          cor = { x: prev.x + prev.w, y: m - 1, w: len, h: 3, dir };
+          cor = { x: prev.x + prev.w, y: m - half, w: len, h: cw, dir };
         } else {
-          const nx = prev.x + rng.int(-(w - 4), prev.w - 4);
+          const nx = prev.x + rng.int(-(w - ov), prev.w - ov);
           r = { x: nx, y: dir === 'N' ? prev.y - len - h : prev.y + prev.h + len, w, h };
           const a = Math.max(prev.x, nx), b = Math.min(prev.x + prev.w, nx + w), m = Math.floor((a + b) / 2);
-          cor = { x: m - 1, y: dir === 'N' ? r.y + h : prev.y + prev.h, w: 3, h: len, dir };
+          cor = { x: m - half, y: dir === 'N' ? r.y + h : prev.y + prev.h, w: cw, h: len, dir };
         }
         if (r.x < 2 || r.y < 2 || r.x + r.w > N - 2 || r.y + r.h > N - 2 || overlaps(r)) continue;
         return { r, cor };
@@ -4760,7 +4777,8 @@ function genDungeonBase(di, seed, lvl) {
     const NR = 9;
     for (let k = 1; k < NR && ok; k++) {
       const boss = k === NR - 1;
-      const res = place(rooms[k - 1], boss ? 19 : rng.int(12, 16), boss ? 19 : rng.int(12, 16), ['E', 'E', 'N', 'S']);
+      const res = LY ? place(rooms[k - 1], boss ? LY.boss : rng.int(LY.room[0], LY.room[1]), boss ? LY.boss : rng.int(LY.room[0], LY.room[1]), ['E', 'E', 'N', 'S'], cw0)
+        : place(rooms[k - 1], boss ? 19 : rng.int(12, 16), boss ? 19 : rng.int(12, 16), ['E', 'E', 'N', 'S']);
       if (!res) { ok = false; break; }
       rooms.push(res.r); corridors.push(res.cor);
     }
@@ -4768,11 +4786,34 @@ function genDungeonBase(di, seed, lvl) {
     const vault = place(rooms[NR - 1], 8, 8, ['E', 'N', 'S']);
     if (!vault) continue;
     rooms.push(vault.r); corridors.push(vault.cor);
-    const K = soloKit(map, D, rng, D.lvl), { carve, deco, furn } = K;
+    const K = soloKit(map, D, rng, D.lvl), { carve, carveDisk, deco, furn } = K;
     const carveR = r => carve(r.x, r.y, r.w, r.h);
-    rooms.forEach(carveR); corridors.forEach(carveR);
+    // a remade dungeon's rooms come in shapes: some round (a passage runs on in to the middle, so it always joins up),
+    // some cross-shaped, the rest boxes with cut corners (below)
+    if (LY) rooms.forEach((r, ri) => { r.shape = ri === 0 || ri >= NR - 1 ? 'box' : rng.pick(LY.shapes); });
+    rooms.forEach(r => {
+      if (r.shape === 'round') {
+        const cx = r.x + r.w / 2, cy = r.y + r.h / 2; carveDisk(cx, cy, Math.min(r.w, r.h) / 2);
+        for (const c of corridors) {
+          const hz = c.dir === 'E';
+          if (hz && c.x + c.w === r.x) carve(r.x, c.y, Math.ceil(cx - r.x), c.h);
+          else if (hz && c.x === r.x + r.w) carve(Math.floor(cx), c.y, r.x + r.w - Math.floor(cx), c.h);
+          else if (!hz && c.y + c.h === r.y) carve(c.x, r.y, c.w, Math.ceil(cy - r.y));
+          else if (!hz && c.y === r.y + r.h) carve(c.x, Math.floor(cy), c.w, r.y + r.h - Math.floor(cy));
+        }
+      } else if (r.shape === 'cross') {
+        const qx = Math.floor(r.w / 4), qy = Math.floor(r.h / 4);
+        carve(r.x + qx, r.y, r.w - 2 * qx, r.h); carve(r.x, r.y + qy, r.w, r.h - 2 * qy);
+        for (const c of corridors) { // a passage that meets a cut-away corner runs on to the cross
+          const hz = c.dir === 'E';
+          if (hz && (c.x + c.w === r.x || c.x === r.x + r.w) && (c.y < r.y + qy || c.y + c.h > r.y + r.h - qy)) carve(r.x, c.y, r.w, c.h);
+          if (!hz && (c.y + c.h === r.y || c.y === r.y + r.h) && (c.x < r.x + qx || c.x + c.w > r.x + r.w - qx)) carve(c.x, r.y, c.w, r.h);
+        }
+      } else carveR(r);
+    });
+    corridors.forEach(carveR);
     // some rooms get bevelled corners so they are not all boxes
-    rooms.forEach((r, ri) => { if (ri === 0 || ri >= NR || rng.next() < 0.4) return; const c = 2; for (let j = 0; j < c; j++) for (let i = 0; i < c - j; i++) for (const [x, y] of [[r.x + i, r.y + j], [r.x + r.w - 1 - i, r.y + j], [r.x + i, r.y + r.h - 1 - j], [r.x + r.w - 1 - i, r.y + r.h - 1 - j]]) { if (corridors.some(c2 => x >= c2.x - 1 && x <= c2.x + c2.w && y >= c2.y - 1 && y <= c2.y + c2.h)) continue; const q = y * N + x; map.block[q] = 1; map.ground[q] = 14; map.zone[q] = -2; } });
+    rooms.forEach((r, ri) => { if (ri === 0 || ri >= NR || (r.shape && r.shape !== 'box') || rng.next() < 0.4) return; const c = LY ? 4 : 2; for (let j = 0; j < c; j++) for (let i = 0; i < c - j; i++) for (const [x, y] of [[r.x + i, r.y + j], [r.x + r.w - 1 - i, r.y + j], [r.x + i, r.y + r.h - 1 - j], [r.x + r.w - 1 - i, r.y + r.h - 1 - j]]) { if (corridors.some(c2 => x >= c2.x - 1 && x <= c2.x + c2.w && y >= c2.y - 1 && y <= c2.y + c2.h)) continue; const q = y * N + x; map.block[q] = 1; map.ground[q] = 14; map.zone[q] = -2; } });
     // gate between boss room and vault
     const vc = corridors[corridors.length - 1];
     const gateTiles = [];
@@ -4790,20 +4831,26 @@ function genDungeonBase(di, seed, lvl) {
     const lit = (t, x, y) => { if (/crystal|lavarock|molten|rime/.test(t)) map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3.5, col: glowCol }); };
     const put = (t, x, y, v = rng.int(0, 5), blk = !FLAT_DECOR.has(t) && t !== 'skullpile' && t !== 'ash_pile' && t !== 'snowdrift') => { if (nearDoor(x, y)) return false; const okp = deco(t, x, y, v, blk, !!LIGHT_PROPS[t] && t !== 'cauldron'); if (okp) lit(t, x, y); return okp; };
     const spot = r => [r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3)];
+    let deck = null;
     rooms.forEach((r, ri) => {
       const cx = r.x + (r.w >> 1), cy = r.y + (r.h >> 1);
       // light: the dungeon's own lamps in the corners (every room is lit, so none is a dark hole)
       const corners = [[r.x + 2, r.y + 2], [r.x + r.w - 3, r.y + 2], [r.x + 2, r.y + r.h - 3], [r.x + r.w - 3, r.y + r.h - 3]];
       corners.forEach(([x, y], k) => { if (ri >= NR - 1 || k % 3 === 0 || r.w > 12) put(DS.light, x, y, 0); });
       if (ri === 0 || ri >= NR - 1) return;
-      const kind = r.kind = DS.kinds[(ri + rng.int(0, 4)) % DS.kinds.length];
+      // (a remade dungeon deals its room kinds out like cards, shuffled with its own random numbers, so no two rooms are
+      // alike until every kind has been used)
+      if (LY && !(deck && deck.length)) { deck = DS.kinds.slice(); for (let i = deck.length - 1; i > 0; i--) { const j = rng.int(0, i); [deck[i], deck[j]] = [deck[j], deck[i]]; } }
+      const kind = r.kind = LY ? deck.pop() : DS.kinds[(ri + rng.int(0, 4)) % DS.kinds.length];
       const col = DS.col;
       if (kind === 'colonnade') { for (let x = r.x + 3; x < r.x + r.w - 2; x += 3) { put(col, x, r.y + 3, x % 4); put(col, x, r.y + r.h - 4, x % 4); } }
       // ---- Crypt of the Hollow King
-      else if (kind === 'tombs') { for (let y = r.y + 3; y < r.y + r.h - 3; y += 3) for (let x = r.x + 3; x < r.x + r.w - 3; x += 4) put(rng.next() < 0.6 ? 'sarcoph' : 'coffin', x, y); }
-      else if (kind === 'ossuary') { for (let k = 0; k < 6; k++) put('skullpile', ...spot(r)); for (let k = 0; k < 8; k++) put('bones', ...spot(r)); for (const [x, y] of corners) put(col, x, y, 1); }
-      else if (kind === 'chapel') { put('sarcoph', cx, cy, 1); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; put(k % 2 ? col : DS.light, Math.round(cx + Math.cos(a) * 4), Math.round(cy + Math.sin(a) * 4), 0); } }
-      else if (kind === 'catacomb') { for (let x = r.x + 2; x < r.x + r.w - 2; x += 2) { put('coffin', x, r.y + 1, x % 2); put('coffin', x, r.y + r.h - 2, (x + 1) % 2); } put('skullpile', cx, cy); }
+      else if (kind === 'tombs') { for (let y = r.y + 3; y < r.y + r.h - 3; y += 3) for (let x = r.x + 3; x < r.x + r.w - 3; x += 4) put(rng.next() < 0.6 ? 'cr_sarcoph' : 'cr_coffin', x, y); }
+      else if (kind === 'ossuary') { for (let k = 0; k < 6; k++) put('cr_skulls', ...spot(r)); for (let k = 0; k < 8; k++) put('cr_bones', ...spot(r)); for (const [x, y] of corners) put(col, x, y, 1); }
+      else if (kind === 'chapel') { put('cr_sarcoph', cx, cy, 0); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; put(k % 2 ? col : 'cr_candles', Math.round(cx + Math.cos(a) * 4), Math.round(cy + Math.sin(a) * 4), k >> 1); } }
+      else if (kind === 'catacomb') { for (let x = r.x + 2; x < r.x + r.w - 2; x += 2) { put('cr_coffin', x, r.y + 1, x % 3); put('cr_coffin', x, r.y + r.h - 2, (x + 1) % 3); } put('cr_skulls', cx, cy); }
+      else if (kind === 'graves') { for (let y = r.y + 3; y < r.y + r.h - 3; y += 3) for (let x = r.x + 3 + (y % 2); x < r.x + r.w - 3; x += 3) put(rng.next() < 0.8 ? 'cr_stele' : 'cr_candles', x, y); }
+      else if (kind === 'collapse') { for (let k = 0; k < 8; k++) put('cr_rubble', ...spot(r)); for (let k = 0; k < 3; k++) put(col, ...spot(r), 1); for (let k = 0; k < 4; k++) put('cr_bones', ...spot(r)); }
       // ---- Frostbound Halls
       else if (kind === 'grotto') { for (let k = 0; k < 9; k++) put(rng.next() < 0.5 ? 'crystal_ice' : rng.next() < 0.5 ? 'icerock' : 'snowdrift', ...spot(r)); }
       else if (kind === 'fallen') { for (let k = 0; k < 5; k++) put('frozen_statue', ...spot(r)); for (const [x, y] of corners) put('crystal_ice', x, y); }
@@ -4824,16 +4871,26 @@ function genDungeonBase(di, seed, lvl) {
       else if (kind === 'warband') { for (let k = 0; k < 4; k++) put(rng.next() < 0.5 ? 'vr_table' : 'vr_crate', ...spot(r)); for (let k = 0; k < 4; k++) put(rng.next() < 0.5 ? 'vr_barrel' : 'vr_tools', ...spot(r)); }
       else if (kind === 'atrium') { put('vr_well', cx, cy, 0); for (let k = 0; k < 9; k++) put(rng.next() < 0.6 ? 'vr_fern' : 'vr_shrub', ...spot(r)); }
       else if (kind === 'rings') { put('void_ring', cx - 3, cy, 0); put('void_ring', cx + 3, cy, 1); put(DS.light, cx, cy - 3); put(DS.light, cx, cy + 3); }
-      for (let k = 0; k < 4; k++) put(rng.pick(DS.scatter), ...spot(r));
+      for (let k = 0, nS = LY ? Math.round(4 * r.w * r.h / 196) : 4; k < nS; k++) put(rng.pick(DS.scatter), ...spot(r));
     });
+    // a remade dungeon's floor is not clean: damp, grime and moss lie on it here and there (flat, drawn with the floor)
+    if (DS.stain) for (const r of rooms.concat(corridors)) for (let k = 0, n = Math.max(1, Math.round(r.w * r.h / 40)); k < n; k++) {
+      const x = r.x + rng.int(0, r.w - 1), y = r.y + rng.int(0, r.h - 1);
+      if (map.zone[y * N + x] === 9) map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(DS.stain, rng.int(0, 5)), flat: true });
+    }
     // boss hall: the dungeon's columns down both sides
-    { const br = rooms[NR - 1]; for (let k = 0; k < 4; k++) { put(DS.col, br.x + 3 + k * 4, br.y + 3, 0); put(DS.col, br.x + 3 + k * 4, br.y + br.h - 4, 0); } }
+    { const br = rooms[NR - 1], nc = LY ? Math.floor((br.w - 4) / 4) : 4; for (let k = 0; k < nc; k++) { put(DS.col, br.x + 3 + k * 4, br.y + 3, 0); put(DS.col, br.x + 3 + k * 4, br.y + br.h - 4, 0); }
+      // the Hollow King's hall: a ring of candles and skulls round the middle, his forebears' tombs along the far end
+      if (D.id === 'crypt') { const cx = br.x + (br.w >> 1), cy = br.y + (br.h >> 1);
+        for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; put(k % 3 === 2 ? 'cr_skulls' : 'cr_candles', Math.round(cx + Math.cos(a) * 6), Math.round(cy + Math.sin(a) * 6), k); }
+        for (let y = br.y + 5; y < br.y + br.h - 5; y += 4) put('cr_sarcoph', br.x + br.w - 3, y, y % 3);
+        for (let k = 0; k < 8; k++) put(rng.next() < 0.5 ? 'cr_rubble' : 'cr_bones', ...spot(br)); } }
     // corridors: the dungeon's own debris
     corridors.forEach(c2 => { if (rng.next() < 0.6) deco(DS.debris, c2.x + 1, c2.y + 1, rng.int(0, 5), false); });
     // monsters
     const mlvl = D.lvl;
     for (let ri = 1; ri < NR - 1; ri++) {
-      const r = rooms[ri], packs = rng.int(2, 3) + (ri > 5 ? 1 : 0);
+      const r = rooms[ri], packs = Math.round((rng.int(2, 3) + (ri > 5 ? 1 : 0)) * (LY ? r.w * r.h / 196 : 1));
       for (let p = 0; p < packs; p++) {
         const cx = r.x + 2 + rng.range(0, r.w - 4), cy = r.y + 2 + rng.range(0, r.h - 4);
         const elitePack = rng.next() < 0.3, type = rng.pick(D.mons);
@@ -4851,7 +4908,7 @@ function genDungeonBase(di, seed, lvl) {
     for (let k = 0; k < nch && mids.length; k++) {
       const ri = mids.splice(rng.int(0, mids.length - 1), 1)[0], r = rooms[ri];
       let x, y, t = 0;
-      do { x = r.x + 1 + rng.int(0, r.w - 3); y = r.y + 1 + rng.int(0, r.h - 3); } while (map.block[y * N + x] && t++ < 30);
+      do { x = r.x + 1 + rng.int(0, r.w - 3); y = r.y + 1 + rng.int(0, r.h - 3); } while (map.block[y * N + x] && t++ < (LY ? 200 : 30));
       map.block[y * N + x] = 1;
       map.objects.push({ type: 'chest', kind: 'small', x: x + 0.5, y: y + 0.5, name: 'Dread Chest', r: 1.8, lvl: Math.min(100, mlvl + 2), lockReq: Math.min(100, mlvl + 2) });
     }
@@ -5012,7 +5069,9 @@ function genBarracks(di, seed, lvl) {
 const LIGHT_PROPS = {
   brazier: { r: 5, fy: 18 },
   campfire: { r: 8, flame: '#ff9a30', col: '#ff9040', fy: 18 },
-  ghosturn: { r: 5.5, flame: '#8cffa8', col: '#8cffa8', fy: 38 },        // Crypt: green ghostfire
+  ghosturn: { r: 5.5, flame: '#8cffa8', col: '#8cffa8', fy: 38 },        // (Trial Tower) green ghostfire
+  cr_brazier: { r: 6, flame: '#8cffa8', col: '#8cffa8', fy: 33 },       // Crypt: a stone brazier of green ghostfire
+  cr_candles: { r: 3.5, flame: false, col: '#ffcf80' },                  // Crypt: tallow candles (their flames are in the picture)
   ice_lantern: { r: 5.5, flame: false, col: '#9ad8ff' },                 // Frostbound Halls
   forge_brazier: { r: 6, flame: '#ff8a30', col: '#ff8a30', fy: 44 },     // Infernal Forge
   void_orb: { r: 5.5, flame: false, col: '#c080ff' },                    // Sanctum of the Unmaking
@@ -17169,6 +17228,18 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-16j', date: '16 December 2026', title: 'The Crypt of the Hollow King, rebuilt',
+    items: [
+      'The Crypt of the Hollow King has been rebuilt from the ground up: new carved stone walls with burial niches, torn hangings and iron sconces of green ghostfire, and a worn flagstone floor marked by damp, grime and moss.',
+      'Its halls are much larger, with wide passages and rooms that come in square, round and cross shapes, so you are no longer always close to a wall.',
+      'Every room has its own character: rows of tombs, an ossuary heaped with skulls, a candlelit chapel, coffin-lined catacombs, a pillared colonnade, a graveyard of old headstones and a hall where the vault has caved in.',
+      'All of it is new: sarcophagi, coffins (some broken open), cracked columns, stone braziers, candles, headstones and fallen masonry, made for this crypt alone.',
+      'The Hollow King\'s own hall is ringed with candles and skulls, with the tombs of his forebears along the far wall.',
+      'The larger rooms hold more packs of the dead, spread just as thickly as before.',
+      'The crypt floors of the Trial Tower now share the new walls and floor.',
+    ],
+  },
   {
     id: '2026-12-16i', date: '16 December 2026', title: 'Argas and Corra at their counters',
     items: [
