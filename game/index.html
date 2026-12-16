@@ -3070,14 +3070,14 @@ async function loadAssets(progress) {
     // the lava land and the purple land (Blender): their props under the old names, their fortress pieces in place of the
     // old ones (entries by index: rtower / keep 2 and 3 only), their own waystones (ws_lava, ws_void and the lit _on)
     try {
-      const [zw, zp] = await Promise.all([fetch('spr/zones.json?v=2').then(r => r.json()), loadImg('spr/zones.webp?v=2')]);
+      const [zw, zp] = await Promise.all([fetch('spr/zones.json?v=3').then(r => r.json()), loadImg('spr/zones.webp?v=3')]);
       WA.propImg7 = zp;
       for (const k in zw.props) { const old = WA.props[k] ? WA.props[k].slice() : []; for (const i in zw.props[k]) old[+i] = zw.props[k][i]; WA.props[k] = old; }
     } catch (e) { console.warn('zone art load failed', e); }
     // chests and crates (the lockpicking tiers, dungeon, boss and Stash chests: closed and open), the work stations
     // (st_tailoring, st_leatherworking, st_alchemy), the portal gates (pgate, by theme) and the portal swirl (vortex)
     try {
-      const [cw, cp] = await Promise.all([fetch('spr/chests.json?v=3').then(r => r.json()), loadImg('spr/chests.webp?v=3')]);
+      const [cw, cp] = await Promise.all([fetch('spr/chests.json?v=4').then(r => r.json()), loadImg('spr/chests.webp?v=4')]);
       WA.propImg8 = cp; for (const k in cw.props) WA.props[k] = cw.props[k];
     } catch (e) { console.warn('chest art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
@@ -3118,6 +3118,12 @@ async function loadAssets(progress) {
       const [si, vi] = await Promise.all([loadImg('spr/ground_scorched.webp?v=1'), loadImg('spr/ground_void.webp?v=1')]);
       GTEX[6] = pix(si); GTEX[7] = pix(vi);
     } catch (e) { console.warn('zone ground art load failed', e); }
+    // Frostpeak's wind-carved snow and the Dunes' rippled sand (Blender)
+    try {
+      const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
+      const [ni, di] = await Promise.all([loadImg('spr/ground_snow.webp?v=1'), loadImg('spr/ground_sand.webp?v=1')]);
+      GTEX[5] = pix(ni); GTEX[3] = pix(di);
+    } catch (e) { console.warn('snow and sand ground art load failed', e); }
     WA.ready = true; tick();
     ART.decor = {}; ART.iconURL = {};
   } catch (e) { console.warn('art load failed, using drawn art', e); }
@@ -4392,7 +4398,7 @@ function buildTown(map, reserved) {
   const P0 = (dx, dy, type, v = 0, blk = true, extra = {}) => { map.addProp(Object.assign({ x: TX + dx + 0.5, y: TY + dy + 0.5, kind: 'decor', spr: buildDecor(type, v) }, extra)); if (blk) block(dx, dy); };
   const houses = [[-25, -25, 5, 4, 0], [-14, -25, 4, 3, 1], [-25, -15, 4, 4, 3], [5, -25, 5, 4, 1], [15, -25, 5, 3, 0], [19, -15, 4, 4, 2], [-25, 10, 5, 4, 3], [-25, 20, 4, 3, 0], [-14, 20, 4, 4, 2], [12, 19, 5, 4, 3], [22, 9, 3, 4, 1], [-14, 11, 4, 3, 0], [5, 21, 4, 3, 1], [22, -5, 3, 4, 2], [-25, -4, 4, 3, 1], [-6, -26, 4, 3, 3]];
   for (const [x, y, w, h, v] of houses) { block(x, y, w, h); map.addProp({ x: TX + x + w / 2, y: TY + y + h / 2, kind: 'house', spr: buildHouse(w, h, v), house: { x: TX + x, y: TY + y, w, h }, tall: true }); }
-  block(-1, -1, 2, 2); map.addProp({ x: TX, y: TY, kind: 'decor', spr: buildDecor('fountain', 0) });
+  block(-1, -1, 2, 2); map.addProp({ x: TX, y: TY, kind: 'decor', spr: buildDecor('fountain', 0), fountain: true }); // (its water moves: 07_render.js)
   for (const [x, y] of [[-9, -9], [9, -9], [-9, 9], [9, 9]]) { P0(x, y, 'brazier', 0, true, { fire: true }); map.lights.push({ x: TX + x + 0.5, y: TY + y + 0.5, r: 4.5, col: '#ffa040', fire: true }); }
   const O = map.objects;
   O.push({ type: 'stash', x: TX - 4.5, y: TY - 4.5, name: 'Stash', r: 1.8 }); block(-5, -5);
@@ -10269,6 +10275,17 @@ if (typeof SOUNDS !== 'undefined') {
   SOUND_CAT.ventrumble = 'weather'; SOUND_CAT.ventblast = 'weather'; SOUND_LABEL.ventrumble = 'Lava vent rumbling'; SOUND_LABEL.ventblast = 'Lava vent erupting';
 }
 
+// The Scorched Dunes' ruins and columns are of sandstone (Blender: 'ruin_sand', 'pillar_sand'); the other lands keep
+// their grey ones. Only the pictures change (on the pages, once the art is in), never where anything stands.
+function sandRuins(map) {
+  if (map.kind !== 'world' || typeof propSprite !== 'function' || !WA.ready || !WA.props || !WA.props.ruin_sand) return;
+  const swap = {}; for (const [k, n] of [['ruin', 4], ['pillar', 2]]) for (let v = 0; v < n; v++) { const o = buildDecor(k, v); if (o) swap[k + v] = [o, propSprite(k + '_sand', v)]; }
+  for (const p of map.props) {
+    if (!p.spr || p.flat) continue; const z = map.zone[map.idx(Math.floor(p.x), Math.floor(p.y))]; if (z !== 3) continue;
+    for (const key in swap) if (p.spr === swap[key][0] && swap[key][1]) { p.spr = Object.assign({}, swap[key][1], { fp: p.spr.fp }); p._s = null; break; }
+  }
+}
+
 // ===== Rendering =====
 let cv, ctx, lc, lctx, vign;
 const SQ2 = Math.SQRT2;
@@ -10496,6 +10513,7 @@ function render() {
   for (const o of map.objects) if ((o.type === 'chest' || o.type === 'wchest') && o.opened && hasLoot(o)) drawLootGlitter(o, o.kind === 'large' ? 1.8 : 1.3, t);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   // ---- the weather: cloud shadows, rain, snow, ash, embers, motes, blown sand, fog and mist (07y_weather.js)
+  drawSkyLife(map, W, H, t); // (flocks of birds by day, owls at night: 07z_wildlife.js)
   drawWeather(map, W, H, t);
   // ---- lighting
   ctx.setTransform(RS, 0, 0, RS, 0, 0);
@@ -10543,8 +10561,13 @@ function drawProp(pr, pss, p) {
     if (pss.x > sx + 10 && pss.x < sx + spr.c.width - 10 && pss.y - 30 > sy && pss.y - 20 < sy + spr.c.height - (pr.house ? 0 : 20)) alpha = 0.4;
   }
   if (alpha < 1) ctx.globalAlpha = alpha;
-  if (!spr.anim) ctx.drawImage(spr.c, s.x - spr.ax, s.y - spr.ay);   // (an animated prop draws its own frame)
+  const fst = pr.fountain && WA.props && WA.props.fountainfx && propSprite('fountain_still', 0);
+  if (fst) { // Cinderhallow's fountain (Blender): the stone, then its running water, 16 frames a second
+    ctx.drawImage(fst.c, s.x - fst.ax, s.y - fst.ay);
+    const fw = propSprite('fountainfx', Math.floor(G.time * 16) % 16); if (fw) ctx.drawImage(fw.c, s.x - fw.ax, s.y - fw.ay);
+  } else if (!spr.anim) ctx.drawImage(spr.c, s.x - spr.ax, s.y - spr.ay);   // (an animated prop draws its own frame)
   if (alpha < 1) ctx.globalAlpha = 1;
+  if (pr._owl) drawPerchedOwl(pr, s, spr); // (an owl up in this tree at night: 07z_wildlife.js)
   if (pr.falls) drawTownFalls(pr, s, alpha);
   if (pr.fire) drawFlame(s.x, s.y - (pr.fy || 18), 1, (pr.x * 7 + pr.y * 3) % 10, pr.flameCol || (G.map.kind === 'dungeon' ? DUNGEONS[G.map.dungeon].torch : '#ff9a30'));
 }
@@ -10574,7 +10597,7 @@ function stripShadow(src) {
 }
 // the version of a world image to paint right now (used when ground tiles are painted)
 // lands with their own waystone (Blender): zone -> its picture's name
-const WS_ART = { 6: 'ws_lava', 7: 'ws_void' };
+const WS_ART = { 3: 'ws_sand', 5: 'ws_frost', 6: 'ws_lava', 7: 'ws_void' };
 function decorImg(r) { if (GFX.shadows || !r || !r.c || !r.c.getContext) return r && r.c; if (!r.cs) r.cs = r.c; return r.cn || (r.cn = stripShadow(r.cs)); }
 function syncBakedShadows(force) {
   const on = GFX.shadows, recs = Object.values(ART.decor || {});
@@ -11928,7 +11951,9 @@ function drawTownLife(map, t, l, tp, r, b) {
     const fly = bi.st === 'fly', fr = fly ? ((t * 14 + bi.hx) | 0) % 2 : 2, peck = !fly && Math.sin(t * 6 + bi.hx * 9) > 0.8 ? 1.2 : 0;
     if (!fly || bi.z < 200) { ctx.globalAlpha = fly ? Math.max(0, 0.3 - bi.z / 700) : 0.3; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 3, 1.2, 0, 0, 6.28); ctx.fill(); }
     ctx.globalAlpha = fly ? Math.max(0, 1 - bi.z / 260) : 1;
-    ctx.save(); ctx.translate(s.x, s.y - bi.z - 5 + peck); ctx.scale(bi.f * 1.45, 1.45); ctx.drawImage(sp, fr * 12, 0, 12, 12, -6, -7, 12, 12); ctx.restore();
+    const bs = WA.props && WA.props.bird_fly && (fly ? propSprite('bird_fly', ((t * 16 + bi.hx * 3) | 0) % 8) : propSprite('bird_perch', peck ? 1 : (Math.sin(t * 0.7 + bi.hy * 5) > 0.85 ? 2 : 0)));
+    if (bs) { ctx.save(); ctx.translate(s.x, s.y - bi.z); ctx.scale(bi.f * 0.5, 0.5); ctx.drawImage(bs.c, -bs.ax, -bs.ay); ctx.restore(); } // (Blender sparrows, drawn at half their size)
+    else { ctx.save(); ctx.translate(s.x, s.y - bi.z - 5 + peck); ctx.scale(bi.f * 1.45, 1.45); ctx.drawImage(sp, fr * 12, 0, 12, 12, -6, -7, 12, 12); ctx.restore(); }
   }
   ctx.globalAlpha = 1;
 }
@@ -11959,7 +11984,7 @@ function wxRegion() {
   const map = G.map; if (!map) return 'vale';
   if (map.vd) return 'verdrath';
   const z = G.curZone;
-  return z === 2 ? 'swamp' : z === 4 ? 'bone' : z === 3 ? 'dunes' : z === 5 ? 'frost' : z === 6 ? 'hell' : z === 7 ? 'void' : 'vale';
+  return z === 1 ? 'woods' : z === 2 ? 'swamp' : z === 4 ? 'bone' : z === 3 ? 'dunes' : z === 5 ? 'frost' : z === 6 ? 'hell' : z === 7 ? 'void' : 'vale';
 }
 // what each weather is made of (0..1 each): falling things, overlays, how much darker, lightning, wind
 const WX_TYPES = {
@@ -11983,7 +12008,8 @@ const WX_TYPES = {
 const WX_LANDS = {
   vale: [['clear', 42], ['cloudy', 24], ['rain', 15], ['storm', 7], ['fog', 12]],
   swamp: [['mist', 40], ['drizzle', 26], ['cloudy', 18], ['storm', 6], ['clear', 10]],
-  bone: [['fog', 34], ['mist', 18], ['cloudy', 24], ['drizzle', 12], ['clear', 12]],
+  woods: [['rain', 30], ['storm', 12], ['cloudy', 25], ['clear', 23], ['fog', 10]],   // (the Outlaw Woods: the wettest of the green lands)
+  bone: [['fog', 50], ['mist', 25], ['cloudy', 15], ['clear', 10]],   // (the Bonefields: fog and mist, never rain)
   verdrath: [['mist', 45], ['drizzle', 30], ['cloudy', 15], ['clear', 10]],
   dunes: [['clear', 45], ['heat', 33], ['sandstorm', 22]],
   frost: [['snow', 45], ['blizzard', 20], ['clear', 20], ['cloudy', 15]],
@@ -12000,9 +12026,9 @@ function wxNowType(region) { return wxPick(region || wxRegion(), Math.floor(wxSe
 // set from the Staff menu: one land (or every land) gets a chosen weather for a while, for everyone (sent through the
 // Owner's announcement message, so the server needs nothing new: see wxAnnounce)
 const WX_NAMES = { clear: 'Clear', cloudy: 'Cloudy', rain: 'Rain', storm: 'Thunderstorm', fog: 'Fog', mist: 'Mist', drizzle: 'Drizzle', heat: 'Heat haze', sandstorm: 'Sandstorm', snow: 'Snow', blizzard: 'Blizzard', ashfall: 'Ashfall', firestorm: 'Firestorm', calm: 'Calm', motes: 'Void motes', voidstorm: 'Void storm' };
-const WX_LAND_NAMES = { vale: 'Greenwood, Outlaw Woods and the towns', swamp: 'Murkmire Swamp', bone: 'The Bonefields', dunes: 'Scorched Dunes', frost: 'Frostpeak Reaches', hell: 'Ashen Hellscape', void: 'Voidscar Rift', verdrath: 'Verdrath' };
-const WX_STORM = { vale: 'storm', swamp: 'storm', bone: 'storm', verdrath: 'storm', dunes: 'sandstorm', frost: 'blizzard', hell: 'firestorm', void: 'voidstorm' };
-const WX_CALM = { vale: 'clear', swamp: 'clear', bone: 'clear', verdrath: 'clear', dunes: 'clear', frost: 'clear', hell: 'clear', void: 'calm' };
+const WX_LAND_NAMES = { vale: 'Greenwood Vale and the towns', woods: 'Outlaw Woods', swamp: 'Murkmire Swamp', bone: 'The Bonefields', dunes: 'Scorched Dunes', frost: 'Frostpeak Reaches', hell: 'Ashen Hellscape', void: 'Voidscar Rift', verdrath: 'Verdrath' };
+const WX_STORM = { vale: 'storm', woods: 'storm', swamp: 'storm', bone: 'fog', verdrath: 'storm', dunes: 'sandstorm', frost: 'blizzard', hell: 'firestorm', void: 'voidstorm' };
+const WX_CALM = { vale: 'clear', woods: 'clear', swamp: 'clear', bone: 'clear', verdrath: 'clear', dunes: 'clear', frost: 'clear', hell: 'clear', void: 'calm' };
 function wxOverrideType(region) {
   const O = WX.override; if (!O || Date.now() >= O.until || (O.land !== 'all' && O.land !== region)) return null;
   const t = O.land === 'all' ? (O.type === 'storm' ? WX_STORM[region] : O.type === 'clear' ? WX_CALM[region] : O.type) : O.type;
@@ -12228,11 +12254,11 @@ const WXA = {
     if (reg === 'hell' && out) { this.buf('vent_rumble'); this.buf('vent_blast'); } // (ready before the first vent blows)
     this.bed('void', L && reg === 'void' ? 0.2 + 0.2 * (on ? v.mote || 0 : 0) : 0);
     // night: crickets in the green lands, frogs in the swamps, owls now and then; birdsong at dawn
-    const green = reg === 'vale' || reg === 'bone' || reg === 'dunes', wet = reg === 'swamp' || reg === 'verdrath';
+    const green = reg === 'vale' || reg === 'woods' || reg === 'bone' || reg === 'dunes', wet = reg === 'swamp' || reg === 'verdrath';
     this.bed('crickets', N && green ? n * (1 - Math.min(1, rain * 2)) * 0.3 : 0);
     this.bed('frogs', N && wet ? (0.12 + 0.3 * n) * (1 - rain * 0.5) : 0);
-    this.bed('dawn', N && reg === 'vale' && wxIsDawn() ? tw * (1 - Math.min(1, rain * 2)) * 0.4 : 0);
-    if (N && n > 0.6 && (reg === 'vale' || reg === 'bone' || wet) && rain < 0.3) {
+    this.bed('dawn', N && (reg === 'vale' || reg === 'woods') && wxIsDawn() ? tw * (1 - Math.min(1, rain * 2)) * 0.4 : 0);
+    if (N && n > 0.6 && (reg === 'vale' || reg === 'woods' || reg === 'bone' || wet) && rain < 0.3) {
       const now = performance.now(); if (!this.nextOwl) this.nextOwl = now + 8000 + Math.random() * 20000;
       if (now > this.nextOwl) { this.nextOwl = now + 25000 + Math.random() * 45000; const k = (Math.random() * 3) | 0; this.buf('owl_' + k); setTimeout(() => this.one('owl_' + k, 0.32, 0, Math.random() * 1.6 - 0.8), 400); }
     } else this.nextOwl = 0;
@@ -12245,6 +12271,75 @@ SOUND_LABEL.ambweather = 'Rain, wind, blizzards and sandstorms'; SOUND_LABEL.amb
 const WX_PREVIEW = (name, vol, dur) => () => { const b = WXA.buf(name); if (!b) { setTimeout(() => { if (WXA.bufs[name]) WXA.one(name, vol, 0, 0, dur); }, 900); return; } WXA.one(name, vol, 0, 0, dur); };
 SOUNDS.ambweather = WX_PREVIEW('rain_light', 0.6, 5); SOUNDS.ambthunder = WX_PREVIEW('thunder_0', 0.8); SOUNDS.ambnight = WX_PREVIEW('owl_0', 0.6); SOUNDS.ambland = WX_PREVIEW('embers', 0.6, 5);
 if (typeof document !== 'undefined' && typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) setInterval(() => { try { WXA.tick(); } catch (e) { } }, 250);
+
+// ===== Birds in the sky and owls at night (December 2026; Blender: spr/chests.webp 'bird_fly', 'owl_fly', 'owl_perch') =====
+// By day, now and then a small flock of sparrows crosses the sky over the green lands, the swamps, the Bonefields,
+// the dunes and the snow (never in rain, and never in the Hellscape or the Rift). At night owls sit up in some of
+// the trees, blinking and turning their heads, and now and then one glides across on its broad silent wings.
+// Only pictures: nothing here touches the game, and each page draws its own.
+const SKY = { flocks: [], nextFlock: 0, nextOwl: 0, last: 0 };
+const SKY_LANDS = new Set(['vale', 'woods', 'swamp', 'bone', 'dunes', 'frost', 'verdrath']);
+// the trees an owl sits in (about one tree in thirty, in the lands that have owls), found once per map
+function skyOwlTrees(map) {
+  if (map._owlTrees) return map._owlTrees;
+  const rev = new Map(); for (const k in ART.decor) rev.set(ART.decor[k], k);
+  const out = [];
+  for (const p of map.props) {
+    const k = rev.get(p.spr); if (!k || !/^fp_(oak|pine)_/.test(k)) continue;
+    const z = map.zone[map.idx(Math.floor(p.x), Math.floor(p.y))]; if (!(z <= 2 || z === 4 || z === -1)) continue;
+    if (hash2(Math.floor(p.x), Math.floor(p.y), 13) > 0.035) continue;
+    p._owl = { v: hash2(Math.floor(p.x), Math.floor(p.y), 14), pine: /pine/.test(k) }; out.push(p);
+  }
+  return (map._owlTrees = out);
+}
+// drawn with the tree it sits in (drawProp), so it is hidden and shown exactly as the tree is
+function drawPerchedOwl(pr, s, spr) {
+  const n = typeof wxNight === 'function' ? wxNight() : 0; if (n < 0.3 || !WA.props || !WA.props.owl_perch) return;
+  const o = pr._owl, t = G.time + o.v * 50;
+  // mostly still, now and then a blink, now and then a long look to one side
+  const cyc = t % 11, f = cyc > 10.7 ? 1 : cyc > 6 && cyc < 7.6 ? (o.v > 0.5 ? 2 : 3) : (t % 4.3 > 4.15 ? 1 : 0);
+  const sp = propSprite('owl_perch', f); if (!sp) return;
+  const x = s.x + (o.v - 0.5) * 16, y = s.y - spr.ay * (o.pine ? 0.55 : 0.6);
+  ctx.globalAlpha = Math.min(1, (n - 0.3) * 3); ctx.save(); ctx.translate(x, y); ctx.scale(0.7, 0.7); ctx.drawImage(sp.c, -sp.ax, -sp.ay); ctx.restore(); ctx.globalAlpha = 1;
+}
+// flocks and flying owls: in ground-screen space like the weather's particles, high over the land
+function drawSkyLife(map, W, H, t) {
+  const now = performance.now(), dt = Math.min(0.1, SKY.last ? (now - SKY.last) / 1000 : 0.016); SKY.last = now;
+  if (typeof wxOutdoor !== 'function' || !wxOutdoor(map) || !WA.props || !WA.props.bird_fly) { SKY.flocks.length = 0; return; }
+  if (map.kind === 'world') skyOwlTrees(map);
+  const reg = wxRegion(), n = wxNight(), rain = (WX.v && WX.v.rain) || 0, z = G.zoom;
+  const l = G.cam.x / z, tp = G.cam.y / z, r = (G.cam.x + W) / z, b = (G.cam.y + H) / z;
+  const okLand = SKY_LANDS.has(reg) && rain < 0.35 && (WX.v.blizz || 0) < 0.4 && (WX.v.sand || 0) < 0.4;
+  if (!SKY.nextFlock) SKY.nextFlock = now + 6000 + Math.random() * 10000;
+  if (okLand && n < 0.35 && now > SKY.nextFlock && SKY.flocks.length < 2) { // a flock of sparrows
+    SKY.nextFlock = now + 16000 + Math.random() * 22000;
+    const dir = Math.random() < 0.5 ? 1 : -1, cnt = 5 + (Math.random() * 5 | 0), y0 = tp + (b - tp) * (0.15 + Math.random() * 0.5), sp = 75 + Math.random() * 35, birds = [];
+    for (let i = 0; i < cnt; i++) birds.push({ dx: -dir * (i * 14 + Math.random() * 10), dy: (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 9 + (Math.random() - 0.5) * 8, ph: Math.random() * 8, glide: 0 });
+    SKY.flocks.push({ kind: 'bird', x: dir > 0 ? l - 40 : r + 40, y: y0, vx: dir * sp, vy: (Math.random() - 0.5) * 12, birds, wob: Math.random() * 6 });
+  }
+  if (!SKY.nextOwl) SKY.nextOwl = now + 20000 + Math.random() * 30000;
+  if (okLand && n > 0.6 && now > SKY.nextOwl && reg !== 'dunes' && reg !== 'frost') { // an owl, gliding past
+    SKY.nextOwl = now + 35000 + Math.random() * 45000;
+    const dir = Math.random() < 0.5 ? 1 : -1;
+    SKY.flocks.push({ kind: 'owl', x: dir > 0 ? l - 60 : r + 60, y: tp + (b - tp) * (0.25 + Math.random() * 0.45), vx: dir * 55, vy: (Math.random() - 0.5) * 10, birds: [{ dx: 0, dy: 0, ph: 0, glide: 0 }], wob: Math.random() * 6 });
+  }
+  ctx.setTransform(RS, 0, 0, RS, 0, 0);
+  const keep = [];
+  for (const F of SKY.flocks) {
+    F.x += F.vx * dt; F.y += (F.vy + Math.sin(t * 0.7 + F.wob) * 6) * dt;
+    if ((F.vx > 0 && F.x > r + 260) || (F.vx < 0 && F.x < l - 260)) continue; keep.push(F);
+    const face = F.vx > 0 ? 1 : -1, key = F.kind === 'owl' ? 'owl_fly' : 'bird_fly';
+    for (const B of F.birds) {
+      // beats, then a short glide with the wings held out (frame 2), as small birds do
+      B.ph += dt * (F.kind === 'owl' ? 7 : 16);
+      const cyc = (B.ph / 8) % 3, fr = F.kind === 'owl' ? (cyc > 2 ? 2 : (B.ph | 0) % 8) : (cyc > 2.2 ? 2 : (B.ph | 0) % 8);
+      const sp = propSprite(key, fr); if (!sp) continue;
+      const x = (F.x + B.dx) * z - G.cam.x, y = (F.y + B.dy + Math.sin(t * 2 + B.dx) * 2) * z - G.cam.y, k = 0.5 * z * (F.kind === 'owl' ? 1.4 : 1.15);
+      ctx.save(); ctx.translate(x, y); ctx.scale(face * k, k); ctx.drawImage(sp.c, -sp.ax, -sp.ay); ctx.restore();
+    }
+  }
+  SKY.flocks = keep;
+}
 
 // ===== DOM UI =====
 const $ = id => document.getElementById(id);
@@ -16035,6 +16130,7 @@ function placeProfNodes(map) {
   if (typeof tlFixStalls === 'function') tlFixStalls(map); // (merchants behind their stalls' counters)
   if (typeof tlClearBehindHouses === 'function') tlClearBehindHouses(map); // (nothing left standing hidden behind a house)
   if (typeof placeVents === 'function') placeVents(map); // (the lava vents of the Ashen Hellscape: never blocking, so nothing else moves)
+  if (typeof sandRuins === 'function') sandRuins(map); // (the Dunes' sandstone ruins: pictures only)
 }
 // fishing spots: on the water (lakes, rivers; lava and the abyss further out) right beside open shore, about 12 per zone,
 // well apart. Placed after everything else, with an RNG of their own, so nothing else in the world moves.
@@ -16763,6 +16859,16 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-16b', date: '16 December 2026', title: 'A new look for Frostpeak and the Scorched Dunes; birds, owls and a running fountain',
+    items: [
+      'Frostpeak Reaches has new ground of wind-carved snow, and everything in it is new: boulders with snow settled on them, clusters of blue ice crystals, old granite columns swallowed by ice, ice lanterns, snowdrifts and frost-rimed warrior statues. Its fortresses are of cold blue-grey granite with snow on every ledge, icicles and deep blue flags, and its waystones are ringed with ice crystals.',
+      'The Scorched Dunes have new rippled sand, tall ribbed cacti, sandstone columns standing and fallen, clay urns spilling gold and sun-bleached bones. Their fortresses are of sandstone with terracotta domes and faded red cloth, and their waystones have golden runes.',
+      'The fountain in Cinderhallow now runs: water wells up from the top, pours over the upper basin in streams and ripples out across the pool.',
+      'By day small flocks of sparrows fly over the land, and the sparrows in town are new. At night owls sit up in some of the trees, blinking and turning their heads, and now and then one glides past.',
+      'The Bonefields no longer get rain: fog and mist hang over them instead. The Outlaw Woods have their own weather now, the wettest of the green lands.',
+    ],
+  },
   {
     id: '2026-12-16a', date: '16 December 2026', title: 'Lava vents in the Ashen Hellscape',
     items: [
