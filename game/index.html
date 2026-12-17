@@ -3036,7 +3036,7 @@ function rigPortrait(rig, size, bg, full) {
 
 // ===== World art, ground textures and icons (from FLARE, CC-BY-SA 3.0) =====
 const WA = { ready: false, props: null, propImg: null, ground: null, icons: null, abil: null, abilIdx: {} };
-const DUN_FLOORS = [[10, 'floor_crypt.webp'], [11, 'floor_frost.webp'], [12, 'floor_forge.webp'], [13, 'floor_void.webp'], [19, 'floor_barracks.webp']]; // (each remade dungeon's floor: ground type, picture)
+const DUN_FLOORS = [[10, 'floor_crypt.webp'], [11, 'floor_frost.webp'], [12, 'floor_forge.webp'], [13, 'floor_void.webp'], [19, 'floor_barracks.webp'], [20, 'floor_tomb.webp']]; // (each remade dungeon's floor: ground type, picture)
 let GTEX = null, GTEX_TOWNROAD = null, GTEX_ROADZ = null, GTEX_SQUARE = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
 function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { if (window.createImageBitmap) createImageBitmap(im, { premultiplyAlpha: 'none' }).then(res, () => res(im)); else res(im); }; im.onerror = rej; im.src = src; }); }
 async function loadAssets(progress) {
@@ -3120,7 +3120,7 @@ async function loadAssets(progress) {
     // the dungeons, remade in Blender (December 2026): their walls and things (atlas 9) and their floors
     try {
       const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
-      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=8').then(r => r.json()), loadImg('spr/dungeons.webp?v=8')]);
+      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=9').then(r => r.json()), loadImg('spr/dungeons.webp?v=9')]);
       WA.propImg10 = di; for (const k in dj.props) WA.props[k] = dj.props[k];
       for (const [t, f] of DUN_FLOORS) GTEX[t] = pix(await loadImg('spr/' + f + '?v=1'));
     } catch (e) { console.warn('dungeon art load failed', e); }
@@ -3721,7 +3721,7 @@ function stepChunkJob(J, ms) {
   return { c, ox, oy, d: renderDecorLayer(map, cx, cy, ox0, oy0, W0, H0) };
 }
 // standing things that hide what is behind them (they fade when you walk behind them)
-const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'cr_skullpillar', 'cr_gibbet', 'cr_bell', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fr_banner', 'fr_well', 'fo_col', 'fo_chainpost', 'fo_tools', 'vo_obelisk', 'vo_gate', 'vo_crystal', 'vo_orb', 'vo_lectern', 'vo_hover', 'vo_mirror', 'vo_prison', 'vo_runestone', 'vo_chains', 'bar_lantern', 'bar_standard', 'bar_dummy', 'bar_pillar', 'bar_locker', 'bar_armor', 'bar_target', 'bar_weapbarrel', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone']);
+const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'cr_skullpillar', 'cr_gibbet', 'cr_bell', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fr_banner', 'fr_well', 'fo_col', 'fo_chainpost', 'fo_tools', 'vo_obelisk', 'vo_gate', 'vo_crystal', 'vo_orb', 'vo_lectern', 'vo_hover', 'vo_mirror', 'vo_prison', 'vo_runestone', 'vo_chains', 'bar_lantern', 'bar_standard', 'bar_dummy', 'bar_pillar', 'tb_col', 'tb_lamp', 'tb_pharaoh', 'tb_scrolls', 'bar_locker', 'bar_armor', 'bar_target', 'bar_weapbarrel', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone']);
 const FLAT_DECOR = new Set(['bush', 'reeds', 'bones', 'flowers', 'rock', 'icerock', 'lavarock', 'rock_void', 'stump', 'cr_bones', 'fr_drift', 'fo_ash', 'bar_bones', 'bar_sacks']);
 const DECOR_PAD = { x: 90, t: 150, b: 30 };
 function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
@@ -4628,6 +4628,7 @@ const DUN_LAYOUT = {
   frost: { N: 180, room: [16, 21], boss: 24, cor: 4, len: [5, 8], shapes: ['box', 'round', 'round', 'cross'] },
   forge: { N: 180, room: [16, 21], boss: 24, cor: 4, len: [5, 8], shapes: ['box', 'box', 'cross', 'round'] },
   barracks: { solo: true },   // (its own plan: genBarracks)
+  tomb: { solo: true },       // (its own plan: genTomb)
   void: { N: 180, room: [16, 21], boss: 25, cor: 4, len: [5, 8], shapes: ['round', 'round', 'cross', 'box'] },
 };
 function genDungeon(di, seed, lvl) {
@@ -5194,7 +5195,9 @@ const LIGHT_PROPS = {
   fo_brazier: { r: 6.5, flame: '#ff8a30', col: '#ff8a30', fy: 40 },      // Infernal Forge: an iron brazier heaped with coal
   vo_orb: { r: 6, flame: false, col: '#c080ff' },
   vo_brazier: { r: 5.5, flame: '#c070ff', col: '#c080ff', fy: 32 },     // Sanctum: a bronze brazier of violet fire
-  bar_lantern: { r: 5.5, flame: false, col: '#ffc878' },                  // Sunken Barracks: an iron lantern on a post                        // Sanctum of the Unmaking: a violet orb over a bronze tripod
+  bar_lantern: { r: 5.5, flame: false, col: '#ffc878' },
+  tb_lamp: { r: 5.5, flame: false, col: '#ffc070' },                      // Tomb of the Sand King: a bronze lamp-stand
+  tb_brazier: { r: 6, flame: '#ffa040', col: '#ffb050', fy: 34 },       // Tomb of the Sand King: a bronze brazier on lion's feet                  // Sunken Barracks: an iron lantern on a post                        // Sanctum of the Unmaking: a violet orb over a bronze tripod
   ice_lantern: { r: 5.5, flame: false, col: '#9ad8ff' },                 // Frostbound Halls
   forge_brazier: { r: 6, flame: '#ff8a30', col: '#ff8a30', fy: 44 },     // Infernal Forge
   void_orb: { r: 5.5, flame: false, col: '#c080ff' },                    // Sanctum of the Unmaking
@@ -5318,47 +5321,87 @@ function soloSpots(map, rng, n, gap, avoid, keep) {
 // Entry hall in the south -> outer ring -> burial niches (only two of them open onto the inner ring) -> inner ring ->
 // the Sand King's chamber in the middle -> the treasury behind a sealed gate.
 function genTomb(di, seed, lvl) {
-  const D = DUNGEONS[di], rng = new RNG(seed), N = 100, map = new GameMap(N, N, 'dungeon'); map.deferWalls = true;
+  // (remade December 2026: wider rings, bigger burial niches and chamber, its own furnishings; before the 1.6x enlargement)
+  const D = DUNGEONS[di], rng = new RNG(seed), N = 124, map = new GameMap(N, N, 'dungeon'); map.deferWalls = true;
   map.theme = D.floor; map.dungeon = di; map.spawns = []; map.waystones = []; map.solo = true; map.lvl = lvl;
   const K = soloKit(map, D, rng, lvl), { carve, deco, furn, pack } = K;
   const ring = (a, b, w) => { carve(a, a, b - a, w); carve(a, b - w, b - a, w); carve(a, a, w, b - a); carve(b - w, a, w, b - a); };
-  ring(12, 88, 4);                        // outer ring 12..87
-  ring(30, 70, 4);                        // inner ring 30..69
-  carve(42, 42, 16, 16);                  // burial chamber
-  carve(46, 35, 8, 6);                    // treasury (sealed)
-  carve(48, 41, 3, 1);                    // gate passage
-  carve(48, 58, 4, 8);                    // chamber <- inner ring (south)
-  carve(46, 91, 8, 7); carve(48, 88, 4, 3); // entry hall + passage to the outer ring
-  // burial niches in the band between the rings: N, S, E, W and the four corners
-  const niches = [[45, 18, 'N'], [45, 74, 'S'], [18, 45, 'W'], [74, 45, 'E'], [18, 18, 'NW'], [74, 18, 'NE'], [18, 74, 'SW'], [74, 74, 'SE']];
+  const O0 = 12, O1 = 112, I0 = 38, I1 = 86, RW = 6;
+  ring(O0, O1, RW);                       // outer ring 12..111
+  ring(I0, I1, RW);                       // inner ring 38..85
+  carve(52, 52, 20, 20);                  // burial chamber 52..71
+  carve(56, 45, 12, 6);                   // treasury (sealed) 45..50
+  carve(60, 51, 3, 1);                    // gate passage
+  carve(60, 72, 4, 8);                    // chamber <- inner ring (south)
+  carve(57, 115, 10, 7); carve(60, 112, 4, 3); // entry hall + passage to the outer ring
+  // burial niches in the band between the rings: N, S, E, W and the four corners (x, y, w, h, side)
+  const niches = [[56, 22, 13, 11, 'N'], [56, 90, 13, 11, 'S'], [22, 56, 11, 13, 'W'], [91, 56, 11, 13, 'E'], [22, 22, 13, 11, 'NW'], [89, 22, 13, 11, 'NE'], [22, 90, 13, 11, 'SW'], [89, 90, 13, 11, 'SE']];
   const through = rng.next() < 0.5 ? ['N', 'E'] : ['W', 'S'];
-  for (const [x, y, k] of niches) {
-    carve(x, y, 9, 8);
-    // door to the outer ring
-    if (k === 'N' || k === 'NW' || k === 'NE') carve(x + 3, 16, 3, 2); else if (k === 'S' || k === 'SW' || k === 'SE') carve(x + 3, 82, 3, 2);
-    else if (k === 'W') carve(16, y + 3, 2, 3); else carve(82, y + 3, 2, 3);
+  for (const [x, y, w, h, k] of niches) {
+    carve(x, y, w, h);
+    if (k === 'N' || k === 'NW' || k === 'NE') carve(x + 5, 18, 3, 4); else if (k === 'S' || k === 'SW' || k === 'SE') carve(x + 5, 101, 3, 5);
+    else if (k === 'W') carve(18, y + 5, 4, 3); else carve(102, y + 5, 4, 3);
     // only two niches open through to the inner ring: you have to find them
-    if (through.includes(k)) { if (k === 'N') carve(x + 3, 26, 3, 4); if (k === 'S') carve(x + 3, 82 - 12, 3, 4); if (k === 'W') carve(27, y + 3, 3, 3); if (k === 'E') carve(70, y + 3, 4, 3); }
+    if (through.includes(k)) { if (k === 'N') carve(x + 5, 33, 3, 5); if (k === 'S') carve(x + 5, 86, 3, 4); if (k === 'W') carve(33, y + 5, 5, 3); if (k === 'E') carve(86, y + 5, 5, 3); }
   }
   soloWalls(map, D);
-  // dressing: pillars along the rings, sarcophagi and urns in the niches, statues in the chamber
-  for (let t = 16; t < 84; t += 7) { deco('sand_col', t, 12, 0); deco('sand_col', t, 87, 0); deco('sand_col', 12, t, 0); deco('sand_col', 87, t, 0); }
-  for (let t = 19; t < 81; t += 14) { deco('oil_lamp', t, 12, 0, true, true); deco('oil_lamp', t, 87, 0, true, true); deco('oil_lamp', 12, t, 0, true, true); deco('oil_lamp', 87, t, 0, true, true); }
-  for (let t = 33; t < 68; t += 8) { deco('oil_lamp', t, 30, 0, true, true); deco('oil_lamp', 30, t, 0, true, true); }
-  for (const [x, y] of niches) { deco('tomb', x + 1, y + 1, rng.int(0, 5)); deco('tomb', x + 7, y + 1, rng.int(0, 5)); deco('gold_urn', x + 1, y + 6, rng.int(0, 1)); deco('gold_urn', x + 7, y + 6, rng.int(0, 1)); deco('bones', x + 4, y + 4, rng.int(0, 5), false); deco('oil_lamp', x + 4, y + 1, 0, true, true); }
-  for (const [dx, dy] of [[1, 1], [14, 1], [1, 14], [14, 14]]) deco('scarab', 42 + dx, 42 + dy, 0);
-  deco('oil_lamp', 44, 44, 0, true, true); deco('oil_lamp', 55, 44, 0, true, true);
-  for (let k = 0; k < 18; k++) deco('bones', rng.int(13, 86), rng.int(13, 86), rng.int(0, 5), false);
-  // monsters: packs in the niches and along both rings, a patrol circling the outer ring
-  for (const [x, y] of niches) pack(x + 4.5, y + 4, rng.int(1, 3), rng.next() < 0.25);
-  for (const [x, y] of soloSpots(map, rng, 22, 9, [[50, 94, 12], [50, 50, 11], [50, 37, 6]], (x, y) => !(x >= 42 && x < 58 && y >= 42 && y < 58))) pack(x + 0.5, y + 0.5, rng.int(1, 2), rng.next() < 0.15);
-  const route = [{ x: 14, y: 14 }, { x: 85.5, y: 14 }, { x: 85.5, y: 85.5 }, { x: 14, y: 85.5 }].map(p => ({ x: p.x, y: p.y }));
-  for (let j = 0; j < 2; j++) map.spawns.push({ type: D.mons[j], lvl: K.LV(0), x: 14 + j, y: 14.5, patrol: route, pOff: [j * 0.9, j * 0.4], noRespawn: true, soft: true });
-  // shuffled with the dungeon's own random numbers (a sort with a random comparison came out differently per browser)
-  const pool = niches.filter(n => !through.includes(n[2]));
+  const stain = (x, y) => { if (map.zone[y * N + x] === 9) map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor('tb_stain', rng.int(0, 5)), flat: true }); };
+  // the rings: columns along their outer edge, lamps, sand blown in, now and then something left behind
+  for (let t = 18; t < 108; t += 8) { deco('tb_col', t, O0, t % 3 === 0 ? 1 : 0); deco('tb_col', t, O1 - 1, 0); deco('tb_col', O0, t, 0); deco('tb_col', O1 - 1, t, t % 3 === 0 ? 1 : 0); }
+  for (let t = 22; t < 104; t += 16) { deco('tb_lamp', t, O0, 0, true, true); deco('tb_lamp', t, O1 - 1, 0, true, true); deco('tb_lamp', O0, t, 0, true, true); deco('tb_lamp', O1 - 1, t, 0, true, true); }
+  for (let t = 42; t < 84; t += 10) { deco('tb_lamp', t, I0, 0, true, true); deco('tb_lamp', I0, t, 0, true, true); deco('tb_col', t + 4, I0, 0); deco('tb_col', I0, t + 4, 0); }
+  const ringT = (x, y) => (x < O0 + RW || x >= O1 - RW || y < O0 + RW || y >= O1 - RW) || (x >= I0 && x < I1 && y >= I0 && y < I1 && (x < I0 + RW || x >= I1 - RW || y < I0 + RW || y >= I1 - RW));
+  const ringSpot = () => { for (let t = 0; t < 50; t++) { const x = rng.int(O0 + 1, O1 - 2), y = rng.int(O0 + 1, O1 - 2); if (ringT(x, y) && !map.block[y * N + x] && !((x >= 58 && x <= 66) && y >= 104)) return [x, y]; } return [-1, -1]; };
+  for (let k = 0; k < 16; k++) { const [x, y] = ringSpot(), t = rng.pick(['tb_sand', 'tb_sand', 'tb_rubble', 'tb_bones', 'tb_goldurn']); if (x >= 0) deco(t, x, y, rng.int(0, 1), t !== 'tb_sand' && t !== 'tb_bones'); }
+  for (let k = 0; k < 40; k++) { const [x, y] = ringSpot(); if (x >= 0) stain(x, y); }
+  // the chests go in niches that do not open through (shuffled with the dungeon's own random numbers); chosen first so the
+  // niches' furnishings keep off their tiles
+  const pool = niches.filter(n => !through.includes(n[4]));
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rng.next() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const chests = pool.slice(0, rng.int(2, 4)).map(([x, y]) => [x + 7, y + 6]);
-  soloFinish(map, D, K, { stairs: { x: 47, y: 94 }, boss: { x: 50, y: 50 }, leave: { x: 44.5, y: 56.5 }, gate: [[48, 41], [49, 41], [50, 41]], gateDir: 'S', vault: { x: 50, y: 37.5 }, chests });
+  const chests = pool.slice(0, rng.int(2, 4)).map(([x, y, w, h]) => [x + w - 3, y + h - 2]), chestT = new Set(chests.map(([x, y]) => y * N + x));
+  // each niche is its own: a different burial in each, dealt like cards
+  const KINDS = ['royal', 'canopic', 'robbed', 'embalming', 'chariots', 'archive', 'offerings', 'guardians'];
+  for (let i = KINDS.length - 1; i > 0; i--) { const j = rng.int(0, i); [KINDS[i], KINDS[j]] = [KINDS[j], KINDS[i]]; }
+  niches.forEach(([x, y, w, h], ni) => {
+    const kind = KINDS[ni], cx = x + (w >> 1), cy = y + (h >> 1);
+    const spot = () => { for (let t = 0; t < 30; t++) { const tx = x + 1 + rng.int(0, w - 3), ty = y + 1 + rng.int(0, h - 3); if (!map.block[ty * N + tx] && !chestT.has(ty * N + tx) && Math.abs(tx - cx) + Math.abs(ty - cy) > 1) return [tx, ty]; } return [-1, -1]; };
+    const some = (list, n) => { for (let k = 0; k < n; k++) { const [t, v] = rng.pick(list); const [tx, ty] = spot(); if (tx >= 0) deco(t, tx, ty, v); } };
+    deco('tb_lamp', x + 1, y + 1, 0, true, true); deco('tb_lamp', x + w - 2, y + 1, 0, true, true);
+    if (kind === 'royal') { deco('tb_sarcoph', cx, cy - 1, 0); deco('tb_jackal', cx - 3, cy - 2, 0); deco('tb_jackal', cx + 3, cy - 2, 0); some([['tb_goldurn', 0], ['tb_treasure', 0], ['tb_canopic', 0]], 4); }
+    else if (kind === 'canopic') { for (let k = 0; k < 4; k++) deco('tb_canopic', x + 2 + k * 3, y + 2, 0); deco('tb_sarcoph', cx, cy + 1, 0); some([['tb_goldurn', 1], ['tb_offering', 0]], 3); }
+    else if (kind === 'robbed') { deco('tb_sarcoph', cx, cy, 1); some([['tb_bones', 0], ['tb_bones', 1], ['tb_rubble', 0], ['tb_sand', 1], ['tb_goldurn', 1]], 7); }
+    else if (kind === 'embalming') { deco('tb_mummy', cx - 2, cy, 0); deco('tb_mummy', cx + 2, cy, 0); deco('tb_offering', cx, cy - 3, 0); some([['tb_canopic', 0], ['tb_brazier', 0], ['tb_goldurn', 0]], 3); }
+    else if (kind === 'chariots') { deco('tb_chariot', cx - 3, cy, 0); deco('tb_chariot', cx + 3, cy, 1); some([['tb_treasure', 0], ['tb_goldurn', 0], ['tb_sand', 0]], 4); }
+    else if (kind === 'archive') { for (let k = 0; k < 3; k++) deco('tb_scrolls', x + 2 + k * 4, y + 2, 0); deco('tb_offering', cx, cy + 1, 0); some([['tb_canopic', 0], ['tb_bones', 0], ['tb_sand', 0]], 3); }
+    else if (kind === 'offerings') { for (let k = 0; k < 3; k++) deco('tb_offering', x + 2 + k * 4, cy, 0); deco('tb_scarab', cx, y + 2, 0); some([['tb_goldurn', 0], ['tb_goldurn', 1], ['tb_brazier', 0]], 4); }
+    else { deco('tb_pharaoh', cx, y + 2, 0); deco('tb_jackal', cx - 4, cy + 1, 0); deco('tb_jackal', cx + 4, cy + 1, 0); some([['tb_col', 0], ['tb_sand', 1]], 3); }
+    // every niche: columns at its foot, more of its own things about it, sand in the corners
+    deco('tb_col', x + 1, y + h - 2, 0); deco('tb_col', x + w - 2, y + h - 2, 1);
+    const MORE = { royal: [['tb_goldurn', 0], ['tb_treasure', 0], ['tb_canopic', 0], ['tb_offering', 0]], canopic: [['tb_canopic', 0], ['tb_goldurn', 1], ['tb_offering', 0]],
+      robbed: [['tb_bones', 0], ['tb_rubble', 1], ['tb_sand', 0], ['tb_goldurn', 1]], embalming: [['tb_canopic', 0], ['tb_offering', 0], ['tb_bones', 1], ['tb_goldurn', 0]],
+      chariots: [['tb_treasure', 0], ['tb_goldurn', 0], ['tb_sand', 1], ['tb_scarab', 0]], archive: [['tb_scrolls', 0], ['tb_canopic', 0], ['tb_sand', 0], ['tb_bones', 0]],
+      offerings: [['tb_offering', 0], ['tb_goldurn', 0], ['tb_treasure', 0]], guardians: [['tb_jackal', 0], ['tb_scarab', 0], ['tb_sand', 1], ['tb_goldurn', 0]] }[kind];
+    some(MORE, 6); deco('tb_lamp', x + 1, cy, 0, true, true); deco('tb_lamp', x + w - 2, cy, 0, true, true);
+    for (let k = 0; k < 5; k++) stain(x + 1 + rng.int(0, w - 3), y + 1 + rng.int(0, h - 3));
+  });
+  // the burial chamber: the king's own statue at its head, his guardians, treasure, braziers in the corners
+  deco('tb_pharaoh', 57, 53, 0); deco('tb_pharaoh', 66, 53, 0);
+  for (const [dx, dy] of [[1, 1], [18, 1], [1, 18], [18, 18]]) deco('tb_brazier', 52 + dx, 52 + dy, 0, true, true);
+  for (const [dx, dy] of [[3, 6], [16, 6], [3, 13], [16, 13]]) deco('tb_jackal', 52 + dx, 52 + dy, 0);
+  for (const [dx, dy] of [[1, 9], [18, 9]]) deco('tb_scarab', 52 + dx, 52 + dy, 0);
+  for (const [dx, dy] of [[5, 2], [14, 2], [2, 16], [17, 16]]) deco('tb_treasure', 52 + dx, 52 + dy, 0);
+  for (let t = 56; t < 70; t += 4) { deco('tb_col', 54, t, 0); deco('tb_col', 69, t, 0); }                           // two rows of columns down its sides
+  for (const [dx, dy] of [[6, 4], [13, 4], [7, 17], [12, 17]]) deco(rng.next() < 0.5 ? 'tb_goldurn' : 'tb_offering', 52 + dx, 52 + dy, rng.int(0, 1));
+  deco('tb_chariot', 56, 70, 0); deco('tb_canopic', 67, 70, 0); deco('tb_lamp', 57, 60, 0, true, true); deco('tb_lamp', 66, 60, 0, true, true);
+  for (let k = 0; k < 10; k++) stain(rng.int(53, 70), rng.int(53, 70));
+  // entry hall
+  deco('tb_lamp', 58, 116, 0, true, true); deco('tb_lamp', 65, 116, 0, true, true); deco('tb_col', 58, 120, 0); deco('tb_col', 65, 120, 1); deco('tb_sand', 63, 120, 0);
+  // monsters: packs in the niches and along both rings, a patrol circling the outer ring
+  for (const [x, y, w, h] of niches) pack(x + (w >> 1) - 2.5, y + (h >> 1) + 2.5, rng.int(2, 3), rng.next() < 0.25);
+  for (const [x, y] of soloSpots(map, rng, 20, 11, [[62, 118, 12], [62, 62, 13], [62, 48, 7]], (x, y) => !(x >= 52 && x < 72 && y >= 52 && y < 72))) pack(x + 0.5, y + 0.5, rng.int(1, 2), rng.next() < 0.15);
+  const route = [{ x: 15, y: 15 }, { x: 108.5, y: 15 }, { x: 108.5, y: 108.5 }, { x: 15, y: 108.5 }];
+  for (let j = 0; j < 2; j++) map.spawns.push({ type: D.mons[j], lvl: K.LV(0), x: 15 + j, y: 15.5, patrol: route, pOff: [j * 0.9, j * 0.4], noRespawn: true, soft: true });
+  soloFinish(map, D, K, { stairs: { x: 59, y: 118 }, boss: { x: 62, y: 62 }, leave: { x: 55.5, y: 69.5 }, gate: [[60, 51], [61, 51], [62, 51]], gateDir: 'S', vault: { x: 62, y: 47.5 }, chests });
   map.rooms = [];
   return map;
 }
@@ -17351,6 +17394,19 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-17f', date: '17 December 2026', title: 'The Tomb of the Sand King, rebuilt',
+    items: [
+      'The Tomb of the Sand King has been rebuilt: walls of warm sandstone under a frieze of glyphs painted in ochre and lapis, lamps burning in niches, painted processions and false doors for the spirits of the dead, over great slabs of sandstone with the sand blown in between them.',
+      'The tomb is much larger: wider rings, burial niches twice the size, a greater burial chamber and a hall at its entrance. Only two of the niches still break through to the inner ring.',
+      'Every niche holds a different burial: the king\'s own, the canopic chamber, a robbed tomb, the embalming room, the chariots, the archive of scrolls, the hall of offerings and the guardians.',
+      'All of it is new and made for the tomb alone: painted columns, bronze lamp-stands and braziers, coffins in the shape of the dead, canopic jars, gold urns, heaps of treasure, a seated king in stone, jackal guardians, a great scarab, offering tables, war-chariots, mummies, a cupboard of scrolls, fallen stone, drifted sand and the bones of robbers who never got out.',
+      'The larger tomb holds more of the dead, spread just as thickly as before, and the patrol still walks the outer ring.',
+      'The Burial Urns now really are found in the niches, two to four of them in every run.',
+      'The tomb has chests of its own: painted cedar burial chests, and the Sand King\'s treasury, covered in gold leaf with a winged scarab of lapis on its front.',
+      'The tomb floors of the Trial Tower now share the new walls, floor and chests.',
+    ],
+  },
   {
     id: '2026-12-17e', date: '17 December 2026', title: 'More to find in the four great dungeons',
     items: [
