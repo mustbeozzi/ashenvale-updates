@@ -3036,7 +3036,7 @@ function rigPortrait(rig, size, bg, full) {
 
 // ===== World art, ground textures and icons (from FLARE, CC-BY-SA 3.0) =====
 const WA = { ready: false, props: null, propImg: null, ground: null, icons: null, abil: null, abilIdx: {} };
-const DUN_FLOORS = [[10, 'floor_crypt.webp'], [11, 'floor_frost.webp'], [12, 'floor_forge.webp'], [13, 'floor_void.webp'], [19, 'floor_barracks.webp'], [20, 'floor_tomb.webp']]; // (each remade dungeon's floor: ground type, picture)
+const DUN_FLOORS = [[10, 'floor_crypt.webp'], [11, 'floor_frost.webp'], [12, 'floor_forge.webp'], [13, 'floor_void.webp'], [19, 'floor_barracks.webp'], [20, 'floor_tomb.webp'], [21, 'floor_rime.webp']]; // (each remade dungeon's floor: ground type, picture)
 let GTEX = null, GTEX_TOWNROAD = null, GTEX_ROADZ = null, GTEX_SQUARE = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
 function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { if (window.createImageBitmap) createImageBitmap(im, { premultiplyAlpha: 'none' }).then(res, () => res(im)); else res(im); }; im.onerror = rej; im.src = src; }); }
 async function loadAssets(progress) {
@@ -3120,7 +3120,7 @@ async function loadAssets(progress) {
     // the dungeons, remade in Blender (December 2026): their walls and things (atlas 9) and their floors
     try {
       const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
-      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=9').then(r => r.json()), loadImg('spr/dungeons.webp?v=9')]);
+      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=10').then(r => r.json()), loadImg('spr/dungeons.webp?v=10')]);
       WA.propImg10 = di; for (const k in dj.props) WA.props[k] = dj.props[k];
       for (const [t, f] of DUN_FLOORS) GTEX[t] = pix(await loadImg('spr/' + f + '?v=1'));
     } catch (e) { console.warn('dungeon art load failed', e); }
@@ -3721,7 +3721,7 @@ function stepChunkJob(J, ms) {
   return { c, ox, oy, d: renderDecorLayer(map, cx, cy, ox0, oy0, W0, H0) };
 }
 // standing things that hide what is behind them (they fade when you walk behind them)
-const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'cr_skullpillar', 'cr_gibbet', 'cr_bell', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fr_banner', 'fr_well', 'fo_col', 'fo_chainpost', 'fo_tools', 'vo_obelisk', 'vo_gate', 'vo_crystal', 'vo_orb', 'vo_lectern', 'vo_hover', 'vo_mirror', 'vo_prison', 'vo_runestone', 'vo_chains', 'bar_lantern', 'bar_standard', 'bar_dummy', 'bar_pillar', 'tb_col', 'tb_lamp', 'tb_pharaoh', 'tb_scrolls', 'bar_locker', 'bar_armor', 'bar_target', 'bar_weapbarrel', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone']);
+const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'cr_skullpillar', 'cr_gibbet', 'cr_bell', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fr_banner', 'fr_well', 'fo_col', 'fo_chainpost', 'fo_tools', 'vo_obelisk', 'vo_gate', 'vo_crystal', 'vo_orb', 'vo_lectern', 'vo_hover', 'vo_mirror', 'vo_prison', 'vo_runestone', 'vo_chains', 'bar_lantern', 'bar_standard', 'bar_dummy', 'bar_pillar', 'tb_col', 'tb_lamp', 'tb_pharaoh', 'tb_scrolls', 'ri_stalag', 'ri_column', 'ri_crystal', 'bar_locker', 'bar_armor', 'bar_target', 'bar_weapbarrel', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone']);
 const FLAT_DECOR = new Set(['bush', 'reeds', 'bones', 'flowers', 'rock', 'icerock', 'lavarock', 'rock_void', 'stump', 'cr_bones', 'fr_drift', 'fo_ash', 'bar_bones', 'bar_sacks']);
 const DECOR_PAD = { x: 90, t: 150, b: 30 };
 function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
@@ -4629,6 +4629,7 @@ const DUN_LAYOUT = {
   forge: { N: 180, room: [16, 21], boss: 24, cor: 4, len: [5, 8], shapes: ['box', 'box', 'cross', 'round'] },
   barracks: { solo: true },   // (its own plan: genBarracks)
   tomb: { solo: true },       // (its own plan: genTomb)
+  rime: { solo: true },       // (its own plan: genCave)
   void: { N: 180, room: [16, 21], boss: 25, cor: 4, len: [5, 8], shapes: ['round', 'round', 'cross', 'box'] },
 };
 function genDungeon(di, seed, lvl) {
@@ -5196,7 +5197,8 @@ const LIGHT_PROPS = {
   vo_orb: { r: 6, flame: false, col: '#c080ff' },
   vo_brazier: { r: 5.5, flame: '#c070ff', col: '#c080ff', fy: 32 },     // Sanctum: a bronze brazier of violet fire
   bar_lantern: { r: 5.5, flame: false, col: '#ffc878' },
-  tb_lamp: { r: 5.5, flame: false, col: '#ffc070' },                      // Tomb of the Sand King: a bronze lamp-stand
+  tb_lamp: { r: 5.5, flame: false, col: '#ffc070' },
+  ri_crystal: { r: 6, flame: false, col: '#9ad8ff' },                    // Rimebound Caverns: a cluster of glowing crystals                      // Tomb of the Sand King: a bronze lamp-stand
   tb_brazier: { r: 6, flame: '#ffa040', col: '#ffb050', fy: 34 },       // Tomb of the Sand King: a bronze brazier on lion's feet                  // Sunken Barracks: an iron lantern on a post                        // Sanctum of the Unmaking: a violet orb over a bronze tripod
   ice_lantern: { r: 5.5, flame: false, col: '#9ad8ff' },                 // Frostbound Halls
   forge_brazier: { r: 6, flame: '#ff8a30', col: '#ff8a30', fy: 44 },     // Infernal Forge
@@ -5408,46 +5410,70 @@ function genTomb(di, seed, lvl) {
 
 // ===== The Rimebound Caverns (solo 60-70): a natural ice cave grown with cellular automata =====
 function genCave(di, seed, lvl) {
+  // (remade December 2026: a cave half as big again, wider tunnels, grottoes each with their own story; before the 1.6x enlargement)
   const D = DUNGEONS[di];
   for (let attempt = 0; attempt < 20; attempt++) {
-    const rng = new RNG(seed + attempt * 7919), N = 112, map = new GameMap(N, N, 'dungeon'); map.deferWalls = true;
+    const rng = new RNG(seed + attempt * 7919), N = 126, map = new GameMap(N, N, 'dungeon'); map.deferWalls = true;
     map.theme = D.floor; map.dungeon = di; map.spawns = []; map.waystones = []; map.solo = true; map.lvl = lvl;
     const K = soloKit(map, D, rng, lvl), { carve, carveDisk, fill, deco, furn, pack } = K;
+    const EX = 14, EY = 63, HX = 95, HY = 63, VX = 116;   // entry grotto, heart cavern, frozen hoard
     // grow the cave
     let g = new Uint8Array(N * N);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) g[y * N + x] = (x < 4 || y < 8 || x > 92 || y > N - 9 || rng.next() < 0.45) ? 1 : 0;
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) g[y * N + x] = (x < 4 || y < 8 || x > 103 || y > N - 9 || rng.next() < 0.44) ? 1 : 0;
     for (let it = 0; it < 5; it++) {
       const n2 = new Uint8Array(N * N);
       for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) { let c = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) c += g[(y + dy) * N + x + dx]; n2[y * N + x] = c >= 5 ? 1 : 0; }
       for (let x = 0; x < N; x++) { n2[x] = 1; n2[(N - 1) * N + x] = 1; } for (let y = 0; y < N; y++) { n2[y * N] = 1; n2[y * N + N - 1] = 1; }
       g = n2;
     }
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!g[y * N + x] && x > 2 && x < 92) carve(x, y, 1, 1);
-    // entry grotto (west), a winding tunnel east to the heart cavern, the frozen hoard behind a gate
-    carveDisk(12, 56, 6);
-    let tx = 12, ty = 56, a = 0;
-    while (tx < 80) { a += rng.range(-0.5, 0.5); a = clamp(a, -0.9, 0.9); tx += Math.cos(a) * 0.8; ty = clamp(ty + Math.sin(a) * 0.8, 20, N - 20); carveDisk(tx, ty, 1.8 + rng.next() * 0.6); }
-    for (let y = Math.min(ty, 56) | 0; y <= Math.max(ty, 56); y++) carveDisk(80, y, 1.8);
-    for (let y = 0; y < N; y++) for (let x = 90; x < N; x++) fill(x, y);
-    carveDisk(84, 56, 9);                 // the heart cavern
-    carve(93, 55, 5, 3);                  // passage to the hoard (reaches into the hoard cave)
-    carveDisk(100, 56, 3.5);              // frozen hoard
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!g[y * N + x] && x > 2 && x < 103) carve(x, y, 1, 1);
+    // entry grotto (west), a wide winding tunnel east to the heart cavern, the frozen hoard behind a gate
+    carveDisk(EX, EY, 7);
+    let tx = EX, ty = EY, a = 0;
+    while (tx < HX - 6) { a += rng.range(-0.5, 0.5); a = clamp(a, -0.9, 0.9); tx += Math.cos(a) * 0.8; ty = clamp(ty + Math.sin(a) * 0.8, 22, N - 22); carveDisk(tx, ty, 2.6 + rng.next() * 0.8); }
+    for (let y = Math.min(ty, HY) | 0; y <= Math.max(ty, HY); y++) carveDisk(HX - 6, y, 2.6);
+    for (let y = 0; y < N; y++) for (let x = 107; x < N; x++) fill(x, y);
+    carveDisk(HX, HY, 11);                 // the heart cavern
+    carve(106, HY - 1, 7, 3);              // passage to the hoard (reaches into the hoard cave)
+    carveDisk(VX, HY, 4.5);                // frozen hoard
     // keep only what is reachable from the entry
-    const seen = new Uint8Array(N * N), q = [56 * N + 12]; seen[q[0]] = 1;
+    const seen = new Uint8Array(N * N), q = [EY * N + EX]; seen[q[0]] = 1;
     while (q.length) { const i = q.pop(), x = i % N, y = (i / N) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const j = (y + dy) * N + x + dx; if (!seen[j] && !map.block[j]) { seen[j] = 1; q.push(j); } } }
     let openN = 0; for (let i = 0; i < N * N; i++) { if (!map.block[i] && !seen[i]) { map.block[i] = 1; map.ground[i] = 14; map.zone[i] = -2; } if (!map.block[i]) openN++; }
-    if (openN < 2600) continue;
+    if (openN < 3700) continue;
     soloWalls(map, D);
-    // ice crystals, frozen rocks, bones
-    for (const [x, y] of soloSpots(map, rng, 75, 4, [[12, 56, 7], [84, 56, 10], [100, 56, 5]])) { const t = rng.next(); if (t < 0.25) deco('rime_crystal', x, y, rng.int(0, 1), true, true); else if (deco(t < 0.55 ? 'ice_stalag' : t < 0.7 ? 'frozen_pool' : 'icerock', x, y, rng.int(0, 5))) { if (t >= 0.55 && t < 0.7) map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3, col: '#9ad8ff' }); } }
-    for (let k = 0; k < 20; k++) { const [x, y] = [rng.int(5, 90), rng.int(10, N - 10)]; deco('bones', x, y, rng.int(0, 5), false); }
-    // ice growing along the cave walls
-    for (const [x, y] of soloSpots(map, rng, 60, 3, [[12, 56, 7], [84, 56, 10], [100, 56, 5]])) { let wall = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (map.block[(y + dy) * N + x + dx]) wall = true; if (wall) deco(rng.next() < 0.6 ? 'ice_stalag' : 'icerock', x, y, rng.int(0, 5)); }
-    deco('rime_crystal', 78, 50, 0, true, true); deco('rime_crystal', 90, 62, 1, true, true); deco('rime_crystal', 9, 52, 0, true, true); deco('rime_crystal', 9, 60, 1, true, true);
+    const keep = [[EX, EY, 9], [HX, HY, 12], [VX, HY, 7]];
+    const stain = (x, y) => { if (map.zone[y * N + x] === 9) map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor('ri_stain', rng.int(0, 5)), flat: true }); };
+    // grottoes: open places in the cave, each with its own story
+    const STORIES = ['crystals', 'den', 'lake', 'lost', 'forest', 'fungus', 'crystals', 'forest'];
+    for (let i = STORIES.length - 1; i > 0; i--) { const j = rng.int(0, i); [STORIES[i], STORIES[j]] = [STORIES[j], STORIES[i]]; }
+    const grots = soloSpots(map, rng, 8, 15, keep);
+    grots.forEach(([gx, gy], gi) => {
+      const st = STORIES[gi % STORIES.length], near = () => { for (let t = 0; t < 30; t++) { const x = gx + rng.int(-5, 5), y = gy + rng.int(-5, 5); if (!map.block[y * N + x] && Math.hypot(x - gx, y - gy) > 1.5) return [x, y]; } return [-1, -1]; };
+      const some = (list, n) => { for (let k = 0; k < n; k++) { const [t, v] = rng.pick(list); const [x, y] = near(); if (x >= 0) deco(t, x, y, v, !/drift|shards|pool/.test(t), t === 'ri_crystal'); } };
+      if (st === 'crystals') { deco('ri_crystal', gx, gy, 0, true, true); some([['ri_crystal', 1], ['ri_crystal', 0], ['ri_shards', 0], ['ri_fungi', 0]], 5); }
+      else if (st === 'den') { deco('ri_nest', gx, gy, 0); some([['ri_skull', 0], ['ri_rock', 0], ['ri_shards', 0], ['ri_drift', 1]], 5); }
+      else if (st === 'lake') { deco('ri_pool', gx, gy, 0, false); some([['ri_pool', 0], ['ri_shards', 0], ['ri_stalag', 0], ['ri_rock', 1]], 5); }
+      else if (st === 'lost') { deco('ri_camp', gx, gy, 0); some([['ri_frozen', 0], ['ri_pick', 0], ['ri_drift', 0], ['ri_rock', 0]], 4); }
+      else if (st === 'forest') { deco('ri_column', gx, gy, 0); some([['ri_stalag', 0], ['ri_stalag', 1], ['ri_column', 0], ['ri_rock', 0]], 7); }
+      else { deco('ri_fungi', gx, gy, 1); some([['ri_fungi', 0], ['ri_fungi', 1], ['ri_rock', 1], ['ri_crystal', 1]], 6); }
+      for (let k = 0; k < 6; k++) stain(gx + rng.int(-6, 6), gy + rng.int(-6, 6));
+    });
+    // everywhere else: ice growing along the walls, rocks, drifts, the odd crystal for light
+    for (const [x, y] of soloSpots(map, rng, 75, 3, keep)) { let wall = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (map.block[(y + dy) * N + x + dx]) wall = true; if (!wall) continue; const t = rng.next(); deco(t < 0.4 ? 'ri_stalag' : t < 0.6 ? 'ri_rock' : t < 0.8 ? 'ri_drift' : t < 0.9 ? 'ri_shards' : 'ri_column', x, y, rng.int(0, 1), t < 0.6 || t >= 0.9); }
+    for (const [x, y] of soloSpots(map, rng, 12, 13, keep)) deco('ri_crystal', x, y, rng.int(0, 1), true, true);
+    for (let k = 0; k < 48; k++) stain(rng.int(5, 104), rng.int(10, N - 10));
+    // and out on the open floor too: rocks, drifts, fallen icicles, a stalagmite here and there
+    for (const [x, y] of soloSpots(map, rng, 56, 5, keep)) { const t = rng.next(); deco(t < 0.3 ? 'ri_rock' : t < 0.55 ? 'ri_drift' : t < 0.75 ? 'ri_shards' : t < 0.9 ? 'ri_stalag' : 'ri_pool', x, y, rng.int(0, 1), t < 0.3 || (t >= 0.75 && t < 0.9)); }
+    // the heart cavern: a ring of ice columns, crystals between them, the bones of what came before
+    for (let k = 0; k < 8; k++) { const a2 = k / 8 * Math.PI * 2; deco(k % 2 ? 'ri_column' : 'ri_crystal', Math.round(HX + Math.cos(a2) * 8), Math.round(HY + Math.sin(a2) * 8), k % 2, true, k % 2 === 0); }
+    deco('ri_skull', HX - 5, HY + 4, 0); deco('ri_frozen', HX + 4, HY - 5, 0); deco('ri_nest', HX + 5, HY + 5, 0);
+    // the entry grotto
+    deco('ri_crystal', EX - 3, EY - 4, 0, true, true); deco('ri_crystal', EX - 3, EY + 4, 1, true, true); deco('ri_camp', EX + 3, EY - 4, 0); deco('ri_drift', EX + 4, EY + 3, 0, false);
     // monsters spread through the cave
-    for (const [x, y] of soloSpots(map, rng, 34, 9, [[12, 56, 14], [84, 56, 11], [100, 56, 6]])) pack(x + 0.5, y + 0.5, rng.int(1, 3), rng.next() < 0.18);
-    const chests = soloSpots(map, rng, rng.int(2, 4), 20, [[12, 56, 16], [84, 56, 12], [100, 56, 6]]);
-    soloFinish(map, D, K, { stairs: { x: 8, y: 55 }, boss: { x: 84, y: 56 }, leave: { x: 78.5, y: 62.5 }, gate: [[94, 55], [94, 56], [94, 57]], gateDir: 'E', vault: { x: 100.5, y: 56.5 }, chests });
+    for (const [x, y] of soloSpots(map, rng, 46, 8, [[EX, EY, 15], [HX, HY, 12], [VX, HY, 7]])) pack(x + 0.5, y + 0.5, rng.int(1, 3), rng.next() < 0.18);
+    const chests = soloSpots(map, rng, rng.int(2, 4), 22, [[EX, EY, 18], [HX, HY, 13], [VX, HY, 7]]);
+    soloFinish(map, D, K, { stairs: { x: EX - 5, y: EY - 1 }, boss: { x: HX, y: HY }, leave: { x: HX - 7.5, y: HY + 7.5 }, gate: [[107, HY - 1], [107, HY], [107, HY + 1]], gateDir: 'E', vault: { x: VX + 0.5, y: HY + 0.5 }, chests });
     map.rooms = [];
     return map;
   }
@@ -17394,6 +17420,18 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-17g', date: '17 December 2026', title: 'The Rimebound Caverns, rebuilt',
+    items: [
+      'The Rimebound Caverns have been rebuilt: their walls are now the cave\'s own broken rock, blue-grey and glazed with ice, icicles hanging from every lip, crystals growing out of the stone, frozen waterfalls and things long dead caught behind the ice, over a floor of rough rock, loose stones and sheets of old ice.',
+      'The caverns are larger, with wider tunnels, and the cave opens into grottoes that each have their own story: a grotto of glowing crystals, a troll\'s den, a frozen lake, the camp of an expedition that never came back, a forest of ice and a cave of pale glowing fungus.',
+      'All of it is new and made for the caverns alone: ice stalagmites, columns of ice from floor to roof, great glowing crystals, frozen pools, boulders, fallen icicles, snowdrifts, the skull of a great tusked beast, a troll\'s nest, cave fungus, a lost camp, a miner\'s pick and one who went before you, frozen where he fell.',
+      'The heart of the caverns is ringed with columns of ice and crystals.',
+      'The larger caverns hold more of their dwellers, spread just as thickly as before.',
+      'The caverns have chests of their own: iron-bound chests locked in ice, and the Frozen Hoard, grown over with crystals in a frozen pool.',
+      'The ice floors of the Trial Tower now share the new walls and floor.',
+    ],
+  },
   {
     id: '2026-12-17f', date: '17 December 2026', title: 'The Tomb of the Sand King, rebuilt',
     items: [
