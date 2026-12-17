@@ -3036,7 +3036,7 @@ function rigPortrait(rig, size, bg, full) {
 
 // ===== World art, ground textures and icons (from FLARE, CC-BY-SA 3.0) =====
 const WA = { ready: false, props: null, propImg: null, ground: null, icons: null, abil: null, abilIdx: {} };
-const DUN_FLOORS = [[10, 'floor_crypt.webp'], [11, 'floor_frost.webp']]; // (each remade dungeon's floor: ground type, picture)
+const DUN_FLOORS = [[10, 'floor_crypt.webp'], [11, 'floor_frost.webp'], [12, 'floor_forge.webp']]; // (each remade dungeon's floor: ground type, picture)
 let GTEX = null, GTEX_TOWNROAD = null, GTEX_ROADZ = null, GTEX_SQUARE = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
 function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { if (window.createImageBitmap) createImageBitmap(im, { premultiplyAlpha: 'none' }).then(res, () => res(im)); else res(im); }; im.onerror = rej; im.src = src; }); }
 async function loadAssets(progress) {
@@ -3120,7 +3120,7 @@ async function loadAssets(progress) {
     // the dungeons, remade in Blender (December 2026): their walls and things (atlas 9) and their floors
     try {
       const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
-      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=4').then(r => r.json()), loadImg('spr/dungeons.webp?v=4')]);
+      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=5').then(r => r.json()), loadImg('spr/dungeons.webp?v=5')]);
       WA.propImg10 = di; for (const k in dj.props) WA.props[k] = dj.props[k];
       for (const [t, f] of DUN_FLOORS) GTEX[t] = pix(await loadImg('spr/' + f + '?v=1'));
     } catch (e) { console.warn('dungeon art load failed', e); }
@@ -3585,7 +3585,13 @@ function groundPix(t, wx, wy, out) {
       const w = ns(NOISE_A, wx * 0.05 + 3.3, wy * 0.05 + 1.7), fine = ns(NOISE_B, wx * 2.3, wy * 2.3);
       if (w > 0.6) { const k = clamp((w - 0.6) * 12, 0, 1); r = lerp(r, 18 + fine * 16, k); g = lerp(g, 30 + fine * 20, k); b = lerp(b, 30 + fine * 16, k); }
     }
-    if (G.lava) {
+    if (G.lava && t === 12) { // the remade Forge: narrow seams of molten rock in the floor, crusted black at their edges, a faint glow round them
+      const v = ns(NOISE_A, wx * 0.14 + 7.1, wy * 0.14 + 2.9), fine = ns(NOISE_B, wx * 2.3, wy * 2.3);
+      const k = Math.abs(v - 0.5) + (fine - 0.5) * 0.012;
+      if (k < 0.0018) { r = 255; g = 95 + fine * 60; b = 12; }
+      else if (k < 0.0042) { const q = (k - 0.0018) / 0.0024; r = lerp(190, r * 0.35, q); g = lerp(45, g * 0.35, q); b = lerp(8, b * 0.35, q); }
+      else if (k < 0.012) { const q = (0.012 - k) / 0.0078 * 0.28; r += (230 - r) * q; g += (70 - g) * q; b += (10 - b) * q; }
+    } else if (G.lava) {
       const v = ns(NOISE_A, wx * 0.14 + 7.1, wy * 0.14 + 2.9), fine = ns(NOISE_B, wx * 2.3, wy * 2.3);
       const k = Math.abs(v - 0.5) + (fine - 0.5) * 0.01;
       if (k < 0.0045) { r = G.lava[0]; g = G.lava[1] * (0.8 + fine * 0.4); b = G.lava[2]; }
@@ -3709,8 +3715,8 @@ function stepChunkJob(J, ms) {
   return { c, ox, oy, d: renderDecorLayer(map, cx, cy, ox0, oy0, W0, H0) };
 }
 // standing things that hide what is behind them (they fade when you walk behind them)
-const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone']);
-const FLAT_DECOR = new Set(['bush', 'reeds', 'bones', 'flowers', 'rock', 'icerock', 'lavarock', 'rock_void', 'stump', 'cr_bones', 'fr_drift']);
+const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fo_col', 'fo_chainpost', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone']);
+const FLAT_DECOR = new Set(['bush', 'reeds', 'bones', 'flowers', 'rock', 'icerock', 'lavarock', 'rock_void', 'stump', 'cr_bones', 'fr_drift', 'fo_ash']);
 const DECOR_PAD = { x: 90, t: 150, b: 30 };
 function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
   const arr = map.flatGrid.get(cx + ',' + cy); if (!arr || !arr.length) return null;
@@ -4605,7 +4611,7 @@ function tidyOverlaps(map) {
 const DUN_SET = {
   crypt: { stain: 'cr_stain', col: 'cr_col', light: 'cr_brazier', kinds: ['tombs', 'ossuary', 'chapel', 'catacomb', 'colonnade', 'graves', 'collapse'], scatter: ['cr_bones', 'cr_skulls', 'cr_coffin', 'cr_rubble', 'cr_candles', 'cr_bones'], debris: 'cr_bones' },
   frost: { stain: 'fr_stain', col: 'fr_col', light: 'fr_lamp', kinds: ['grotto', 'colonnade', 'fallen', 'shards', 'throne', 'drifts', 'vigil'], scatter: ['fr_rock', 'fr_crystal', 'fr_drift', 'fr_drift', 'fr_spikes', 'fr_fallen'], debris: 'fr_drift' },
-  forge: { col: 'iron_col', light: 'forge_brazier', kinds: ['smithy', 'foundry', 'stores', 'chains', 'colonnade'], scatter: ['lavarock', 'crate', 'barrel', 'ash_pile'], debris: 'ash_pile' },
+  forge: { stain: 'fo_stain', col: 'fo_col', light: 'fo_brazier', kinds: ['smithy', 'foundry', 'stores', 'chains', 'colonnade', 'quench', 'armory'], scatter: ['fo_slag', 'fo_crate', 'fo_barrel', 'fo_ash', 'fo_ingots', 'fo_slag'], debris: 'fo_ash' },
   void: { col: 'rune_obelisk', light: 'void_orb', kinds: ['rift', 'shrine', 'spires', 'rings', 'colonnade'], scatter: ['crystal_void', 'rock_void', 'spike_void'], debris: 'rock_void' },
   palace: { col: 'vr_pillar', light: 'vr_brazier_lit', kinds: ['library', 'statues', 'warband', 'atrium', 'colonnade'], scatter: ['vr_rubble', 'vr_rubble', 'vr_fern', 'vr_pillar_broken'], debris: 'vr_rubble' },
 };
@@ -4614,6 +4620,7 @@ const DUN_SET = {
 const DUN_LAYOUT = {
   crypt: { N: 175, room: [15, 20], boss: 23, cor: 4, len: [5, 8], shapes: ['box', 'box', 'round', 'cross'] },
   frost: { N: 180, room: [16, 21], boss: 24, cor: 4, len: [5, 8], shapes: ['box', 'round', 'round', 'cross'] },
+  forge: { N: 180, room: [16, 21], boss: 24, cor: 4, len: [5, 8], shapes: ['box', 'box', 'cross', 'round'] },
 };
 function genDungeon(di, seed, lvl) {
   const base = genDungeonBase(di, seed, lvl);
@@ -4834,7 +4841,7 @@ function genDungeonBase(di, seed, lvl) {
     const T = D.floor, glowCol = D.torch;
     // every dungeon has its own things: columns, the light in its rooms, its statues and clutter (DUN_SET below)
     const DS = DUN_SET[D.id];
-    const lit = (t, x, y) => { if (/crystal|lavarock|molten|rime/.test(t)) map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3.5, col: glowCol }); };
+    const lit = (t, x, y) => { if (/crystal|lavarock|molten|rime|fo_pool|fo_slag|fo_crucible/.test(t)) map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3.5, col: glowCol }); };
     const put = (t, x, y, v = rng.int(0, 5), blk = !FLAT_DECOR.has(t) && t !== 'skullpile' && t !== 'ash_pile' && t !== 'snowdrift') => { if (nearDoor(x, y)) return false; const okp = deco(t, x, y, v, blk, !!LIGHT_PROPS[t] && t !== 'cauldron'); if (okp) lit(t, x, y); return okp; };
     const spot = r => [r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3)];
     let deck = null;
@@ -4865,10 +4872,12 @@ function genDungeonBase(di, seed, lvl) {
       else if (kind === 'drifts') { for (let k = 0; k < 10; k++) put('fr_drift', ...spot(r)); for (let k = 0; k < 4; k++) put('fr_rock', ...spot(r)); put('fr_fallen', ...spot(r)); }
       else if (kind === 'vigil') { for (let x = r.x + 4; x < r.x + r.w - 3; x += 4) { put('fr_encased', x, r.y + 3, x % 2); put('fr_encased', x, r.y + r.h - 4, (x + 1) % 2); } put(DS.light, cx - 2, cy, 0); put(DS.light, cx + 2, cy, 0); }
       // ---- The Infernal Forge
-      else if (kind === 'smithy') { put('anvil', cx - 2, cy); put('anvil', cx + 2, cy); furn('wrack', 0, r.x + 2, r.y + 1, 2, 1); furn('wrack', 1, r.x + r.w - 4, r.y + 1, 2, 1); put('crucible', cx, cy - 2); for (let k = 0; k < 3; k++) put(k ? 'crate' : 'barrel', r.x + 1 + k, r.y + r.h - 2); }
-      else if (kind === 'foundry') { for (let k = 0; k < 3; k++) put('molten_pool', ...spot(r), k); for (let k = 0; k < 3; k++) put('crucible', ...spot(r)); for (let k = 0; k < 3; k++) put('lavarock', ...spot(r)); }
-      else if (kind === 'stores') { for (let k = 0; k < 10; k++) put(rng.next() < 0.5 ? 'crate' : 'barrel', ...spot(r)); }
-      else if (kind === 'chains') { for (let x = r.x + 3; x < r.x + r.w - 2; x += 3) { put('chainpost', x, r.y + 2); put('chainpost', x, r.y + r.h - 3); } put('molten_pool', cx, cy, 1); }
+      else if (kind === 'smithy') { put('fo_anvil', cx - 3, cy); put('fo_anvil', cx + 3, cy); put('fo_brazier', cx, cy, 0); furn('fo_rack', 0, r.x + 3, r.y + 2, 2, 1); furn('fo_rack', 0, r.x + r.w - 5, r.y + 2, 2, 1); put('fo_trough', cx, cy + 3); for (let k = 0; k < 3; k++) put(k ? 'fo_crate' : 'fo_barrel', r.x + 2 + k, r.y + r.h - 3, k); }
+      else if (kind === 'foundry') { for (let k = 0; k < 3; k++) put('fo_pool', ...spot(r), k); for (let k = 0; k < 3; k++) put('fo_crucible', ...spot(r)); for (let k = 0; k < 4; k++) put('fo_slag', ...spot(r)); }
+      else if (kind === 'stores') { for (let k = 0; k < 12; k++) { const q = rng.next(); put(q < 0.4 ? 'fo_crate' : q < 0.75 ? 'fo_barrel' : 'fo_ingots', ...spot(r)); } }
+      else if (kind === 'chains') { for (let x = r.x + 3; x < r.x + r.w - 2; x += 3) { put('fo_chainpost', x, r.y + 3); put('fo_chainpost', x, r.y + r.h - 4); } put('fo_pool', cx, cy, 1); }
+      else if (kind === 'quench') { for (let y = r.y + 4; y < r.y + r.h - 4; y += 4) { put('fo_trough', cx - 3, y); put('fo_trough', cx + 3, y); } for (let k = 0; k < 4; k++) put(rng.next() < 0.5 ? 'fo_barrel' : 'fo_ingots', ...spot(r), k); }
+      else if (kind === 'armory') { for (let x = r.x + 3; x < r.x + r.w - 4; x += 4) { furn('fo_rack', 0, x, r.y + 2, 2, 1); furn('fo_rack', 0, x, r.y + r.h - 3, 2, 1); } put('fo_anvil', cx, cy); put('fo_brazier', cx + 3, cy, 0); }
       // ---- Sanctum of the Unmaking
       else if (kind === 'rift') { for (let k = 0; k < 8; k++) put(rng.next() < 0.55 ? 'crystal_void' : 'rock_void', ...spot(r)); }
       else if (kind === 'shrine') { put('void_ring', cx, cy, 0); for (const [x, y] of corners) put(col, x, y, 1); }
@@ -4896,7 +4905,12 @@ function genDungeonBase(di, seed, lvl) {
       // the throne hall of the Frostbound Halls: the frozen throne at the far end, its guard still standing in the ice
       if (D.id === 'frost') { const cx = br.x + (br.w >> 1);
         put('fr_throne', cx, br.y + 3, 0); for (const d of [-3, 3, -6, 6]) put('fr_encased', cx + d, br.y + 4, d > 0 ? 1 : 0);
-        for (let k = 0; k < 10; k++) put(rng.next() < 0.4 ? 'fr_spikes' : rng.next() < 0.5 ? 'fr_drift' : 'fr_crystal', ...spot(br)); } }
+        for (let k = 0; k < 10; k++) put(rng.next() < 0.4 ? 'fr_spikes' : rng.next() < 0.5 ? 'fr_drift' : 'fr_crystal', ...spot(br)); }
+      // Gorgath's forge-hall: pools of molten rock and crucibles round the edges, his anvils at the far end
+      if (D.id === 'forge') { const cx = br.x + (br.w >> 1), cy = br.y + (br.h >> 1);
+        for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; put(k % 2 ? 'fo_pool' : 'fo_crucible', Math.round(cx + Math.cos(a) * 7), Math.round(cy + Math.sin(a) * 7), k); }
+        put('fo_anvil', cx - 2, br.y + 3); put('fo_anvil', cx + 2, br.y + 3); put('fo_brazier', cx, br.y + 3, 0);
+        for (let k = 0; k < 8; k++) put(rng.next() < 0.5 ? 'fo_slag' : 'fo_ash', ...spot(br)); } }
     // corridors: the dungeon's own debris
     corridors.forEach(c2 => { if (rng.next() < 0.6) deco(DS.debris, c2.x + 1, c2.y + 1, rng.int(0, 5), false); });
     // monsters
@@ -5085,6 +5099,7 @@ const LIGHT_PROPS = {
   cr_brazier: { r: 6, flame: '#8cffa8', col: '#8cffa8', fy: 33 },       // Crypt: a stone brazier of green ghostfire
   cr_candles: { r: 3.5, flame: false, col: '#ffcf80' },                  // Crypt: tallow candles (their flames are in the picture)
   fr_lamp: { r: 6, flame: false, col: '#9ad8ff' },                       // Frostbound Halls: a lamp of cold blue crystal
+  fo_brazier: { r: 6.5, flame: '#ff8a30', col: '#ff8a30', fy: 40 },      // Infernal Forge: an iron brazier heaped with coal
   ice_lantern: { r: 5.5, flame: false, col: '#9ad8ff' },                 // Frostbound Halls
   forge_brazier: { r: 6, flame: '#ff8a30', col: '#ff8a30', fy: 44 },     // Infernal Forge
   void_orb: { r: 5.5, flame: false, col: '#c080ff' },                    // Sanctum of the Unmaking
@@ -17241,6 +17256,20 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-17b', date: '17 December 2026', title: 'The Infernal Forge, rebuilt',
+    items: [
+      'The Infernal Forge has been rebuilt: walls of black basalt streaked with soot, furnace mouths glowing behind iron grates, seams of molten rock broken through the stone and chains hung from riveted plates, over a floor of dark flagstones with ash in the gaps.',
+      'The rivers of lava across the floor are now narrow seams of molten rock, crusted black at their edges.',
+      'The halls are much larger, with wide passages and rooms that come in square, round and cross shapes.',
+      'Every room has its own work: a smithy, a foundry, the stores, a hall of chains, a pillared hall, a quenching room and an armory.',
+      'All of it is new and made for the Forge alone: iron-strapped pillars, coal braziers, anvils, a great crucible, pools of molten rock, quenching troughs, weapon racks, crates of ore and coal, barrels, stacks of ingots, chain posts, slag heaps and ash.',
+      'Gorgath the Forgemaster now works among pools of molten rock and crucibles, his anvils at the far end of his hall.',
+      'The larger rooms hold more packs, spread just as thickly as before.',
+      'The Forge has chests of its own: a riveted iron strongbox, and Gorgath\'s hoard, a black steel chest with glowing runes, bound in a padlocked chain.',
+      'The forge floors of the Trial Tower now share the new walls, floor and chests.',
+    ],
+  },
   {
     id: '2026-12-17a', date: '17 December 2026', title: 'The Frostbound Halls, rebuilt, and new dungeon chests',
     items: [
