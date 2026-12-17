@@ -3036,8 +3036,8 @@ function rigPortrait(rig, size, bg, full) {
 
 // ===== World art, ground textures and icons (from FLARE, CC-BY-SA 3.0) =====
 const WA = { ready: false, props: null, propImg: null, ground: null, icons: null, abil: null, abilIdx: {} };
-const DUN_FLOORS = [[10, 'floor_crypt.webp'], [11, 'floor_frost.webp'], [12, 'floor_forge.webp'], [13, 'floor_void.webp'], [19, 'floor_barracks.webp'], [20, 'floor_tomb.webp'], [21, 'floor_rime.webp']]; // (each remade dungeon's floor: ground type, picture)
-let GTEX = null, GTEX_TOWNROAD = null, GTEX_ROADZ = null, GTEX_SQUARE = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
+const DUN_FLOORS = [[10, 'floor_crypt.webp'], [11, 'floor_frost.webp'], [12, 'floor_forge.webp'], [13, 'floor_void.webp'], [19, 'floor_barracks.webp'], [20, 'floor_tomb.webp'], [21, 'floor_rime.webp'], [22, 'floor_cinder.webp']]; // (each remade dungeon's floor: ground type, picture)
+let GTEX = null, GTEX_TOWNROAD = null, GTEX_ROADZ = null, GTEX_SQUARE = null, GTEX_OSLAVA = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
 function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { if (window.createImageBitmap) createImageBitmap(im, { premultiplyAlpha: 'none' }).then(res, () => res(im)); else res(im); }; im.onerror = rej; im.src = src; }); }
 async function loadAssets(progress) {
   const steps = 6; let n = 0; const tick = () => progress && progress(++n / steps);
@@ -3120,9 +3120,10 @@ async function loadAssets(progress) {
     // the dungeons, remade in Blender (December 2026): their walls and things (atlas 9) and their floors
     try {
       const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
-      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=10').then(r => r.json()), loadImg('spr/dungeons.webp?v=10')]);
+      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=11').then(r => r.json()), loadImg('spr/dungeons.webp?v=11')]);
       WA.propImg10 = di; for (const k in dj.props) WA.props[k] = dj.props[k];
       for (const [t, f] of DUN_FLOORS) GTEX[t] = pix(await loadImg('spr/' + f + '?v=1'));
+      GTEX_OSLAVA = pix(await loadImg('spr/floor_cinder_lava.webp?v=1'));   // (the Ossuary's rivers of lava: crust cracked into plates, the melt glowing in the cracks)
     } catch (e) { console.warn('dungeon art load failed', e); }
     // the market square of Cinderhallow (Blender): worn flagstones laid in courses, moss and earth in the joints
     try {
@@ -3459,6 +3460,10 @@ const NOISE_A = new Float32Array(NZ * NZ), NOISE_B = new Float32Array(NZ * NZ);
     NOISE_A[y * NZ + x] = a; NOISE_B[y * NZ + x] = b;
   }
 })();
+// the Cinder Ossuary's rivers of lava: how far (in noise units) a spot of floor is from a river's middle; the floor is lava
+// where this is under OS_RIVER_W (the generator uses it too, so nothing is put down in the lava)
+const OS_RIVER_W = 0.0125;
+function osRiver(wx, wy) { return Math.abs(ns(NOISE_A, wx * 0.14 + 7.1, wy * 0.14 + 2.9) - 0.5); }
 function ns(T, x, y) {
   x *= NZ / 6; y *= NZ / 6;
   const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi;
@@ -3591,6 +3596,16 @@ function groundPix(t, wx, wy, out) {
       if (k < 0.0016) { r = 190 + fine * 50; g = 90 + fine * 50; b = 255; }
       else if (k < 0.0038) { const q = (k - 0.0016) / 0.0022; r = lerp(110, r * 0.4, q); g = lerp(40, g * 0.4, q); b = lerp(190, b * 0.4, q); }
       else if (k < 0.011) { const q = (0.011 - k) / 0.0072 * 0.25; r += (150 - r) * q; g += (60 - g) * q; b += (240 - b) * q; }
+    } else if (G.lava && t === 22 && GTEX_OSLAVA) { // the remade Ossuary: rivers of lava winding across the flagstones (the lava itself
+      // is a Blender picture: black crust cracked into plates, the melt glowing in the cracks), banks of cooled rock, a red glow round them
+      const fine = ns(NOISE_B, wx * 2.3, wy * 2.3), edge = ns(NOISE_B, wx * 0.9 + 1.1, wy * 0.9 + 3.3);
+      let k = osRiver(wx, wy) + (fine - 0.5) * 0.004 + (edge - 0.5) * 0.004; const W = OS_RIVER_W;
+      if (GP_MAP && GP_MAP.osDry) for (const [dx, dy, dr] of GP_MAP.osDry) { const e = Math.hypot(wx - dx, wy - dy); if (e < dr + 2) k += Math.max(0, dr + 2 - e) * 0.012; }   // (the lava turns aside round the stairs, the gate and the reliquary)
+      if (k < W) {
+        const o2 = GP_TMP; texPix(22, wx, wy, o2, GTEX_OSLAVA); r = o2[0] * 1.12; g = o2[1] * 1.08; b = o2[2];
+        const q = k / W; if (q > 0.78) { const c = (q - 0.78) / 0.22 * 0.75; r = lerp(r, 40, c); g = lerp(g, 14, c); b = lerp(b, 9, c); }   // (skinned over at its edges)
+      } else if (k < W + 0.0016) { const q = (k - W) / 0.0016; r = lerp(60, 26, q); g = lerp(16, 17, q); b = lerp(8, 13, q); }   // the bank: rock cooled black
+      else if (k < 0.04) { const q = Math.pow((0.04 - k) / (0.04 - W - 0.0016), 2.4) * 0.38; r += (235 - r) * q; g += (80 - g) * q; b += (15 - b) * q; }   // the glow on the stone
     } else if (G.lava && t === 12) { // the remade Forge: narrow seams of molten rock in the floor, crusted black at their edges, a faint glow round them
       const v = ns(NOISE_A, wx * 0.14 + 7.1, wy * 0.14 + 2.9), fine = ns(NOISE_B, wx * 2.3, wy * 2.3);
       const k = Math.abs(v - 0.5) + (fine - 0.5) * 0.012;
@@ -3721,7 +3736,7 @@ function stepChunkJob(J, ms) {
   return { c, ox, oy, d: renderDecorLayer(map, cx, cy, ox0, oy0, W0, H0) };
 }
 // standing things that hide what is behind them (they fade when you walk behind them)
-const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'cr_skullpillar', 'cr_gibbet', 'cr_bell', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fr_banner', 'fr_well', 'fo_col', 'fo_chainpost', 'fo_tools', 'vo_obelisk', 'vo_gate', 'vo_crystal', 'vo_orb', 'vo_lectern', 'vo_hover', 'vo_mirror', 'vo_prison', 'vo_runestone', 'vo_chains', 'bar_lantern', 'bar_standard', 'bar_dummy', 'bar_pillar', 'tb_col', 'tb_lamp', 'tb_pharaoh', 'tb_scrolls', 'ri_stalag', 'ri_column', 'ri_crystal', 'bar_locker', 'bar_armor', 'bar_target', 'bar_weapbarrel', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone']);
+const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'cr_skullpillar', 'cr_gibbet', 'cr_bell', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fr_banner', 'fr_well', 'fo_col', 'fo_chainpost', 'fo_tools', 'vo_obelisk', 'vo_gate', 'vo_crystal', 'vo_orb', 'vo_lectern', 'vo_hover', 'vo_mirror', 'vo_prison', 'vo_runestone', 'vo_chains', 'bar_lantern', 'bar_standard', 'bar_dummy', 'bar_pillar', 'tb_col', 'tb_lamp', 'tb_pharaoh', 'tb_scrolls', 'ri_stalag', 'ri_column', 'ri_crystal', 'bar_locker', 'bar_armor', 'bar_target', 'bar_weapbarrel', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone', 'os_col', 'os_candelabrum', 'os_cage', 'os_spikes', 'os_chains', 'os_shrine']);
 const FLAT_DECOR = new Set(['bush', 'reeds', 'bones', 'flowers', 'rock', 'icerock', 'lavarock', 'rock_void', 'stump', 'cr_bones', 'fr_drift', 'fo_ash', 'bar_bones', 'bar_sacks']);
 const DECOR_PAD = { x: 90, t: 150, b: 30 };
 function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
@@ -4630,6 +4645,7 @@ const DUN_LAYOUT = {
   barracks: { solo: true },   // (its own plan: genBarracks)
   tomb: { solo: true },       // (its own plan: genTomb)
   rime: { solo: true },       // (its own plan: genCave)
+  cinder: { solo: true },     // (its own plan: genMaze)
   void: { N: 180, room: [16, 21], boss: 25, cor: 4, len: [5, 8], shapes: ['round', 'round', 'cross', 'box'] },
 };
 function genDungeon(di, seed, lvl) {
@@ -5206,7 +5222,10 @@ const LIGHT_PROPS = {
   lantern_post: { r: 5.5, flame: false, col: '#ffc878' },                // Sunken Barracks, the green lands
   oil_lamp: { r: 5.5, flame: '#ffb050', col: '#ffb050', fy: 46 },        // Tomb of the Sand King, the dunes
   rime_crystal: { r: 5.5, flame: false, col: '#bfefff' },                // Rimebound Caverns
-  skull_brazier: { r: 5.5, flame: '#ff6a20', col: '#ff6a20', fy: 34 },   // Cinder Ossuary
+  skull_brazier: { r: 5.5, flame: '#ff6a20', col: '#ff6a20', fy: 34 },   // Cinder Ossuary (Trial Tower)
+  os_brazier: { r: 6, flame: '#ff7a30', col: '#ff8a3a', fy: 36 },       // Cinder Ossuary: an iron brazier, its basket like a ribcage
+  os_candelabrum: { r: 4.5, flame: false, col: '#ffc070' },              // Cinder Ossuary: a candelabrum of bone (its candles are in the picture)
+  os_cauldron: { r: 5, flame: false, col: '#ff8030' },                   // Cinder Ossuary: a cauldron of pitch over its fire
   glowshroom: { r: 4.5, flame: false, col: '#70f0d0' },                  // Murkmire Swamp
   grave_candles: { r: 4, flame: false, col: '#ffd890' },                 // The Bonefields
   lava_vent: { r: 4.5, flame: false, col: '#ff7a30' },                   // Ashen Hellscape
@@ -5480,48 +5499,197 @@ function genCave(di, seed, lvl) {
   throw new Error('cave gen failed');
 }
 
-// ===== The Cinder Ossuary (solo 80-90): a labyrinth of narrow bone-lined halls over lava =====
+// ===== The Cinder Ossuary (solo 80-90): a labyrinth of great charnel halls built of the dead, over the fire =====
+// (remade December 2026: a maze of wide chambers, each with its own story, joined by bone-lined galleries; two great halls;
+// before the 1.6x enlargement)
 function genMaze(di, seed, lvl) {
-  const D = DUNGEONS[di], rng = new RNG(seed), CW = 10, CH = 8, P = 8, OX = 6, OY = 8, N = OX * 2 + CW * P + 20, map = new GameMap(N, N, 'dungeon'); map.deferWalls = true;
+  const D = DUNGEONS[di], CW = 6, CH = 5, P = 15, OX = 10, OY = 10, N = 130;
+  const rng = new RNG(seed), map = new GameMap(N, N, 'dungeon'); map.deferWalls = true;
   map.theme = D.floor; map.dungeon = di; map.spawns = []; map.waystones = []; map.solo = true; map.lvl = lvl;
-  const K = soloKit(map, D, rng, lvl), { carve, deco, pack } = K;
-  const cx0 = c => OX + c * P, cy0 = r => OY + r * P;
-  // recursive backtracker over a CW x CH grid of 5x5 cells linked by 3-wide halls
-  const vis = new Uint8Array(CW * CH), stack = [[0, CH >> 1]]; vis[(CH >> 1) * CW] = 1;
-  for (let c = 0; c < CW; c++) for (let r = 0; r < CH; r++) carve(cx0(c) + 1, cy0(r) + 1, 5, 5);
+  const K = soloKit(map, D, rng, lvl), { carve, carveDisk, deco, furn, pack } = K;
+  const ccx = c => OX + c * P + 7, ccy = r => OY + r * P + 7;   // a cell's middle
+  const ER = 2, EY = ccy(ER);                                    // the entry is on the west, level with row 2
+  // the chambers: one per cell, each its own size and shape
+  const cells = [];
+  for (let r = 0; r < CH; r++) for (let c = 0; c < CW; c++) {
+    const w = rng.int(10, 13), h = rng.int(9, 12), cx = ccx(c), cy = ccy(r);
+    const shape = rng.pick(['box', 'box', 'round', 'cut', 'cut']);
+    cells.push({ c, r, cx, cy, x: cx - (w >> 1), y: cy - (h >> 1), w, h, shape });
+  }
+  const cell = (c, r) => cells[r * CW + c];
+  // two great halls: a pair of cells side by side made one
+  const halls = [];
+  for (let t = 0; t < 40 && halls.length < 2; t++) {
+    const c = rng.int(1, CW - 3), r = rng.int(0, CH - 1);
+    if (halls.some(h => Math.abs(h.r - r) < 2 && Math.abs(h.c - c) < 3)) continue;
+    const a = cell(c, r), b = cell(c + 1, r); a.hall = b.hall = true;
+    halls.push({ c, r, x: a.cx - 6, y: a.cy - 6, w: b.cx - a.cx + 13, h: 13, cx: (a.cx + b.cx) / 2, cy: a.cy });
+  }
+  for (const k of cells) {
+    if (k.hall) continue;
+    if (k.shape === 'round') carveDisk(k.cx + 0.5, k.cy + 0.5, Math.min(k.w, k.h) / 2 + 0.6);
+    else if (k.shape === 'cut') { carve(k.x, k.y + 2, k.w, k.h - 4); carve(k.x + 2, k.y, k.w - 4, k.h); carve(k.x + 1, k.y + 1, k.w - 2, k.h - 2); }
+    else carve(k.x, k.y, k.w, k.h);
+  }
+  for (const h of halls) { carve(h.x + 1, h.y, h.w - 2, h.h); carve(h.x, h.y + 1, h.w, h.h - 2); }
+  // the galleries between them: a maze (recursive backtracker) and a few more links so it is not all dead ends
+  const link = (a, b) => { if (a.r === b.r) carve(Math.min(a.cx, b.cx), a.cy - 1, Math.abs(a.cx - b.cx) + 1, 3); else carve(a.cx - 1, Math.min(a.cy, b.cy), 3, Math.abs(a.cy - b.cy) + 1); };
+  const vis = new Uint8Array(CW * CH), stack = [[0, ER]]; vis[ER * CW] = 1;
   while (stack.length) {
     const [c, r] = stack[stack.length - 1], nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dc, dr]) => [c + dc, r + dr]).filter(([a, b]) => a >= 0 && b >= 0 && a < CW && b < CH && !vis[b * CW + a]);
     if (!nb.length) { stack.pop(); continue; }
-    const [a, b] = nb[rng.int(0, nb.length - 1)]; vis[b * CW + a] = 1; stack.push([a, b]);
-    if (a !== c) carve(Math.min(cx0(a), cx0(c)) + 6, cy0(r) + 2, 3, 3); else carve(cx0(c) + 2, Math.min(cy0(b), cy0(r)) + 6, 3, 3);
+    const [a, b] = nb[rng.int(0, nb.length - 1)]; vis[b * CW + a] = 1; stack.push([a, b]); link(cell(c, r), cell(a, b));
   }
-  // knock out some extra walls so it is not all dead ends
-  for (let k = 0; k < 14; k++) { const c = rng.int(0, CW - 2), r = rng.int(0, CH - 2); if (rng.next() < 0.5) carve(cx0(c) + 6, cy0(r) + 2, 3, 3); else carve(cx0(c) + 2, cy0(r) + 6, 3, 3); }
-  // three bone halls (2x2 cells merged)
-  const halls = [];
-  for (let k = 0; k < 3; k++) { const c = rng.int(2, CW - 4), r = rng.int(0, CH - 2); if (halls.some(h => Math.abs(h[0] - c) < 3 && Math.abs(h[1] - r) < 3)) continue; carve(cx0(c) + 1, cy0(r) + 1, 13, 13); halls.push([c, r]); }
-  // boss hall beyond the east edge, the reliquary behind it
-  const bx = cx0(CW) + 1, by = cy0(CH >> 1) - 6;
-  carve(cx0(CW - 1) + 6, cy0(CH >> 1) + 2, 3, 3);
-  carve(bx, by, 14, 16);
-  carve(bx + 14, by + 7, 3, 3); carve(bx + 17, by + 5, 6, 7);
-  // entry on the west
-  carve(1, cy0(CH >> 1) - 1, 6, 9); carve(5, cy0(CH >> 1) + 2, 2, 3);
+  for (let k = 0; k < 9; k++) { const c = rng.int(0, CW - 2), r = rng.int(0, CH - 2); if (rng.next() < 0.5) link(cell(c, r), cell(c + 1, r)); else link(cell(c, r), cell(c, r + 1)); }
+  // the entry hall (west) and its gallery
+  carve(2, EY - 5, 9, 11); carve(10, EY - 1, ccx(0) - 9, 3);
+  // the Cinderlord's hall beyond the east edge, the reliquary behind its sealed gate
+  const bx = ccx(CW - 1) + 9, by = EY - 9, BW = 16, BH = 19;
+  carve(ccx(CW - 1), EY - 1, bx - ccx(CW - 1), 3);
+  carve(bx + 2, by, BW - 4, BH); carve(bx, by + 2, BW, BH - 4); carve(bx + 1, by + 1, BW - 2, BH - 2);
+  carve(bx + BW, EY - 1, 3, 3); carve(bx + BW + 3, EY - 4, 6, 9);
   soloWalls(map, D);
-  // lava rocks, spikes, braziers, bones
-  for (const [x, y] of soloSpots(map, rng, 34, 6, [[3, cy0(CH >> 1) + 3, 6], [bx + 7, by + 8, 9]])) { const t = rng.next(); if (deco(t < 0.4 ? 'lavarock' : t < 0.6 ? 'spike' : t < 0.8 ? 'ash_pile' : 'bones', x, y, rng.int(0, 5), t < 0.6)) if (t < 0.4) map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3, col: '#ff6010' }); }
-  for (const [c, r] of halls) { deco('skull_brazier', cx0(c) + 2, cy0(r) + 2, 0, true, true); deco('skull_brazier', cx0(c) + 12, cy0(r) + 12, 0, true, true); deco('bone_col', cx0(c) + 7, cy0(r) + 7, rng.int(0, 3)); }
-  for (const [dx, dy] of [[1, 1], [12, 1], [1, 14], [12, 14]]) deco('skull_brazier', bx + dx, by + dy, 0, true, true);
-  for (const [dx, dy] of [[4, 3], [9, 3], [4, 12], [9, 12]]) deco('bone_col', bx + dx, by + dy, dx % 2);
-  // monsters: a pack in most cells, bigger groups in the halls
-  for (const [x, y] of soloSpots(map, rng, 38, 7, [[3, cy0(CH >> 1) + 3, 12], [bx + 7, by + 8, 10]])) pack(x + 0.5, y + 0.5, rng.int(1, 2), rng.next() < 0.16);
-  for (const [c, r] of halls) pack(cx0(c) + 7.5, cy0(r) + 9.5, 3, true);
-  const chests = soloSpots(map, rng, rng.int(2, 4), 18, [[3, cy0(CH >> 1) + 3, 16], [bx + 7, by + 8, 12]]);
-  const sy = cy0(CH >> 1);
-  soloFinish(map, D, K, { stairs: { x: 1, y: sy + 2 }, boss: { x: bx + 7, y: by + 8 }, leave: { x: bx + 2.5, y: by + 13.5 }, gate: [[bx + 15, by + 7], [bx + 15, by + 8], [bx + 15, by + 9]], gateDir: 'E', vault: { x: bx + 20, y: by + 8.5 }, chests });
+  const dryC = (x, y) => { const cx = Math.floor((x + 0.5) * DSCALE) + 0.5, cy = Math.floor((y + 0.5) * DSCALE) + 0.5; for (let wy = cy - 1; wy <= cy + 1; wy += 0.25) for (let wx = cx - 1; wx <= cx + 1; wx += 0.25) if (osRiver(wx, wy) < OS_RIVER_W + 0.0062) return false; return true; };
+  // the chests are chosen first, so nothing is put down where they go
+  const keepOff = [[6, EY, 16], [bx + 8, EY, 13], [bx + BW + 6, EY, 10]];   // (the entry, the Cinderlord's hall, the reliquary)
+  const chests = soloSpots(map, rng, rng.int(2, 4), 22, keepOff, (x, y) => dryC(x, y));
+  const nearChest = (x, y) => chests.some(([a, b]) => Math.abs(a - x) <= 1 && Math.abs(b - y) <= 1);
+  const free = (x, y) => K.open(x, y) && !nearChest(x, y);
+  // dry ground: the area a thing of the old map covers once the map is made 1.6x larger, clear of the lava, its banks and glow
+  const dryArea = (x0, y0, x1, y1) => { for (let wy = y0; wy <= y1; wy += 0.25) for (let wx = x0; wx <= x1; wx += 0.25) if (osRiver(wx, wy) < OS_RIVER_W + 0.0062) return false; return true; };
+  const dry = (x, y, w = 1, h = 1) => { const S = DSCALE; if (w === 1 && h === 1) { const cx = Math.floor((x + 0.5) * S) + 0.5, cy = Math.floor((y + 0.5) * S) + 0.5; return dryArea(cx - 0.9, cy - 0.9, cx + 0.9, cy + 0.9); } const hx = Math.round(x * S), hy = Math.round(y * S); return dryArea(hx - 0.4, hy - 0.4, hx + w + 0.4, hy + h + 0.4); };
+  const put = (t, x, y, v = 0, blk = true, fire = false) => {
+    if (!free(x, y) || !dry(x, y)) return false;
+    if (OS_FLAT.has(t)) { map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(t, v), flat: true }); return true; }   // (lying on the floor: drawn with it)
+    return deco(t, x, y, v, blk, fire);
+  };
+  const putF = (t, x, y, w, h, v = 0, tall = true) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!free(x + i, y + j)) return false; if (!dry(x, y, w, h)) return false; return furn(t, v, x, y, w, h, tall); };
+  const lightAt = (x, y, r, col) => map.lights.push({ x, y, r, col, fire: true });
+  const stain = (x, y) => { if (map.inb(x, y) && map.zone[y * N + x] === 9 && !map.block[y * N + x] && dry(x, y)) map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor('os_stain', rng.int(0, 5)), flat: true }); };
+  // a place inside a room off its two aisles (the galleries run through each room's middle, those stay clear)
+  const spot = (R, edge) => {
+    for (let t = 0; t < 40; t++) {
+      const x = rng.int(R.x + 1, R.x + R.w - 2), y = rng.int(R.y + 1, R.y + R.h - 2);
+      if (Math.abs(x - R.cx) <= 1 || Math.abs(y - R.cy) <= 1 || !free(x, y)) continue;
+      if (edge) { let w = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (map.block[(y + dy) * N + x + dx]) w = true; if (!w) continue; }
+      return [x, y];
+    }
+    return [-1, -1];
+  };
+  const some = (R, list, n, edge) => { for (let k = 0; k < Math.round(n * 1.5); k++) { const [t, v] = rng.pick(list), [x, y] = spot(R, edge); if (x >= 0) put(t, x, y, v, !OS_FLAT.has(t), OS_LIT.has(t)); } };
+  const quads = R => [[R.cx - 3, R.cy - 3], [R.cx + 2, R.cy - 3], [R.cx - 3, R.cy + 2], [R.cx + 2, R.cy + 2]];
+  // a pool of lava welled up through the floor: two tiles across, lying flat, nobody walks through it
+  const pool = (x, y) => {   // (three tiles across; the tiles round it must be clear too, so it never runs under anything)
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) if (!free(x + i, y + j)) return false;
+    for (let j = -1; j < 4; j++) for (let i = -1; i < 4; i++) { const q = (y + j) * N + x + i; if ((map.zone[q] === 9 && map.block[q]) || nearChest(x + i, y + j) || ((i === 3 || j === 3) && map.zone[q] !== 9)) return false; }   // (nothing standing right next to it; a wall behind it is fine, never one in front that would cover it)
+    if (!dry(x, y, 3, 3)) return false;
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) map.block[(y + j) * N + x + i] = 1;
+    map.addProp({ x: x + 1.5, y: y + 1.5, kind: 'decor', spr: buildDecor('os_lavapool', rng.int(0, 1)), house: { x, y }, flat: true });
+    lightAt(x + 1.5, y + 1.5, 4.5, '#ff6a20'); return true;
+  };
+  const poolIn = R => { for (let t = 0; t < 80; t++) { const [x, y] = spot(R); if (x < 0) return false; if (Math.abs(x - R.cx) <= 3 || Math.abs(y - R.cy) <= 3) continue; if (pool(x - 1, y - 1)) return true; } return false; };
+  // every chamber tells its own story (the deck is dealt out evenly, shuffled)
+  const KINDS = ['chapel', 'crematory', 'charnel', 'sorting', 'pyres', 'gibbets', 'tombs', 'fissure', 'rendering', 'shrines'];
+  const deck = []; while (deck.length < cells.length) deck.push(...KINDS);
+  for (let i = deck.length - 1; i > 0; i--) { const j = rng.int(0, i); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+  const dress = (R, kind) => {
+    const [cx, cy] = [R.cx, R.cy], Q = quads(R);
+    if (kind === 'fissure') { poolIn(R); poolIn(R); } else if (rng.next() < 0.6) poolIn(R);   // (the fire breaks through the floor in most of the chambers; first, so it has room)
+    if (kind === 'chapel') {
+      putF('os_altar', cx - 1, cy - 1, 2, 2) && lightAt(cx, cy, 4, '#ff9a40');
+      put('os_candelabrum', cx - 2, cy - 2, 0, true, true); put('os_candelabrum', cx + 2, cy + 2, 0, true, true);
+      for (const [x, y] of Q) put('os_col', x, y, rng.int(0, 1));
+      some(R, [['os_shrine', 0], ['os_skullpyramid', 0], ['os_urns', 1]], 4, true);
+    } else if (kind === 'crematory') {
+      for (const [x, y] of [[R.x + 1, R.y + 1], [R.x + R.w - 3, R.y + 1]]) if (Math.abs(x + 1 - cx) > 2 && putF('os_kiln', x, y, 2, 2)) lightAt(x + 1.5, y + 2, 5.5, '#ff8030');
+      some(R, [['os_ashheap', 0], ['os_ashheap', 1], ['os_urns', 0], ['os_urns', 1], ['os_cart', 0], ['os_bonepile', 0]], 7);
+    } else if (kind === 'charnel') {
+      put('os_bonepit', cx, cy, 0, false) && lightAt(cx + 0.5, cy + 0.5, 3.5, '#ff6020');
+      some(R, [['os_bonepile', 0], ['os_bonepile', 1], ['os_skeleton', 0], ['os_skeleton', 1], ['os_bundles', 0], ['os_skullpyramid', 0]], 8);
+      some(R, [['os_candelabrum', 0]], 2, true);
+    } else if (kind === 'sorting') {
+      for (const [x, y] of Q.slice(0, 2)) put('os_table', x, y);
+      some(R, [['os_bundles', 0], ['os_cart', 0], ['os_bonepile', 0], ['os_urns', 1], ['os_bonepile', 1]], 6);
+      some(R, [['os_candelabrum', 0]], 1, true);
+    } else if (kind === 'pyres') {
+      for (const [x, y] of rng.next() < 0.5 ? [Q[0], Q[3]] : [Q[1], Q[2]]) if (putF('os_pyre', x - 1, y - 1, 2, 2)) lightAt(x, y, 6, '#ff8a30');
+      some(R, [['os_ashheap', 0], ['os_ashheap', 1], ['os_urns', 0], ['os_skeleton', 0]], 5);
+      some(R, [['os_brazier', 0]], 2, true);
+    } else if (kind === 'gibbets') {
+      for (const [x, y] of Q.slice(0, 3)) put('os_cage', x, y);
+      some(R, [['os_spikes', 0], ['os_spikes', 1], ['os_skeleton', 0], ['os_chains', 0], ['os_bonepile', 0]], 6);
+      some(R, [['os_brazier', 0]], 1, true);
+    } else if (kind === 'tombs') {
+      for (const [x, y] of Q) put('os_sarc', x, y, rng.int(0, 1));
+      some(R, [['os_shrine', 0], ['os_urns', 0], ['os_urns', 1]], 4, true);
+      some(R, [['os_candelabrum', 0]], 2);
+    } else if (kind === 'fissure') {
+      for (let k = 0; k < 4; k++) { const [x, y] = spot(R); if (x >= 0 && put('os_obsidian', x, y, rng.int(0, 1))) lightAt(x + 0.5, y + 0.5, 3.5, '#ff6020'); }
+      some(R, [['os_rubble', 0], ['os_rubble', 1], ['os_beams', 0], ['os_beams', 1], ['os_skeleton', 1]], 6);
+      for (let k = 0; k < 4; k++) stain(cx + rng.int(-4, 4), cy + rng.int(-4, 4));
+    } else if (kind === 'rendering') {
+      put('os_cauldron', Q[0][0], Q[0][1], 0, true, true); put('os_cauldron', Q[3][0], Q[3][1], 0, true, true);
+      some(R, [['os_chains', 0], ['os_beams', 0], ['os_bonepile', 0], ['os_ashheap', 0], ['os_urns', 0], ['os_bundles', 0]], 6);
+    } else {   // shrines
+      put('os_skullpyramid', Q[0][0], Q[0][1]); put('os_skullpyramid', Q[3][0], Q[3][1]);
+      some(R, [['os_shrine', 0]], 4, true); some(R, [['os_candelabrum', 0]], 2); some(R, [['os_col', 0], ['os_col', 1]], 2);
+    }
+    // and in every room a little of what the place is: bones, ash, the stains of the fire
+    some(R, [['os_bonepile', 0], ['os_skeleton', 0], ['os_rubble', 0], ['os_ashheap', 1], ['os_skeleton', 1]], 2);
+    some(R, [['os_bonepile', 1], ['os_urns', 0], ['os_bundles', 0], ['os_spikes', 0], ['os_shrine', 0], ['os_skullpyramid', 0]], 3, true);   // (along its walls)
+    for (let k = 0; k < 6; k++) stain(R.x + rng.int(0, R.w - 1), R.y + rng.int(0, R.h - 1));
+  };
+  let di_ = 0;
+  for (const k of cells) if (!k.hall && !(k.c === 0 && k.r === ER)) dress(k, deck[di_++]);
+  // the entry chamber: a quiet place, candles and the dead laid out
+  { const k = cell(0, ER); put('os_candelabrum', k.cx - 3, k.cy - 3, 0, true, true); put('os_candelabrum', k.cx + 2, k.cy + 2, 0, true, true); some(k, [['os_shrine', 0], ['os_urns', 0], ['os_sarc', 0]], 3, true); for (let q = 0; q < 5; q++) stain(k.x + rng.int(0, k.w - 1), k.y + rng.int(0, k.h - 1)); }
+  // the great halls: rows of bone columns down their length, braziers between, pyres burning or the chapel of the dead
+  halls.forEach((h, hi) => {
+    const aisle = x => Math.abs(x - h.x - 6) <= 2 || Math.abs(x - h.x - h.w + 7) <= 2;   // (where the galleries come in from above and below)
+    for (let x = h.x + 3; x <= h.x + h.w - 4; x += 4) if (!aisle(x)) { put('os_col', x, h.y + 3, (x >> 2) & 1); put('os_col', x, h.y + h.h - 4, (x >> 3) & 1); }
+    for (let x = h.x + 4; x <= h.x + h.w - 5; x += 5) if (!aisle(x)) { put('os_brazier', x, h.y + 1, 0, true, true); put('os_brazier', x, h.y + h.h - 2, 0, true, true); }
+    const R = { x: h.x + 1, y: h.y + 1, w: h.w - 2, h: h.h - 2, cx: Math.round(h.cx), cy: h.cy };
+    if (hi === 0) { for (const dx of [-7, 6]) if (putF('os_pyre', R.cx + dx - 1, R.cy - 3, 2, 2)) lightAt(R.cx + dx, R.cy - 2, 6, '#ff8a30'); some(R, [['os_ashheap', 0], ['os_urns', 1], ['os_skeleton', 0], ['os_ashheap', 1]], 7); }
+    else { putF('os_altar', R.cx - 1, R.cy - 4, 2, 2); for (const dx of [-8, 7]) put('os_skullpyramid', R.cx + dx, R.cy - 3); some(R, [['os_shrine', 0], ['os_candelabrum', 0], ['os_sarc', 1]], 6, true); }
+    poolIn(R); poolIn(R);
+    for (let k = 0; k < 10; k++) stain(h.x + rng.int(0, h.w - 1), h.y + rng.int(0, h.h - 1));
+  });
+  // the galleries: the dead heaped against their walls here and there
+  for (const [x, y] of soloSpots(map, rng, 70, 4, keepOff)) {
+    if (cells.some(k => x >= k.x - 1 && x <= k.x + k.w && y >= k.y - 1 && y <= k.y + k.h)) continue;
+    let w = false; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (map.block[(y + dy) * N + x + dx]) w = true; if (!w) continue;
+    const t = rng.pick(['os_bonepile', 'os_skeleton', 'os_rubble', 'os_urns', 'os_ashheap', 'os_spikes', 'os_bundles']); put(t, x, y, rng.int(0, 1), !OS_FLAT.has(t));
+  }
+  for (let k = 0; k < 60; k++) stain(rng.int(4, N - 4), rng.int(4, N - 4));
+  // the Cinderlord's hall: his throne of bones at the back, columns of skulls in two rows, fire at the corners
+  const BX = bx + 8, BY = EY;
+  putF('os_throne', BX - 1, by + 1, 2, 2);
+  for (const dy of [-6, -2, 2, 6]) { put('os_col', bx + 3, BY + dy, 0); put('os_col', bx + BW - 4, BY + dy, 1); }
+  for (const [x, y] of [[bx + 2, by + 2], [bx + BW - 3, by + 2], [bx + 2, by + BH - 3], [bx + BW - 3, by + BH - 3]]) put('os_brazier', x, y, 0, true, true);
+  for (const dx of [-4, 3]) put('os_skullpyramid', BX + dx, by + 2);
+  for (const [x, y] of [[bx + 5, by + BH - 3], [bx + BW - 6, by + BH - 3], [bx + 1, BY + 4], [bx + BW - 2, BY - 4]]) put(rng.pick(['os_spikes', 'os_bonepile', 'os_spikes']), x, y, rng.int(0, 1));
+  for (const dy of [-4, 4]) { put('os_brazier', bx + 1, BY + dy, 0, true, true); put('os_brazier', bx + BW - 2, BY + dy + (dy < 0 ? -2 : 2), 0, true, true); }
+  { const R = { x: bx + 1, y: by + 1, w: BW - 2, h: BH - 2, cx: BX, cy: BY };   // the dead of his court, heaped along the walls and lying where they fell
+    poolIn(R); poolIn(R); poolIn(R);
+    some(R, [['os_bonepile', 0], ['os_bonepile', 1], ['os_skullpyramid', 0], ['os_spikes', 0], ['os_spikes', 1], ['os_urns', 1], ['os_chains', 0]], 7, true);
+    some(R, [['os_skeleton', 0], ['os_skeleton', 1], ['os_ashheap', 0], ['os_obsidian', 1]], 4); }
+  for (let k = 0; k < 16; k++) stain(bx + rng.int(1, BW - 2), by + rng.int(1, BH - 2));
+  // the reliquary beyond the gate
+  put('os_candelabrum', bx + BW + 4, EY - 3, 0, true, true); put('os_candelabrum', bx + BW + 4, EY + 3, 0, true, true); put('os_urns', bx + BW + 8, EY - 3, 1); put('os_urns', bx + BW + 8, EY + 3, 0);
+  // the entry hall
+  put('os_candelabrum', 3, EY - 4, 0, true, true); put('os_shrine', 9, EY - 4, 0); put('os_urns', 9, EY + 4, 1); put('os_skullpyramid', 3, EY + 4, 0);
+  for (let k = 0; k < 4; k++) stain(rng.int(3, 9), EY + rng.int(-4, 4));
+  // monsters: a pack in every chamber, more in the great halls, a few on the move in the galleries
+  for (const k of cells) if (!k.hall && !(k.c === 0 && k.r === ER)) { const [x, y] = spot(k); if (x >= 0) pack(x + 0.5, y + 0.5, 2 + (rng.next() < 0.5 ? 1 : 0), rng.next() < 0.2); }
+  for (const h of halls) for (const dx of [-6, 0, 6]) pack(h.cx + dx + 0.5, h.cy + 0.5, rng.int(2, 3), dx === 0);
+  for (const [x, y] of soloSpots(map, rng, 19, 8, [[6, EY, 14], [bx + 8, EY, 12], [bx + BW + 6, EY, 10]], (x, y) => !cells.some(k => x >= k.x && x < k.x + k.w && y >= k.y && y < k.y + k.h))) pack(x + 0.5, y + 0.5, rng.int(1, 2), false);
+  map.osDry = [[4 * DSCALE, EY * DSCALE, 5], [(bx + BW + 1.5) * DSCALE, (EY + 0.5) * DSCALE, 5], [(bx + BW + 6.5) * DSCALE, (EY + 0.5) * DSCALE, 4]];   // (the stairs, the sealed gate, the reliquary: no lava under them)
+  soloFinish(map, D, K, { stairs: { x: 3, y: EY - 1 }, boss: { x: BX, y: BY }, leave: { x: bx + 3.5, y: by + BH - 4.5 }, gate: [[bx + BW + 1, EY - 1], [bx + BW + 1, EY], [bx + BW + 1, EY + 1]], gateDir: 'E', vault: { x: bx + BW + 6.5, y: EY + 0.5 }, chests });
   map.rooms = [];
   return map;
 }
+const OS_FLAT = new Set(['os_skeleton', 'os_bonepit', 'os_bones', 'os_beams']);
+const OS_LIT = new Set(['os_brazier', 'os_candelabrum', 'os_cauldron']);
 
 // Minimap image (top-down, 1px per tile)
 const _texAvg = {};
@@ -17420,6 +17588,18 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-17h', date: '17 December 2026', title: 'The Cinder Ossuary, rebuilt',
+    items: [
+      'The Cinder Ossuary has been rebuilt: its walls are now built of the dead, thigh-bones packed end-out in charred stone with a row of skulls across them, skull lanterns burning in them and fire glowing through their cracks, over worn dark flagstones crossed by rivers of lava, molten under a broken crust, with pools of lava welling up through the floor in its chambers.',
+      'The narrow halls are gone. The Ossuary is now a maze of wide chambers joined by bone-lined galleries, larger than before, with two great halls: one of funeral pyres and one a chapel of the dead.',
+      'Every chamber has its own story: a bone chapel, a crematorium, a pit of bones, a room where the bones were sorted, a hall of pyres, the gibbets, the tombs, a fissure of black glass, the pitch cauldrons and a hall of shrines.',
+      'All of it is new and made for the Ossuary alone: columns of skulls, iron braziers, candelabra of bone, funeral pyres, cremation ovens, an obsidian altar, pyramids of skulls, cinerary urns, basalt sarcophagi, gibbet cages, bone carts, sorting tables, bundles of bones, shrines, a cauldron of pitch, stakes crowned with skulls, fallen beams, shards of black glass, the charred dead, and the Cinderlord\'s own throne of bones.',
+      'The larger Ossuary holds more of the dead, spread just as thickly as before.',
+      'The Ossuary has chests of its own: Charred Reliquaries of burnt oak with fire in their keyholes, and the Cinderlord\'s Reliquary, an obsidian shrine trimmed in gold with his crowned skull on its front.',
+      'The cinder floors of the Trial Tower now share the new walls and floor.',
+    ],
+  },
   {
     id: '2026-12-17g', date: '17 December 2026', title: 'The Rimebound Caverns, rebuilt',
     items: [
