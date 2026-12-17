@@ -1418,7 +1418,7 @@ const DUNGEONS = [
   { id: 'cinder', name: 'The Cinder Ossuary', lvl: 80, range: [80, 90], solo: true, gen: 'maze', zone: 6, key: 'cinder', floor: 22, wall: 'owall', mons: ['cinder_skel', 'cinder_brute', 'cinder_imp', 'cinder_hound'], torch: '#ff7030', vault: "The Cinderlord's Reliquary", chestName: 'Charred Reliquary',
     boss: { name: 'Ossarion the Cinderlord', base: 'cinder_skel', size: 1.9, mech: ['barrage', 'nova', 'summon', 'slam'] } },
   // ---- Verdrath's group dungeon (level 110): the drowned palace, entered from the palace steps in Verdrath itself
-  { id: 'palace', name: 'Crownfall Palace', lvl: 110, floor: 27, wall: 'vrw', vd: true, school: 'fire', mons: ['vd_reaver', 'vd_bowman', 'vd_hewer'], torch: '#b080ff',
+  { id: 'palace', name: 'Crownfall Palace', lvl: 110, floor: 29, wall: 'cpw', vd: true, school: 'fire', mons: ['vd_reaver', 'vd_bowman', 'vd_hewer'], torch: '#b080ff',
     boss: { name: "Vael'Kozhar, the Drowned Crown", base: 'vd_demon', size: 1.6, mech: ['slam', 'nova', 'barrage', 'summon', 'slam'] } },
 ];
 const VD_DUNGEON = DUNGEONS.findIndex(d => d.id === 'palace');
@@ -3036,7 +3036,7 @@ function rigPortrait(rig, size, bg, full) {
 
 // ===== World art, ground textures and icons (from FLARE, CC-BY-SA 3.0) =====
 const WA = { ready: false, props: null, propImg: null, ground: null, icons: null, abil: null, abilIdx: {} };
-const DUN_FLOORS = [[10, 'floor_crypt.webp'], [11, 'floor_frost.webp'], [12, 'floor_forge.webp'], [13, 'floor_void.webp'], [19, 'floor_barracks.webp'], [20, 'floor_tomb.webp'], [21, 'floor_rime.webp'], [22, 'floor_cinder.webp']]; // (each remade dungeon's floor: ground type, picture)
+const DUN_FLOORS = [[10, 'floor_crypt.webp'], [11, 'floor_frost.webp'], [12, 'floor_forge.webp'], [13, 'floor_void.webp'], [19, 'floor_barracks.webp'], [20, 'floor_tomb.webp'], [21, 'floor_rime.webp'], [22, 'floor_cinder.webp'], [29, 'floor_palace.webp']]; // (each remade dungeon's floor: ground type, picture)
 let GTEX = null, GTEX_TOWNROAD = null, GTEX_ROADZ = null, GTEX_SQUARE = null, GTEX_OSLAVA = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
 function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { if (window.createImageBitmap) createImageBitmap(im, { premultiplyAlpha: 'none' }).then(res, () => res(im)); else res(im); }; im.onerror = rej; im.src = src; }); }
 async function loadAssets(progress) {
@@ -3120,7 +3120,7 @@ async function loadAssets(progress) {
     // the dungeons, remade in Blender (December 2026): their walls and things (atlas 9) and their floors
     try {
       const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
-      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=11').then(r => r.json()), loadImg('spr/dungeons.webp?v=11')]);
+      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=12').then(r => r.json()), loadImg('spr/dungeons.webp?v=12')]);
       WA.propImg10 = di; for (const k in dj.props) WA.props[k] = dj.props[k];
       for (const [t, f] of DUN_FLOORS) GTEX[t] = pix(await loadImg('spr/' + f + '?v=1'));
       GTEX_OSLAVA = pix(await loadImg('spr/floor_cinder_lava.webp?v=1'));   // (the Ossuary's rivers of lava: crust cracked into plates, the melt glowing in the cracks)
@@ -3446,6 +3446,7 @@ const GROUND = [
   /*26 sunken mire*/ { a: [24, 32, 24], b: [46, 58, 42], c: [30, 44, 40], water: true },
   /*27 palace court*/ { a: [60, 62, 54], b: [108, 110, 96], c: [80, 84, 70], stone: 1 },
   /*28 sunken water*/ { a: [12, 24, 20], b: [24, 42, 34], c: [80, 112, 92], wat: true },
+  /*29 crownfall marble*/ { a: [60, 62, 54], b: [108, 110, 96], c: [80, 84, 70], stone: 1 },   // (Crownfall Palace's own floor, so Verdrath's palace court keeps its look)
 ];
 // Precomputed tiling noise
 const NZ = 256;
@@ -3736,7 +3737,7 @@ function stepChunkJob(J, ms) {
   return { c, ox, oy, d: renderDecorLayer(map, cx, cy, ox0, oy0, W0, H0) };
 }
 // standing things that hide what is behind them (they fade when you walk behind them)
-const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'cr_skullpillar', 'cr_gibbet', 'cr_bell', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fr_banner', 'fr_well', 'fo_col', 'fo_chainpost', 'fo_tools', 'vo_obelisk', 'vo_gate', 'vo_crystal', 'vo_orb', 'vo_lectern', 'vo_hover', 'vo_mirror', 'vo_prison', 'vo_runestone', 'vo_chains', 'bar_lantern', 'bar_standard', 'bar_dummy', 'bar_pillar', 'tb_col', 'tb_lamp', 'tb_pharaoh', 'tb_scrolls', 'ri_stalag', 'ri_column', 'ri_crystal', 'bar_locker', 'bar_armor', 'bar_target', 'bar_weapbarrel', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone', 'os_col', 'os_candelabrum', 'os_cage', 'os_spikes', 'os_chains', 'os_shrine']);
+const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'cr_skullpillar', 'cr_gibbet', 'cr_bell', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fr_banner', 'fr_well', 'fo_col', 'fo_chainpost', 'fo_tools', 'vo_obelisk', 'vo_gate', 'vo_crystal', 'vo_orb', 'vo_lectern', 'vo_hover', 'vo_mirror', 'vo_prison', 'vo_runestone', 'vo_chains', 'bar_lantern', 'bar_standard', 'bar_dummy', 'bar_pillar', 'tb_col', 'tb_lamp', 'tb_pharaoh', 'tb_scrolls', 'ri_stalag', 'ri_column', 'ri_crystal', 'bar_locker', 'bar_armor', 'bar_target', 'bar_weapbarrel', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone', 'os_col', 'os_candelabrum', 'os_cage', 'os_spikes', 'os_chains', 'os_shrine', 'cp_col', 'cp_candelabrum', 'cp_statue', 'cp_shelf', 'cp_armour', 'cp_rack', 'cp_standard', 'cp_harp', 'cp_globe']);
 const FLAT_DECOR = new Set(['bush', 'reeds', 'bones', 'flowers', 'rock', 'icerock', 'lavarock', 'rock_void', 'stump', 'cr_bones', 'fr_drift', 'fo_ash', 'bar_bones', 'bar_sacks']);
 const DECOR_PAD = { x: 90, t: 150, b: 30 };
 function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
@@ -4634,7 +4635,7 @@ const DUN_SET = {
   frost: { stain: 'fr_stain', col: 'fr_col', light: 'fr_lamp', kinds: ['grotto', 'colonnade', 'fallen', 'shards', 'throne', 'drifts', 'vigil', 'shrine2', 'frozenstores', 'boneyard'], scatter: ['fr_rock', 'fr_crystal', 'fr_drift', 'fr_drift', 'fr_spikes', 'fr_fallen', 'fr_stump', 'fr_barrels', 'fr_iceblock'], debris: 'fr_drift' },
   forge: { stain: 'fo_stain', col: 'fo_col', light: 'fo_brazier', kinds: ['smithy', 'foundry', 'stores', 'chains', 'colonnade', 'quench', 'armory', 'smelter', 'armourer', 'engine'], scatter: ['fo_slag', 'fo_crate', 'fo_barrel', 'fo_ash', 'fo_ingots', 'fo_coal', 'fo_pipes', 'fo_chains'], debris: 'fo_ash' },
   void: { stain: 'vo_stain', col: 'vo_obelisk', light: 'vo_orb', kinds: ['rift', 'shrine', 'spires', 'rings', 'colonnade', 'scriptorium', 'circle', 'nest', 'prison', 'mirrors'], scatter: ['vo_crystal', 'vo_rubble', 'vo_spikes', 'vo_shards', 'vo_rubble', 'vo_tomes', 'vo_pods', 'vo_runestone'], debris: 'vo_rubble' },
-  palace: { col: 'vr_pillar', light: 'vr_brazier_lit', kinds: ['library', 'statues', 'warband', 'atrium', 'colonnade'], scatter: ['vr_rubble', 'vr_rubble', 'vr_fern', 'vr_pillar_broken'], debris: 'vr_rubble' },
+  palace: { stain: 'cp_stain', col: 'cp_col', light: 'cp_brazier', kinds: ['library', 'gallery', 'banquet', 'atrium', 'royalchapel', 'guardroom', 'bedchamber', 'flooded', 'warband', 'study'], scatter: ['cp_rubble', 'cp_ivy', 'cp_books', 'cp_planter', 'cp_rubble', 'cp_ivy', 'cp_standard', 'cp_planter'], debris: 'cp_rubble' },
 };
 // the plan of each remade dungeon (the rest keep the old one): base map size, room sizes, the boss hall, passage width and
 // length, and the room shapes it picks from (all before the 1.6x enlargement: a 15-20 room becomes 24-32 tiles across)
@@ -4646,6 +4647,7 @@ const DUN_LAYOUT = {
   tomb: { solo: true },       // (its own plan: genTomb)
   rime: { solo: true },       // (its own plan: genCave)
   cinder: { solo: true },     // (its own plan: genMaze)
+  palace: { N: 180, room: [16, 21], boss: 25, cor: 4, len: [5, 8], shapes: ['box', 'box', 'cross', 'round'] },
   void: { N: 180, room: [16, 21], boss: 25, cor: 4, len: [5, 8], shapes: ['round', 'round', 'cross', 'box'] },
 };
 function genDungeon(di, seed, lvl) {
@@ -4892,8 +4894,20 @@ function genDungeonBase(di, seed, lvl) {
     // every dungeon has its own things: columns, the light in its rooms, its statues and clutter (DUN_SET below)
     const DS = DUN_SET[D.id];
     const lit = (t, x, y) => { if (/crystal|lavarock|molten|rime|fo_pool|fo_slag|fo_crucible|fo_moulds|vo_shards|vo_gate|vo_altar|vo_pods|vo_tentacles/.test(t)) map.lights.push({ x: x + 0.5, y: y + 0.5, r: 3.5, col: glowCol }); };
-    const put = (t, x, y, v = rng.int(0, 5), blk = !FLAT_DECOR.has(t) && t !== 'skullpile' && t !== 'ash_pile' && t !== 'snowdrift') => { if (nearDoor(x, y)) return false; const okp = deco(t, x, y, v, blk, !!LIGHT_PROPS[t] && t !== 'cauldron'); if (okp) lit(t, x, y); return okp; };
+    // (in the palace nothing is crowded together: every piece keeps two tiles from the next, before the map is enlarged)
+    const placed = [], roomy = (x, y, d = 2) => D.id !== 'palace' || placed.every(([a, b]) => Math.hypot(a - x, b - y) >= d);
+    const put = (t, x, y, v = rng.int(0, 5), blk = !FLAT_DECOR.has(t) && t !== 'skullpile' && t !== 'ash_pile' && t !== 'snowdrift') => { if (nearDoor(x, y) || !roomy(x, y)) return false; const okp = deco(t, x, y, v, blk, !!LIGHT_PROPS[t] && t !== 'cauldron'); if (okp) { lit(t, x, y); placed.push([x, y]); } return okp; };
     const spot = r => [r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3)];
+    // things lying flat on the floor (carpets, standing water, a fallen chandelier): drawn with it, nothing blocked
+    const flatPut = (t, x, y, v = 0) => { const rug = t === 'cp_carpet'; if (!map.inb(x, y) || map.zone[y * N + x] !== 9 || map.block[y * N + x] || nearDoor(x, y) || (!rug && !roomy(x, y))) return false; map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(t, v), flat: true }); if (!rug) placed.push([x, y]); return true; };   // (a carpet may run past things; water and the dead keep their distance)
+    // a big piece taking w x h tiles (the throne, a bed, a fountain), kept out of the doorways
+    // a carpet runner laid tile by tile (the pieces overlap a little once the map is made larger, so it reads as one)
+    const runX = (x0, x1, y) => { for (let x = x0; x <= x1; x++) flatPut('cp_carpet', x, y, 0); }, runY = (x, y0, y1) => { for (let y = y0; y <= y1; y++) flatPut('cp_carpet', x, y, 1); };
+    // (a piece of furniture is drawn from the corner of the tiles it takes; the Blender pictures are made about their middle, so
+    // their anchor is moved by half the footprint and they stand centred on their tiles)
+    const furnAt = (t, x, y, w, h, v = 0) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (nearDoor(x + i, y + j) || !roomy(x + i, y + j)) return false; if (!furn(t, v, x, y, w, h)) return false;
+      const pr = map.props[map.props.length - 1]; if (pr && pr.house && pr.spr) pr.spr = Object.assign({}, pr.spr, { ax: pr.spr.ax - (w - h) / 2 * HW, ay: pr.spr.ay - (w + h) / 2 * HH });
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) placed.push([x + i, y + j]); return true; };
     let deck = null;
     rooms.forEach((r, ri) => {
       const cx = r.x + (r.w >> 1), cy = r.y + (r.h >> 1);
@@ -4905,6 +4919,8 @@ function genDungeonBase(di, seed, lvl) {
       // alike until every kind has been used)
       if (LY && !(deck && deck.length)) { deck = DS.kinds.slice(); for (let i = deck.length - 1; i > 0; i--) { const j = rng.int(0, i); [deck[i], deck[j]] = [deck[j], deck[i]]; } }
       const kind = r.kind = LY ? deck.pop() : DS.kinds[(ri + rng.int(0, 4)) % DS.kinds.length];
+      // the palace's halls are colonnaded: two rows of marble columns down their length, the middle left open
+      if (D.id === 'palace' && kind !== 'gallery') { const y1 = r.y + Math.round(r.h / 4), y2 = r.y + r.h - 1 - Math.round(r.h / 4); for (let x = r.x + 3; x < r.x + r.w - 3; x += 4) if (Math.abs(x - cx) > 2) { put('cp_col', x, y1, 0); put('cp_col', x, y2, 0); } }
       const col = DS.col;
       if (kind === 'colonnade') { for (let x = r.x + 3; x < r.x + r.w - 2; x += 3) { put(col, x, r.y + 3, x % 4); put(col, x, r.y + r.h - 4, x % 4); } }
       // ---- Crypt of the Hollow King
@@ -4944,13 +4960,19 @@ function genDungeonBase(di, seed, lvl) {
       else if (kind === 'mirrors') { for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; put(k % 2 ? 'vo_mirror' : 'vo_runestone', Math.round(cx + Math.cos(a) * 5), Math.round(cy + Math.sin(a) * 5), 0); } put('vo_hover', cx, cy, 0); for (let k = 0; k < 3; k++) put('vo_tomes', ...spot(r)); }
       else if (kind === 'scriptorium') { for (let x = r.x + 4; x < r.x + r.w - 3; x += 4) { put('vo_lectern', x, r.y + 3, 0); put('vo_lectern', x, r.y + r.h - 4, 0); } put('vo_altar', cx, cy, 0); put(DS.light, cx - 3, cy, 0); put(DS.light, cx + 3, cy, 0); for (let k = 0; k < 4; k++) put('vo_tomes', ...spot(r)); put('vo_mirror', r.x + 2, cy, 0); }
       else if (kind === 'circle') { if (map.zone[cy * N + cx] === 9) map.addProp({ x: cx + 0.5, y: cy + 0.5, kind: 'decor', spr: buildDecor('vo_circle', 0), flat: true }); for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; put(k % 2 ? 'vo_orb' : col, Math.round(cx + Math.cos(a) * 4), Math.round(cy + Math.sin(a) * 4), 0); } }
-      // ---- Crownfall Palace
-      else if (kind === 'library') { for (let x = r.x + 2; x < r.x + r.w - 2; x += 2) put('vr_shelf', x, r.y + 1, x % 2); put('vr_lectern', cx - 2, cy, 0); put('vr_lectern', cx + 2, cy, 2); put('vr_desk', cx, cy + 2, 0); }
-      else if (kind === 'statues') { for (let x = r.x + 3; x < r.x + r.w - 2; x += 4) { put('vr_statue', x, r.y + 3, x % 6); put('vr_statue', x, r.y + r.h - 4, (x + 3) % 6); } put('vr_orb', cx, cy, 0); }
-      else if (kind === 'warband') { for (let k = 0; k < 4; k++) put(rng.next() < 0.5 ? 'vr_table' : 'vr_crate', ...spot(r)); for (let k = 0; k < 4; k++) put(rng.next() < 0.5 ? 'vr_barrel' : 'vr_tools', ...spot(r)); }
-      else if (kind === 'atrium') { put('vr_well', cx, cy, 0); for (let k = 0; k < 9; k++) put(rng.next() < 0.6 ? 'vr_fern' : 'vr_shrub', ...spot(r)); }
+      // ---- Crownfall Palace (remade December 2026: everything its own, made in Blender)
+      else if (kind === 'library') { for (let x = r.x + 2; x < r.x + r.w - 2; x += 2) put('cp_shelf', x, r.y + 1, rng.int(0, 1)); put('cp_desk', cx - 3, cy, 0); put('cp_desk', cx + 3, cy, 0); put('cp_globe', cx, cy + 3, 0); put('cp_candelabrum', cx - 3, cy - 3, 0); put('cp_candelabrum', cx + 3, cy - 3, 0); for (let k = 0; k < 4; k++) put('cp_books', ...spot(r), rng.int(0, 1), false); }
+      else if (kind === 'gallery') { for (let x = r.x + 3; x < r.x + r.w - 2; x += 4) { put('cp_statue', x, r.y + 3, (x >> 2) & 1); put('cp_statue', x, r.y + r.h - 4, ((x >> 2) + 1) & 1); } runX(r.x + 3, r.x + r.w - 4, cy); put('cp_standard', r.x + 2, cy - 2, 0); put('cp_standard', r.x + r.w - 3, cy + 2, 0); }
+      else if (kind === 'banquet') { for (const dx of [-4, 0, 4]) put('cp_table', cx + dx, cy, 0); flatPut('cp_chandelier', cx - 2, cy + 3, 0); put('cp_candelabrum', cx - 6, cy - 2, 0); put('cp_candelabrum', cx + 6, cy + 2, 0); put('cp_standard', cx, r.y + 2, 0); for (let k = 0; k < 3; k++) put('cp_drowned', ...spot(r), 0, false); }
+      else if (kind === 'atrium') { furnAt('cp_fountain', cx - 1, cy - 1, 2, 2); for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; put(k % 2 ? 'cp_planter' : 'cp_ivy', Math.round(cx + Math.cos(a) * 5), Math.round(cy + Math.sin(a) * 5), k & 1); } for (let k = 0; k < 2; k++) flatPut('cp_pool', ...spot(r), k); }
+      else if (kind === 'royalchapel') { furnAt('cp_altar', cx - 1, cy - 3, 2, 2); for (const dx of [-3, 3]) { put('cp_candelabrum', cx + dx, cy - 3, 0); put('cp_statue', cx + dx, cy - 5, 1); } runY(cx, cy, r.y + r.h - 3); for (let k = 0; k < 2; k++) put('cp_planter', ...spot(r), 0); }
+      else if (kind === 'guardroom') { for (let x = r.x + 2; x < r.x + r.w - 2; x += 3) put('cp_rack', x, r.y + 1, 0); for (let x = r.x + 3; x < r.x + r.w - 3; x += 3) put('cp_armour', x, cy + 2, 0); put('cp_standard', r.x + 2, r.y + r.h - 3, 0); for (let k = 0; k < 2; k++) put('cp_barricade', ...spot(r), 0); }
+      else if (kind === 'bedchamber') { furnAt('cp_bed', cx - 1, r.y + 1, 2, 2); put('cp_candelabrum', cx - 3, r.y + 2, 0); put('cp_candelabrum', cx + 3, r.y + 2, 0); put('cp_harp', r.x + 2, cy, 0); put('cp_shelf', r.x + r.w - 2, cy - 2, 1); runY(cx, r.y + 4, r.y + 7); flatPut('cp_chandelier', cx + 3, cy + 3, 0); put('cp_planter', r.x + 2, r.y + r.h - 3, 0); }
+      else if (kind === 'flooded') { for (let k = 0; k < 5; k++) flatPut('cp_pool', ...spot(r), k & 1); for (let k = 0; k < 4; k++) put('cp_drowned', ...spot(r), 0, false); for (let k = 0; k < 4; k++) put('cp_ivy', ...spot(r), k & 1); put('cp_col', cx - 3, cy, 1); put('cp_col', cx + 3, cy, 1); }
+      else if (kind === 'warband') { for (let k = 0; k < 3; k++) put('cp_barricade', ...spot(r), 0); for (let k = 0; k < 2; k++) put('cp_drum', ...spot(r), 0); put('cp_brazier', cx, cy, 0); for (let k = 0; k < 3; k++) put('cp_rubble', ...spot(r), k & 1); put('cp_drowned', ...spot(r), 0, false); }
+      else if (kind === 'study') { put('cp_globe', cx, cy, 0); put('cp_desk', cx - 3, cy - 2, 0); put('cp_harp', cx + 3, cy - 2, 0); for (let x = r.x + 2; x < r.x + r.w - 2; x += 3) put('cp_shelf', x, r.y + 1, x & 1); runX(cx - 3, cx + 3, cy + 2); for (let k = 0; k < 3; k++) put('cp_books', ...spot(r), k & 1, false); }
       else if (kind === 'rings') { put('vo_gate', cx - 3, cy, 0); put('vo_gate', cx + 3, cy, 0); put(DS.light, cx, cy - 3, 0); put(DS.light, cx, cy + 3, 0); }
-      for (let k = 0, nS = LY ? Math.round(4 * r.w * r.h / 196) : 4; k < nS; k++) put(rng.pick(DS.scatter), ...spot(r));
+      for (let k = 0, nS = LY ? Math.round((D.id === 'palace' ? 12 : 4) * r.w * r.h / 196) : 4; k < nS; k++) { if (D.id === 'palace') { const t = rng.pick(DS.scatter); for (let q = 0; q < 4 && !put(t, ...spot(r)); q++); } else put(rng.pick(DS.scatter), ...spot(r)); }   // (the palace is fuller: it was lived in)
     });
     // a remade dungeon's floor is not clean: damp, grime and moss lie on it here and there (flat, drawn with the floor)
     if (DS.stain) for (const r of rooms.concat(corridors)) for (let k = 0, n = Math.max(1, Math.round(r.w * r.h / 40)); k < n; k++) {
@@ -4958,7 +4980,7 @@ function genDungeonBase(di, seed, lvl) {
       if (map.zone[y * N + x] === 9) map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(DS.stain, rng.int(0, 5)), flat: true });
     }
     // boss hall: the dungeon's columns down both sides
-    { const br = rooms[NR - 1], nc = LY ? Math.floor((br.w - 4) / 4) : 4; for (let k = 0; k < nc; k++) { put(DS.col, br.x + 3 + k * 4, br.y + 3, 0); put(DS.col, br.x + 3 + k * 4, br.y + br.h - 4, 0); }
+    { const br = rooms[NR - 1], nc = LY ? Math.floor((br.w - 4) / 4) : 4; const cr = D.id === 'palace' ? 6 : 3; for (let k = 0; k < nc; k++) { put(DS.col, br.x + 3 + k * 4, br.y + cr, 0); put(DS.col, br.x + 3 + k * 4, br.y + br.h - 1 - cr, 0); }   // (the palace's stand further in, leaving the throne's wall clear)
       // the Hollow King's hall: a ring of candles and skulls round the middle, his forebears' tombs along the far end
       if (D.id === 'crypt') { const cx = br.x + (br.w >> 1), cy = br.y + (br.h >> 1);
         for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; put(k % 3 === 2 ? 'cr_skulls' : 'cr_candles', Math.round(cx + Math.cos(a) * 6), Math.round(cy + Math.sin(a) * 6), k); }
@@ -4977,6 +4999,28 @@ function genDungeonBase(di, seed, lvl) {
         furn('fo_furnace', 0, br.x + 2, br.y + 2, 2, 2); furn('fo_furnace', 0, br.x + br.w - 4, br.y + 2, 2, 2); put('fo_tools', cx - 5, br.y + 2, 0); put('fo_tools', cx + 5, br.y + 2, 0); put('fo_chains', br.x + 3, br.y + br.h - 4, 0);
         for (let k = 0; k < 8; k++) put(rng.next() < 0.5 ? 'fo_slag' : 'fo_ash', ...spot(br)); }
       // the hall of Xal'Zeroth: a circle of glyphs under it, a ring of obelisks and orbs, gates to nowhere at the far end
+      // the throne hall of the Drowned Crown: his throne at the far end on a long carpet, statues of the kings before him and
+      // his standards at his sides, the water standing in the corners
+      if (D.id === 'palace') { const cx = br.x + (br.w >> 1), cy = br.y + (br.h >> 1);
+        // the throne (three tiles square) against the middle of whichever wall has no doorway, turned to look out over the hall
+        // (v0 faces south, v1 east, v2 north, v3 west), a long carpet from its foot across the hall, his standards and candles at its sides
+        const TH = [[cx - 1, br.y + 1, 0, 0, 1], [br.x + 1, cy - 1, 1, 1, 0], [cx - 1, br.y + br.h - 4, 2, 0, -1], [br.x + br.w - 4, cy - 1, 3, -1, 0]];   // (x, y, picture, and the way it faces)
+        const th = TH.find(([x, y, v]) => furnAt('cp_throne', x, y, 3, 3, v));
+        if (th) {
+          const [tx, ty, , ux, uy] = th, S = DSCALE, hx = Math.round(tx * S), hy = Math.round(ty * S), fx = hx + 1.5, fy = hy + 1.5;   // (its middle once the map is enlarged: furniture keeps its size)
+          for (let d = 1.2; d < 60; d += 1.5) {   // the carpet (from under the throne's step: the throne is drawn over it), laid in the enlarged map's tiles so it meets the throne's step exactly
+            let px = (fx + ux * d) / S, py = (fy + uy * d) / S; const qx = Math.floor(px), qy = Math.floor(py);
+            if (qx < br.x + 1 || qy < br.y + 1 || qx > br.x + br.w - 2 || qy > br.y + br.h - 2 || map.zone[qy * N + qx] !== 9) break;
+            if (map.block[qy * N + qx] && !(qx >= tx && qx < tx + 3 && qy >= ty && qy < ty + 3)) continue;   // (the throne's own tiles are not in the way: it keeps only its size)
+            if (Math.abs(px - Math.floor(px) - 0.5) < 0.011) px += 0.012; if (Math.abs(py - Math.floor(py) - 0.5) < 0.011) py += 0.012;
+            map.addProp({ x: px, y: py, kind: 'decor', spr: buildDecor('cp_carpet', ux ? 0 : 1), flat: true });
+          }
+          const sx = uy ? 1 : 0, sy = ux ? 1 : 0, mx = tx + 1, my = ty + 1;   // (sideways from the throne, and its middle tile)
+          for (const e of [-1, 1]) { put('cp_standard', mx + sx * e * 3, my + sy * e * 3, 0); put('cp_candelabrum', mx + sx * e * 3 + ux * 3, my + sy * e * 3 + uy * 3, 0); put('cp_brazier', mx + sx * e * 5 + ux, my + sy * e * 5 + uy, 0); }
+        }
+        for (const d of [-6, 6]) { put('cp_statue', cx + d, cy + 2, d > 0 ? 0 : 1); put('cp_statue', cx + d, cy - 3, d > 0 ? 1 : 0); }
+        for (const [x, y] of [[br.x + 3, br.y + br.h - 4], [br.x + br.w - 4, br.y + br.h - 4]]) flatPut('cp_pool', x, y, x & 1);
+        flatPut('cp_chandelier', cx - 4, cy + 4, 0); for (let k = 0; k < 6; k++) put(rng.next() < 0.5 ? 'cp_ivy' : 'cp_rubble', ...spot(br)); put('cp_drowned', ...spot(br), 0, false); put('cp_drowned', ...spot(br), 0, false); }
       if (D.id === 'void') { const cx = br.x + (br.w >> 1), cy = br.y + (br.h >> 1);
         if (map.zone[cy * N + cx] === 9) map.addProp({ x: cx + 0.5, y: cy + 0.5, kind: 'decor', spr: buildDecor('vo_circle', 0), flat: true });
         for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; put(k % 2 ? 'vo_orb' : 'vo_obelisk', Math.round(cx + Math.cos(a) * 8), Math.round(cy + Math.sin(a) * 8), k % 4 === 0 ? 1 : 0); }
@@ -4987,7 +5031,7 @@ function genDungeonBase(di, seed, lvl) {
     // monsters
     const mlvl = D.lvl;
     for (let ri = 1; ri < NR - 1; ri++) {
-      const r = rooms[ri], packs = Math.round((rng.int(2, 3) + (ri > 5 ? 1 : 0)) * (LY ? r.w * r.h / 196 : 1));
+      const r = rooms[ri], packs = Math.round((rng.int(2, 3) + (ri > 5 ? 1 : 0)) * (LY ? r.w * r.h / 196 : 1) * (D.id === 'palace' ? 0.975 : 1));   // (the palace's rooms: as thickly held as before it was rebuilt)
       for (let p = 0; p < packs; p++) {
         const cx = r.x + 2 + rng.range(0, r.w - 4), cy = r.y + 2 + rng.range(0, r.h - 4);
         const elitePack = rng.next() < 0.3, type = rng.pick(D.mons);
@@ -5005,7 +5049,7 @@ function genDungeonBase(di, seed, lvl) {
     for (let k = 0; k < nch && mids.length; k++) {
       const ri = mids.splice(rng.int(0, mids.length - 1), 1)[0], r = rooms[ri];
       let x, y, t = 0;
-      do { x = r.x + 1 + rng.int(0, r.w - 3); y = r.y + 1 + rng.int(0, r.h - 3); } while (map.block[y * N + x] && t++ < (LY ? 200 : 30));
+      do { x = r.x + 1 + rng.int(0, r.w - 3); y = r.y + 1 + rng.int(0, r.h - 3); } while ((map.block[y * N + x] || !roomy(x, y)) && t++ < (LY ? 200 : 30));   // (the palace's chests keep their distance from its furniture too)
       map.block[y * N + x] = 1;
       map.objects.push({ type: 'chest', kind: 'small', x: x + 0.5, y: y + 0.5, name: 'Dread Chest', r: 1.8, lvl: Math.min(100, mlvl + 2), lockReq: Math.min(100, mlvl + 2) });
     }
@@ -5223,7 +5267,9 @@ const LIGHT_PROPS = {
   oil_lamp: { r: 5.5, flame: '#ffb050', col: '#ffb050', fy: 46 },        // Tomb of the Sand King, the dunes
   rime_crystal: { r: 5.5, flame: false, col: '#bfefff' },                // Rimebound Caverns
   skull_brazier: { r: 5.5, flame: '#ff6a20', col: '#ff6a20', fy: 34 },   // Cinder Ossuary (Trial Tower)
-  os_brazier: { r: 6, flame: '#ff7a30', col: '#ff8a3a', fy: 36 },       // Cinder Ossuary: an iron brazier, its basket like a ribcage
+  os_brazier: { r: 6, flame: '#ff7a30', col: '#ff8a3a', fy: 36 },
+  cp_brazier: { r: 6.5, flame: '#a070ff', col: '#b080ff', fy: 40 },       // Crownfall Palace: a gilt brazier of the demon's violet fire
+  cp_candelabrum: { r: 4.5, flame: false, col: '#ffc878' },              // Crownfall Palace: a gilt candelabrum (its candles are in the picture)       // Cinder Ossuary: an iron brazier, its basket like a ribcage
   os_candelabrum: { r: 4.5, flame: false, col: '#ffc070' },              // Cinder Ossuary: a candelabrum of bone (its candles are in the picture)
   os_cauldron: { r: 5, flame: false, col: '#ff8030' },                   // Cinder Ossuary: a cauldron of pitch over its fire
   glowshroom: { r: 4.5, flame: false, col: '#70f0d0' },                  // Murkmire Swamp
@@ -5290,7 +5336,7 @@ function soloWalls(map, D) {
     // Only the outer rim on the near side of a room (floor only behind it) stays a short ledge.
     if (S || E) {
       const h = ((x * 73856093) ^ (y * 19349663)) >>> 0, v = h % 9 === 0 ? 2 : h % 9 === 4 ? 3 : (x + y) % 5 === 0 ? 1 : 0;
-      map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'wall', spr: sp3(D.wall + (D.vd && S && E ? 'c' : S ? 'x' : 'y'), v) || buildWallBlock(10, (x * 7 + y * 13) % 6), wall: true, tall: true }); // (the palace: a corner block where both faces show)
+      map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'wall', spr: sp3(D.wall + (D.vd && D.wall === 'vrw' && S && E ? 'c' : S ? 'x' : 'y'), v) || buildWallBlock(10, (x * 7 + y * 13) % 6), wall: true, tall: true }); // (the palace: a corner block where both faces show)
       if (v === 1) map.lights.push({ x: x + 0.5 + (E && !S ? 0.9 : 0), y: y + 0.5 + (S ? 0.9 : 0), r: 4.5, col: D.torch, fire: true });
     } else map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'wall', spr: sp3(D.wall + '_low', 0) || buildWallBlock(10, (x * 7 + y * 13) % 6), wall: true });
   }
@@ -5563,7 +5609,9 @@ function genMaze(di, seed, lvl) {
     if (OS_FLAT.has(t)) { map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor(t, v), flat: true }); return true; }   // (lying on the floor: drawn with it)
     return deco(t, x, y, v, blk, fire);
   };
-  const putF = (t, x, y, w, h, v = 0, tall = true) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!free(x + i, y + j)) return false; if (!dry(x, y, w, h)) return false; return furn(t, v, x, y, w, h, tall); };
+  const putF = (t, x, y, w, h, v = 0, tall = true) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!free(x + i, y + j)) return false; if (!dry(x, y, w, h)) return false; if (!furn(t, v, x, y, w, h, tall)) return false;
+    const pr = map.props[map.props.length - 1]; if (pr && pr.house && pr.spr) pr.spr = Object.assign({}, pr.spr, { ax: pr.spr.ax - (w - h) / 2 * HW, ay: pr.spr.ay - (w + h) / 2 * HH });   // (drawn from its corner, made about its middle: centred on its tiles)
+    return true; };
   const lightAt = (x, y, r, col) => map.lights.push({ x, y, r, col, fire: true });
   const stain = (x, y) => { if (map.inb(x, y) && map.zone[y * N + x] === 9 && !map.block[y * N + x] && dry(x, y)) map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor('os_stain', rng.int(0, 5)), flat: true }); };
   // a place inside a room off its two aisles (the galleries run through each room's middle, those stay clear)
@@ -17588,6 +17636,19 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-18a', date: '18 December 2026', title: 'Crownfall Palace, rebuilt',
+    items: [
+      'Crownfall Palace has been rebuilt: its walls are now pale veined marble with gilded pillars and a gilt frieze over a skirting of dark green marble, with sconces of the demon\'s violet fire, torn purple hangings worked with the drowned crown, and niches where marble busts of the dead kings look out through the ivy. The floor is large slabs of veined marble set in dark green inlay, some cracked or sunk, with damp, moss and floodwater on it.',
+      'The palace is larger and its halls are lined with marble columns. Every room tells its own story: the library, the feasting hall, the gallery of the drowned kings, the overgrown atrium, the royal chapel, the guard room, the king\'s bedchamber, a flooded hall, the demon\'s warband camp and the study.',
+      'All of it is new and made for the palace alone: bookcases, writing desks, an orrery, a harp, long tables with the feast still on them, a fallen chandelier, statues of the kings, a fountain, urns overgrown with fern and ivy, carpets, floodwater, the guard\'s armour and weapon racks, a canopied bed, the chapel altar with its crown, standards of the drowned kingdom, the drowned court where they fell, and the warband\'s barricades and war drums.',
+      'The things in each room are spread out and no longer crowded together.',
+      'In the throne hall the Drowned Crown\'s throne now stands on its dais against the wall, facing out over the hall, with a long carpet leading up to it between his standards.',
+      'The larger palace holds more of the demon\'s host, spread just as thickly as before.',
+      'The palace has chests of its own: royal coffers of green marble and gilt with velvet lids, and the hoard of the Drowned Crown, a great gilded chest with violet light leaking from its seams.',
+      'The Cinder Ossuary: its cremation ovens, funeral pyres, altar and throne of bones now stand exactly where they block your way, instead of a step away from it.',
+    ],
+  },
   {
     id: '2026-12-17h', date: '17 December 2026', title: 'The Cinder Ossuary, rebuilt',
     items: [
