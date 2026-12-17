@@ -3036,7 +3036,7 @@ function rigPortrait(rig, size, bg, full) {
 
 // ===== World art, ground textures and icons (from FLARE, CC-BY-SA 3.0) =====
 const WA = { ready: false, props: null, propImg: null, ground: null, icons: null, abil: null, abilIdx: {} };
-const DUN_FLOORS = [[10, 'floor_crypt.webp'], [11, 'floor_frost.webp'], [12, 'floor_forge.webp'], [13, 'floor_void.webp']]; // (each remade dungeon's floor: ground type, picture)
+const DUN_FLOORS = [[10, 'floor_crypt.webp'], [11, 'floor_frost.webp'], [12, 'floor_forge.webp'], [13, 'floor_void.webp'], [19, 'floor_barracks.webp']]; // (each remade dungeon's floor: ground type, picture)
 let GTEX = null, GTEX_TOWNROAD = null, GTEX_ROADZ = null, GTEX_SQUARE = null; // per ground type: { d: Uint8ClampedArray, w, h } (and the villages' cobbled road)
 function loadImg(src) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => { if (window.createImageBitmap) createImageBitmap(im, { premultiplyAlpha: 'none' }).then(res, () => res(im)); else res(im); }; im.onerror = rej; im.src = src; }); }
 async function loadAssets(progress) {
@@ -3120,7 +3120,7 @@ async function loadAssets(progress) {
     // the dungeons, remade in Blender (December 2026): their walls and things (atlas 9) and their floors
     try {
       const pix = im => { const c = makeCanvas(im.width, im.height), x = c.getContext('2d'); x.drawImage(im, 0, 0); return { d: x.getImageData(0, 0, im.width, im.height).data, w: im.width, h: im.height }; };
-      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=6').then(r => r.json()), loadImg('spr/dungeons.webp?v=6')]);
+      const [dj, di] = await Promise.all([fetch('spr/dungeons.json?v=7').then(r => r.json()), loadImg('spr/dungeons.webp?v=7')]);
       WA.propImg10 = di; for (const k in dj.props) WA.props[k] = dj.props[k];
       for (const [t, f] of DUN_FLOORS) GTEX[t] = pix(await loadImg('spr/' + f + '?v=1'));
     } catch (e) { console.warn('dungeon art load failed', e); }
@@ -3721,8 +3721,8 @@ function stepChunkJob(J, ms) {
   return { c, ox, oy, d: renderDecorLayer(map, cx, cy, ox0, oy0, W0, H0) };
 }
 // standing things that hide what is behind them (they fade when you walk behind them)
-const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fo_col', 'fo_chainpost', 'vo_obelisk', 'vo_gate', 'vo_crystal', 'vo_orb', 'vo_lectern', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone']);
-const FLAT_DECOR = new Set(['bush', 'reeds', 'bones', 'flowers', 'rock', 'icerock', 'lavarock', 'rock_void', 'stump', 'cr_bones', 'fr_drift', 'fo_ash']);
+const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fo_col', 'fo_chainpost', 'vo_obelisk', 'vo_gate', 'vo_crystal', 'vo_orb', 'vo_lectern', 'bar_lantern', 'bar_standard', 'bar_dummy', 'bar_pillar', 'bar_locker', 'bar_armor', 'bar_target', 'bar_weapbarrel', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone']);
+const FLAT_DECOR = new Set(['bush', 'reeds', 'bones', 'flowers', 'rock', 'icerock', 'lavarock', 'rock_void', 'stump', 'cr_bones', 'fr_drift', 'fo_ash', 'bar_bones', 'bar_sacks']);
 const DECOR_PAD = { x: 90, t: 150, b: 30 };
 function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
   const arr = map.flatGrid.get(cx + ',' + cy); if (!arr || !arr.length) return null;
@@ -4627,6 +4627,7 @@ const DUN_LAYOUT = {
   crypt: { N: 175, room: [15, 20], boss: 23, cor: 4, len: [5, 8], shapes: ['box', 'box', 'round', 'cross'] },
   frost: { N: 180, room: [16, 21], boss: 24, cor: 4, len: [5, 8], shapes: ['box', 'round', 'round', 'cross'] },
   forge: { N: 180, room: [16, 21], boss: 24, cor: 4, len: [5, 8], shapes: ['box', 'box', 'cross', 'round'] },
+  barracks: { solo: true },   // (its own plan: genBarracks)
   void: { N: 180, room: [16, 21], boss: 25, cor: 4, len: [5, 8], shapes: ['round', 'round', 'cross', 'box'] },
 };
 function genDungeon(di, seed, lvl) {
@@ -5031,80 +5032,118 @@ function clearLandmarkViews(map) {
 // drill hall with barrack rooms off both sides (dorms, armory, mess, training yard, stores), the Warden's
 // hall at the end and the armory vault behind a sealed gate. Monsters scale to the player and are softer.
 function genBarracks(di, seed, lvl) {
-  const D = DUNGEONS[di], rng = new RNG(seed), N = 104, map = new GameMap(N, N, 'dungeon'); map.deferWalls = true;
+  // (remade December 2026: a roomier plan, its own furnishings; drill hall 8 rows wide, rooms 15x13, all before the 1.6x enlargement)
+  const D = DUNGEONS[di], rng = new RNG(seed), N = 130, map = new GameMap(N, N, 'dungeon'); map.deferWalls = true;
   map.theme = D.floor; map.dungeon = di; map.spawns = []; map.waystones = []; map.solo = true; map.lvl = lvl;
   const carve = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const i = y * N + x; map.ground[i] = D.floor; map.block[i] = 0; map.zone[i] = 9; } };
-  const HY = 46, HH = 6, HX0 = 14, HX1 = 76;                    // drill hall rows 46..51
-  const entry = { x: 4, y: 42, w: 9, h: 14 }, boss = { x: 78, y: 40, w: 16, h: 18 }, vault = { x: 96, y: 46, w: 6, h: 6 };
+  const HY = 58, HH = 8, HX0 = 16, RW = 15, RH = 13, COLS = [20, 39, 58, 77], HX1 = COLS[3] + RW + 1; // drill hall rows HY..HY+HH-1
+  const entry = { x: 6, y: HY - 3, w: 9, h: HH + 6 }, boss = { x: HX1 + 2, y: HY - 8, w: 20, h: HH + 16 };
+  const vault = { x: boss.x + boss.w + 2, y: HY + 1, w: 7, h: 7 };
   carve(entry.x, entry.y, entry.w, entry.h); carve(HX0 - 1, HY, HX1 - HX0 + 2, HH); carve(boss.x, boss.y, boss.w, boss.h); carve(vault.x, vault.y, vault.w, vault.h);
-  carve(13, HY + 1, 1, 4); carve(77, HY + 1, 1, 4);              // doorways entry→hall, hall→boss
-  carve(94, HY + 1, 2, 3);                                       // vault passage (sealed by the gate)
-  const KINDS = ['dorm', 'armory', 'mess', 'training', 'dorm', 'stores', 'training', 'dorm'];
+  carve(HX1 + 1, HY + 1, 1, HH - 2);                                 // the doorway from the hall into the Warden's hall
+  carve(boss.x + boss.w, HY + 3, 2, 3);                              // the vault passage (sealed by the gate)
+  const KINDS = ['dorm', 'armory', 'mess', 'training', 'officers', 'stores', 'dorm', 'flooded'];
   const rooms = [];
   const order = KINDS.slice(); for (let i = order.length - 1; i > 0; i--) { const j = rng.int(0, i); [order[i], order[j]] = [order[j], order[i]]; }
-  [17, 31, 45, 59].forEach((rx, c) => {
+  COLS.forEach(rx => {
     for (const side of [-1, 1]) {
-      const r = { x: rx, y: side < 0 ? HY - 12 : HY + HH + 2, w: 11, h: 10, kind: order[rooms.length], side };
+      const r = { x: rx, y: side < 0 ? HY - 2 - RH : HY + HH + 2, w: RW, h: RH, kind: order[rooms.length], side };
       carve(r.x, r.y, r.w, r.h);
-      const mx = r.x + 4; carve(mx, side < 0 ? HY - 2 : HY + HH, 3, 2); // door (2 rows: wall + threshold)
+      const mx = r.x + 6; carve(mx, side < 0 ? HY - 2 : HY + HH, 3, 2); // door (2 rows: wall + threshold)
       rooms.push(r);
     }
   });
   const open = (x, y) => map.inb(x, y) && !map.block[y * N + x];
   const sp3 = (type, v) => WA.ready && propSprite(type, v);
-  soloWalls(map, D); // tall back walls, low front walls so the rooms stay visible
-  // furniture: 3D props anchored at their corner (like houses) so their foot lines up with the tiles
+  soloWalls(map, D);
   const furn = (type, v, tx, ty, w, h, tall = true) => {
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (open(tx + i, ty + j)) map.block[(ty + j) * N + tx + i] = 1; else return false;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) if (!open(tx + i, ty + j)) return false;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) map.block[(ty + j) * N + tx + i] = 1;
     const spr = sp3(type, v); if (!spr) return true;
     map.addProp({ x: tx + w / 2, y: ty + h / 2, kind: 'decor', spr, house: { x: tx, y: ty }, tall });
     return true;
   };
   const deco = (type, tx, ty, v = 0, blk = true, fire = false) => { if (!open(tx, ty)) return; if (blk) map.block[ty * N + tx] = 1; if (fire) lightProp(map, tx + 0.5, ty + 0.5, type, v, D.torch); else map.addProp({ x: tx + 0.5, y: ty + 0.5, kind: 'decor', spr: buildDecor(type, v), tall: TALL_DECOR.has(type) }); };
+  const stain = (x, y) => { if (map.zone[y * N + x] === 9) map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor('ba_stain', rng.int(0, 5)), flat: true }); };
   for (const r of rooms) {
-    const dx0 = r.x + 4, back = r.side < 0 ? r.y : r.y + r.h - 1; // door column / far wall row
+    const dx0 = r.x + 6, back = r.side < 0 ? r.y + 1 : r.y + r.h - 2, mid = r.side < 0 ? r.y + 5 : r.y + r.h - 6; // door column, the far wall's row
     const doorRow = r.side < 0 ? r.y + r.h - 1 : r.y;
-    const freeOfDoor = (tx, ty) => !(tx >= dx0 - 1 && tx <= dx0 + 3 && Math.abs(ty - doorRow) <= 1);
-    if (r.kind === 'dorm') {
-      for (let k = 0; k < 4; k++) { const tx = r.x + 1 + k * 2 + (k > 1 ? 2 : 0) - (k > 1 ? 1 : 0); const ty = r.side < 0 ? r.y + 1 : r.y + r.h - 3; furn('bunk', k, tx, ty, 2, 1); }
-      for (let k = 0; k < 2; k++) furn('bunk', k + 1, r.x + 1 + k * 7, r.y + 4, 2, 1);
-      deco('barrel', r.x + r.w - 2, r.side < 0 ? r.y + r.h - 2 : r.y + 1, 0);
+    const freeOfDoor = (tx, ty) => !(tx >= dx0 - 1 && tx <= dx0 + 3 && Math.abs(ty - doorRow) <= 2);
+    const near = r.side < 0 ? r.y + r.h - 3 : r.y + 2;   // the row near the door
+    const spot = () => { for (let t = 0; t < 20; t++) { const tx = r.x + 1 + rng.int(0, r.w - 3), ty = r.y + 1 + rng.int(0, r.h - 3); if (freeOfDoor(tx, ty) && open(tx, ty)) return [tx, ty]; } return [-1, -1]; };
+    const some = (list, n) => { for (let k = 0; k < n; k++) { const [t, v] = rng.pick(list); const [tx, ty] = spot(); if (tx >= 0) deco(t, tx, ty, v); } };
+    if (r.kind === 'dorm' && !r.cots && rooms.filter(q => q.kind === 'dorm').indexOf(r) === 1) r.cots = true;
+    if (r.kind === 'dorm' && !r.cots) { // the old soldiers' dormitory: bunks along the far wall and down the middle, lockers, a wash-tub
+      for (let k = 0; k < 5; k++) furn('bar_bunk', k % 3, r.x + 1 + k * 3, back, 2, 1);
+      for (let k = 0; k < 3; k++) furn('bar_bunk', (k + 1) % 3, r.x + 2 + k * 4 + (k > 0 ? 1 : 0), mid, 2, 1);
+      deco('bar_locker', r.x + 1, near, 0); deco('bar_locker', r.x + 2, near, 1); deco('bar_washtub', r.x + r.w - 2, near, 0); deco('bar_lantern', r.x + r.w - 2, mid + (r.side < 0 ? 2 : -2), 0, true, true);
+      some([['bar_stool', 0], ['bar_stool', 1], ['bar_sacks', 1]], 3);
+    } else if (r.kind === 'dorm') { // the recruits' room: rows of camp cots, packs, stools
+      for (let row = 0; row < 3; row++) for (let k = 0; k < 4; k++) furn('bar_cot', (k + row) % 2, r.x + 2 + k * 3, r.y + 2 + row * 3 + (r.side < 0 ? 0 : 1), 1, 1);
+      deco('bar_locker', r.x + r.w - 2, back, 1); deco('bar_lantern', r.x + 1, near, 0, true, true); some([['bar_stool', 0], ['bar_crate', 1], ['bar_washtub', 0]], 3);
     } else if (r.kind === 'armory') {
-      for (let k = 0; k < 4; k++) furn('wrack', k, r.x + 1 + k * 2 + (k > 1 ? 1 : 0), r.side < 0 ? r.y + 1 : r.y + r.h - 2, 2, 1);
-      deco('anvil', r.x + 2, r.y + 5); deco('crate', r.x + r.w - 2, r.y + 4, 1); deco('crate', r.x + r.w - 2, r.y + 5, 2); deco('barrel', r.x + r.w - 3, r.y + 5, 1);
+      for (let k = 0; k < 4; k++) furn(k % 2 ? 'bar_shields' : 'bar_rack', 0, r.x + 1 + k * 3 + (k > 1 ? 1 : 0), back, 2, 1);
+      deco('bar_armor', r.x + 3, mid, 0); deco('bar_armor', r.x + 5, mid, 1); deco('bar_grind', r.x + r.w - 4, mid, 0); deco('bar_weapbarrel', r.x + r.w - 2, mid, 0);
+      deco('bar_crate', r.x + 1, near, 0); deco('bar_weapbarrel', r.x + 2, near, 0); deco('bar_lantern', r.x + 8, near, 0, true, true);
     } else if (r.kind === 'mess') {
-      furn('wtable', 0, r.x + 2, r.y + 3, 3, 1); furn('wtable', 1, r.x + 6, r.y + 3, 3, 1); furn('wtable', 1, r.x + 2, r.y + 6, 3, 1);
-      deco('barrel', r.x + 1, r.side < 0 ? r.y + 1 : r.y + r.h - 2, 0); deco('barrel', r.x + 2, r.side < 0 ? r.y + 1 : r.y + r.h - 2, 1); deco('crate', r.x + r.w - 2, r.side < 0 ? r.y + 1 : r.y + r.h - 2, 0);
+      for (let k = 0; k < 3; k++) { furn('bar_table', 0, r.x + 2, r.y + 3 + k * 3, 3, 1); furn('bar_table', 0, r.x + 7, r.y + 3 + k * 3, 3, 1); }
+      furn('bar_hearth', 0, r.x + r.w - 4, mid - 1, 2, 2); furn('bar_kegs', 0, r.x + r.w - 4, back, 2, 1);
+      deco('bar_barrel', r.x + 1, back, 1); deco('bar_sacks', r.x + 7, back, 0); deco('bar_lantern', r.x + 7, mid, 0, true, true);
+      some([['bar_stool', 0], ['bar_stool', 1], ['bar_barrel', 0], ['bar_sacks', 1]], 4);
     } else if (r.kind === 'training') {
-      for (let k = 0; k < 4; k++) furn('dummy', k, r.x + 2 + (k % 2) * 5, r.y + 2 + Math.floor(k / 2) * 4, 1, 1);
-      furn('wrack', 1, r.x + r.w - 3, r.side < 0 ? r.y + 1 : r.y + r.h - 2, 2, 1);
-    } else {
-      for (let k = 0; k < 7; k++) { const tx = r.x + 1 + rng.int(0, r.w - 3), ty = r.y + 1 + rng.int(0, r.h - 3); if (freeOfDoor(tx, ty)) deco(k % 3 ? 'crate' : 'barrel', tx, ty, rng.int(0, 3)); }
+      for (let k = 0; k < 3; k++) furn('bar_dummy', k % 2, r.x + 3 + k * 4, r.y + 4, 1, 1);
+      for (let k = 0; k < 3; k++) furn('bar_target', k % 2, r.x + 3 + k * 4, r.y + r.h - 5, 1, 1);
+      deco('bar_weapbarrel', r.x + 1, back, 0); deco('bar_standard', r.x + r.w - 2, back, 0); deco('bar_lantern', r.x + r.w - 2, near, 0, true, true);
+    } else if (r.kind === 'officers') { // the officers' room: the war-table with its map, their armour, a locker, the standard
+      furn('bar_wartable', 0, r.x + 6, r.y + 5, 2, 2); deco('bar_armor', r.x + 2, back, 1); deco('bar_armor', r.x + 4, back, 0); deco('bar_locker', r.x + r.w - 2, back, 1);
+      deco('bar_standard', r.x + r.w - 4, back, 0); deco('bar_lantern', r.x + 2, mid + (r.side < 0 ? 2 : -2), 0, true, true); deco('bar_kegs', r.x + r.w - 3, near, 0); some([['bar_stool', 0], ['bar_crate', 0]], 2);
+    } else if (r.kind === 'flooded') { // the roof has given way here: fallen timbers and stones, water standing on the floor, the dead under it
+      some([['bar_beam', 0], ['bar_rubble', 0], ['bar_rubble', 1], ['bar_bunk', 2]], 7);
+      for (let k = 0; k < 5; k++) { const [tx, ty] = spot(); if (tx >= 0) deco('bar_bones', tx, ty, rng.int(0, 1), false); }
+      for (let k = 0; k < 8; k++) stain(r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3));
+    } else { // the stores
+      furn('bar_cart', 0, r.x + 2, mid, 1, 2); furn('bar_kegs', 0, r.x + r.w - 4, back, 2, 1);
+      some([['bar_crate', 0], ['bar_crate', 1], ['bar_crate', 2], ['bar_barrel', 0], ['bar_barrel', 2], ['bar_sacks', 0], ['bar_sacks', 1]], 12);
+      deco('bar_lantern', r.x + 1, near, 0, true, true);
     }
+    const CLUTTER = { dorm: [['bar_stool', 0], ['bar_sacks', 1], ['bar_crate', 1], ['bar_bones', 0]], armory: [['bar_crate', 0], ['bar_weapbarrel', 0], ['bar_barrel', 0]],
+      mess: [['bar_barrel', 1], ['bar_sacks', 0], ['bar_stool', 1], ['bar_crate', 2]], training: [['bar_weapbarrel', 0], ['bar_stool', 0], ['bar_barrel', 0], ['bar_sacks', 1]],
+      officers: [['bar_crate', 1], ['bar_stool', 1], ['bar_barrel', 1]], stores: [['bar_crate', 1], ['bar_barrel', 2]], flooded: [['bar_rubble', 1], ['bar_barrel', 2]] }[r.kind];
+    some(CLUTTER, 5);
+    for (let k = 0; k < 3; k++) stain(r.x + 1 + rng.int(0, r.w - 3), r.y + 1 + rng.int(0, r.h - 3));
     r.free = (tx, ty) => open(tx, ty) && freeOfDoor(tx, ty);
   }
-  // drill hall: braziers along both edges between the doors, banners via the walls; bones and debris
-  for (let x = HX0 + 2; x < HX1; x += 7) { const nearDoor = rooms.some(r => Math.abs(x - (r.x + 5)) <= 2); if (!nearDoor) { deco('lantern_post', x, HY, 0, true, true); deco('banner_stand', x + 3, HY, 0); deco('lantern_post', x, HY + HH - 1, 0, true, true); } }
-  for (let k = 0; k < 10; k++) deco('bones', rng.int(HX0, HX1), rng.int(HY + 1, HY + HH - 2), rng.int(0, 5), false);
-  // entry: stairs back up, braziers
+  // drill hall: lanterns and standards along both edges between the doors; bones, a fallen timber, standing water
+  for (let x = HX0 + 2; x < HX1 - 1; x += 6) { const nearDoor = rooms.some(r => Math.abs(x - (r.x + 7)) <= 2); if (!nearDoor) { deco('bar_lantern', x, HY, 0, true, true); deco('bar_standard', x + 2, HY, 0); deco('bar_lantern', x, HY + HH - 1, 0, true, true); } }
+  for (let k = 0; k < 12; k++) deco('bar_bones', rng.int(HX0, HX1 - 1), rng.int(HY + 2, HY + HH - 3), rng.int(0, 1), false);
+  for (let k = 0; k < 8; k++) { const t = rng.pick([['bar_rubble', 0], ['bar_weapbarrel', 0], ['bar_beam', 0], ['bar_sacks', 1], ['bar_barrel', 2]]); const x = rng.int(HX0 + 2, HX1 - 2), y = rng.next() < 0.5 ? HY + 1 : HY + HH - 2; if (!rooms.some(r => Math.abs(x - (r.x + 7)) <= 3)) deco(t[0], x, y, t[1]); }
+  for (let k = 0; k < 14; k++) stain(rng.int(HX0, HX1 - 1), rng.int(HY, HY + HH - 1));
+  // entry: stairs back up, lanterns
   map.objects.push({ type: 'exit', stairs: true, x: entry.x + 2, y: entry.y + entry.h / 2, name: 'Leave Dungeon', col: '#ffd8a0', r: 2 });
   furn('stairsup', 0, entry.x, entry.y + entry.h / 2 - 1, 2, 2, false);
-  deco('lantern_post', entry.x + 6, entry.y + 2, 0, true, true); deco('lantern_post', entry.x + 6, entry.y + entry.h - 3, 0, true, true);
+  deco('bar_lantern', entry.x + 7, entry.y + 2, 0, true, true); deco('bar_lantern', entry.x + 7, entry.y + entry.h - 3, 0, true, true);
+  deco('bar_standard', entry.x + 4, entry.y + 1, 0); deco('bar_standard', entry.x + 4, entry.y + entry.h - 2, 0);
+  deco('bar_crate', entry.x + 1, entry.y + 1, 0); deco('bar_crate', entry.x + 2, entry.y + 1, 1); deco('bar_barrel', entry.x + 1, entry.y + entry.h - 2, 2); deco('bar_beam', entry.x + entry.w - 2, entry.y + 1, 0);
   map.lights.push({ x: entry.x + 2, y: entry.y + entry.h / 2, r: 5, col: '#ffe0b0' });
-  // the Warden's hall: braziers, training dummies, racks along the back
-  for (const [dx, dy] of [[2, 2], [boss.w - 3, 2], [2, boss.h - 3], [boss.w - 3, boss.h - 3]]) deco('lantern_post', boss.x + dx, boss.y + dy, 0, true, true);
-  for (const [dx, dy] of [[5, 2], [boss.w - 6, 2]]) deco('banner_stand', boss.x + dx, boss.y + dy, 0);
-  for (let k = 0; k < 4; k++) furn('wrack', k, boss.x + 4 + k * 2, boss.y + 1, 2, 1);
-  // monsters: 1-2 small packs per room, three in the hall, a patrol walking the hall
+  // the Warden's hall: lanterns, standards, racks along the back, dummies he trained on
+  for (const [dx, dy] of [[2, 2], [boss.w - 3, 2], [2, boss.h - 3], [boss.w - 3, boss.h - 3], [2, boss.h >> 1], [boss.w - 3, (boss.h >> 1) - 4]]) deco('bar_lantern', boss.x + dx, boss.y + dy, 0, true, true);
+  for (const [dx, dy] of [[5, 2], [boss.w - 6, 2], [5, boss.h - 3], [boss.w - 6, boss.h - 3]]) deco('bar_standard', boss.x + dx, boss.y + dy, 0);
+  for (let k = 0; k < 4; k++) furn(k % 2 ? 'bar_shields' : 'bar_rack', 0, boss.x + 7 + k * 2 + (k > 1 ? 1 : 0), boss.y + 1, 2, 1);
+  for (let k = 0; k < 4; k++) furn(k % 2 ? 'bar_target' : 'bar_dummy', k % 2, boss.x + 4 + k * 4, boss.y + boss.h - 5, 1, 1);
+  deco('bar_armor', boss.x + boss.w - 3, boss.y + 8, 0); deco('bar_armor', boss.x + boss.w - 3, boss.y + 10, 1); deco('bar_weapbarrel', boss.x + boss.w - 3, boss.y + 12, 0);
+  for (let x = boss.x + 4; x < boss.x + boss.w - 3; x += 4) { deco('bar_pillar', x, boss.y + 5, x % 2); deco('bar_pillar', x, boss.y + boss.h - 8, (x + 1) % 2); }
+  furn('bar_wartable', 0, boss.x + 2, boss.y + 10, 2, 2);
+  for (let k = 0; k < 10; k++) stain(boss.x + 1 + rng.int(0, boss.w - 3), boss.y + 1 + rng.int(0, boss.h - 3));
+  // monsters: 2-3 small packs per room (the rooms are bigger), five in the hall, a patrol walking the hall
   const L = lvl, mons = D.mons, pick2 = () => rng.pick(mons), LV = d => clamp(L + d, D.range[0], D.range[1]); // monsters match the dungeon level (inside its range)
   const pack = (cx, cy, n, elite) => { for (let k = 0; k < n; k++) { const x = cx + rng.range(-1.1, 1.1), y = cy + rng.range(-1.1, 1.1); if (map.blocked(x, y)) continue; map.spawns.push({ type: k === 0 && elite ? mons[3] : pick2(), lvl: k === 0 && elite ? LV(1) : LV(rng.int(-1, 0)), x, y, elite: elite && k === 0, noRespawn: true, soft: true }); } };
   for (const r of rooms) {
-    const np = rng.int(1, 2);
+    const np = rng.int(2, 3);
     for (let q = 0; q < np; q++) { let tx, ty, t = 0; do { tx = r.x + 2 + rng.int(0, r.w - 5); ty = r.y + 2 + rng.int(0, r.h - 5); } while (!r.free(tx, ty) && t++ < 30); pack(tx + 0.5, ty + 0.5, rng.int(1, 3), rng.next() < 0.22); }
   }
-  for (const hx of [26, 44, 64]) pack(hx + 0.5, HY + 3, rng.int(2, 3), rng.next() < 0.3);
-  const route = [{ x: 18.5, y: HY + 2.5 }, { x: 72.5, y: HY + 2.5 }, { x: 72.5, y: HY + 3.6 }, { x: 18.5, y: HY + 3.6 }];
-  for (let j = 0; j < 2; j++) map.spawns.push({ type: j ? mons[1] : mons[0], lvl: LV(0), x: 18.5 + j * 0.9, y: HY + 2.5 + j * 0.5, patrol: route, pOff: [j * 0.9, j * 0.5], noRespawn: true, soft: true });
+  for (const hx of [27, 42, 56, 70, 84]) pack(hx + 0.5, HY + HH / 2, rng.int(2, 3), rng.next() < 0.3);
+  const route = [{ x: HX0 + 3.5, y: HY + 3.5 }, { x: HX1 - 3.5, y: HY + 3.5 }, { x: HX1 - 3.5, y: HY + 4.6 }, { x: HX0 + 3.5, y: HY + 4.6 }];
+  for (let j = 0; j < 2; j++) map.spawns.push({ type: j ? mons[1] : mons[0], lvl: LV(0), x: HX0 + 3.5 + j * 0.9, y: HY + 3.5 + j * 0.5, patrol: route, pOff: [j * 0.9, j * 0.5], noRespawn: true, soft: true });
   // footlockers (chests) in 2-4 rooms
   const rs = rooms.slice(); const nch = rng.int(2, 4);
   for (let k = 0; k < nch && rs.length; k++) {
@@ -5117,12 +5156,12 @@ function genBarracks(di, seed, lvl) {
   // boss, gate, armory vault
   map.bossSpawn = { x: boss.x + boss.w / 2, y: boss.y + boss.h / 2, lvl: LV(2) };
   map.leaveSpot = { x: boss.x + 2.5, y: HY + HH + 1.5 }; // just inside the Warden's door, south side: far from the boss
-  const gateTiles = [[95, HY + 1], [95, HY + 2], [95, HY + 3]];
+  const gx = boss.x + boss.w + 1, gateTiles = [[gx, HY + 3], [gx, HY + 4], [gx, HY + 5]];
   gateTiles.forEach(([x, y]) => { map.block[y * N + x] = 1; });
-  map.objects.push({ type: 'gate', x: 95.5, y: HY + 2.5, tiles: gateTiles, dir: 'E', name: 'Sealed Gate', r: 0 });
-  map.objects.push({ type: 'chest', kind: 'large', x: vault.x + 3, y: vault.y + 3, name: D.vault, r: 2, lvl: LV(1), lockReq: D.range[1] });
+  map.objects.push({ type: 'gate', x: gx + 0.5, y: HY + 4.5, tiles: gateTiles, dir: 'E', name: 'Sealed Gate', r: 0 });
+  map.objects.push({ type: 'chest', kind: 'large', x: vault.x + 3.5, y: vault.y + 3.5, name: D.vault, r: 2, lvl: LV(1), lockReq: D.range[1] });
   map.block[(vault.y + 3) * N + vault.x + 3] = 1;
-  map.lights.push({ x: vault.x + 3, y: vault.y + 3, r: 4, col: '#ffc040' });
+  map.lights.push({ x: vault.x + 3.5, y: vault.y + 3.5, r: 4, col: '#ffc040' });
   map.spawnPoint = { x: entry.x + 4.5, y: entry.y + entry.h / 2 };
   map.rooms = [entry, ...rooms, boss, vault];
   return map;
@@ -5139,7 +5178,8 @@ const LIGHT_PROPS = {
   cr_candles: { r: 3.5, flame: false, col: '#ffcf80' },                  // Crypt: tallow candles (their flames are in the picture)
   fr_lamp: { r: 6, flame: false, col: '#9ad8ff' },                       // Frostbound Halls: a lamp of cold blue crystal
   fo_brazier: { r: 6.5, flame: '#ff8a30', col: '#ff8a30', fy: 40 },      // Infernal Forge: an iron brazier heaped with coal
-  vo_orb: { r: 6, flame: false, col: '#c080ff' },                        // Sanctum of the Unmaking: a violet orb over a bronze tripod
+  vo_orb: { r: 6, flame: false, col: '#c080ff' },
+  bar_lantern: { r: 5.5, flame: false, col: '#ffc878' },                  // Sunken Barracks: an iron lantern on a post                        // Sanctum of the Unmaking: a violet orb over a bronze tripod
   ice_lantern: { r: 5.5, flame: false, col: '#9ad8ff' },                 // Frostbound Halls
   forge_brazier: { r: 6, flame: '#ff8a30', col: '#ff8a30', fy: 44 },     // Infernal Forge
   void_orb: { r: 5.5, flame: false, col: '#c080ff' },                    // Sanctum of the Unmaking
@@ -17296,6 +17336,18 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-17d', date: '17 December 2026', title: 'The Sunken Barracks, rebuilt',
+    items: [
+      'The Sunken Barracks have been rebuilt: walls of damp grey-green fieldstone under oak beams, iron lanterns on brackets, the garrison\'s shields and crossed spears, arrow slits with water seeping beneath them, over worn flagstones with puddles and moss.',
+      'The barracks are much larger: a wider drill hall, bigger rooms on both sides of it, and a larger hall for the Iron Warden.',
+      'Every room is its own: the soldiers\' dormitory, the recruits\' room of camp cots, the armory, the mess hall with the cook\'s hearth, the training yard with its dummies and archery targets, the officers\' room with their war-table, the storeroom, and a room where the roof has fallen in and the water stands.',
+      'All of it is new and made for the barracks alone: bunks, cots, lockers, armour stands, weapon and shield racks, barrels of spears, sharpening wheels, long tables, stools, kegs, sacks, a hand-cart, wash-tubs, targets, dummies, lanterns, the garrison\'s standards, stone pillars, fallen timbers and stonework.',
+      'The larger rooms hold more packs, spread just as thickly as before, and a patrol still walks the drill hall.',
+      'The barracks have chests of their own: the soldiers\' oak footlockers, and the Iron Warden\'s iron-strapped war-chest.',
+      'The barracks floors of the Trial Tower now share the new walls, floor and chests.',
+    ],
+  },
   {
     id: '2026-12-17c', date: '17 December 2026', title: 'The Sanctum of the Unmaking, rebuilt',
     items: [
