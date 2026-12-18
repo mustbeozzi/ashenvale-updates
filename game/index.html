@@ -2841,6 +2841,7 @@ function rigHeight(rig) {
   const A = flAnim(rig.sheet, 'stance'); if (!A) return 52;
   const F = A[3], o = (6 * A[0]) * 6; return Math.max(30, F[o + 5] * 0.92);
 }
+let FL_RUN_K = 3.1 / 2.2; // (e.anim grows 2.2 per tile walked: 3.1 frames per tile)
 function rigState(e, rig) {
   if (e.dead) return { anim: 'die', st: { t: e.deathT || 0 } };
   if (e.act && e.act.dur) {
@@ -2856,7 +2857,9 @@ function rigState(e, rig) {
   }
   e._lx = e.x; e._ly = e.y;
   const moving = e.isPlayer ? e.moving : G.time - (e._mvT || -9) < 0.15;
-  if (moving) return { anim: 'run', st: { run: (e.anim || G.time * 7) * 2 } };
+  // the run's 8 frames are tied to the ground covered: one frame per FL_RUN_TILE tiles, so a planted foot moves with the
+  // ground (measured from the FLARE run frames: ~14.5 px of foot per frame = 0.32 of a tile across the screen)
+  if (moving) return { anim: 'run', st: { run: (e.anim || G.time * 3.1) * FL_RUN_K } };
   return { anim: 'stance', st: { t: G.time + (e.sx || e.x || 0) * 0.37 } };
 }
 // draws an entity with its rig. opts: {alpha, comp, dir, anim, st}
@@ -3046,7 +3049,7 @@ const NPC_ART = {
   'Quartermaster Dell': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_short' },
   'Aedis': { g: 'f', chest: 'cloth_shirt', legs: 'cloth_pants', hands: 'default_hands', feet: 'cloth_sandals', head: 'head_long' },
   'Cragen': { g: 'm', chest: 'leather_chest', legs: 'cloth_pants', hands: 'default_hands', feet: 'leather_boots', head: 'head_short' },
-  // the Trial Tower's Keeper, the Weekend Faire's people and the Quartermaster (without an outfit here an NPC is not drawn)
+  // the Trial Tower's Keeper, the Gallows Gala's people and the Quartermaster (without an outfit here an NPC is not drawn)
   'Keeper of the Trial': { g: 'm', chest: 'mage_vest_alt2', legs: 'mage_skirt_alt2', hands: 'mage_sleeves_alt2', feet: 'mage_boots_alt2', head: 'mage_hood_alt2', main: 'greatstaff' },
   'Pell': { g: 'f', chest: 'leather_chest', legs: 'cloth_pants', hands: 'default_hands', feet: 'leather_boots', head: 'head_long' },
   'Barnaby': { g: 'm', chest: 'cloth_shirt', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'leather_hood' },
@@ -7722,7 +7725,7 @@ function updateMonster(m, dt) {
   if (m.dead) { m.deathT += dt; return; }
   if (m.act) { m.act.t += dt; if (m.act.t >= m.act.dur) m.act = null; }
   m.hitT = Math.max(0, m.hitT - dt); m.lunge = Math.max(0, m.lunge - dt);
-  if (m.def.passive) return; // a Faire target dummy: stands there and takes it
+  if (m.def.passive) return; // a Gala target dummy: stands there and takes it
   // dots
   for (let i = m.dots.length - 1; i >= 0; i--) {
     const d = m.dots[i]; d.t -= dt; d.acc += dt;
@@ -8194,7 +8197,7 @@ function respawn() {
   let camp = !!G.map.vd; // (in Verdrath, or in its palace: back at Thornwatch Camp)
   if (G.map.kind === 'dungeon') { if ((DUNGEONS[G.map.dungeon] || {}).vd) { enterVerdrath(vdCampPos()); camp = true; } else enterWorld(); log('Your dungeon run has ended.', '#ffa040'); }
   else if (G.map.kind === 'tower') { enterWorld(); log('Your climb of the Trial Tower has ended. Click the tower\'s door to climb again.', '#ffa040'); }
-  else if (G.map.kind === 'fgame' || G.map.kind === 'faire') { enterWorld(); log('You fell: your game at the Faire has ended.', '#ffa040'); }
+  else if (G.map.kind === 'fgame' || G.map.kind === 'faire') { enterWorld(); log('You fell: your game at the Gala has ended.', '#ffa040'); }
   const sp = camp ? vdCampPos() : G.world.spawnPoint; p.x = sp.x; p.y = sp.y;
   p.hp = p.st.maxHp; p.mp = p.st.maxMp;
   UI.showDeath(false);
@@ -8860,7 +8863,7 @@ function startRecall() {
   const p = P_; if (p.dead) return;
   if (G.map.kind === 'dungeon') { log('You cannot recall inside a dungeon. Use the exit portal.', '#ff8060'); return; }
   if (G.map.kind === 'tower') { log('You cannot recall inside the Trial Tower. Use Leave the Tower by the entrance.', '#ff8060'); return; }
-  if (G.map.kind === 'fgame') { log('You cannot recall during a Faire game.', '#ff8060'); return; }
+  if (G.map.kind === 'fgame') { log('You cannot recall during a Gala game.', '#ff8060'); return; }
   if (G.map.kind === 'ghall') { log('Use the portal by the way in to go back to the world.', '#ff8060'); return; }
   if (G.map.kind === 'arena') { log('You cannot recall in the Arena. To give up the match, press Leave in the Arena bar at the top.', '#ff8060'); return; }
   if ((p.cds.recall || 0) > 0) { log(`Recall is on cooldown (${Math.ceil(p.cds.recall)}s).`, '#a0a0a0'); return; }
@@ -9027,7 +9030,7 @@ function interact(o) {
     }
     case 'igate': useIllusionGate(o); break;
     case 'kitten': catRescue(o); break; // Save the Cat (08zb_zoo.js)
-    case 'fgate': log('The Weekend Faire is held on the game server, every Friday 18:00 to Sunday 23:59 (Amsterdam time).', '#ffc860'); break;
+    case 'fgate': log('The Gallows Gala is held on the game server, every Friday 18:00 to Sunday 23:59 (Amsterdam time).', '#ffc860'); break;
     case 'gboard': UI.openGoal(o); break; // the Community Goal board's window
     case 'ghgate': log('Guild Halls are kept on the game server: there this portal takes you to your guild\'s hall.', '#80c0ff'); break;
     case 'tdoor': UI.openTower(o); break; // the Trial Tower's door: its window (climb, rewards, the leaderboard)
@@ -9709,9 +9712,9 @@ function drawTowerAura(e, s, rank) {
   ctx.restore();
 }
 
-// ===== The Weekend Faire: Friday 18:00 to Sunday 23:59 (Amsterdam time), on the game server =====
-// A gate in Cinderhallow leads to the Faire grounds (one place for everyone): the Faire Merchant (tokens for orbs, gems,
-// keys and Faire-only cosmetics and titles), the Faire Crier (the day's treasure clues and the weekend's scoreboard), the
+// ===== The Gallows Gala: Friday 18:00 to Sunday 23:59 (Amsterdam time), on the game server =====
+// A gate in Cinderhallow leads to the Gala grounds (one place for everyone): the Gala Merchant (tokens for orbs, gems,
+// keys and Gala-only cosmetics and titles), the Gala Crier (the day's treasure clues and the weekend's scoreboard), the
 // Wheel of Fortune (one free spin a day), the Target Range (60 seconds, hit as many dummies as you can) and the Monster
 // Pit (3 minutes of waves at your level). Tokens: at most 300 a day per character. The top 3 of each game at the end of
 // the weekend win that game's title for good. The server decides everything; this file holds what both sides need.
@@ -9749,7 +9752,7 @@ const FAIRE_GOODS = [
   ...[[1, 30], [2, 80], [3, 200]].map(([t, price]) => ({ id: 'g' + t, name: `${GEM_TIERS[t]} gem (random kind)`, price, make: () => [{ uid: uid(), kind: 'gem', gem: pick(GEM_KEYS), tier: t, qty: 1 }] })),
   ...Object.keys(KEYS).map(k => ({ id: 'k' + k, name: KEYS[k].name, price: 30, make: () => [KEY_ITEM(k)] })),
 ];
-// ----- a character's Faire record: tokens, today's earnings, what they own and wear, today's spin and chests -----
+// ----- a character's Gala record: tokens, today's earnings, what they own and wear, today's spin and chests -----
 function faireOf(p) {
   let F = p.cos; if (!F || typeof F !== 'object' || Array.isArray(F)) F = p.cos = {};
   F.tok = Math.max(0, Math.floor(+F.tok || 0));
@@ -9763,13 +9766,13 @@ function faireOf(p) {
   if (typeof F.spin !== 'string') F.spin = '';
   return F;
 }
-// the title someone shows: one they chose (a Faire title), none, or (by default) their Trial Tower title
+// the title someone shows: one they chose (a Gala title), none, or (by default) their Trial Tower title
 function shownTitle(sel, towerR) {
   if (sel === 'none') return null;
   if (sel && FAIRE_TITLES[sel]) return { name: FAIRE_TITLES[sel].name, col: FAIRE_TITLES[sel].col };
   return towerR ? { name: towerTitle(towerR), col: TOWER_TITLE_COL[towerR - 1] } : null;
 }
-// ----- the Faire grounds: one meadow behind the town, tents, stalls, the wheel, the range and the pit -----
+// ----- the Gala grounds: one meadow behind the town, tents, stalls, the wheel, the range and the pit -----
 const FAIRE_N = 48, FC = 24;
 function genFaireMap() {
   const N = FAIRE_N, C = FC, map = new GameMap(N, N, 'faire'), rng = new RNG(424242);
@@ -9792,8 +9795,8 @@ function genFaireMap() {
   O.push({ type: 'exit', faire: 'leave', x: C + 0.5, y: C + 17.5, name: 'Back to Cinderhallow', col: '#ffc860', r: 2 });
   map.lights.push({ x: C + 0.5, y: C + 17.5, r: 4.5, col: '#ffc860' });
   map.spawnPoint = { x: C + 0.5, y: C + 14.5 };
-  npc(C - 7.5, C + 0.5, 'Pell', 'Faire Merchant', 'fmerchant', look('#7a3a5a', '#a03a6a', { helm: 'hair_long', female: true }));
-  npc(C + 3.5, C + 6.5, 'Barnaby', 'Faire Crier', 'fcrier', look('#3a4a6a', '#c08020', { helm: 'hair_short', beard: true }));
+  npc(C - 7.5, C + 0.5, 'Pell', 'Gala Merchant', 'fmerchant', look('#7a3a5a', '#a03a6a', { helm: 'hair_long', female: true }));
+  npc(C + 3.5, C + 6.5, 'Barnaby', 'Gala Crier', 'fcrier', look('#3a4a6a', '#c08020', { helm: 'hair_short', beard: true }));
   npc(C + 8.5, C - 1.5, 'Madame Zora', 'Wheel of Fortune', 'fwheel', look('#4a2a5a', '#6a2a8a', { helm: 'wrap', robe: true, female: true }));
   npc(C - 6.5, C - 9.5, 'Ser Wilm', 'Target Range', 'frange', look('#4a5a32', '#3a5a2a', { helm: 'hair_short', weapon: 'bow' }));
   npc(C + 6.5, C - 9.5, 'Grista', 'Monster Pit', 'fpit', look('#7a7e88', '#7a1a1a', { helm: 'helm', weapon: 'axe', shield: true, female: true }));
@@ -9858,9 +9861,9 @@ function faireChestSpots(W, day) {
   }
   return out;
 }
-// the Faire's gate in Cinderhallow (north of the square); it is only there while the Faire is open
+// the Gala's gate in Cinderhallow (north of the square); it is only there while the Gala is open
 function buildFaireGate(map) {
-  const g = { type: 'fgate', x: TOWN.x - 3.5, y: TOWN.y - 19.5, name: 'The Weekend Faire', col: '#ffc860', r: 2 }; // (beside the north road, not on it)
+  const g = { type: 'fgate', x: TOWN.x - 3.5, y: TOWN.y - 19.5, name: 'The Gallows Gala', col: '#ffc860', r: 2 }; // (beside the north road, not on it)
   map.objects.push(g); map.faireGate = g;
 }
 // ----- drawing the cosmetics: a lantern that floats beside you, a trail of petals, confetti, fireflies or stars -----
@@ -9895,7 +9898,7 @@ function faireTrail(e, id, dt) {
     else G.parts.push({ x, y, z: rr(20, 50), vx: 0, vy: 0, vz: rr(-30, -10), life: rr(0.6, 1), t: 0, col: pick(['#fff0b0', '#ffffff', '#ffe080']), size: rr(1.8, 3), add: true, streak: true });
   }
 }
-// the Faire cosmetics and title of someone around you, from the server: "lantern|trail|title"
+// the Gala cosmetics and title of someone around you, from the server: "lantern|trail|title"
 function faireCosParse(v) { const a = typeof v === 'string' ? v.split('|') : [], b = /^(\d)\.(\d)$/.exec(a[3] || ''); return { lantern: FAIRE_LANTERNS[a[0]] ? a[0] : '', trail: FAIRE_TRAILS[a[1]] ? a[1] : '', title: a[2] === 'none' || FAIRE_TITLES[a[2]] ? a[2] : '', badge: b ? { c: +b[1], em: +b[2] } : null, pet: typeof PET_TAGS !== 'undefined' && PET_TAGS[a[4]] ? a[4] : '' }; } // (badge: the guild's colour and emblem, from Guild Hall level 5)
 const FAIRE_ROLES = ['fmerchant', 'fcrier', 'fwheel', 'frange', 'fpit'];
 // the Wheel of Fortune's slices (the server rolls one by its weight; the wheel shows them in this order)
@@ -9987,7 +9990,7 @@ function goalItemKey(it) { return it.kind === 'gem' ? 'gem:' + it.gem + ':' + it
 // progress of a goal: 0..1 (each kind counted up to what it needs)
 function goalFrac(g, got) { const ks = Object.keys(g.need); let f = 0; for (const k of ks) f += Math.min(1, ((got && got[k]) || 0) / g.need[k]); return ks.length ? f / ks.length : 0; }
 function goalStage(f) { let s = 0; for (let i = 0; i < GOAL_STAGES.length; i++) if (f >= GOAL_STAGES[i].at - 1e-9) s = i + 1; return s; }
-// the title for the week's top 3 donors (worn like the Faire's titles, chosen in the Wardrobe)
+// the title for the week's top 3 donors (worn like the Gala's titles, chosen in the Wardrobe)
 FAIRE_TITLES.patron = { name: 'Patron of Cinderhallow', col: '#c9a86a', won: 'goal' };
 // the community goal bonus right now: set by the game server (and, in the browser, from the server's snapshots)
 const GOAL_NOW = { pct: 0, gather: 0, left: 0, at: 0, frac: 0, id: '' };
@@ -10039,7 +10042,7 @@ function arenaBracket(lvl) { for (let i = ARENA_BRACKETS.length - 1; i >= 0; i--
 function arenaBracketName(b) { const B = ARENA_BRACKETS[b]; return B ? `Level ${B[0]}–${B[1]}` : ''; }
 function arenaModeName(n) { return n + 'v' + n; }
 function arenaLadderKey(mode, b) { return mode + ':' + b; }
-// the Arena's cosmetics and titles: kept with the Faire's (the same Wardrobe), bought with Arena Marks (not sold at the Faire)
+// the Arena's cosmetics and titles: kept with the Gala's (the same Wardrobe), bought with Arena Marks (not sold at the Gala)
 Object.assign(FAIRE_LANTERNS, {
   abrazier: { name: "Gladiator's Brazier", col: '#d0783a', arena: true, marks: 600 },
   asandlamp: { name: 'Sandstone Lamp', col: '#c8b080', arena: true, marks: 600 },
@@ -10058,7 +10061,7 @@ Object.assign(FAIRE_TITLES, {
 });
 const ARENA_SHOP = ['abrazier', 'asandlamp', 'abanner', 'aembers', 'asand', 'aduelist', 'abrawler', 'achampion'];
 function arenaShopItem(id) { return ARENA_SHOP.includes(id) ? FAIRE_LANTERNS[id] || FAIRE_TRAILS[id] || FAIRE_TITLES[id] : null; }
-// a character's Arena Marks (kept with the Faire record)
+// a character's Arena Marks (kept with the Gala record)
 function arenaMarks(p) { const F = faireOf(p); F.am = Math.max(0, Math.floor(+F.am || 0)); return F.am; }
 // ----- the Arena Quarter: south of Cinderhallow, at the end of the south road: a ring of sand inside stone columns, the
 // Arena Master at its gate (from TOWN: the land x -9..9, y 35..53; the road there x -1..1, y 31..34) -----
@@ -10160,7 +10163,7 @@ const GH_JOBS = {
   fish: { name: 'Fishing haul', text: n => `Catch ${fmt(n)} fish`, base: 250 },
   arena: { name: 'Arena glory', text: n => `Win ${fmt(n)} rated Arena matches`, base: 20 },
   tower: { name: 'Tower climb', text: n => `Clear ${fmt(n)} Trial Tower floors`, base: 40 },
-  faire: { name: 'Faire fortune', text: n => `Earn ${fmt(n)} Weekend Faire tokens`, base: 400 },
+  faire: { name: 'Gala fortune', text: n => `Earn ${fmt(n)} Gallows Gala tokens`, base: 400 },
 };
 const GH_RENOWN = 100; // per finished contract
 // how much a contract asks: more for bigger guilds (members at the start of the week)
@@ -10488,7 +10491,7 @@ function buildHollow(map, reserved) {
 }
 
 // ===== Verdrath, the Sunken Crown (levels 100-110): a drowned, overgrown city past the Voidscar Rift =====
-// A map of its own (like the Faire grounds, every page builds the very same map from a fixed seed). It counts as open
+// A map of its own (like the Gala grounds, every page builds the very same map from a fixed seed). It counts as open
 // world (kind 'world', zone 8, flag vd) so monsters, waystones, chests and zone banners work as they do outside. Its look
 // is its own: only the ruins ground (types 23-28) and vr_* props, nothing that the rest of the world uses.
 const VD_N = 220, VD_SEED = 81103;
@@ -11488,7 +11491,7 @@ function drawMonster(m) {
   if (m.lunge > 0) { const ps = toScreen(P_.x, P_.y), dx = ps.x - x, dy = ps.y - y, d = Math.hypot(dx, dy) || 1, k = Math.sin(m.lunge / 0.18 * Math.PI) * 8; x += dx / d * k; y += dy / d * k; }
   const iced = m.frozenT > 0 && m.banishT > 0; // Deep Freeze: solid ice, not a ghost
   const alpha = m.dead ? corpseAlpha(m) : m.banishT > 0 && !iced ? 0.35 + Math.sin(G.time * 4) * 0.08 : 1;
-  if (m.def.prop) { // a Faire target dummy: drawn as the training-dummy prop (a gold ring for the ones worth more)
+  if (m.def.prop) { // a Gala target dummy: drawn as the training-dummy prop (a gold ring for the ones worth more)
     const d = buildDecor(m.def.prop, (m.nid | 0) % 2); ctx.save(); ctx.globalAlpha = alpha;
     if (m.elite && !m.dead) { ctx.globalCompositeOperation = 'lighter'; isoEllipse(ctx, m.x, m.y, 0.75, 'rgba(255,210,80,0.22)', 'rgba(255,214,90,0.95)', 2.5); ctx.globalCompositeOperation = 'source-over'; }
     if (d && d.c) ctx.drawImage(d.c, x - d.ax, y - d.ay); ctx.restore(); return;
@@ -11669,7 +11672,7 @@ function drawHollowStar(m, x, y, t) {
   ctx.restore();
 }
 // screen spot for a character's name: the guild tag (if any) sits just above the top of the head, the name above that
-// things only there at times: the Faire's gate (while the Faire is open), its treasure chests (not yet opened by you)
+// things only there at times: the Gala's gate (while the Gala is open), its treasure chests (not yet opened by you)
 function objHidden(o) { return o.inert || (o.type === 'fgate' && !G.faireOpen) || (o.type === 'fchest' && (!G.faireOpen || o.got)); }
 function nameAnchor(e, hasTag) {
   let H = 64;
@@ -14219,8 +14222,8 @@ const UI = {
   refreshZone() {
     const map = G.map;
     let name, sub = '';
-    if (map.kind === 'faire') { name = 'The Weekend Faire'; sub = 'Cinderhallow'; }
-    else if (map.kind === 'fgame') { name = FAIRE_GAMES[map.fgame] || 'The Weekend Faire'; sub = G.fgameSub || ''; }
+    if (map.kind === 'faire') { name = 'The Gallows Gala'; sub = 'Cinderhallow'; }
+    else if (map.kind === 'fgame') { name = FAIRE_GAMES[map.fgame] || 'The Gallows Gala'; sub = G.fgameSub || ''; }
     else if (map.kind === 'arena') { name = 'The Arena'; sub = G.arenaSub || ''; }
     else if (map.kind === 'ghall') { name = G.ghName || 'Guild Hall'; sub = 'Guild Hall · ' + (GH_LEVELS[map.ghall] ? GH_LEVELS[map.ghall].name : ''); }
     else if (map.kind === 'tower') { name = 'The Trial Tower'; sub = `Floor ${map.tower} of ${TOWER_FLOORS} · Level ${map.lvl}`; }
@@ -14412,9 +14415,9 @@ const UI = {
     c.addEventListener('dblclick', () => { const Zc = UI.curMapZ(); Zc.z = 1; Zc.cx = W / 2; Zc.cy = H / 2; redraw(); });
   },
   drawDungeonMap() {
-    const c = $('bigmap'), x = c.getContext('2d'), map = G.map, W = c.width, H = c.height, p = P_, D = DUNGEONS[map.dungeon] || { name: map.kind === 'faire' ? 'The Weekend Faire' : map.kind === 'arena' ? 'The Arena' : FAIRE_GAMES[map.fgame] || '', solo: true, lvl: map.lvl || 1 };
+    const c = $('bigmap'), x = c.getContext('2d'), map = G.map, W = c.width, H = c.height, p = P_, D = DUNGEONS[map.dungeon] || { name: map.kind === 'faire' ? 'The Gallows Gala' : map.kind === 'arena' ? 'The Arena' : FAIRE_GAMES[map.fgame] || '', solo: true, lvl: map.lvl || 1 };
     const kind = map.vd ? 'vd' : map.kind === 'dungeon' ? 'dungeon' : map.kind; // (vd: Verdrath; the others: tower, faire, fgame, arena, ghall)
-    $('mapTitle').textContent = kind === 'vd' ? ZONES[VZ].name : map.kind === 'tower' ? `The Trial Tower · Floor ${map.tower}` : map.kind === 'faire' ? 'The Weekend Faire' : map.kind === 'fgame' ? FAIRE_GAMES[map.fgame] : map.kind === 'ghall' ? 'Guild Hall' : D.name;
+    $('mapTitle').textContent = kind === 'vd' ? ZONES[VZ].name : map.kind === 'tower' ? `The Trial Tower · Floor ${map.tower}` : map.kind === 'faire' ? 'The Gallows Gala' : map.kind === 'fgame' ? FAIRE_GAMES[map.fgame] : map.kind === 'ghall' ? 'Guild Hall' : D.name;
     UI.bindMapZoom(c);
     const Z = UI.curMapZ(), base = UI.dungeonMapImage(W * 2, H * 2);
     x.fillStyle = '#030304'; x.fillRect(0, 0, W, H);
@@ -14461,7 +14464,7 @@ const UI = {
     const L = map.kind === 'arena' ? [['you', 'You'], ['mon', 'The other team']]
       : kind === 'vd' ? [['you', 'You'], ['mon', 'Monster'], ['elite', 'Elite monster'], ['skull', 'Zone champion'], ['rune', 'Rune circle (blue: found)'], ['npc', 'People of the camp'], ['chest', 'Spiked chest'], ['portal', 'Crownfall Palace'], ['exit', 'Back to the Voidscar Rift']]
       : kind === 'tower' ? [['you', 'You'], ['mon', 'Monster'], ['elite', 'Elite monster'], ['skull', 'Boss'], ['exit', 'Leave the Tower']]
-      : kind === 'faire' || kind === 'ghall' ? [['you', 'You'], kind === 'faire' ? ['npc', 'Faire folk and games'] : ['stash', 'Hall rooms and stash'], ['party', 'Other players'], ['exit', kind === 'faire' ? 'Back to Cinderhallow' : 'Back to the world']]
+      : kind === 'faire' || kind === 'ghall' ? [['you', 'You'], kind === 'faire' ? ['npc', 'Gala folk and games'] : ['stash', 'Hall rooms and stash'], ['party', 'Other players'], ['exit', kind === 'faire' ? 'Back to Cinderhallow' : 'Back to the world']]
       : kind === 'fgame' ? [['you', 'You'], ['mon', 'Monster'], ['elite', 'Elite monster'], ['exit', 'Leave the game']]
       : [['you', 'You'], ['mon', 'Monster'], ['elite', 'Elite monster'], ['skull', 'Boss'], ['chest', 'Chest'], ['vault', 'Hoard / vault'], ['exit', 'Leave Dungeon']];
     { const lh = 44 + L.length * 17; x.textAlign = 'left'; x.fillStyle = 'rgba(0,0,0,0.62)'; x.fillRect(12, 12, 190, lh); x.strokeStyle = '#3a3028'; x.strokeRect(12.5, 12.5, 189, lh - 1); mapLabel(x, 'LEGEND', 22, 30, '#f0a040', '600 12px Cinzel, Georgia'); }
@@ -14485,8 +14488,8 @@ const UI = {
     if (map.kind === 'arena') $('mapguide').innerHTML = `<h4>The Arena</h4><div class="gsub">${esc(G.arenaSub || '')}</div><div class="gsub">Red dots are the other team, blue dots your team.</div>`;
     else if (kind === 'vd') { const found = map.waystones.filter(w => p.ws.includes(w.id)).length; $('mapguide').innerHTML = `<h4>${esc(ZONES[VZ].name)}</h4><div class="gsub">Levels ${ZONES[VZ].min}–${ZONES[VZ].max} · the deeper north you go, the stronger the Mossjaw</div><div class="gsub">Thornwatch Camp, by the way in, is safe: Captain Rhosyn gives Verdrath's quests. Rune circles found: ${found} of ${map.waystones.length}. Gorrak Rootcleaver holds the war camp in the north-east; Crownfall Palace (group dungeon, level ${DUNGEONS[VD_DUNGEON].lvl}) waits behind the palace doors at the end of the Crown Road.</div>`; }
     else if (kind === 'tower') $('mapguide').innerHTML = `<h4>The Trial Tower</h4><div class="gsub">Floor ${map.tower} · Level ${map.lvl || ''}</div><div class="gsub">Defeat the floor's boss to climb on. The way out takes you back to the Keeper.</div>`;
-    else if (kind === 'faire') $('mapguide').innerHTML = `<h4>The Weekend Faire</h4><div class="gsub">Games, stalls and prizes. Green dots are the Faire's people, white dots other players.</div>`;
-    else if (kind === 'fgame') $('mapguide').innerHTML = `<h4>${esc(FAIRE_GAMES[map.fgame] || 'Faire game')}</h4><div class="gsub">A game at the Weekend Faire. The way out takes you back to the Faire grounds.</div>`;
+    else if (kind === 'faire') $('mapguide').innerHTML = `<h4>The Gallows Gala</h4><div class="gsub">Games, stalls and prizes. Green dots are the Gala's people, white dots other players.</div>`;
+    else if (kind === 'fgame') $('mapguide').innerHTML = `<h4>${esc(FAIRE_GAMES[map.fgame] || 'Gala game')}</h4><div class="gsub">A game at the Gallows Gala. The way out takes you back to the Gala grounds.</div>`;
     else if (kind === 'ghall') $('mapguide').innerHTML = `<h4>Guild Hall</h4><div class="gsub">Your guild's hall. White dots are other players here.</div>`;
     else $('mapguide').innerHTML = `<h4>${D.solo ? 'Solo' : 'Group'} Dungeon</h4><div class="gsub">${esc(D.name)} · Level ${map.lvlTxt || map.lvl || D.lvl}</div><div class="gsub">Red dots are monsters, orange dots elites, gold boxes chests (grey once opened). Defeat the boss to open the sealed gate to the ${D.solo ? 'vault' : 'final hoard'}.${D.solo ? ' The stairs at the entrance lead back up; a new run needs another key.' : ''}</div>`;
     if (UI.open_.map) requestAnimationFrame(() => { if (UI.open_.map && G.map !== G.world && G.map === map) UI.drawDungeonMap(); });
@@ -15436,7 +15439,7 @@ function deliverItem(target, it) {
 }
 
 // staff: jump to any spot of the world (the nearest open ground to where the map was clicked)
-// the owner: a click on the map (M) takes you there, on any map (the world, Verdrath, a dungeon, the Tower, the Faire...)
+// the owner: a click on the map (M) takes you there, on any map (the world, Verdrath, a dungeon, the Tower, the Gala...)
 function staffTeleport(wx, wy) {
   const W = G.map; if (!P_ || !W || staffLevel(P_) < 3) return; // (the owner only)
   let best = null;
@@ -15445,7 +15448,7 @@ function staffTeleport(wx, wy) {
   P_.x = best[0]; P_.y = best[1]; P_.path = null; P_.target = null; P_.attacking = false;
   for (const m of G.monsters) if (m.state === 'chase') m.state = 'return';
   burst(P_.x, P_.y, '#f0c040', 30, 1.5, 20); sfx('portal');
-  const z = W.zone[W.idx(Math.floor(P_.x), Math.floor(P_.y))], where = W !== G.world ? (W.vd ? ZONES[VZ].name : W.kind === 'dungeon' && DUNGEONS[W.dungeon] ? DUNGEONS[W.dungeon].name : W.kind === 'tower' ? 'the Trial Tower' : W.kind === 'faire' ? 'the Weekend Faire' : W.kind === 'ghall' ? 'the Guild Hall' : W.kind === 'arena' ? 'the Arena' : 'here') : z >= 0 ? ZONES[z].name : z === -1 ? 'Cinderhallow' : 'the wilds';
+  const z = W.zone[W.idx(Math.floor(P_.x), Math.floor(P_.y))], where = W !== G.world ? (W.vd ? ZONES[VZ].name : W.kind === 'dungeon' && DUNGEONS[W.dungeon] ? DUNGEONS[W.dungeon].name : W.kind === 'tower' ? 'the Trial Tower' : W.kind === 'faire' ? 'the Gallows Gala' : W.kind === 'ghall' ? 'the Guild Hall' : W.kind === 'arena' ? 'the Arena' : 'here') : z >= 0 ? ZONES[z].name : z === -1 ? 'Cinderhallow' : 'the wilds';
   log(`Teleported to ${where} (${Math.round(P_.x)}, ${Math.round(P_.y)}).`, '#f0c040');
   UI.close('map'); saveGame();
 }
@@ -17717,7 +17720,7 @@ const COOP = {
     if (m.tx !== undefined) {
       const dx = m.tx - m.x, dy = m.ty - m.y, d = Math.hypot(dx, dy);
       if (d > 6) { m.x = m.tx; m.y = m.ty; }
-      else if (d > 0.02) { const k = Math.min(1, dt * 9); m.x += dx * k; m.y += dy * k; m.anim = (m.anim || 0) + dt * m.spd * 2; m.moving = true; }
+      else if (d > 0.02) { const k = Math.min(1, dt * 9); m.x += dx * k; m.y += dy * k; m.anim = (m.anim || 0) + dt * m.spd * 2.2; m.moving = true; }
       else m.moving = false;
     }
   },
@@ -17937,6 +17940,13 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-18i', date: '18 December 2026', title: 'The Gallows Gala, and a smoother stride',
+    items: [
+      'The Weekend Faire is now the Gallows Gala. It still opens every Friday at 18:00 through its gate north of the Cinderhallow square, with the Gala Merchant, the Gala Crier, Gala Tokens and all its games. Everything you earned or bought there is still yours.',
+      'Running looks smoother: your legs now keep pace with the ground you cover, so your feet no longer slide. With more movement speed your stride speeds up with you. Other players run the same way.'
+    ]
+  },
   {
     id: '2026-12-18h', date: '18 December 2026', title: 'Houses on firm ground',
     items: [
@@ -18860,7 +18870,7 @@ const PLAY = {
     if (o.tx === undefined) return;
     const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy);
     if (d > 6) { o.x = o.tx; o.y = o.ty; }
-    else if (d > 0.02) { const k = Math.min(1, dt * 12); o.x += dx * k; o.y += dy * k; o.anim = (o.anim || 0) + dt * spd * 2; o.moving = true; }
+    else if (d > 0.02) { const k = Math.min(1, dt * 12); o.x += dx * k; o.y += dy * k; o.anim = (o.anim || 0) + Math.min(d * k, dt * spd * 1.6) * 2.2; o.moving = true; } // (the legs follow the ground really covered)
     else o.moving = !!o.mvFlag;
     if (o.act) { o.act.t += dt; if (o.act.t >= o.act.dur) o.act = null; }
     if (o.dead && o.deathT !== undefined) o.deathT += dt;
@@ -18906,9 +18916,9 @@ const PLAY = {
       if (s.gh) { try { G.map = genGuildHall(s.gh[0], s.gh[1], s.gh[2]); G.ghName = String(s.gh[3] || ''); } catch (e) { log('Could not build the Guild Hall here.', '#ff6040'); } } // a guild's hall (a map of its own)
       else if (s.ar) { try { G.map = genArenaMap(s.ar[0], s.ar[1]); } catch (e) { log('Could not build that arena here.', '#ff6040'); } } // an Arena match (a map of its own)
       else if (s.tw) { try { G.map = genTowerFloor(s.tw[0], s.tw[1]); } catch (e) { log('Could not build that floor here.', '#ff6040'); } } // a floor of the Trial Tower
-      else if (s.fm) G.map = G.faireMap || (G.faireMap = genFaireMap()); // the Faire grounds
+      else if (s.fm) G.map = G.faireMap || (G.faireMap = genFaireMap()); // the Gala grounds
       else if (s.vd) G.map = vdMap(); // Verdrath, the Sunken Crown
-      else if (s.fg) { try { G.map = genFaireGame(s.fg[0], s.fg[1]); } catch (e) { log('Could not build that game here.', '#ff6040'); } } // a Faire game
+      else if (s.fg) { try { G.map = genFaireGame(s.fg[0], s.fg[1]); } catch (e) { log('Could not build that game here.', '#ff6040'); } } // a Gala game
       else if (s.dn) { try { G.map = genDungeon(s.dn[0], s.dn[1], s.dn[2]); } catch (e) { log('Could not build that dungeon here.', '#ff6040'); } } else G.map = G.world;
       G.monsters = []; G.curZone = -99; PLAY.hist.length = 0; UI.closeAll(); UI.buildMinimapImage();
     }
@@ -18918,7 +18928,7 @@ const PLAY = {
       const gate = map.objects.find(o => o.type === 'gate'); if (gate) { gate.tiles.forEach(([x, y]) => map.block[y * map.w + x] = 0); gate.open = true; gate.openAt = G.time; }
       if (s.dg[1]) { map.objects.push({ type: 'exit', x: s.dg[1][0], y: s.dg[1][1], name: 'Leave Dungeon', col: '#80c0ff', r: 2 }); map.lights.push({ x: s.dg[1][0], y: s.dg[1][1], r: 4, col: '#80c0ff' }); }
     }
-    // the Weekend Faire: open or not, today's treasure chests, my game's score and clock
+    // the Gallows Gala: open or not, today's treasure chests, my game's score and clock
     // the community goal: its bonus and how far it is (the board's label, the bonus line under your health)
     if (Array.isArray(s.cg)) { GOAL_NOW.pct = +s.cg[0] || 0; GOAL_NOW.gather = +s.cg[1] || 0; GOAL_NOW.at = Date.now() + (+s.cg[2] || 0); GOAL_NOW.frac = (+s.cg[3] || 0) / 1000; GOAL_NOW.id = typeof s.cg[4] === 'string' ? s.cg[4] : ''; }
     if (s.fo !== undefined) { const was = G.faireOpen; G.faireOpen = !!s.fo; if (was !== G.faireOpen) UI.refreshZone(); }
@@ -19000,7 +19010,7 @@ const PLAY = {
       let r = PLAY.peers.get(name);
       if (!r) { r = { peer: 'srv:' + name, srv: true, name, isPlayer: false, x, y }; PLAY.peers.set(name, r); const rg = PLAY.rigs && PLAY.rigs.get(name); if (rg) r.rig = rg; } // (their look is sent once per connection: kept here for when they come back into view or onto my map)
       seenP.add(name);
-      r.tx = x; r.ty = y; r.dir = dir; r.facing = facing; r.mvFlag = !!mv; r.hp = hp; r.dead = !!dead; r.cls = CLASSES[cls] ? cls : 'vanguard'; r.gender = gender === 'f' ? 'f' : 'm'; r.lvl = lvl; r.m = NET.mapKey(); r.at = Date.now(); r.stealth = !!stealth; r.tRank = clamp((tt | 0) & 7, 0, 4); r.tAura = !!((tt | 0) & 8); r.cos = faireCosParse(fc); // Trial Tower title and aura, Faire lantern, trail and title
+      r.tx = x; r.ty = y; r.dir = dir; r.facing = facing; r.mvFlag = !!mv; r.hp = hp; r.dead = !!dead; r.cls = CLASSES[cls] ? cls : 'vanguard'; r.gender = gender === 'f' ? 'f' : 'm'; r.lvl = lvl; r.m = NET.mapKey(); r.at = Date.now(); r.stealth = !!stealth; r.tRank = clamp((tt | 0) & 7, 0, 4); r.tAura = !!((tt | 0) & 8); r.cos = faireCosParse(fc); // Trial Tower title and aura, Gala lantern, trail and title
       if (act && (!r.act || r.act.kind !== act)) r.act = { kind: act, t: 0, dur: 0.4 };
       if (outfit) { try { const o = JSON.parse(outfit); r.rig = { outfit: o, key: outfit, k: 1 }; rigReady(r.rig); if (PLAY.rigs) PLAY.rigs.set(name, r.rig); } catch (x2) { } }
       // party, guild, rank and chat bubbles still come with the player's presence
@@ -19035,11 +19045,11 @@ const PLAY = {
     const L = G.lootSrc;
     if (L && L.nid) { if (s.lt && String(s.lt[0]) === String(L.nid)) { const k = JSON.stringify(s.lt[1]); if (k !== PLAY.lootKey) { PLAY.lootKey = k; L.loot = s.lt[1]; if (UI.open_.loot) UI.refreshLoot(); else if (L.loot.length) { UI.open('loot'); sfx('loot', 0.5); } } } else if (G.time - (PLAY.lootAt || 0) > 0.5) { PLAY.lootKey = ''; L.loot = []; G.lootSrc = null; UI.close('loot'); } }
   },
-  // today's treasure chests of the Faire, out in the world (none while it is closed)
+  // today's treasure chests of the Gala, out in the world (none while it is closed)
   faireChests(day) {
     G.faireDay = day; const W = G.world;
     W.objects = W.objects.filter(o => o.type !== 'fchest');
-    if (day) for (const c of faireChestSpots(W, day)) W.objects.push({ type: 'fchest', k: c.k, x: c.x, y: c.y, name: 'Faire Treasure', r: 1.6 });
+    if (day) for (const c of faireChestSpots(W, day)) W.objects.push({ type: 'fchest', k: c.k, x: c.x, y: c.y, name: 'Gala Treasure', r: 1.6 });
     PLAY.faireMarkChests();
   },
   faireMarkChests() { const F = P_ && P_.cos, got = F && F.chest && F.chest.d === G.faireDay ? F.chest.got || [] : []; for (const o of G.world.objects) if (o.type === 'fchest') o.got = got.includes(o.k); },
@@ -19419,8 +19429,8 @@ staffGodToggle = makeRemote('staffGodToggle'); staffOhkToggle = makeRemote('staf
       if (!countIn(P_.bag, 'k' + D.key)) { const [lo, hi] = keyWindow(D.key); log(`The way down is sealed. You need ${KY.name} — they drop from monsters of level ${lo} to ${hi}.`, '#ff8060'); return; }
       askConfirm(`<div style="font-size:15px;margin-bottom:6px">Enter <b>${D.name}</b>?</div><small>Solo dungeon · levels ${D.range[0]}–${D.range[1]} · uses one ${KY.name}.</small>`, () => interactObj(ix(o)), 'Use key & enter'); return;
     }
-    if (o && o.type === 'fchest') return faireChest(o.k); // a Faire treasure chest
-    if (o && (o.type === 'fgate' || o.faire)) { if (o.type === 'fgate' && !G.faireOpen) return; return interactObj(ix(o)); } // the Weekend Faire: its gate in town, the way back
+    if (o && o.type === 'fchest') return faireChest(o.k); // a Gala treasure chest
+    if (o && (o.type === 'fgate' || o.faire)) { if (o.type === 'fgate' && !G.faireOpen) return; return interactObj(ix(o)); } // the Gallows Gala: its gate in town, the way back
     if (o && o.tower) { // the Trial Tower: the way up, or the way out
       if (o.type === 'tsealed') { log('The way up opens once every monster on this floor is defeated.', '#c0a0ff'); return; }
       if (o.tower === 'up' && G.map.tower < TOWER_FLOORS) return interactObj(ix(o));
@@ -19529,19 +19539,19 @@ UI.openTower = function (o, refresh) {
   if (!refresh || !UI.open_.dialog) UI.open('dialog');
 };
 
-// ===== The Weekend Faire: its windows (merchant, crier, wheel, range, pit), the wardrobe, and the actions they ask for =====
-// Everything is decided by the game server (gserver/prelude.js); in the normal game (no server) the Faire is not held.
+// ===== The Gallows Gala: its windows (merchant, crier, wheel, range, pit), the wardrobe, and the actions they ask for =====
+// Everything is decided by the game server (gserver/prelude.js); in the normal game (no server) the Gala is not held.
 for (const n of ['faireBuy', 'faireWear', 'faireSpin', 'faireGame', 'faireBoard', 'faireChest']) ACT[n] = function () { };
 Object.assign(ACT_ARGS, { faireBuy: ['id'], faireWear: ['id', 'id'], faireSpin: [], faireGame: ['id'], faireBoard: [], faireChest: ['int'] });
 const faireBuy = makeRemote('faireBuy'), faireWear = makeRemote('faireWear'), faireSpin = makeRemote('faireSpin'), faireGame = makeRemote('faireGame'), faireBoard = makeRemote('faireBoard'), faireChest = makeRemote('faireChest');
-function faireTokLine(F) { const today = F.day && F.day.d === G.faireToday ? F.day.n : 0; return `<div class="qrow"><b style="color:#ffd060">${fmt(F.tok)} Faire Tokens</b><small>Earned today: ${today | 0} / ${FAIRE_CAP} (the most you can earn in one day). Tokens are kept between weekends.</small></div>`; }
+function faireTokLine(F) { const today = F.day && F.day.d === G.faireToday ? F.day.n : 0; return `<div class="qrow"><b style="color:#ffd060">${fmt(F.tok)} Gala Tokens</b><small>Earned today: ${today | 0} / ${FAIRE_CAP} (the most you can earn in one day). Tokens are kept between weekends.</small></div>`; }
 function faireOn() { return typeof PLAY !== 'undefined' && PLAY.on; }
 UI.openFaire = function (o, refresh) {
   const p = P_, F = faireOf(p), on = faireOn() && G.faireOpen;
   if (!refresh) { G.faireWheelText = ''; G.faireTab = G.faireTab || 'cos'; if (faireOn() && (o.role === 'fcrier' || o.role === 'frange' || o.role === 'fpit')) faireBoard(); }
   G.faireNpc = o; G.towerNpc = null; $('p_dialog').style.width = '470px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
   let h = '';
-  const closed = on ? '' : `<div class="qrow"><small>The Faire is closed. It is held every Friday 18:00 to Sunday 23:59 (Amsterdam time).</small></div>`;
+  const closed = on ? '' : `<div class="qrow"><small>The Gala is closed. It is held every Friday 18:00 to Sunday 23:59 (Amsterdam time).</small></div>`;
   const row = (title, sub, btn) => `<div class="vrow" style="display:flex;align-items:center;gap:8px;margin-top:6px"><div style="flex:1"><b>${title}</b>${sub ? `<small style="margin:1px 0">${sub}</small>` : ''}</div>${btn}</div>`;
   if (o.role === 'fmerchant') {
     h += `<p class="npctext">"Step right up! Lanterns, trails, titles — things you'll find nowhere else on the isle. Tokens only, friend."</p>` + closed + faireTokLine(F);
@@ -19562,7 +19572,7 @@ UI.openFaire = function (o, refresh) {
     }
     h += `</div>`;
   } else if (o.role === 'fcrier') {
-    h += `<p class="npctext">"Hear ye! Ten treasures lie hidden across the lands today — find them before the sun sets on the Faire!"</p>` + closed;
+    h += `<p class="npctext">"Hear ye! Ten treasures lie hidden across the lands today — find them before the sun sets on the Gala!"</p>` + closed;
     if (on && G.faireDay) {
       const got = F.chest && F.chest.d === G.faireDay ? F.chest.got || [] : [];
       h += `<div class="qrow"><b>Today's treasure (${got.length} / ${FAIRE_CHESTS} found)</b><small>Each chest gives ${FAIRE_CHEST_TOK} tokens, once a day per player. New chests every day at midnight.</small>`;
@@ -19641,7 +19651,7 @@ UI.openWardrobe = function () {
     + F.own.filter(id => FAIRE_TITLES[id]).map(id => opt('title', id, FAIRE_TITLES[id].name, FAIRE_TITLES[id].col, F.title === id)).join('') + `</div>`;
   h += `<div class="qrow"><b>Lantern</b>` + opt('lantern', '', 'None', '', !F.lantern) + F.own.filter(id => FAIRE_LANTERNS[id]).map(id => opt('lantern', id, FAIRE_LANTERNS[id].name, FAIRE_LANTERNS[id].col, F.lantern === id)).join('') + `</div>`;
   h += `<div class="qrow"><b>Trail</b>` + opt('trail', '', 'None', '', !F.trail) + F.own.filter(id => FAIRE_TRAILS[id]).map(id => opt('trail', id, FAIRE_TRAILS[id].name, FAIRE_TRAILS[id].col, F.trail === id)).join('') + `</div>`;
-  if (!F.own.length) h += `<div class="hint">Lanterns, trails and titles are sold for tokens at the Weekend Faire, and for Arena Marks by the Arena Master in Cinderhallow.</div>`;
+  if (!F.own.length) h += `<div class="hint">Lanterns, trails and titles are sold for tokens at the Gallows Gala, and for Arena Marks by the Arena Master in Cinderhallow.</div>`;
   h = (typeof tmogHtml === 'function' ? tmogHtml() : '') + `<div class="qrow" style="border-top:1px solid #4a3a28;margin-top:6px"><b>Lantern, trail and title</b></div>` + h;
   $('dlgTitle').textContent = 'Wardrobe'; $('dlgBody').innerHTML = h;
   if (typeof tmogWire === 'function') tmogWire($('dlgBody'), () => UI.openWardrobe());
@@ -22075,7 +22085,7 @@ window.grBgPrep = async function (cr) {
   G.account = r.name; G.titleSel = undefined; G.charIdx = 0;
   return { ok: true };
 };
-// a calm moment to switch: playing in the open world or on the Faire grounds, standing still, not fighting or casting,
+// a calm moment to switch: playing in the open world or on the Gala grounds, standing still, not fighting or casting,
 // no trade or shop or loot open, not typing (after 10 minutes waiting: fighting is fine too)
 window.grCalm = function (relaxed) {
   try {

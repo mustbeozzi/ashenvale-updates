@@ -302,14 +302,14 @@ SRV.enterDungeonFor = function (s, di, back) {
   s.out.push(['log', D.solo ? 'You descend into ' + D.name + '. Defeat ' + D.boss.name + ' to unseal ' + D.vault + '. The stairs by the entrance lead back up.' : 'You enter ' + D.name + '. Defeat ' + D.boss.name + ' to unseal the hoard.', '#ff9060']);
 };
 SRV.leaveToWorld = function (s, pos) {
-  { const I0 = s.inst; if (I0 && I0.fg && !I0.fg.done) SRV.fgameFinish(I0, true); } // (a Faire game ends when you leave it, or fall)
+  { const I0 = s.inst; if (I0 && I0.fg && !I0.fg.done) SRV.fgameFinish(I0, true); } // (a Gala game ends when you leave it, or fall)
   s.trun = null; // (a Trial Tower climb ends when you leave the tower)
   if (!pos && s.returnPos && s.returnPos.m === 'vd') { const rp = s.returnPos; s.returnPos = null; SRV.enterVd(s, vdSafePos(rp)); return; } // (a dungeon entered from Verdrath)
   const sp = pos || s.returnPos || G.world.spawnPoint;
   SRV.joinInst(s, SRV.world, sp.x, sp.y); s.returnPos = null;
 };
 // runs nobody is in any more are closed after two minutes (time to come back after a disconnect)
-SRV.closeEmptyRuns = function () { const now = Date.now(); for (const [id, I] of SRV.insts) { if (I === SRV.world || (SRV.faire && I === SRV.faire.inst)) continue; /* the Faire grounds are shared: they stay while the Faire is open */ if (I.players.length) I.emptyAt = 0; else if (!I.emptyAt) I.emptyAt = now; else if (now - I.emptyAt > 120000) SRV.insts.delete(id); } };
+SRV.closeEmptyRuns = function () { const now = Date.now(); for (const [id, I] of SRV.insts) { if (I === SRV.world || (SRV.faire && I === SRV.faire.inst)) continue; /* the Gala grounds are shared: they stay while the Gala is open */ if (I.players.length) I.emptyAt = 0; else if (!I.emptyAt) I.emptyAt = now; else if (now - I.emptyAt > 120000) SRV.insts.delete(id); } };
 // the game's own "go there" functions move the player between the server's maps (and leave the shared map alone)
 enterWorld = function (pos) { if (SRV.ses) SRV.leaveToWorld(SRV.ses, pos); };
 enterDungeon = function (di) { if (SRV.ses) SRV.enterDungeonFor(SRV.ses, di); };
@@ -325,7 +325,7 @@ enterDungeon = function (di) { if (SRV.ses) SRV.enterDungeonFor(SRV.ses, di); };
   }
   if (o.tower) { SRV.towerUse(s, o); return; }
   if (o.type === 'fgate') { SRV.enterFaire(s, o); return; }
-  if (o.faire === 'leave') { if (s.inst === SRV.faire.inst) { SRV.leaveToWorld(s); log('You leave the Faire.', '#ffc860'); } return; }
+  if (o.faire === 'leave') { if (s.inst === SRV.faire.inst) { SRV.leaveToWorld(s); log('You leave the Gala.', '#ffc860'); } return; }
   if (o.type === 'exit') { if (G.map.kind !== 'dungeon') return; SRV.leaveToWorld(s); log(G.map.solo ? 'You return to the surface.' : 'You leave the dungeon.', '#80c0ff'); return; }
   return in0(o);
 }; }
@@ -536,7 +536,7 @@ SRV.boardView = function (s) {
 };
 SRV.boardLoad = function (d) { if (d && typeof d === 'object' && typeof d.week === 'string' && d.cls && typeof d.cls === 'object') SRV.board = { week: d.week, cls: d.cls, last: d.last || null }; };
 
-// ===== the Weekend Faire: Friday 18:00 to Sunday 23:59 (Amsterdam time); everything about it is decided here =====
+// ===== the Gallows Gala: Friday 18:00 to Sunday 23:59 (Amsterdam time); everything about it is decided here =====
 SRV.hasFaire = typeof genFaireMap === 'function'; // (the previous game version may not have it yet)
 SRV.faire = { open: false, inst: null, warned: '' };
 SRV.fboard = { wk: '', top: { pit: [], range: [], hunt: [] }, last: null, owed: {}, closed: true }; SRV.fboardDirty = false;
@@ -560,17 +560,17 @@ SRV.faireTick = function () {
     if (!SRV.faire.inst) SRV.faire.inst = SRV.newInst('faire', genFaireMap(), []);
     else SRV.insts.set(SRV.faire.inst.id, SRV.faire.inst);
     if (SRV.fboard.wk !== N.wk) { if (SRV.fboard.wk && !SRV.fboard.closed) SRV.faireCloseWeekend(); SRV.fboard.last = SRV.fboard.last || null; SRV.fboard.wk = N.wk; SRV.fboard.top = { pit: [], range: [], hunt: [] }; SRV.fboard.closed = false; SRV.fboardDirty = true; }
-    SRV.tell('The Weekend Faire is open! Step through its gate north of the Cinderhallow square.', '#ffc860', 'The Weekend Faire');
+    SRV.tell('The Gallows Gala is open! Step through its gate north of the Cinderhallow square.', '#ffc860', 'The Gallows Gala');
     console.log('[faire] open (weekend of ' + N.wk + ')');
   }
   if (!N.open && SRV.faire.open) {
     SRV.faire.open = false;
     for (const s of [...SRV.sessions.values()]) if (s.inst && (s.inst === SRV.faire.inst || s.inst.fg)) { SRV.enterSes(s); try { SRV.leaveToWorld(s); } finally { SRV.enterSes(null); } }
-    SRV.tell('The Weekend Faire has closed. See you next Friday at 18:00!', '#ffc860', 'The Faire has closed');
+    SRV.tell('The Gallows Gala has closed. See you next Friday at 18:00!', '#ffc860', 'The Gala has closed');
     console.log('[faire] closed');
   }
   if (!N.open && SRV.fboard.wk && !SRV.fboard.closed) SRV.faireCloseWeekend();
-  if (N.open && N.lastHour && SRV.faire.warned !== N.wk) { SRV.faire.warned = N.wk; SRV.tell('The Weekend Faire closes in one hour (at midnight).', '#ffc860'); }
+  if (N.open && N.lastHour && SRV.faire.warned !== N.wk) { SRV.faire.warned = N.wk; SRV.tell('The Gallows Gala closes in one hour (at midnight).', '#ffc860'); }
   // prizes waiting for someone who is online now
   for (const s of SRV.sessions.values()) { const o = SRV.fboard.owed[s.p.name.toLowerCase()]; if (o) SRV.faireGiveOwed(s, o); }
 };
@@ -587,8 +587,8 @@ SRV.faireCloseWeekend = function () {
 SRV.faireGiveOwed = function (s, o) {
   const F = faireOf(s.p); F.tok += o.tok | 0;
   for (const t of o.titles || []) if (FAIRE_TITLES[t] && !F.own.includes(t)) F.own.push(t);
-  s.out.push(['banner', 'Faire prizes', (o.why || []).join(', '), '#ffd060']);
-  s.out.push(['log', 'Weekend Faire prizes: ' + (o.why || []).join(', ') + '. You win ' + (o.tok | 0) + ' tokens' + ((o.titles || []).length ? ' and the title ' + o.titles.map(t => FAIRE_TITLES[t].name).join(', ') + ' (choose it in the Wardrobe, Esc menu)' : '') + '.', '#ffd060']);
+  s.out.push(['banner', 'Gala prizes', (o.why || []).join(', '), '#ffd060']);
+  s.out.push(['log', 'Gallows Gala prizes: ' + (o.why || []).join(', ') + '. You win ' + (o.tok | 0) + ' tokens' + ((o.titles || []).length ? ' and the title ' + o.titles.map(t => FAIRE_TITLES[t].name).join(', ') + ' (choose it in the Wardrobe, Esc menu)' : '') + '.', '#ffd060']);
   delete SRV.fboard.owed[s.p.name.toLowerCase()]; SRV.fboardDirty = true; s.dirty = true;
 };
 SRV.faireRecord = function (s, g, v) {
@@ -605,7 +605,7 @@ ACT.faireBoard = function () { const s = SRV.ses; if (!s) return; const now = Da
 SRV.faireEarn = function (s, n, why) {
   const F = faireOf(s.p); if (F.day.d !== SRV.today) F.day = { d: SRV.today, n: 0 };
   const give = Math.max(0, Math.min(n, FAIRE_CAP - F.day.n)); F.tok += give; F.day.n += give; s.dirty = true;
-  s.out.push(['log', give ? '+' + give + ' Faire Tokens (' + why + ').' + (give < n ? ' You have reached today\'s limit of ' + FAIRE_CAP + ' tokens.' : '') : 'You have reached today\'s limit of ' + FAIRE_CAP + ' Faire Tokens: come back tomorrow.', '#ffd060']);
+  s.out.push(['log', give ? '+' + give + ' Gala Tokens (' + why + ').' + (give < n ? ' You have reached today\'s limit of ' + FAIRE_CAP + ' tokens.' : '') : 'You have reached today\'s limit of ' + FAIRE_CAP + ' Gala Tokens: come back tomorrow.', '#ffd060']);
   return give;
 };
 SRV.nearFaire = function (role) { const p = P_; if (!SRV.faire.open || SRV.inst !== SRV.faire.inst) return null; for (const o of G.map.objects) if (o.type === 'npc' && o.role === role && dist2(o.x, o.y, p.x, p.y) < 49) return o; return null; };
@@ -615,21 +615,21 @@ SRV.enterFaire = function (s, o) {
   s.returnPos = { x: o.x, y: o.y + 2 };
   const I = SRV.faire.inst; if (SRV.insts.get(I.id) !== I) SRV.insts.set(I.id, I); // (never a map the server no longer runs)
   SRV.joinInst(s, I, I.map.spawnPoint.x + (Math.random() - 0.5) * 2, I.map.spawnPoint.y + (Math.random() - 0.5) * 2);
-  s.out.push(['banner', 'The Weekend Faire', 'Games, prizes and the Faire Merchant', '#ffc860']);
+  s.out.push(['banner', 'The Gallows Gala', 'Games, prizes and the Gala Merchant', '#ffc860']);
 };
 ACT.faireBuy = function (id) {
   const s = SRV.ses, p = P_; if (!s || !SRV.nearFaire('fmerchant')) return;
   const F = faireOf(p), cos = FAIRE_LANTERNS[id] || FAIRE_TRAILS[id] || (FAIRE_TITLES[id] && !FAIRE_TITLES[id].won ? FAIRE_TITLES[id] : null), good = FAIRE_GOODS.find(g => g.id === id);
   const it = cos || good; if (!it || it.arena || !(it.price > 0)) return; // (the Arena's things are bought with Arena Marks, from the Arena Master)
   if (cos && F.own.includes(id)) return;
-  if (F.tok < it.price) { log('Not enough Faire Tokens.', '#ff8060'); return; }
+  if (F.tok < it.price) { log('Not enough Gala Tokens.', '#ff8060'); return; }
   if (good) {
     const items = good.make(), bag = p.bag.map(x => x && Object.assign({}, x));
     for (const x of items) if (!addToContainer(bag, x)) { log('Your bags are full.', '#ff8060'); return; }
     for (let i = 0; i < bag.length; i++) p.bag[i] = bag[i];
   } else F.own.push(id);
   F.tok -= it.price; s.dirty = true;
-  log('You bought ' + it.name + ' for ' + it.price + ' Faire Tokens.' + (cos ? ' Wear it from the Wardrobe (Esc menu).' : ''), '#ffd060'); sfx('coin');
+  log('You bought ' + it.name + ' for ' + it.price + ' Gala Tokens.' + (cos ? ' Wear it from the Wardrobe (Esc menu).' : ''), '#ffd060'); sfx('coin');
 };
 ACT.faireWear = function (slot, id) {
   const F = faireOf(P_); if (!['lantern', 'trail', 'title'].includes(slot) || typeof id !== 'string') return;
@@ -661,8 +661,8 @@ ACT.faireChest = function (k) {
   if (F.chest.got.includes(k)) return;
   F.chest.got.push(k); s.dirty = true;
   if (!F.hunt || F.hunt.wk !== SRV.fboard.wk) F.hunt = { wk: SRV.fboard.wk, n: 0 }; F.hunt.n++;
-  banner('Faire Treasure', F.chest.got.length + ' of ' + FAIRE_CHESTS + ' found today', '#ffd060'); sfx('chest');
-  SRV.faireEarn(s, FAIRE_CHEST_TOK, 'Faire Treasure');
+  banner('Gala Treasure', F.chest.got.length + ' of ' + FAIRE_CHESTS + ' found today', '#ffd060'); sfx('chest');
+  SRV.faireEarn(s, FAIRE_CHEST_TOK, 'Gala Treasure');
   SRV.faireRecord(s, 'hunt', F.hunt.n);
 };
 // the two games: one player, their own pen
@@ -698,7 +698,7 @@ SRV.fgameTick = function (I) {
   }
   if (G.time >= F.end) SRV.fgameFinish(I, false);
 };
-// the game ends: tokens and the scoreboard, then back to the Faire grounds (unless the player is leaving anyway)
+// the game ends: tokens and the scoreboard, then back to the Gala grounds (unless the player is leaving anyway)
 SRV.fgameFinish = function (I, leaving) {
   const F = I.fg; if (F.done) return; F.done = true;
   const s = F.owner; if (!s || s.sessionGone) return;
@@ -967,7 +967,7 @@ if (SRV.hasGoal) {
 SRV.goalLoad = function (d) { if (d && typeof d === 'object' && typeof d.wk === 'string') SRV.goal = { wk: d.wk, id: typeof d.id === 'string' ? d.id : '', got: d.got && typeof d.got === 'object' ? d.got : {}, donors: d.donors && typeof d.donors === 'object' ? d.donors : {}, stage: d.stage | 0, carry: d.carry || null, last: d.last || null, owed: d.owed && typeof d.owed === 'object' ? d.owed : {} }; };
 
 // ===== moving to a new game version without a restart (gs/worker.js): how a player stands, and the open world =====
-// liveOf / liveApply: health, mana, buffs, cooldowns, where (the open world or the Faire grounds), the party. Kept
+// liveOf / liveApply: health, mana, buffs, cooldowns, where (the open world or the Gala grounds), the party. Kept
 // small and plain (version 1); a newer game version must still read it.
 SRV.liveOf = function (s) {
   const p = s.p, I = s.inst, faire = !!(SRV.faire && I && I === SRV.faire.inst), buffs = [];
@@ -1314,7 +1314,7 @@ SRV.aQueue = function (s, mode) {
   for (const o of team) {
     if (o.p.level < ARENA_MIN_LVL) { log(o.p.name + ' is below level ' + ARENA_MIN_LVL + ': the Arena opens at level ' + ARENA_MIN_LVL + '.', '#ff8060'); return; }
     if (o.aq || o.ar) { log(o.p.name + ' is already in the Arena queue or in a match.', '#ff8060'); return; }
-    if (!SRV.aReady(o)) { log(o.p.name + ' must be in the open world (not in a dungeon or the Faire), and alive.', '#ff8060'); return; }
+    if (!SRV.aReady(o)) { log(o.p.name + ' must be in the open world (not in a dungeon or the Gala), and alive.', '#ff8060'); return; }
   }
   const b = arenaBracket(Math.max(...team.map(o => o.p.level))), lk = arenaLadderKey(mode, b);
   const Q = { mode, b, lk, team, since: Date.now(), r: Math.round(team.reduce((a, o) => a + SRV.aRating(lk, o.p), 0) / team.length) };
