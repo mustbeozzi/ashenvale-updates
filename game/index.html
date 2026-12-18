@@ -147,7 +147,7 @@
 </script>
 
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Grimpyre</title>
 <link rel="icon" type="image/svg+xml" href="spr/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="spr/favicon-32.png">
@@ -899,6 +899,59 @@ body:not(.playing) #announce.below{top:200px}
 .dr2-leg{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:5px;font-size:11.5px;color:#c8c0b0}.dr2-leg span{display:flex;align-items:center;gap:4px}.dr2-leg i{display:inline-block;width:8px;height:8px}.dr2-leg b{color:#f0e8d8;font-weight:600}
 .dr2-pad .wk-row{padding:3px 0}.dr2-pad .wk-row:hover{box-shadow:none;background:none}
 .wk-row small{font:11px var(--sans);color:var(--dim)}
+
+/* ===== Phone mode (08zc_phone.js): a sideways phone; the PC layout is untouched ===== */
+body.phone{touch-action:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+body.phone canvas#game, body.phone #game{touch-action:none}
+body.phone #hud{zoom:1!important}
+body.phone #pframe{zoom:.6!important;left:6px!important;top:6px!important;right:auto!important;bottom:auto!important;transform:none!important}
+body.phone #tframe{zoom:.58!important;left:50%!important;top:56px!important;transform:translateX(-30%)!important;right:auto!important;bottom:auto!important}
+body.phone #mmwrap{zoom:.52!important;right:6px!important;top:6px!important;left:auto!important;bottom:auto!important;transform:none!important}
+body.phone .mmz{display:none}
+body.phone #partyframes{zoom:.55!important;top:96px!important}
+body.phone #tracker, body.phone #fps, body.phone #xpbar, body.phone .xbar, body.phone #slots2, body.phone .asep, body.phone #srvbonus{display:none!important}
+body.phone #chat{zoom:1!important;left:6px!important;bottom:6px!important;top:auto!important;right:auto!important;transform:none!important;width:min(300px,38vw)!important;min-width:0!important;height:86px!important;opacity:.9}
+body.phone #chat .chatside{display:none}
+body.phone #chatlog{font-size:11px!important;line-height:1.25!important}
+body.phone #chatInput{font-size:16px}
+body.phone #chatInput:not(.on){display:none}
+body.phone #slots .aslot.emptyslot{opacity:.45}
+body.phone.phonestick #chat{left:auto!important;right:calc(min(300px,38vw) + 200px)!important;display:none!important}
+body.phone #actionbar{position:fixed!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:0!important;height:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;transform:none!important;zoom:1!important;overflow:visible!important}
+body.phone #actionbar::before, body.phone #actionbar::after{display:none!important}
+body.phone .abmid{display:block!important;width:0;height:0}
+body.phone #slots{display:block!important;width:0;height:0}
+body.phone #slots .aslot{z-index:20;border-radius:50%!important;border:2px solid #000!important;box-shadow:0 0 0 2px #8a6a34,0 0 0 3px #000,0 3px 10px rgba(0,0,0,.8)!important;background:radial-gradient(circle at 40% 35%,#2a2018,#080606)!important}
+body.phone #slots .aslot img{border-radius:50%}
+body.phone #slots .aslot .key{display:none}
+body.phone #slots .aslot .cdt{font-size:20px}
+body.phone #slots .aslot:active{box-shadow:0 0 0 2px #f0c860,0 0 0 3px #000,0 0 14px rgba(240,200,96,.6)!important}
+body.phone .abside{position:fixed!important;top:6px!important;display:flex!important;flex-direction:row!important;gap:6px!important;zoom:.78;z-index:21}
+body.phone #abL{right:calc(50% + 6px)!important;left:auto!important}
+body.phone #abR{left:calc(50% + 6px)!important;right:auto!important}
+body.phone .abside .rbtn{width:36px!important;height:36px!important}
+body.phone #castbar{zoom:.75!important;bottom:150px!important}
+body.phone .lgbox{zoom:.58;margin-top:0}
+body.phone .lglogo{margin-bottom:5vh}
+body.phone .tlogo{zoom:.55;top:6px;left:10px}
+body.phone .tleft{zoom:.72;top:58px;bottom:10px;left:10px;width:330px}
+body.phone .tleft:has(.classgrid){width:500px}
+body.phone .tleft .classgrid{max-height:none;flex:1}
+body.phone .tbottom{zoom:.7;bottom:14px;left:auto;right:24px;transform:none}
+body.phone .tleft:has(.classgrid) ~ .tbottom{right:10px}
+body.phone .tnotice{zoom:.7;top:10px;left:auto;right:16px;transform:none;max-width:520px}
+body.phone .tfoot, body.phone .theroname small{display:none}
+body.phone .theroname{zoom:.75}
+#phoneBar, #phoneStick, #phoneTurn{display:none}
+body.phone #phoneBar{display:flex;position:fixed;left:6px;top:76px;flex-direction:column;gap:8px;z-index:21}
+body.phone #phoneBar button{width:42px;height:42px;padding:4px;border-radius:50%;border:2px solid #000;background:radial-gradient(circle at 40% 35%,#3a2c1c,#0c0906);box-shadow:0 0 0 2px #8a6a34,0 3px 8px rgba(0,0,0,.8)}
+body.phone #phoneBar button svg{width:100%;height:100%}
+body.phone.phonestick #phoneStick{display:block;position:fixed;left:60px;bottom:40px;width:120px;height:120px;border-radius:50%;background:radial-gradient(circle,rgba(20,16,12,.35),rgba(20,16,12,.6));border:2px solid rgba(200,160,90,.55);box-shadow:0 0 0 2px rgba(0,0,0,.6);pointer-events:none;z-index:19;opacity:.55}
+body.phone.phonestick #phoneStick.on{opacity:.9}
+#phoneKnob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#c8a060,#6a4a20);border:2px solid #000;box-shadow:0 2px 8px rgba(0,0,0,.8)}
+body.phone #phoneTurn{display:flex;position:fixed;inset:0;z-index:9999;background:#0a0806;color:#e8d8b0;align-items:center;justify-content:center;text-align:center;font:600 18px var(--serif)}
+body.phone #phoneTurn.hidden{display:none}
+body.phone #chatInput.on{position:fixed;left:6px;right:6px;bottom:6px;width:auto;z-index:50}
 </style>
 </head>
 <body>
@@ -13316,6 +13369,7 @@ const UI = {
       d.onmouseenter = e => UI.tip(`<div class="tt-name">${tip}</div>`, e); d.onmouseleave = () => UI.tip(null);
       slots.appendChild(d);
     }
+    if (typeof PHONE !== 'undefined' && PHONE.on) requestAnimationFrame(() => PHONE.layout());
     document.querySelectorAll('[data-panel]').forEach(b => b.onclick = () => UI.toggle(b.dataset.panel));
     document.addEventListener('mousemove', e => { if (UI.tipOn) UI.placeTip(e); });
     document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.btn')) sfx('click', 0.6); });
@@ -13938,6 +13992,8 @@ const UI = {
         ${tog('autoLoot', S.autoLoot, 'Auto-loot', 'The loot window opens and takes the items into your bag one by one')}
         ${tog('confirmDestroy', S.confirmDestroy !== false, 'Confirm before destroying items', 'Ask before an item dragged out of your bags is destroyed')}
         ${choice('moveMode', S.moveMode === 'wasd' ? 'wasd' : 'click', [['click', 'Left-click'], ['wasd', 'WASD / arrow keys']], 'Movement', 'Move by clicking the ground, or with the movement keys (rebind them under Controls). Only one works at a time. Left- or right-click still talks to NPCs and opens chests.')}
+        ${choice('phone', S.phone || 'auto', [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']], 'Phone controls', 'Touch controls and a layout for phones and tablets held sideways. Auto: on for touch screens')}
+        ${tog('phoneStick', !!S.phoneStick, 'Joystick (phone)', 'Walk with a joystick on the left of the screen instead of holding a finger on the ground')}
         <h4>Game</h4>
         <div class="srow"><span>Reset all settings to default<small>Graphics, sound, interface and key bindings</small></span><button class="btn small" id="setResetAll">Reset</button></div>
         <div class="sbtns"><button class="btn" id="setResume">Resume</button><button class="btn" id="setHelp">How to play</button></div>`;
@@ -14033,6 +14089,7 @@ const UI = {
     }
   },
   applyVisualSettings() {
+    if (typeof PHONE !== 'undefined') { const was = PHONE.on; PHONE.apply(); if (was && !PHONE.on) PHONE.unlayout(); }
     applyGfx();
     document.documentElement.style.setProperty('--ui', SETTINGS.uiScale || 1);
     const hud = $('hud'); if (hud) hud.style.zoom = SETTINGS.uiScale || 1;
@@ -17715,6 +17772,7 @@ const LAYOUT = {
   has(id) { return !!(SETTINGS.layout && SETTINGS.layout[id]); },
   // put one element where it was saved (kept fully on screen)
   place(el, id) {
+    if (typeof PHONE !== 'undefined' && PHONE.on && HUD_MOVABLE.some(h => h[0] === id)) return false; // (a phone has its own fixed layout)
     const p = SETTINGS.layout && SETTINGS.layout[id]; if (!el || !p) return false;
     const z = this.zoomOf(el), r = el.getBoundingClientRect(), w = r.width, h = r.height;
     if (!w && !h) return false; // not on screen yet (size unknown): placed when it shows up
@@ -17820,6 +17878,17 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-18d', date: '18 December 2026', title: 'Play on your phone',
+    items: [
+      'Grimpyre can now be played on an Android phone, in the browser. Hold your phone sideways; the phone controls turn on by themselves on a touch screen (Settings \u2192 General \u2192 Phone controls: Auto, On or Off).',
+      'Tap the ground to walk there, or keep your finger down and slide it to steer. Tap a monster to target it, and tap people, chests and portals to use them.',
+      'Your abilities are big round buttons in the bottom right, with your potions and Recall beside them. The window buttons sit in a row along the top, and chat, next target and loot are on the left.',
+      'Pinch with two fingers to zoom in and out. Hold your finger on an ability button to read what it does.',
+      'Prefer a joystick? Turn on Joystick in Settings \u2192 General and steer with your left thumb.',
+      'Windows such as your bag and shops are still sized for a computer screen; making them fit a phone comes next.'
+    ]
+  },
   {
     id: '2026-12-18c', date: '18 December 2026', title: 'The Pet slot',
     items: [
@@ -21394,6 +21463,124 @@ function placeElsie(map) {
   }
 }
 
+// ===== Phone mode (Android phones and tablets, held sideways): touch controls and a layout for a small screen =====
+// On by itself on a touch screen (Settings → General → Phone controls: Auto / On / Off). The game is the same game:
+// a tap does what a left-click does, holding a finger on the ground walks towards it, two fingers pinch to zoom.
+// The HUD is the same HUD, rearranged (body.phone in the page's style): your frame and the minimap smaller at the top,
+// the menu buttons in a row along the top, the ability bar as big round buttons in an arc in the bottom-right corner
+// with the potions and Recall beside it, the chat small at the bottom-left. A joystick can be switched on instead of
+// tapping to walk. Long-press a button to see its tooltip. Saved interface positions (Edit interface) are for the PC:
+// a phone uses its own fixed layout.
+const PHONE = {
+  on: false, stick: null, lp: null,
+  want() {
+    const s = SETTINGS.phone || 'auto'; if (s === 'on') return true; if (s === 'off') return false;
+    return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && ('ontouchstart' in window || navigator.maxTouchPoints > 0));
+  },
+  apply() {
+    const on = this.want(); this.on = on; document.body.classList.toggle('phone', on);
+    document.body.classList.toggle('phonestick', on && !!SETTINGS.phoneStick);
+    this.portrait();
+    if (on) requestAnimationFrame(() => this.layout());
+  },
+  // the ability bar's first eight slots as an arc of round buttons in the bottom-right corner, the main one biggest
+  layout() {
+    if (!this.on) return;
+    const sl = document.querySelectorAll('#slots > .aslot'); if (!sl.length) return;
+    const W = innerWidth, H = innerHeight, u = Math.max(44, Math.min(64, Math.min(W, H) * 0.15)), big = u * 1.3, cx = W - big * 0.5 - 14, cy = H - big * 0.5 - 14;
+    // three buttons on an inner ring (45 degrees apart), four on an outer one (30 apart): far enough apart for a thumb
+    const R1 = Math.max(big * 0.5 + u * 0.5 + 8, (u + 8) / (2 * Math.sin(Math.PI / 8))), R2 = Math.max(R1 + u + 8, (u + 8) / (2 * Math.sin(Math.PI / 12)));
+    const pos = [[cx, cy, big]];
+    for (let k = 0; k < 3; k++) { const a = Math.PI + k * Math.PI / 4; pos.push([cx + Math.cos(a) * R1, cy + Math.sin(a) * R1, u]); }
+    for (let k = 0; k < 4; k++) { const a = Math.PI + k * Math.PI / 6; pos.push([cx + Math.cos(a) * R2, cy + Math.sin(a) * R2, u]); }
+    let n = 0;
+    for (const d of sl) {
+      if (d.id === 'as_hp' || d.id === 'as_mp' || d.id === 'as_recall') continue;
+      const p = pos[n++]; if (!p) { d.style.display = 'none'; continue; }
+      Object.assign(d.style, { display: '', position: 'fixed', left: Math.round(p[0] - p[2] / 2) + 'px', top: Math.round(p[1] - p[2] / 2) + 'px', width: Math.round(p[2]) + 'px', height: Math.round(p[2]) + 'px' });
+    }
+    // the potions and Recall: a row along the bottom, left of the arc
+    const s2 = Math.round(u * 0.8), x0 = cx - R2 - u * 0.5 - 12 - s2;
+    [['as_hp', 0], ['as_mp', 1], ['as_recall', 2]].forEach(([id, k]) => { const d = $(id); if (d) Object.assign(d.style, { position: 'fixed', left: Math.round(x0 - k * (s2 + 10)) + 'px', top: Math.round(H - s2 - 12) + 'px', width: s2 + 'px', height: s2 + 'px' }); });
+  },
+  unlayout() { document.querySelectorAll('#slots > .aslot').forEach(d => { for (const k of ['position', 'left', 'top', 'width', 'height', 'display']) d.style[k] = ''; }); },
+  // holding the phone upright: ask to turn it (the game is made for a wide screen)
+  portrait() { const up = this.on && innerHeight > innerWidth * 1.05; const el = $('phoneTurn'); if (el) el.classList.toggle('hidden', !up); },
+  // ---- touches on the world ----
+  initTouch(c, down) {
+    phoneInitUI(); this.apply();
+    const T = this, touchXY = t => ({ clientX: t.clientX, clientY: t.clientY, button: 0 });
+    let pinch = null, finger = null;
+    c.addEventListener('touchstart', e => {
+      e.preventDefault(); if (typeof audioInit === 'function') audioInit();
+      if (e.touches.length >= 2) { // two fingers: zoom (and the first finger stops walking)
+        const [a, b] = e.touches; pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: G.zoom }; G.mouse.down = false; G.mouse.holdMove = false; finger = null; return;
+      }
+      const t = e.changedTouches[0];
+      if (SETTINGS.phoneStick && T.inStickZone(t.clientX, t.clientY)) { T.stickStart(t); return; }
+      finger = t.identifier; G.mouse.x = t.clientX; G.mouse.y = t.clientY; down(touchXY(t));
+    }, { passive: false });
+    c.addEventListener('touchmove', e => {
+      e.preventDefault();
+      if (pinch && e.touches.length >= 2) { const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); G.zoom = clamp(pinch.z * d / Math.max(20, pinch.d), 0.6, 1.6); return; }
+      for (const t of e.changedTouches) {
+        if (T.stick && t.identifier === T.stick.id) { T.stickMove(t); continue; }
+        if (t.identifier === finger) { G.mouse.x = t.clientX; G.mouse.y = t.clientY; }
+      }
+    }, { passive: false });
+    const end = e => {
+      for (const t of e.changedTouches) {
+        if (T.stick && t.identifier === T.stick.id) T.stickEnd();
+        if (t.identifier === finger) { finger = null; G.mouse.down = false; G.mouse.holdMove = false; }
+      }
+      if (e.touches.length < 2) pinch = null;
+    };
+    c.addEventListener('touchend', end); c.addEventListener('touchcancel', end);
+    // long-press on an ability button: its tooltip (a tap uses it, as a click does)
+    document.addEventListener('touchstart', e => {
+      const el = e.target.closest && e.target.closest('#slots .aslot, .rbtn, #phoneBar button'); if (!el || !T.on) return;
+      const t = e.changedTouches[0]; clearTimeout(T.lp);
+      T.lp = setTimeout(() => { if (el.onmouseenter) { el.onmouseenter({ clientX: Math.min(t.clientX, innerWidth - 260), clientY: Math.max(40, t.clientY - 120) }); T.tipOpen = true; } else if (el.title) { UI.tip(`<div class="tt-name">${esc(el.title)}</div>`, { clientX: Math.min(t.clientX, innerWidth - 220), clientY: Math.max(40, t.clientY - 80) }); T.tipOpen = true; } }, 450);
+    }, { passive: true });
+    document.addEventListener('touchend', () => { clearTimeout(T.lp); if (T.tipOpen) { T.tipOpen = false; setTimeout(() => UI.tip(null), 1400); } }, { passive: true });
+    document.addEventListener('touchmove', () => clearTimeout(T.lp), { passive: true });
+    window.addEventListener('resize', () => { T.portrait(); if (T.on) T.layout(); });
+    window.addEventListener('orientationchange', () => setTimeout(() => { T.portrait(); if (T.on) T.layout(); }, 300));
+  },
+  // ---- the joystick (Settings → General: Joystick): the left part of the screen; walking as if holding a finger on the ground ----
+  inStickZone(x, y) { return x < innerWidth * 0.4 && y > innerHeight * 0.35; },
+  stickStart(t) {
+    const el = $('phoneStick'); this.stick = { id: t.identifier, x: t.clientX, y: t.clientY };
+    if (el) { el.style.left = (t.clientX - 60) + 'px'; el.style.top = (t.clientY - 60) + 'px'; el.classList.add('on'); }
+    if (P_) { P_.path = null; P_.attacking = false; P_.interact = null; }
+  },
+  stickMove(t) {
+    const S = this.stick, dx = t.clientX - S.x, dy = t.clientY - S.y, l = Math.hypot(dx, dy), k = l > 50 ? 50 / l : 1, kn = $('phoneKnob');
+    if (kn) kn.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
+    if (l < 10) { G.mouse.down = false; G.mouse.holdMove = false; S.dx = S.dy = 0; return; }
+    S.dx = dx / l; S.dy = dy / l; G.mouse.down = true; G.mouse.holdMove = true;
+  },
+  stickEnd() { this.stick = null; G.mouse.down = false; G.mouse.holdMove = false; const el = $('phoneStick'), kn = $('phoneKnob'); if (el) el.classList.remove('on'); if (kn) kn.style.transform = ''; },
+  // each frame: the joystick's direction becomes a point ahead of the player (what holding a finger there would do)
+  frame() {
+    const S = this.stick; if (!S || !S.dx && !S.dy || !P_) return;
+    const c = toScreen(P_.x, P_.y), z = G.zoom || 1, sx = c.x * z - G.cam.x, sy = c.y * z - G.cam.y;
+    G.mouse.x = sx + S.dx * 160; G.mouse.y = sy + S.dy * 160;
+  },
+};
+// the top row of buttons (the HUD's own menu buttons, moved here on a phone) and the chat button are made on start
+function phoneInitUI() {
+  if ($('phoneBar')) return;
+  const bar = document.createElement('div'); bar.id = 'phoneBar';
+  bar.innerHTML = `<button id="phChat" title="Chat"><svg viewBox="0 0 36 36"><path d="M6 9h24v14H15l-6 5v-5H6z" fill="#d8c8a0" stroke="#5a4a30" stroke-width="1.2"/></svg></button><button id="phTarget" title="Next target"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="10" fill="none" stroke="#e0b860" stroke-width="2.4"/><circle cx="18" cy="18" r="3" fill="#ff6040"/><path d="M18 3v7M18 26v7M3 18h7M26 18h7" stroke="#e0b860" stroke-width="2.4"/></svg></button><button id="phLoot" title="Loot nearby"><svg viewBox="0 0 36 36"><path d="M8 14h20v14H8z" fill="#7a5030" stroke="#e0b860" stroke-width="1.6"/><path d="M7 10h22v5H7z" fill="#9a6838" stroke="#e0b860" stroke-width="1.6"/><circle cx="18" cy="19" r="2.2" fill="#f0d080"/></svg></button>`;
+  document.body.appendChild(bar);
+  $('phChat').onclick = () => { const ci = $('chatInput'); ci.classList.add('on'); ci.focus(); };
+  $('phTarget').onclick = () => { tabTarget(); if (P_) P_.attacking = false; };
+  $('phLoot').onclick = () => { if (UI.open_.loot) lootAll(); else { const n = nearestLootable(); if (n) openLoot(n); else log('Nothing to loot nearby.', '#a0a0a0'); } };
+  const st = document.createElement('div'); st.id = 'phoneStick'; st.innerHTML = '<div id="phoneKnob"></div>'; document.body.appendChild(st);
+  const tn = document.createElement('div'); tn.id = 'phoneTurn'; tn.className = 'hidden'; tn.innerHTML = '<div><svg viewBox="0 0 64 64" width="72" height="72"><rect x="20" y="8" width="24" height="44" rx="4" fill="none" stroke="#e0c070" stroke-width="3"/><path d="M50 40a18 18 0 0 1-18 18" fill="none" stroke="#e0c070" stroke-width="3"/><path d="M28 54l4 4-4 4" fill="none" stroke="#e0c070" stroke-width="3"/></svg><p>Turn your phone sideways to play Grimpyre.</p></div>'; document.body.appendChild(tn);
+}
+
 // ===== Input, title screen, main loop =====
 function initInput() {
   const c = cv;
@@ -21401,12 +21588,12 @@ function initInput() {
   c.addEventListener('contextmenu', e => e.preventDefault());
   // no browser right-click menu anywhere in the game (menus we open under the cursor would otherwise receive it); text boxes keep theirs for copy/paste
   window.addEventListener('contextmenu', e => { const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return; e.preventDefault(); });
-  c.addEventListener('mousedown', e => {
+  const canvasDown = e => { // (a click on the world; on a phone a tap calls it too: 08zc_phone.js)
     if (G.mode !== 'play' || P_.dead) return;
     G.mouse.x = e.clientX; G.mouse.y = e.clientY; updateHover();
     const p = P_, h = G.hover;
     if (G.socketMode || G.enchMode) { G.socketMode = null; G.enchMode = null; document.body.classList.remove('socketing'); }
-    const wasd = SETTINGS.moveMode === 'wasd'; // movement setting: WASD/arrow keys only, or left-click only (clicking a thing always walks to it)
+    const wasd = SETTINGS.moveMode === 'wasd' && !(typeof PHONE !== 'undefined' && PHONE.on); // (a phone always walks where you tap) // movement setting: WASD/arrow keys only, or left-click only (clicking a thing always walks to it)
     if (h && h.kind === 'corpse') { const m = h.o; p.attacking = false; if (dist(p, m) <= 2.2) { if (hasLoot(m) || !(typeof skinShow === 'function' && skinShow(m))) openLoot(m); else skinCorpse(typeof PLAY !== 'undefined' && PLAY.on ? m.nid : m); } else { p.interact = { corpse: m, x: m.x, y: m.y, r: 1.7 }; p.path = G.map.findPath(p.x, p.y, m.x, m.y); } return; }
     if (h && h.kind === 'drop') { p.path = G.map.findPath(p.x, p.y, h.o.x, h.o.y); p.attacking = false; p.interact = null; return; }
     if (h && h.kind === 'mon') { G.ftarget = null; p.target = h.o; p.attacking = false; p.queued = null; p.interact = null; return; } // clicking (left or right) only selects: spells come from the bar keys
@@ -21423,7 +21610,9 @@ function initInput() {
       G.mouse.down = true; G.mouse.downT = performance.now(); G.mouse.holdMove = false;
       G.clickFx = { x: G.mouse.wx, y: G.mouse.wy, t: 0 };
     }
-  });
+  };
+  c.addEventListener('mousedown', canvasDown);
+  if (typeof PHONE !== 'undefined') PHONE.initTouch(c, canvasDown);
   window.addEventListener('mouseup', () => { G.mouse.down = false; G.mouse.holdMove = false; });
   c.addEventListener('wheel', e => { G.zoom = clamp(G.zoom * (e.deltaY > 0 ? 0.92 : 1.08), 0.6, 1.6); e.preventDefault(); }, { passive: false });
   window.addEventListener('keydown', e => {
@@ -21825,6 +22014,7 @@ function frameBody(now) {
   if (G.mode !== 'play') return;
   if (G.mouse.down && !G.mouse.holdMove && now - G.mouse.downT > 220 && !(G.hover && G.hover.kind !== 'drop')) { G.mouse.holdMove = true; P_.path = null; }
   const c0 = performance.now();
+  if (PHONE.on && PHONE.stick) { PHONE.frame(); updateHover(); } // (the joystick: a point ahead of the player)
   if (PLAY.on) PLAY.update(dt); else updateWorld(dt);
   NET.tick(dt); if (!PLAY.on) COOP.tick(dt);
   if (G.parts.length > GFX.parts) G.parts.splice(0, G.parts.length - GFX.parts);
