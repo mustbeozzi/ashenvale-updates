@@ -2477,9 +2477,16 @@ function itemIconKey(it) {
   return 'it_' + it.base + '_' + it.rarity + '_' + Math.min(3, Math.floor((it.ilvl || 1) / 26));
 }
 function petIcon(it) {
+  // the pet's own icon (a close-up render), or else its picture without the ground shadow, cropped and scaled to fit
+  const ic = PET_DEF[it.id] && propSprite('peticon_' + PET_DEF[it.id].tag, 0);
+  if (ic) { const c = makeCanvas(64, 64); c.getContext('2d').drawImage(ic.c, (64 - ic.c.width) / 2, (64 - ic.c.height) / 2); return c; }
   const D = PET_DEF[it.id], sp = D && (propSprite('pet_' + D.tag + '_' + (D.sit ? 'sit' : 'idle') + '_1', 0) || propSprite('pet_' + D.tag + '_idle_1', 0)); if (!sp) return null;
-  const S = 64, c = makeCanvas(S, S), x = c.getContext('2d'), w = sp.c.width, h = sp.c.height, k = Math.min(58 / w, 58 / h);
-  x.drawImage(sp.c, (S - w * k) / 2, (S - h * k) / 2, w * k, h * k); return c;
+  const w = sp.c.width, h = sp.c.height, t = makeCanvas(w, h), tx = t.getContext('2d'); tx.drawImage(sp.c, 0, 0);
+  const id = tx.getImageData(0, 0, w, h), P = id.data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const k = (y * w + x) * 4; if (P[k + 3] < 150) { P[k + 3] = 0; continue; } if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null; tx.putImageData(id, 0, 0);
+  const S = 64, c = makeCanvas(S, S), x = c.getContext('2d'), bw = x1 - x0 + 1, bh = y1 - y0 + 1, k = Math.min(56 / bw, 56 / bh);
+  x.imageSmoothingQuality = 'high'; x.drawImage(t, x0, y0, bw, bh, (S - bw * k) / 2, (S - bh * k) / 2 + 1, bw * k, bh * k); return c;
 }
 function itemIcon(it) {
   if (typeof isPetItem === 'function' && isPetItem(it)) { const k = 'pet_' + it.id; if (ART.iconURL[k]) return ART.iconURL[k]; const c = petIcon(it); return c ? (ART.iconURL[k] = c.toDataURL()) : 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA='; } // (its picture once the pet art has loaded)
@@ -3101,7 +3108,7 @@ async function loadAssets(progress) {
     } catch (e) { console.warn('animal art load failed', e); }
     // pets (Blender, from AnimalAnimator.com models): pet_<tag>_<walk|run|idle|sit>_<0-7> (08za_pets.js)
     try {
-      const [pw, pp] = await Promise.all([fetch('spr/pets.json?v=1').then(r => r.json()), loadImg('spr/pets.webp?v=1')]);
+      const [pw, pp] = await Promise.all([fetch('spr/pets.json?v=2').then(r => r.json()), loadImg('spr/pets.webp?v=2')]);
       WA.propImg11 = pp; for (const k in pw.props) WA.props[k] = pw.props[k];
     } catch (e) { console.warn('pet art load failed', e); }
     // the Zoo Park (Blender): zoo_* (06n_zoo.js)
@@ -13668,14 +13675,16 @@ const UI = {
           <div class="paperdoll2 wk-doll">
             <div class="eqcol">${['head', 'neck', 'chest', 'belt', 'hands', 'weapon'].map(eq).join('')}</div>
             <div class="wk-fig"><div class="wk-nm">${esc(p.name)}</div><div class="wk-lv">Level ${p.level} ${C.name}</div><img class="cport" src="${portraitURL(p.cls, p.gender, p, true, true) || BLANK_POR}" alt=""><div class="pfbar wk-xp" data-tipk="Progression"><i style="width:${p.level >= MAX_LEVEL ? 100 : Math.min(100, p.xp / Math.max(1, xn) * 100)}%"></i><b>${p.level >= MAX_LEVEL ? 'Max level' : fmt(p.xp) + ' / ' + fmt(xn)}</b></div><small>Combat Rating</small><b>${fmt(cr)}</b></div>
-            <div class="eqcol">${['ring1', 'ring2', 'feet', 'offhand'].concat(p.cls === 'hunter' ? ['dagger'] : []).map(eq).join('')}</div>
+            <div class="eqcol">${['ring1', 'ring2', 'feet', 'offhand'].concat(p.cls === 'hunter' ? ['dagger'] : []).map(eq).join('')}${(() => { const pt = petOut(p), ic = (() => { try { return itemIcon({ kind: 'prof', id: 'pet_cattabby', qty: 1 }); } catch (e) { return ''; } })();
+              return UI.slotHTML(pt, 'data-i="pet" title=""').replace('class="islot', `class="islot eq petslot${pt ? '' : ' eqempty'}`).replace('></div>', `>${pt ? '' : `<img src="${ic}" alt="Pet">`}</div>`); })()}</div>
           </div>
         </div>
         <div class="cright wk-stats">${right}</div>
       </div>
       <div class="wk-foot">Your stats grow by themselves with every level. Your gear adds the rest.</div>`;
     const eqEl = $('charBody').querySelector('.paperdoll2');
-    UI.bindSlots(eqEl, s => p.equip[s], (s) => equipClick(s), s => equipClick(s), 'equip');
+    UI.bindSlots(eqEl, s => s === 'pet' ? petOut(p) : p.equip[s], s => s === 'pet' ? (petOut(p) && unequipPet()) : equipClick(s), s => s === 'pet' ? (petOut(p) && unequipPet()) : equipClick(s), 'equip');
+    { const ps = eqEl.querySelector('[data-i="pet"]'); if (ps) { ps.onmousedown = null; ps.onmouseenter = e => { const it = petOut(p); UI.tip(it ? UI.itemTip(it, 'equip') : '<div class="tt-name">Pet slot</div><div class="tt-desc">Click a pet in your bag to put it here: it comes to your side and takes no room in your bag. Click the slot to send it home (back to your bag).</div>', e); }; } }
     $('charBody').querySelectorAll('[data-sp]').forEach(b => { const [kind, k] = b.dataset.sp.split(':'); b.onclick = e => UI.pendAdd(kind, k, e.shiftKey ? 10 : 1); b.oncontextmenu = e => { e.preventDefault(); UI.pendRemove(kind, k); }; });
     const mainOf = k => Object.keys(CLASSES).filter(c => CLASSES[c].main === k).map(c => CLASSES[c].name)[0];
     const prim = k => k === C.main ? `<div class="tt-upg">Your primary attribute: raises all your damage (power +${Math.round((st.powerMul - 1) * 100)}% now).</div>` : `<div class="tt-sub">Primary attribute for the ${mainOf(k)}.</div>`;
@@ -17812,6 +17821,15 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-18c', date: '18 December 2026', title: 'The Pet slot',
+    items: [
+      'Pets have a slot of their own: the Pet slot in the Character window, under your gear. Click a pet in your bag to put it there — it comes to your side and no longer takes up room in your bag.',
+      'Click the Pet slot to send your pet home: it goes back into your bag. To trade a pet or put it in your stash, take it out of the slot first.',
+      'A pet you had called out from your bag still follows you; click it once to move it into the Pet slot.',
+      'The kitten you choose in Save the Cat goes straight into your Pet slot when it is empty.',
+    ],
+  },
+  {
     id: '2026-12-18b', date: '18 December 2026', title: 'Pets, and the Cinderhallow Zoo Park',
     items: [
       'Pets! A pet is a companion that follows you everywhere you go: it walks at your heels, runs to keep up, wanders round you when you stand still, and sits down beside you when you rest. Everyone can see everyone\'s pet. Pets never fight and cannot be harmed — they are just for showing off.',
@@ -19121,7 +19139,7 @@ const ACT_ARGS = {
   useProfItem: ['bag'], extractAtJeweler: ['uid'], upgradeByUid: ['uid', 'uid'], socketByUid: ['uid', 'uid'],
   takeLoot: ['int'], lootAll: [], acceptQuest: ['id'], completeQuest: ['id'], trainApply: ['pend', 'bool'], resetTrainingPaid: [],
   staffGodToggle: [], staffOhkToggle: [], staffGoldSelf: ['int9'], staffLevelSelf: ['int'], staffEditSelf: ['obj'], staffSpawnSelf: ['obj', 'bool'], staffTeleportTo: ['num', 'num'],
-  catQuest: ['id', 'id'], interactObj: ['int9'], useGate: ['id'], travelToWs: ['id'], startRecall: [], cancelRecall: [], craftById: ['id', 'int'], stopCraft: [], openShop: ['int'], buyStockAt: ['int', 'int'],
+  catQuest: ['id', 'id'], equipPet: ['bag'], unequipPet: [], interactObj: ['int9'], useGate: ['id'], travelToWs: ['id'], startRecall: [], cancelRecall: [], craftById: ['id', 'int'], stopCraft: [], openShop: ['int'], buyStockAt: ['int', 'int'],
 };
 const ACT = {};
 // the real functions are kept here; the names now point at a wrapper that asks the server in server play
@@ -19191,7 +19209,7 @@ acceptQuest = makeRemote('acceptQuest');
 completeQuest = makeRemote('completeQuest');
 ACT.trainApply = trainApply; trainApply = makeRemote('trainApply');
 ACT.resetTrainingPaid = resetTrainingPaid; resetTrainingPaid = makeRemote('resetTrainingPaid');
-ACT.catQuest = catQuest; catQuest = makeRemote('catQuest'); ACT.interactObj = interactObj; ACT.travelToWs = travelToWs; ACT.craftById = craftById; ACT.stopCraft = stopCraft; ACT.openShop = openShop; ACT.buyStockAt = buyStockAt;
+ACT.catQuest = catQuest; catQuest = makeRemote('catQuest'); ACT.equipPet = equipPet; equipPet = makeRemote('equipPet'); ACT.unequipPet = unequipPet; unequipPet = makeRemote('unequipPet'); ACT.interactObj = interactObj; ACT.travelToWs = travelToWs; ACT.craftById = craftById; ACT.stopCraft = stopCraft; ACT.openShop = openShop; ACT.buyStockAt = buyStockAt;
 interactObj = makeRemote('interactObj'); travelToWs = makeRemote('travelToWs'); craftById = makeRemote('craftById'); stopCraft = makeRemote('stopCraft'); openShop = makeRemote('openShop'); buyStockAt = makeRemote('buyStockAt');
 ACT.startRecall = startRecall; startRecall = makeRemote('startRecall');
 // (Esc asks whether there was a recall to cancel: in server play the answer is what the server last said)
@@ -21174,20 +21192,33 @@ const PET_WHERE = {
   pet_fox: 'A rare find: world bosses, and the strongboxes of Greenwood Vale.', pet_wolfpup: 'A rare find: the lords of the Frostbound Halls and the Rimebound Caverns.', pet_tiger: 'A very rare find: the master of the Crownfall Palace.',
 };
 for (const id in PET_DEF) PROF_ITEMS[id] = { name: PET_DEF[id].name, type: 'pet', tier: 1, col: PET_DEF[id].col, value: 0, pet: PET_DEF[id].tag,
-  desc: `A companion. Click it to call it to your side; click it again to send it home. It follows you wherever you go and everyone can see it. It never fights.<br><span style="color:#a89878">${PET_WHERE[id]}</span>` };
+  desc: `A companion. Click it to put it in your Pet slot (Character window): it comes to your side and takes no room in your bag. Click the Pet slot to send it home. It follows you wherever you go and everyone can see it. It never fights.<br><span style="color:#a89878">${PET_WHERE[id]}</span>` };
 function isPetItem(it) { return !!(it && it.kind === 'prof' && PET_DEF[it.id]); }
 function petItem(id) { return { uid: uid(), kind: 'prof', id, qty: 1 }; }
-// the pet a character has out: the item, while it is in their bag
-function petOut(p) { const u = p && p.cos && p.cos.pet; if (!u || !Array.isArray(p.bag)) return null; const it = p.bag.find(x => x && x.uid === u); return isPetItem(it) ? it : null; }
+// the pet a character has out: the one in their Pet slot (cos.petIt, in the Character window), or (from before the
+// Pet slot) one called out from the bag (cos.pet: its id) while it is still there
+function petOut(p) {
+  const s = p && p.cos && p.cos.petIt; if (isPetItem(s)) return s;
+  const u = p && p.cos && p.cos.pet; if (!u || !Array.isArray(p.bag)) return null; const it = p.bag.find(x => x && x.uid === u); return isPetItem(it) ? it : null;
+}
 function petTagOf(p) { const it = petOut(p); return it ? PET_DEF[it.id].tag : typeof catStage === 'function' && catStage(p) === 2 ? 'kitten' : ''; }
 // call out / send home (from useProfItem: an action, so in server play the server does it)
-function togglePet(i) {
+// The Pet slot: a pet put in it is out with you, and takes no room in the bag. Taken out (back to the bag) it goes home.
+// To trade or store a pet, take it out of the slot first. (Actions: in server play the server does them.)
+function equipPet(i) {
   const p = P_, it = p.bag[i]; if (!isPetItem(it)) return false;
-  const F = faireOf(p), D = PET_DEF[it.id];
-  if (F.pet === it.uid) { F.pet = ''; log(`Your ${D.name} goes home.`, D.col); }
-  else { F.pet = it.uid; log(`Your ${D.name} comes to your side.`, D.col); sfx('click', 0.5); }
-  UI.refreshBag(); saveGame(); return true;
+  const F = faireOf(p), prev = isPetItem(F.petIt) ? F.petIt : null, D = PET_DEF[it.id];
+  F.petIt = it; p.bag[i] = prev; F.pet = ''; // (the pet that was in the slot goes into the bag slot this one left)
+  log(`Your ${D.name} comes to your side.`, D.col); sfx('click', 0.5);
+  UI.refreshBag(); if (UI.open_ && UI.open_.char) UI.refreshChar(); saveGame(); return true;
 }
+function unequipPet() {
+  const p = P_, F = faireOf(p), it = isPetItem(F.petIt) ? F.petIt : null; if (!it) return;
+  const i = p.bag.indexOf(null); if (i < 0) { log('Your bags are full: make room to take your pet out of its slot.', '#ff6040'); return; }
+  p.bag[i] = it; F.petIt = null; log(`Your ${PET_DEF[it.id].name} goes home.`, PET_DEF[it.id].col);
+  UI.refreshBag(); if (UI.open_ && UI.open_.char) UI.refreshChar(); saveGame();
+}
+function togglePet(i) { return equipPet(i); } // (clicking a pet in the bag puts it in the Pet slot)
 // a rare pet from a boss or chest (each player's own roll, like the rest of their loot)
 const PET_DROPS = { group_frost: ['pet_wolfpup', 1 / 1000], solo_rime: ['pet_wolfpup', 1 / 1000], group_palace: ['pet_tiger', 1 / 5000] };
 function petDropRoll(src, x, y) {
@@ -21317,10 +21348,10 @@ function catQuest(step, coat) {
     F.catq = 1; log('Quest accepted: Save the Cat. Elsie\'s kitten Pip was last seen in the Zoo Park, north of the Market.', '#ffd080'); sfx('click', 0.5);
   } else if (step === 'reward') {
     if (st !== 2 || !nearNpcRole('catgirl', 7) || !CAT_COATS.includes(coat)) return;
-    const it = petItem('pet_cat' + coat);
-    if (!addToContainer(p.bag, it)) { log('Your bags are full: make room for your kitten first.', '#ff6040'); return; }
-    F.catq = 3; log(`Quest complete: Save the Cat. You received a ${PET_DEF['pet_cat' + coat].name}! Click it in your bag to call it to your side.`, '#ffd080'); sfx('rareloot');
-    if (!F.pet) F.pet = it.uid; // (your new kitten comes straight to you)
+    const it = petItem('pet_cat' + coat), toSlot = !petOut(p);
+    if (toSlot) F.petIt = it; else if (!addToContainer(p.bag, it)) { log('Your bags are full: make room for your kitten first.', '#ff6040'); return; }
+    F.catq = 3; log(`Quest complete: Save the Cat. You received a ${PET_DEF['pet_cat' + coat].name}! ${toSlot ? 'It is in your Pet slot (Character window) and at your side.' : 'It is in your bag: click it to put it in your Pet slot.'}`, '#ffd080'); sfx('rareloot');
+    if (UI.open_ && UI.open_.char) UI.refreshChar();
   }
   UI.refreshBag(); saveGame();
 }

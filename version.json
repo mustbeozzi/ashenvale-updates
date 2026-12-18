@@ -1,8 +1,8 @@
 {
-"version": 1797591453,
+"version": 1797596333,
 "files": {
 "shell.html": "7867d80a20bf8284f6ea85a91c747c405e8be6770c7ebff30f971d6bf64c13fb",
-"index.html": "22337969224f828bcfa8cb3194a64228db2209b1d44e0904ae1c27602d2f2347",
+"index.html": "e58070657199dab5fb9013db81a10331f86f2a76d24908ac3d7175e7b6d57131",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
 "spr/ground_square.webp": "ae09d647acf9c7b5eb3b524440654ce6e8217819cfe87345be3defcee6ac89ab",
@@ -10,7 +10,7 @@
 "spr/decor.webp": "9470423fae4cbe47066be72f43226eb0f1155a42a9e13822ee1a12e46a48ba21",
 "spr/m_head_short.webp": "a22307a7bd37d3d2bc1ca3751a94dbb080af85c5974c17f13e235dd00620f568",
 "spr/f_longbow.webp": "c6a9c3e6330acf7b81ef955b42bc589b3500b8a649d26a0ee4c3a8781776bf81",
-"spr/pets.json": "59d7fb206e6ba238bce44d8b734c165d4d81fcb5cd1f31d38e40e5bf66ff7429",
+"spr/pets.json": "4fa766c4a31f67c32f3a363e24c5f52bd481a7d183310e731ec3e2a5fb936359",
 "spr/m_chain_greaves.webp": "f6fef7959bfbb242f88ce26892fc682a5197b6274af4b8fb6d8fc100287e5f80",
 "spr/vprops.webp": "4139a6bfb05cf800a31d28ba1428c50321c71745d7f973f518097c30ec21d79f",
 "spr/m_default_legs.webp": "63d90f31cd4536c4ab32c93c03593d30c182d4865e5319c6374f07be7c6f5905",
@@ -44,7 +44,7 @@
 "spr/weather.json": "4b8fc954db5e56bc5344ba7eda4ae6832b1a8ecb2097da13f9aa1dd83b42d513",
 "spr/f_mage_boots_alt2.webp": "e003efe587702284c6eb41b6d6f141a84df0d251b1567cbf980ecd8e24b5c777",
 "spr/water.webp": "a702b0672510f418c1f57aa4e4d8d909414f097632b95b05a1248c40e46b3b6a",
-"spr/pets.webp": "e7d5a9e2f75e0b91791fa623116bd8f1ff8548b548bf2fc9fe032dad4c404d13",
+"spr/pets.webp": "0daab51bacd50c18bb48d3f92f37068978b1ec5ec4236d992794b0f654ccdc33",
 "spr/f_default_chest.webp": "1398a9f5150cf6711041458370a2703412a2c00abe45f9acc02c91b5fe7e090c",
 "spr/e_goblin_elite.webp": "723110a724c06444c227e675e8daadf7a4cd11d2a8ce520813908c07f8e2b95d",
 "spr/f_mage_vest_alt1.webp": "91799c6d91ac70faeeb16e493ae7ec95ec2c410d6a236d88133ae191ec544d20",
