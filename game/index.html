@@ -951,7 +951,23 @@ body.phone.phonestick #phoneStick.on{opacity:.9}
 #phoneKnob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#c8a060,#6a4a20);border:2px solid #000;box-shadow:0 2px 8px rgba(0,0,0,.8)}
 body.phone #phoneTurn{display:flex;position:fixed;inset:0;z-index:9999;background:#0a0806;color:#e8d8b0;align-items:center;justify-content:center;text-align:center;font:600 18px var(--serif)}
 body.phone #phoneTurn.hidden{display:none}
-body.phone #chatInput.on{position:fixed;left:6px;right:6px;bottom:6px;width:auto;z-index:50}
+body.phone.chatting #chat{display:flex!important;flex-direction:column;left:6px!important;right:6px!important;bottom:4px!important;top:auto!important;width:auto!important;height:auto!important;max-height:calc(100% - 50px);z-index:60;opacity:1;background:rgba(8,6,4,.85);padding:4px}
+body.phone.chatting #chatlog{height:auto!important;max-height:calc(100vh - 90px);flex:1;font-size:13px!important}
+body.phone.chatting #chatInput{display:block!important;position:static;height:34px;opacity:1}
+body.phone.chatting #slots, body.phone.chatting #phoneBar, body.phone.chatting #phoneStick{display:none!important}
+/* windows open: the ability buttons step aside (they come back while you drag a spell or an item onto them) */
+body.phone.phwin #slots{display:none!important}
+body.phone.phwin.dragging #slots{display:block!important}
+body.phone.phwin #phoneStick, body.phone.phwin #phoneBar{display:none!important}
+body.phone .panel .pb, body.phone .panel [style*="overflow"]{touch-action:pan-y}
+body.phone .islot, body.phone .spell, body.phone [data-ab]{touch-action:none;-webkit-touch-callout:none}
+body.phone .panel .x{width:30px;height:30px;font-size:16px}
+body.phone #profBody{height:auto;flex:1;min-height:0}
+body.phone.phwin:not(.chatting) #chat{visibility:hidden}
+#phAct{position:fixed;z-index:120;display:flex;gap:6px}
+#phAct.hidden{display:none}
+#phAct button{min-width:74px;height:38px;padding:0 12px;font:600 14px var(--serif);color:#f0e0b8;background:linear-gradient(180deg,#3a2a1a,#1a120a);border:1px solid #8a6a34;box-shadow:0 0 0 1px #000,0 3px 10px rgba(0,0,0,.8);letter-spacing:.5px}
+#phAct button.warn{color:#ffb0a0;border-color:#8a3a26}
 </style>
 </head>
 <body>
@@ -13539,7 +13555,7 @@ const UI = {
   // ---------- panels ----------
   panels: ['loot', 'bag', 'char', 'stash', 'vendor', 'jeweler', 'gearguide', 'dialog', 'spells', 'quests', 'map', 'ways', 'help', 'settings', 'enchant', 'staff', 'drops', 'social', 'guild', 'trade', 'escmenu', 'gemsock', 'prof', 'notes'],
   open(n) {
-    const el = $('p_' + n); if (!el) return; el.classList.remove('hidden'); UI.open_[n] = true;
+    const el = $('p_' + n); if (!el) return; el.classList.remove('hidden'); UI.open_[n] = true; if (typeof PHONE !== 'undefined') PHONE.opening(n);
     if (n === 'bag') UI.refreshBag(); if (n === 'char') UI.refreshChar(); if (n === 'stash') UI.refreshStash();
     if (n === 'notes') refreshNotes(); if (n === 'spells') UI.refreshSpells(); if (n === 'quests') UI.refreshQuestLog(); if (n === 'map') UI.drawBigMap();
     if (n === 'vendor') UI.refreshVendor(); if (n === 'enchant') UI.refreshEnchant(); if (n === 'staff') UI.refreshStaff(); if (n === 'drops') UI.refreshDrops(); if (n === 'settings') UI.refreshSettings(); if (n === 'jeweler') UI.refreshJeweler(); if (n === 'enchanter') UI.refreshEnchanter(); if (n === 'gearguide') UI.refreshGearGuide(); if (n === 'prof') UI.refreshProf(); if (n === 'help') { } if (n === 'loot') UI.refreshLoot(true); if (n === 'social') UI.refreshSocial(); if (n === 'guild') UI.refreshGuild(); if (n === 'trade') UI.refreshTrade(); if (n === 'gemsock') UI.refreshGemSock();
@@ -13549,6 +13565,7 @@ const UI = {
   toggle(n) { UI.open_[n] ? UI.close(n) : UI.open(n); },
   closeAll() { UI.panels.forEach(n => UI.close(n)); G.socketMode = null; G.extractMode = false; G.enchMode = null; document.body.classList.remove('socketing'); },
   layout() {
+    if (typeof PHONE !== 'undefined' && PHONE.on) { PHONE.fitPanels(); return; } // (a phone: 08zc_phone.js)
     // left column panels / right column bag
     const right = ['bag'], left = ['char', 'stash', 'vendor', 'jeweler', 'enchant', 'gemsock', 'dialog', 'spells', 'quests', 'ways', 'social', 'guild'];
     // left column windows start just below the player frame (its health/mana bars and buffs), never on top of it
@@ -13595,6 +13612,7 @@ const UI = {
   fitBag() {
     if (!UI._fbRes) { UI._fbRes = 1; addEventListener('resize', () => UI.fitBag()); }
     const P = $('p_bag'), el = $('bagGrid'); if (!P || !el || !P_ || P.classList.contains('hidden')) return;
+    if (typeof PHONE !== 'undefined' && PHONE.on) { PHONE.fitSoon(); return; }
     const n = P_.bag.length, z = typeof LAYOUT !== 'undefined' ? LAYOUT.zoomOf(P) : 1, cell = 43;
     // Split Bags: every bag starts on a new row under its own name line, so count the rows that way
     const segs = SETTINGS.bagSplit && typeof bagSegments === 'function' ? bagSegments(P_).map(x => x[1]) : null;
@@ -14089,7 +14107,7 @@ const UI = {
     }
   },
   applyVisualSettings() {
-    if (typeof PHONE !== 'undefined') { const was = PHONE.on; PHONE.apply(); if (was && !PHONE.on) PHONE.unlayout(); }
+    if (typeof PHONE !== 'undefined') { const was = PHONE.on; PHONE.apply(); if (was && !PHONE.on) { PHONE.unlayout(); PHONE.unfitPanels(); } if (!was && PHONE.on && UI.panels) UI.layout(); }
     applyGfx();
     document.documentElement.style.setProperty('--ui', SETTINGS.uiScale || 1);
     const hud = $('hud'); if (hud) hud.style.zoom = SETTINGS.uiScale || 1;
@@ -17879,6 +17897,16 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-18f', date: '18 December 2026', title: 'Windows and items on your phone',
+    items: [
+      'On a phone, every window now fits the screen. Your bag stands on the right with another window beside it, and it never needs scrolling.',
+      'Tap an item to use it, as a click does. Hold your finger on an item to read about it: buttons under it let you equip, drink, sell, store or destroy it.',
+      'Hold an item and slide your finger to drag it: onto your character, into your stash, or a spell onto your ability buttons.',
+      'The chat button opens your phone\'s keyboard, and the chat shows above it while you type.',
+      'Hold your finger on another player to open their menu, to trade or invite them to your party.'
+    ]
+  },
+  {
     id: '2026-12-18e', date: '18 December 2026', title: 'See further on your phone',
     items: [
       'On a phone or other touch screen you can now pinch out twice as far as before, to see much more of the world around you.'
@@ -21526,6 +21554,11 @@ const PHONE = {
       const t = e.changedTouches[0];
       if (SETTINGS.phoneStick && T.inStickZone(t.clientX, t.clientY)) { T.stickStart(t); return; }
       finger = t.identifier; G.mouse.x = t.clientX; G.mouse.y = t.clientY; down(touchXY(t));
+      const x0 = t.clientX, y0 = t.clientY; clearTimeout(T.wlp);
+      T.wlp = setTimeout(() => { // a long press on another player: their menu (trade, party...), as a right-click does
+        if (finger !== t.identifier || Math.hypot(G.mouse.x - x0, G.mouse.y - y0) > 12) return;
+        const h = G.hover; if (h && h.kind === 'player') { finger = null; G.mouse.down = false; G.mouse.holdMove = false; if (P_) P_.path = null; down({ clientX: x0, clientY: y0, button: 2 }); }
+      }, 550);
     }, { passive: false });
     c.addEventListener('touchmove', e => {
       e.preventDefault();
@@ -21551,8 +21584,9 @@ const PHONE = {
     }, { passive: true });
     document.addEventListener('touchend', () => { clearTimeout(T.lp); if (T.tipOpen) { T.tipOpen = false; setTimeout(() => UI.tip(null), 1400); } }, { passive: true });
     document.addEventListener('touchmove', () => clearTimeout(T.lp), { passive: true });
-    window.addEventListener('resize', () => { T.portrait(); if (T.on) T.layout(); });
-    window.addEventListener('orientationchange', () => setTimeout(() => { T.portrait(); if (T.on) T.layout(); }, 300));
+    window.addEventListener('resize', () => { T.portrait(); if (T.on) { T.layout(); T.fitSoon(); } });
+    window.addEventListener('orientationchange', () => setTimeout(() => { T.portrait(); if (T.on) { T.layout(); T.fitSoon(); } }, 300));
+    T.initItems(); T.initChat();
   },
   // ---- the joystick (Settings → General: Joystick): the left part of the screen; walking as if holding a finger on the ground ----
   inStickZone(x, y) { return x < innerWidth * 0.4 && y > innerHeight * 0.35; },
@@ -21587,6 +21621,154 @@ function phoneInitUI() {
   const st = document.createElement('div'); st.id = 'phoneStick'; st.innerHTML = '<div id="phoneKnob"></div>'; document.body.appendChild(st);
   const tn = document.createElement('div'); tn.id = 'phoneTurn'; tn.className = 'hidden'; tn.innerHTML = '<div><svg viewBox="0 0 64 64" width="72" height="72"><rect x="20" y="8" width="24" height="44" rx="4" fill="none" stroke="#e0c070" stroke-width="3"/><path d="M50 40a18 18 0 0 1-18 18" fill="none" stroke="#e0c070" stroke-width="3"/><path d="M28 54l4 4-4 4" fill="none" stroke="#e0c070" stroke-width="3"/></svg><p>Turn your phone sideways to play Grimpyre.</p></div>'; document.body.appendChild(tn);
 }
+
+// ===== Stage 2: windows and items on a phone =====
+// Windows: each open window is scaled down (never up) to fit the screen below the row of buttons at the top. The bag
+// stands on the right and one other window on the left, side by side at the same scale; if several left-hand windows
+// are open, the newest is in front. Windows that open in the middle (Settings, the map, Professions...) stay in the
+// middle. Windows with long lists keep their own scrolling; the bag and the Character window never scroll: they shrink
+// to fit (the bag picks its number of columns so it can stay as big as possible). The Esc menu and the loot window
+// keep their own fitting. Turning phone mode off puts every window back the way it was.
+const PH_LEFT = ['char', 'stash', 'vendor', 'jeweler', 'enchant', 'gemsock', 'dialog', 'spells', 'quests', 'ways', 'social', 'guild'];
+const PH_WHOLE = new Set(['bag', 'char', 'stash', 'vendor', 'jeweler', 'enchant', 'gemsock', 'trade', 'map']); // (shrink to fit; the others scroll)
+const PH_OWN = new Set(['loot', 'escmenu', 'staff', 'map']); // (these keep their own fitting)
+const PH_FILL = new Set(['prof']); // (as tall as the room: its recipe list fills it)
+Object.assign(PHONE, {
+  order: [], fitQ: 0,
+  opening(n) { this.order = this.order.filter(k => k !== n); this.order.push(n); },
+  fitSoon() { if (this.fitQ) return; this.fitQ = requestAnimationFrame(() => { this.fitQ = 0; this.fitPanels(); }); },
+  prep(n) {
+    const e = $('p_' + n); if (e.dataset.phs === undefined) e.dataset.phs = e.getAttribute('style') || '';
+    Object.assign(e.style, { zoom: '1', maxHeight: 'none', height: '', transform: 'none', right: 'auto', bottom: 'auto', left: '0px', top: '0px', zIndex: '' });
+    return e;
+  },
+  bagCols(e, cols) { const g = $('bagGrid'); if (!g) return; g.dataset.cols = cols; g.style.gridTemplateColumns = `repeat(${cols},40px)`; },
+  fitPanels() {
+    if (!this.on || !UI.panels) return;
+    const W = innerWidth, H = innerHeight, top = 46, aH = H - top - 6, aW = W - 12, gap = 8;
+    const open = UI.panels.filter(n => UI.open_[n] && $('p_' + n) && !PH_OWN.has(n));
+    document.body.classList.toggle('phwin', UI.panels.some(n => UI.open_[n] && n !== 'loot'));
+    const rank = n => this.order.indexOf(n);
+    const L = open.filter(n => PH_LEFT.includes(n)).sort((a, b) => rank(a) - rank(b)), B = open.includes('bag');
+    const C = open.filter(n => n !== 'bag' && !PH_LEFT.includes(n));
+    const place = (e, z, x, y, front) => { e.style.zoom = String(z); e.style.left = Math.round(x / z) + 'px'; e.style.top = Math.round(y / z) + 'px'; if (front) e.style.zIndex = '6'; };
+    // the left-hand window(s) and the bag: one scale for both
+    const front = L.length ? L[L.length - 1] : null;
+    if (front || B) {
+      const le = L.map(n => this.prep(n)), fe = front ? $('p_' + front) : null, be = B ? this.prep('bag') : null;
+      const wl = fe ? fe.offsetWidth : 0, hl = fe ? fe.offsetHeight : 0, room = aW - (fe && be ? gap : 0);
+      const zFor = (wb, hb) => Math.min(1, room / (wl + wb), be ? aH / hb : 1, fe && PH_WHOLE.has(front) ? aH / hl : 1);
+      let z = zFor(0, 1);
+      if (be) { // the bag: the number of columns that lets both windows be biggest
+        const n = P_ ? P_.bag.length : 32; let best = null;
+        for (let c = 8; c <= 16; c++) { if (c > 8 && Math.ceil(n / c) === Math.ceil(n / (c - 1))) continue; this.bagCols(be, c); const zz = zFor(be.offsetWidth, be.offsetHeight); if (!best || zz > best[1] + 0.001) best = [c, zz]; }
+        this.bagCols(be, best[0]); z = best[1];
+        place(be, z, W - 6 - be.offsetWidth * z, top);
+      }
+      for (const n of L) {
+        const e = $('p_' + n), zl = n === front ? z : Math.min(1, (be ? room - be.offsetWidth * z : room) / e.offsetWidth, PH_WHOLE.has(n) ? aH / e.offsetHeight : 1);
+        if (!PH_WHOLE.has(n) && e.offsetHeight * zl > aH) e.style.maxHeight = Math.floor(aH / zl) + 'px';
+        place(e, zl, 6, top, n === front);
+      }
+    }
+    // windows in the middle
+    for (const n of C) {
+      const e = this.prep(n), w = e.offsetWidth, h = e.offsetHeight, whole = PH_WHOLE.has(n);
+      const z = Math.min(1, aW / w, whole ? aH / h : 1);
+      if (!whole && h * z > aH) e.style.maxHeight = Math.floor(aH / z) + 'px';
+      if (PH_FILL.has(n)) e.style.height = e.style.maxHeight = Math.floor(aH / z) + 'px';
+      place(e, z, (W - w * z) / 2, top, rank(n) === Math.max(...C.map(rank)));
+    }
+    $('tracker').classList.toggle('hidden', !!UI.open_.bag);
+    if (UI.open_.loot) UI.fitLoot(false);
+  },
+  // phone mode off: every window back to how the page had it
+  unfitPanels() {
+    document.querySelectorAll('.panel[data-phs]').forEach(e => { e.setAttribute('style', e.dataset.phs); delete e.dataset.phs; });
+    document.body.classList.remove('phwin');
+    if (UI.panels) { const g = $('bagGrid'); if (g) delete g.dataset.cols; if (typeof LAYOUT !== 'undefined') LAYOUT.applySizes(); UI.layout(); UI.fitBag(); }
+  },
+});
+// Items and the spellbook on a phone: a tap is a click; holding a finger on an item shows its tooltip, which stays open
+// with buttons for what a right-click does (and Destroy, as shift-click does on a computer) until you tap somewhere
+// else; holding and then moving the finger drags the item (to equip it, put it in the stash, on the ability bar...).
+// It works by giving the game's own mouse handlers the same events a mouse would, so every window behaves as on a PC.
+Object.assign(PHONE, {
+  initItems() {
+    const T = this, SEL = '.islot, .spell, [data-ab]', mev = (type, x, y, extra) => new MouseEvent(type, Object.assign({ bubbles: true, cancelable: true, button: 0, clientX: x, clientY: y, view: window }, extra || {}));
+    let st = null;
+    document.addEventListener('touchstart', e => {
+      if (!T.on) return;
+      const tg = e.target, inAct = tg.closest && tg.closest('#phAct');
+      if (!inAct && T.sticky && !(st && st.el.contains(tg))) T.closeTip();
+      const el = !inAct && tg.closest && tg.closest(SEL); if (!el || el.closest('#slots')) return;
+      if (!el.closest('.panel') && !el.closest('#tooltip')) return;
+      e.preventDefault(); const t = e.changedTouches[0];
+      st = { el, id: t.identifier, x: t.clientX, y: t.clientY, lx: t.clientX, ly: t.clientY, held: false, drag: false, dead: false };
+      clearTimeout(T.ilp);
+      T.ilp = setTimeout(() => { if (!st || st.el !== el || st.dead || st.drag) return; st.held = true; if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) { } T.showTip(el); }, 380);
+    }, { passive: false, capture: true });
+    document.addEventListener('touchmove', e => {
+      if (!st) return; const t = [...e.changedTouches].find(q => q.identifier === st.id); if (!t) return;
+      e.preventDefault(); st.lx = t.clientX; st.ly = t.clientY;
+      const d = Math.hypot(t.clientX - st.x, t.clientY - st.y);
+      if (!st.held) { if (d > 10) st.dead = true; return; }
+      if (!st.drag && d > 8) { st.drag = true; T.closeTip(); st.el.dispatchEvent(mev('mousedown', st.x, st.y)); }
+      if (st.drag) document.dispatchEvent(mev('mousemove', t.clientX, t.clientY));
+    }, { passive: false, capture: true });
+    const end = e => {
+      if (!st) return; const t = [...e.changedTouches].find(q => q.identifier === st.id); if (!t) return;
+      clearTimeout(T.ilp); const s = st; st = null;
+      if (e.type === 'touchcancel') { if (s.drag) document.dispatchEvent(mev('mouseup', -99, -99)); return; }
+      if (s.drag) { document.dispatchEvent(mev('mouseup', s.lx, s.ly)); return; }
+      if (s.held || s.dead) return; // (held: the tooltip stays open)
+      T.closeTip(); s.el.dispatchEvent(mev('click', s.x, s.y));
+    };
+    document.addEventListener('touchend', end, { capture: true }); document.addEventListener('touchcancel', end, { capture: true });
+  },
+  // the tooltip of a held item, and a row of buttons under it
+  showTip(el) {
+    const r = el.getBoundingClientRect(), fake = { clientX: r.right - 8, clientY: r.top - 6 };
+    if (el.onmouseenter) el.onmouseenter(fake); else el.dispatchEvent(new MouseEvent('mouseenter', { clientX: fake.clientX, clientY: fake.clientY }));
+    this.sticky = true;
+    const acts = this.itemActs(el), tp = $('tooltip');
+    let a = $('phAct'); if (!a) { a = document.createElement('div'); a.id = 'phAct'; document.body.appendChild(a); }
+    if (!acts.length) { a.classList.add('hidden'); return; }
+    a.innerHTML = acts.map((x, k) => `<button data-k="${k}"${x[2] ? ' class="warn"' : ''}>${x[0]}</button>`).join('');
+    a.querySelectorAll('button').forEach(b => b.onclick = () => { const x = acts[+b.dataset.k]; this.closeTip(); x[1](); });
+    a.classList.remove('hidden');
+    // under the tooltip, or beside it if there is no room
+    const tr = tp && tp.style.display !== 'none' ? tp.getBoundingClientRect() : r, aw = a.offsetWidth, ah = a.offsetHeight;
+    let x = tr.left, y = tr.bottom + 6;
+    if (y + ah > innerHeight - 4) { y = Math.max(4, Math.min(innerHeight - ah - 4, r.top)); x = tr.left > aw + 10 ? tr.left - aw - 6 : tr.right + 6; }
+    a.style.left = Math.round(Math.max(4, Math.min(innerWidth - aw - 4, x))) + 'px'; a.style.top = Math.round(y) + 'px';
+  },
+  closeTip() { this.sticky = false; UI.tip(null); const a = $('phAct'); if (a) a.classList.add('hidden'); },
+  // what the buttons under a held item do: the right-click action, named for what it does
+  itemActs(el) {
+    if (!el.classList.contains('islot') || !P_) return [];
+    const i = el.dataset.i, inBag = el.closest('#p_bag'), inChar = el.closest('#p_char'), inStash = el.closest('#p_stash');
+    const right = () => el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 }));
+    if (inBag) {
+      const it = P_.bag[+i]; if (!it) return [];
+      const pi = it.kind === 'prof' && PROF_ITEMS[it.id], use = it.kind === 'gear' ? 'Equip' : it.kind === 'potion' ? 'Drink' : pi && pi.type === 'pet' ? 'Send out' : pi && pi.type === 'bag' ? 'Equip bag' : 'Use';
+      const L = [];
+      if (UI.open_.vendor) L.push(['Sell', right]); else if (UI.open_.stash) L.push(['Put in stash', right]); else L.push([use, right]);
+      L.push(['Destroy', () => bagClick(+i, { shiftKey: true }), 1]);
+      return L;
+    }
+    if (inChar) return (i === 'pet' ? petOut(P_) : P_.equip[i]) ? [[i === 'pet' ? 'Send home' : 'Take off', right]] : [];
+    if (inStash) return G.save && G.save.stash && G.save.stash[+i] ? [['Take', right]] : [];
+    return el.oncontextmenu ? [['Use', right]] : [];
+  },
+  // chat: the chat button opens the phone's keyboard; the chat shows above it while you type
+  initChat() {
+    const ci = $('chatInput'); if (!ci) return;
+    ci.setAttribute('enterkeyhint', 'send'); ci.setAttribute('autocomplete', 'off');
+    ci.addEventListener('focus', () => { if (this.on) document.body.classList.add('chatting'); });
+    ci.addEventListener('blur', () => document.body.classList.remove('chatting'));
+  },
+});
 
 // ===== Input, title screen, main loop =====
 function initInput() {
