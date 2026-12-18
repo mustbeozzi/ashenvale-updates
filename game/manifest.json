@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Grimpyre",
+  "short_name": "Grimpyre",
+  "description": "A dark-fantasy online action RPG.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#0c0806",
+  "icons": [
+    { "src": "spr/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "spr/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "spr/app-icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

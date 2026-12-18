@@ -148,6 +148,9 @@
 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c0806">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Grimpyre</title>
 <link rel="icon" type="image/svg+xml" href="spr/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="spr/favicon-32.png">
@@ -14012,6 +14015,7 @@ const UI = {
         ${choice('moveMode', S.moveMode === 'wasd' ? 'wasd' : 'click', [['click', 'Left-click'], ['wasd', 'WASD / arrow keys']], 'Movement', 'Move by clicking the ground, or with the movement keys (rebind them under Controls). Only one works at a time. Left- or right-click still talks to NPCs and opens chests.')}
         ${choice('phone', S.phone || 'auto', [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']], 'Phone controls', 'Touch controls and a layout for phones and tablets held sideways. Auto: on for touch screens')}
         ${tog('phoneStick', !!S.phoneStick, 'Joystick (phone)', 'Walk with a joystick on the left of the screen instead of holding a finger on the ground')}
+        ${tog('phoneFull', S.phoneFull !== false, 'Full screen (phone)', 'A tap in the game hides the browser bar and keeps the phone sideways')}
         <h4>Game</h4>
         <div class="srow"><span>Reset all settings to default<small>Graphics, sound, interface and key bindings</small></span><button class="btn small" id="setResetAll">Reset</button></div>
         <div class="sbtns"><button class="btn" id="setResume">Resume</button><button class="btn" id="setHelp">How to play</button></div>`;
@@ -17897,6 +17901,17 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-18g', date: '18 December 2026', title: 'Grimpyre on your Home screen',
+    items: [
+      'Add Grimpyre to your phone\'s Home screen: in Chrome, open the menu and choose Add to Home screen. It gets its own icon and opens full screen, held sideways.',
+      'Playing in the browser, a tap in the game now hides the address bar for more room (Settings \u2192 General \u2192 Full screen, on by default).',
+      'Your phone\'s screen no longer dims or locks by itself while you play.',
+      'Come back to the game after your phone slept or you used another app, and you are back in the game at once, right where you stood.',
+      'The first time you play on a phone, graphics are set a little lighter so the game runs cooler and smoother. You can change this under Settings \u2192 Graphics.',
+      'On a phone, tooltips now show when you hold your finger on something, and no longer pop up by themselves.'
+    ]
+  },
+  {
     id: '2026-12-18f', date: '18 December 2026', title: 'Windows and items on your phone',
     items: [
       'On a phone, every window now fits the screen. Your bag stands on the right with another window beside it, and it never needs scrolling.',
@@ -18709,7 +18724,7 @@ const PLAY = {
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/play';
     const ws = PLAY.ws = new WebSocket(url);
     ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name: P_.name, token: window.SRV && window.SRV.token ? window.SRV.token() : null, char: playerToSave(P_), stash: G.save.stash })); // (the real server loads the character from the account; it ignores char / stash)
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === 's') { PLAY.queue.push(m); if (PLAY.queue.length > 200) PLAY.queue.shift(); } else if (m.t === 'joined') { PLAY.retry = 0; PLAY.relogTried = false; const was = PLAY.reconn; PLAY.reconn = 0; if (!was) { if (!PLAY.quietJoin) log('Connected to the game server.', '#80d0ff'); PLAY.quietJoin = false; } else if (PLAY.lostShown) log('Reconnected to the game server.', '#80d0ff'); PLAY.lostShown = false; } else if (m.t === 'err') { PLAY.lastErr = m.err;
+    ws.onmessage = e => { PLAY.lastMsg = Date.now(); let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === 's') { PLAY.queue.push(m); if (PLAY.queue.length > 200) PLAY.queue.shift(); } else if (m.t === 'joined') { PLAY.retry = 0; PLAY.relogTried = false; const was = PLAY.reconn; PLAY.reconn = 0; if (!was) { if (!PLAY.quietJoin) log('Connected to the game server.', '#80d0ff'); PLAY.quietJoin = false; } else if (PLAY.lostShown) log('Reconnected to the game server.', '#80d0ff'); PLAY.lostShown = false; } else if (m.t === 'err') { PLAY.lastErr = m.err;
       if (m.elsewhere) { PLAY.noReconnect = true; log(m.err, '#ff8060'); } // (logged in somewhere else: this page stays out)
       else if (/log in again/i.test(m.err) && window.SRV && window.SRV.relogin && ((PLAY.reconn | 0) > 0 || !PLAY.relogTried)) { PLAY.relogTried = true; window.SRV.relogin().then(ok => { if (ok && G.mode === 'play') setTimeout(() => PLAY.start(true), 300); else log('Please reload the page (F5) and log in again.', '#ff8060'); }); } // (the server restarted and forgot this login: log in again by itself)
       else if (/not found/.test(m.err) && (PLAY.retry | 0) < 4) { PLAY.retry = (PLAY.retry | 0) + 1; setTimeout(() => { if (G.mode === 'play') PLAY.start(true); }, 1500); } else log(m.err, '#ff8060'); } }; // (a brand-new character may still be on its way to the server)
@@ -18724,6 +18739,16 @@ const PLAY = {
       if (PLAY.reconn > 40) { log('Could not reconnect to the game server. Please reload the page (F5).', '#ff8060'); PLAY.on = false; PLAY.reconn = 0; return; }
       setTimeout(() => { if (G.mode === 'play' && PLAY.on && !PLAY.ws) PLAY.start(true); }, PLAY.reconn === 1 ? 1500 : 3000);
     };
+  },
+  // back after the phone or computer slept, another app was used, or the network came back: a connection that went
+  // quiet (or was given up on) is made again at once, and you are put back where the server has you
+  wake() {
+    if (G.mode !== 'play' || !PLAY.wanted() || PLAY.noReconnect || !P_) return;
+    const ws = PLAY.ws;
+    if (ws && ws.readyState === 0) return; // (connecting)
+    if (PLAY.on && ws && ws.readyState === 1 && Date.now() - (PLAY.lastMsg || 0) < 4000) return; // (fine)
+    PLAY.reconn = Math.max(1, PLAY.reconn | 0); PLAY.lostShown = false; PLAY.lostAt = Date.now();
+    PLAY.start(true);
   },
   stop() { if (PLAY.ws) { const w = PLAY.ws; PLAY.ws = null; try { w.close(); } catch (e) { } } PLAY.on = false; },
   send(a) { if (PLAY.out.length < 40) PLAY.out.push(a); },
@@ -19044,6 +19069,10 @@ const PLAY = {
   N.theirOffer = function () { if (!on()) return their0.call(N); return N.trade && N.trade.them || null; };
   N.checkTrade = function () { if (!on()) return chk0.call(N); };
 }
+// back from sleep or another app (phones especially), or the network is back: check the connection at once
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => PLAY.wake(), 400); });
+window.addEventListener('online', () => setTimeout(() => PLAY.wake(), 400));
+window.addEventListener('pageshow', e => { if (e.persisted) setTimeout(() => PLAY.wake(), 400); });
 
 // ===== Actions: every change a player makes to their own character goes through one of these =====
 // In the normal game an action runs right here. In server play (see 08i_play.js) the browser only asks: the request is
@@ -21513,7 +21542,7 @@ const PHONE = {
     return !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && ('ontouchstart' in window || navigator.maxTouchPoints > 0));
   },
   apply() {
-    const on = this.want(); this.on = on; document.body.classList.toggle('phone', on);
+    const on = this.want(); this.on = on; document.body.classList.toggle('phone', on); if (on && this.initStage3 && UI.panels) this.tune(); if (!on && this.sleepOk) this.sleepOk();
     document.body.classList.toggle('phonestick', on && !!SETTINGS.phoneStick);
     this.portrait();
     if (on) requestAnimationFrame(() => this.layout());
@@ -21557,6 +21586,7 @@ const PHONE = {
       const x0 = t.clientX, y0 = t.clientY; clearTimeout(T.wlp);
       T.wlp = setTimeout(() => { // a long press on another player: their menu (trade, party...), as a right-click does
         if (finger !== t.identifier || Math.hypot(G.mouse.x - x0, G.mouse.y - y0) > 12) return;
+        G.mouse.x = x0; G.mouse.y = y0; if (typeof updateHover === 'function') updateHover();
         const h = G.hover; if (h && h.kind === 'player') { finger = null; G.mouse.down = false; G.mouse.holdMove = false; if (P_) P_.path = null; down({ clientX: x0, clientY: y0, button: 2 }); }
       }, 550);
     }, { passive: false });
@@ -21580,13 +21610,13 @@ const PHONE = {
     document.addEventListener('touchstart', e => {
       const el = e.target.closest && e.target.closest('#slots .aslot, .rbtn, #phoneBar button'); if (!el || !T.on) return;
       const t = e.changedTouches[0]; clearTimeout(T.lp);
-      T.lp = setTimeout(() => { if (el.onmouseenter) { el.onmouseenter({ clientX: Math.min(t.clientX, innerWidth - 260), clientY: Math.max(40, t.clientY - 120) }); T.tipOpen = true; } else if (el.title) { UI.tip(`<div class="tt-name">${esc(el.title)}</div>`, { clientX: Math.min(t.clientX, innerWidth - 220), clientY: Math.max(40, t.clientY - 80) }); T.tipOpen = true; } }, 450);
+      T.lp = setTimeout(() => { if (el.onmouseenter) { T.tipOK = true; try { el.onmouseenter({ clientX: Math.min(t.clientX, innerWidth - 260), clientY: Math.max(40, t.clientY - 120) }); } finally { T.tipOK = false; } T.tipOpen = true; } else if (el.title) { T.tipOK = true; UI.tip(`<div class="tt-name">${esc(el.title)}</div>`, { clientX: Math.min(t.clientX, innerWidth - 220), clientY: Math.max(40, t.clientY - 80) }); T.tipOK = false; T.tipOpen = true; } }, 450);
     }, { passive: true });
     document.addEventListener('touchend', () => { clearTimeout(T.lp); if (T.tipOpen) { T.tipOpen = false; setTimeout(() => UI.tip(null), 1400); } }, { passive: true });
     document.addEventListener('touchmove', () => clearTimeout(T.lp), { passive: true });
     window.addEventListener('resize', () => { T.portrait(); if (T.on) { T.layout(); T.fitSoon(); } });
     window.addEventListener('orientationchange', () => setTimeout(() => { T.portrait(); if (T.on) { T.layout(); T.fitSoon(); } }, 300));
-    T.initItems(); T.initChat();
+    T.initItems(); T.initChat(); T.initStage3();
   },
   // ---- the joystick (Settings → General: Joystick): the left part of the screen; walking as if holding a finger on the ground ----
   inStickZone(x, y) { return x < innerWidth * 0.4 && y > innerHeight * 0.35; },
@@ -21701,7 +21731,17 @@ Object.assign(PHONE, {
       if (!T.on) return;
       const tg = e.target, inAct = tg.closest && tg.closest('#phAct');
       if (!inAct && T.sticky && !(st && st.el.contains(tg))) T.closeTip();
-      const el = !inAct && tg.closest && tg.closest(SEL); if (!el || el.closest('#slots')) return;
+      const el = !inAct && tg.closest && tg.closest(SEL);
+      if (!el && !inAct && tg.closest && tg.closest('.panel')) { // (not an item: a stat line, a button... its tooltip on a long press)
+        const t0 = e.changedTouches[0], x0 = t0.clientX, y0 = t0.clientY; let h = tg; while (h && !h.onmouseenter && !(h.classList && h.classList.contains('panel'))) h = h.parentElement;
+        clearTimeout(T.glp); if (!h || !h.onmouseenter) return;
+        const mv = ev => { const q = ev.changedTouches[0]; if (Math.hypot(q.clientX - x0, q.clientY - y0) > 10) { clearTimeout(T.glp); document.removeEventListener('touchmove', mv, true); } };
+        document.addEventListener('touchmove', mv, true);
+        T.glp = setTimeout(() => { document.removeEventListener('touchmove', mv, true); T.tipOK = true; try { h.onmouseenter({ clientX: x0, clientY: Math.max(40, y0 - 60), target: h }); } finally { T.tipOK = false; } T.sticky = true; }, 450);
+        document.addEventListener('touchend', () => clearTimeout(T.glp), { once: true, capture: true }); // (let go early: no tooltip)
+        return;
+      }
+      if (!el || el.closest('#slots')) return;
       if (!el.closest('.panel') && !el.closest('#tooltip')) return;
       e.preventDefault(); const t = e.changedTouches[0];
       st = { el, id: t.identifier, x: t.clientX, y: t.clientY, lx: t.clientX, ly: t.clientY, held: false, drag: false, dead: false };
@@ -21729,7 +21769,7 @@ Object.assign(PHONE, {
   // the tooltip of a held item, and a row of buttons under it
   showTip(el) {
     const r = el.getBoundingClientRect(), fake = { clientX: r.right - 8, clientY: r.top - 6 };
-    if (el.onmouseenter) el.onmouseenter(fake); else el.dispatchEvent(new MouseEvent('mouseenter', { clientX: fake.clientX, clientY: fake.clientY }));
+    this.tipOK = true; try { if (el.onmouseenter) el.onmouseenter(fake); else el.dispatchEvent(new MouseEvent('mouseenter', { clientX: fake.clientX, clientY: fake.clientY })); } finally { this.tipOK = false; }
     this.sticky = true;
     const acts = this.itemActs(el), tp = $('tooltip');
     let a = $('phAct'); if (!a) { a = document.createElement('div'); a.id = 'phAct'; document.body.appendChild(a); }
@@ -21767,6 +21807,47 @@ Object.assign(PHONE, {
     ci.setAttribute('enterkeyhint', 'send'); ci.setAttribute('autocomplete', 'off');
     ci.addEventListener('focus', () => { if (this.on) document.body.classList.add('chatting'); });
     ci.addEventListener('blur', () => document.body.classList.remove('chatting'));
+  },
+});
+// ===== Stage 3: lighter graphics, full screen, the screen kept awake =====
+// - The first time the game starts on a phone, Graphics quality goes to Medium (simpler lighting, fewer particles) at
+//   full resolution, so it runs cool and smooth; it can be changed in Settings → Graphics like on a PC.
+// - Full screen (Settings → General, on by default): a tap in the game hides the browser's address bar and keeps the
+//   phone sideways. Added to the Home screen, the game opens full screen by itself (manifest.json).
+// - While you play, the phone's screen does not dim or lock by itself.
+Object.assign(PHONE, {
+  wl: null,
+  tune() {
+    if (!this.on || SETTINGS.phoneTuned) return;
+    SETTINGS.phoneTuned = 1;
+    if (!SETTINGS.gfx || SETTINGS.gfx === 'high') { SETTINGS.gfx = 'medium'; if (!SETTINGS.rscale || SETTINGS.rscale === 'auto') SETTINGS.rscale = '1'; }
+    saveSettings(); if (typeof applyGfx === 'function') applyGfx();
+  },
+  topDoc() { try { return window.top.document; } catch (e) { return document; } },
+  standalone() { try { return matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || (window.top !== window && window.top.matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches); } catch (e) { return false; } },
+  // called on a tap in the game (full screen needs a tap to be allowed)
+  goFull() {
+    if (!this.on || SETTINGS.phoneFull === false || this.standalone()) return;
+    const d = this.topDoc(); if (d.fullscreenElement || d.webkitFullscreenElement) return;
+    const el = d.documentElement, rq = el.requestFullscreen || el.webkitRequestFullscreen; if (!rq) return;
+    try {
+      const p = rq.call(el, { navigationUI: 'hide' });
+      if (p && p.then) p.then(() => { try { const so = (window.top || window).screen.orientation; if (so && so.lock) so.lock('landscape').catch(() => { }); } catch (e) { } }).catch(() => { });
+    } catch (e) { }
+  },
+  // keep the screen on while playing
+  async awake() {
+    if (!this.on || G.mode !== 'play' || document.hidden || this.wl || !navigator.wakeLock) return;
+    try { this.wl = await navigator.wakeLock.request('screen'); this.wl.addEventListener('release', () => { this.wl = null; }); } catch (e) { this.wl = null; }
+  },
+  sleepOk() { if (this.wl) { try { this.wl.release(); } catch (e) { } this.wl = null; } },
+  initStage3() {
+    this.tune();
+    // on a phone a tooltip only comes from holding a finger on something (a tap's "hover" left behind by the browser
+    // would otherwise leave tooltips standing on the screen)
+    const tip0 = UI.tip; UI.tip = function (h, e) { if (h && PHONE.on && !PHONE.tipOK) return; return tip0.call(UI, h, e); };
+    document.addEventListener('touchend', e => { if (!this.on) return; if (G.mode === 'play' && e.target && e.target.id === 'game') this.goFull(); this.awake(); }, { passive: true });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) this.awake(); });
   },
 });
 

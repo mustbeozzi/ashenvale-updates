@@ -3,7 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Grimpyre</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c0806">
+<meta name="mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/svg+xml" href="spr/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="spr/favicon-32.png">
 <link rel="apple-touch-icon" href="spr/apple-touch-icon.png">
@@ -24,7 +27,7 @@ iframe.fg { opacity: 1; z-index: 1; }
 (function () {
   var q = location.search, h = location.hash, prep = null, liveV = 0, liveAt = 0, actx = null, busy = false;
   function make(src, bg) {
-    var f = document.createElement('iframe'); f.src = src; f.className = bg ? 'bg' : 'fg';
+    var f = document.createElement('iframe'); f.allow = 'fullscreen; screen-wake-lock; autoplay'; f.src = src; f.className = bg ? 'bg' : 'fg';
     f.setAttribute('allow', 'fullscreen; autoplay; clipboard-read; clipboard-write'); f.allowFullscreen = true;
     if (bg) { f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); }
     document.body.appendChild(f); return f;
