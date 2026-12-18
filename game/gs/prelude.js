@@ -2356,4 +2356,18 @@ vdMap = function () { return SRV.vdInst().map; }; vdMons = function () { return 
     if (s) for (let i = n; i < G.texts.length; i++) { const t = G.texts[i]; if (t && !t.ses && isNum(t)) t.ses = s; } return r; };
   const hp1 = hurtPlayer; hurtPlayer = function () { const n = G.texts.length, r = hp1.apply(this, arguments), s = P_ && P_._ses;
     if (s) for (let i = n; i < G.texts.length; i++) { const t = G.texts[i]; if (t && !t.ses) t.ses = s; } return r; }; }
+// ===== Pets (08za_pets.js): the pet a player has out goes with their look, as the fifth part of the look tag =====
+{ const ct0 = SRV.cosTag; SRV.cosTag = function (q) {
+  const t = ct0(q), pt = typeof petTagOf === 'function' ? petTagOf(q) : '';
+  if (!pt) return t;
+  const a = (t || '||').split('|'); while (a.length < 4) a.push(''); a[4] = pt; return a.join('|');
+}; }
+// the Owner's /pet for another player comes through the staff gift box as a stand-in ('petgift'): made into the real pet here
+{ const gg0 = SRV.giveGifts; SRV.giveGifts = function (s, list) {
+  const L = (list || []).map(e => {
+    if (!e || !e.item || e.item.kind !== 'mat' || e.item.id !== 'petgift') return e;
+    return typeof PET_DEF !== 'undefined' && PET_DEF[e.item.pet] ? Object.assign({}, e, { item: petItem(e.item.pet) }) : Object.assign({}, e, { item: null });
+  });
+  return gg0.call(this, s, L);
+}; }
 `;

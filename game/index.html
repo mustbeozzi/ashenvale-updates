@@ -966,7 +966,7 @@ body:not(.playing) #announce.below{top:200px}
 <b>Tab</b><span>Cycle nearest target</span><b>Q / E</b><span>Healing / Mana draught</span>
 <b>H</b><span>Recall to town</span><b>C · I · K · L · M</b><span>Character · Inventory · Abilities · Quests · Map</span>
 <b>U</b><span>Drop rates for monsters, chests and dungeons</span><b>Mouse wheel</b><span>Zoom</span><b>Esc</b><span>Close windows · clear your target · then open the menu (Resume / Settings / Quit)</span></div>
-<p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Cinderhallow open at levels 40, 60, 80 and 100, and Crownfall Palace (110) lies in Verdrath, past the sunken gate at the far edge of the Voidscar Rift. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt). Verdrath: the Mossjaw orcs rendered from "Orc FLARE 3D" by johndh (CC-BY-SA 3.0), the demon rendered from the FLARE demon by ryan.dansie and umask007 (CC0), and the ruins from FLARE's Empyrean Campaign (CC-BY-SA 3.0).</div></div></div>
+<p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Cinderhallow open at levels 40, 60, 80 and 100, and Crownfall Palace (110) lies in Verdrath, past the sunken gate at the far edge of the Voidscar Rift. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt). Verdrath: the Mossjaw orcs rendered from "Orc FLARE 3D" by johndh (CC-BY-SA 3.0), the demon rendered from the FLARE demon by ryan.dansie and umask007 (CC0), and the ruins from FLARE's Empyrean Campaign (CC-BY-SA 3.0). Pets and the Zoo Park's animals: rendered from models by <a href="https://sketchfab.com/animalanimator" target="_blank" rel="noopener">AnimalAnimator.com</a> (Siberian Tiger, Gray Wolf, Fennec Fox, Sphynx Cat), licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY 4.0</a>; resized, recoloured and given fur and coats for Grimpyre.</div></div></div>
 
 <div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escNotes">Update Log</button><button class="brushbtn" id="escWardrobe">Wardrobe</button><button class="brushbtn" id="escGear">Gear Guide</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Character Screen</button><button class="brushbtn" id="escResume">Resume Game</button></div>
 <div id="p_settings" class="panel frame hidden" style="left:50%;top:60px;transform:translateX(-50%);width:640px;max-height:calc(100vh - 90px)"><div class="ph"><h3>Settings</h3><span class="x" onclick="UI.close('settings')">✕</span></div><div class="pb" id="settingsBody"></div></div>
@@ -2476,7 +2476,13 @@ function itemIconKey(it) {
   if (it.kind === 'prof') return 'prof_' + it.id;
   return 'it_' + it.base + '_' + it.rarity + '_' + Math.min(3, Math.floor((it.ilvl || 1) / 26));
 }
+function petIcon(it) {
+  const D = PET_DEF[it.id], sp = D && (propSprite('pet_' + D.tag + '_' + (D.sit ? 'sit' : 'idle') + '_1', 0) || propSprite('pet_' + D.tag + '_idle_1', 0)); if (!sp) return null;
+  const S = 64, c = makeCanvas(S, S), x = c.getContext('2d'), w = sp.c.width, h = sp.c.height, k = Math.min(58 / w, 58 / h);
+  x.drawImage(sp.c, (S - w * k) / 2, (S - h * k) / 2, w * k, h * k); return c;
+}
 function itemIcon(it) {
+  if (typeof isPetItem === 'function' && isPetItem(it)) { const k = 'pet_' + it.id; if (ART.iconURL[k]) return ART.iconURL[k]; const c = petIcon(it); return c ? (ART.iconURL[k] = c.toDataURL()) : 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA='; } // (its picture once the pet art has loaded)
   const key = itemIconKey(it); if (ART.iconURL[key]) return ART.iconURL[key];
   const fa = faIcon(it); if (fa) return (ART.iconURL[key] = fa.toDataURL());
   if (it.kind === 'key') { const kc = makeCanvas(64, 64), kx = kc.getContext('2d'); drawKeyRing(kx, 64, false, (KEYS[it.id] || KEYS.barracks).tones); return (ART.iconURL[key] = kc.toDataURL()); }
@@ -2971,6 +2977,8 @@ const NPC_ART = {
   'Quartermaster Brann': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_short' },
   'Guild Steward': { g: 'm', chest: 'leather_chest', legs: 'cloth_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_short' },
   'Arena Master': { g: 'm', chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'chain_gloves', feet: 'chain_boots', head: 'head_short', main: 'longsword' },
+  'Zookeeper Ambrose': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'leather_hood' },
+  'Elsie': { g: 'f', chest: 'cloth_shirt', legs: 'cloth_pants', hands: 'default_hands', feet: 'cloth_sandals', head: 'head_long' },
   'Trade Clerk': { g: 'm', chest: 'leather_chest', legs: 'leather_pants', hands: 'default_hands', feet: 'leather_boots', head: 'head_short' },
   // Emberwright Hollow: the profession masters, Hadrik and Corra
   'Hadrik': { g: 'm', chest: 'chain_cuirass', legs: 'chain_greaves', hands: 'leather_gloves', feet: 'leather_boots', head: 'head_short', main: 'mace' },
@@ -3091,6 +3099,16 @@ async function loadAssets(progress) {
       const [aw, ap] = await Promise.all([fetch('spr/animals.json?v=1').then(r => r.json()), loadImg('spr/animals.webp?v=1')]);
       WA.propImg9 = ap; for (const k in aw.props) WA.props[k] = aw.props[k];
     } catch (e) { console.warn('animal art load failed', e); }
+    // pets (Blender, from AnimalAnimator.com models): pet_<tag>_<walk|run|idle|sit>_<0-7> (08za_pets.js)
+    try {
+      const [pw, pp] = await Promise.all([fetch('spr/pets.json?v=1').then(r => r.json()), loadImg('spr/pets.webp?v=1')]);
+      WA.propImg11 = pp; for (const k in pw.props) WA.props[k] = pw.props[k];
+    } catch (e) { console.warn('pet art load failed', e); }
+    // the Zoo Park (Blender): zoo_* (06n_zoo.js)
+    try {
+      const [zw, zp] = await Promise.all([fetch('spr/zoo.json?v=1').then(r => r.json()), loadImg('spr/zoo.webp?v=1')]);
+      WA.propImg12 = zp; for (const k in zw.props) WA.props[k] = zw.props[k];
+    } catch (e) { console.warn('zoo art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
     try {
       const [wj, wi, fj, fi] = await Promise.all([fetch('spr/water.json?v=1').then(r => r.json()), loadImg('spr/water.webp?v=1'), fetch('spr/wfall.json?v=1').then(r => r.json()), loadImg('spr/wfall.webp?v=1')]);
@@ -3174,7 +3192,7 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : at === 9 ? WA.propImg10 : WA.propImg;
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : at === 9 ? WA.propImg10 : at === 10 ? WA.propImg11 : at === 11 ? WA.propImg12 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
@@ -3320,6 +3338,7 @@ function faIcon(it, bare) {
     const i = MAT_ICON[it.id]; if (i === undefined) return null;
     x.drawImage(iconCell(i), 0, 0);
   } else if (it.kind === 'key') drawKeyRing(x, S, bare, (KEYS[it.id] || KEYS.barracks).tones);
+  else if (typeof isPetItem === 'function' && isPetItem(it)) { const pc = petIcon(it); if (!pc) return null; x.drawImage(pc, 0, 0); } // a pet: its own picture
   else if (it.kind === 'prof' && enchIcon(x, S, it, bare)) { /* enchanting items */ }
   else return null;
   return c;
@@ -6438,7 +6457,7 @@ function stackKey(it) {
   if (it.kind === 'mat') return 'm' + it.id;
   if (it.kind === 'potion') return 'p' + it.id;
   if (it.kind === 'key') return 'k' + it.id;
-  if (it.kind === 'prof') return 'f' + it.id;
+  if (it.kind === 'prof') return typeof PET_DEF !== 'undefined' && PET_DEF[it.id] ? null : 'f' + it.id; // (pets never stack: each is its own)
   return null;
 }
 // gems and orbs stack to 10; materials and potions stack freely
@@ -8186,6 +8205,7 @@ function bossLoot(src, odds, dm, L, x, y) {
   if (src && BOSS_SRC[src] && BOSS_SRC[src].items.length && Math.random() < O[1] * dm) { const it = rollBossItem(src, P_.cls); dropAt(x, y, { item: it }); }
   { const f = typeof rollFormula === 'function' && rollFormula(odds, L); if (f) dropAt(x, y, { item: f }); } // a Superior enchanting Runic Script, now and then
   { const d = typeof rollDraft === 'function' && rollDraft(odds, L, src); if (d) dropAt(x, y, { item: d }); } // a Master's Draft (a Holy recipe), now and then
+  if (typeof petDropRoll === 'function') petDropRoll(src, x, y); // a rare pet (08za_pets.js)
 }
 // chests and bosses share one loot roller
 function rollLoot(C, L, x, y, src) {
@@ -8927,6 +8947,7 @@ function interact(o) {
       break;
     }
     case 'igate': useIllusionGate(o); break;
+    case 'kitten': catRescue(o); break; // Save the Cat (08zb_zoo.js)
     case 'fgate': log('The Weekend Faire is held on the game server, every Friday 18:00 to Sunday 23:59 (Amsterdam time).', '#ffc860'); break;
     case 'gboard': UI.openGoal(o); break; // the Community Goal board's window
     case 'ghgate': log('Guild Halls are kept on the game server: there this portal takes you to your guild\'s hall.', '#80c0ff'); break;
@@ -9286,6 +9307,7 @@ function openWorldChestRoll(o) {
   log(`You open the ${o.name}.`, '#e8c470');
   dropAt(o.x, o.y, { gold: Math.round(wchestGold(L, t) * rr(0.85, 1.15) * (1 + p.st.gold / 100) * bonusMul('gold')) });
   rollLoot(wchestLoot(t), L, o.x, o.y);
+  if (typeof petChestRoll === 'function') petChestRoll(o); // a rare pet (08za_pets.js)
   if (Math.random() < 0.5) dropAt(o.x, o.y, { item: { uid: uid(), kind: 'mat', id: pick(MONSTERS[pick(ZONES[o.zone].mons)].mats), qty: ri(1, 3) } });
 }
 
@@ -9795,7 +9817,7 @@ function faireTrail(e, id, dt) {
   }
 }
 // the Faire cosmetics and title of someone around you, from the server: "lantern|trail|title"
-function faireCosParse(v) { const a = typeof v === 'string' ? v.split('|') : [], b = /^(\d)\.(\d)$/.exec(a[3] || ''); return { lantern: FAIRE_LANTERNS[a[0]] ? a[0] : '', trail: FAIRE_TRAILS[a[1]] ? a[1] : '', title: a[2] === 'none' || FAIRE_TITLES[a[2]] ? a[2] : '', badge: b ? { c: +b[1], em: +b[2] } : null }; } // (badge: the guild's colour and emblem, from Guild Hall level 5)
+function faireCosParse(v) { const a = typeof v === 'string' ? v.split('|') : [], b = /^(\d)\.(\d)$/.exec(a[3] || ''); return { lantern: FAIRE_LANTERNS[a[0]] ? a[0] : '', trail: FAIRE_TRAILS[a[1]] ? a[1] : '', title: a[2] === 'none' || FAIRE_TITLES[a[2]] ? a[2] : '', badge: b ? { c: +b[1], em: +b[2] } : null, pet: typeof PET_TAGS !== 'undefined' && PET_TAGS[a[4]] ? a[4] : '' }; } // (badge: the guild's colour and emblem, from Guild Hall level 5)
 const FAIRE_ROLES = ['fmerchant', 'fcrier', 'fwheel', 'frange', 'fpit'];
 // the Wheel of Fortune's slices (the server rolls one by its weight; the wheel shows them in this order)
 const FAIRE_WHEEL = [
@@ -10204,7 +10226,7 @@ function tpCatalog() {
   for (const id of Object.keys(PROF_ITEMS)) if (/^(ore|herb)\d$/.test(id)) add(0, { kind: 'prof', id });
   const ENCH_T = ['ench', 'scroll', 'formula'], HIDE_T = ['leather', 'pelt', 'tpelt', 'scale', 'cloth', 'woven', 'twine'];
   const grpOf = id => { const D = PROF_ITEMS[id]; if (ENCH_T.includes(D.type) || /^rod\d$/.test(id)) return 4; if (HIDE_T.includes(D.type)) return 8; if (D.type === 'draft') return 9; if (D.type === 'bag') return 10; return 1; };
-  for (const id of Object.keys(PROF_ITEMS)) if (!/^(ore|herb|fish|giant)\d$/.test(id)) add(grpOf(id), { kind: 'prof', id });
+  for (const id of Object.keys(PROF_ITEMS)) if (!/^(ore|herb|fish|giant)\d$/.test(id) && PROF_ITEMS[id].type !== 'pet') add(grpOf(id), { kind: 'prof', id });
   for (const id of Object.keys(PROF_ITEMS)) if (/^(fish|giant)\d$/.test(id)) add(7, { kind: 'prof', id });
   for (const id of Object.keys(MATS)) add(2, { kind: 'mat', id });
   for (const gem of GEM_KEYS) for (let tier = 0; tier < GEM_TIERS.length; tier++) add(3, { kind: 'gem', gem, tier });
@@ -10863,6 +10885,142 @@ function buildMarket(map, reserved) {
   map.market = { x: TX + (x0 + x1) / 2, y: TY + (y0 + y1) / 2 };
 }
 
+// ===== The Cinderhallow Zoo Park (December 2026): north of the Market and Emberwright Hollow =====
+// A walled park (iron railings on a stone plinth) reached by its own road from the north-east road: through the gate,
+// an avenue to the fountain, a ring of paths round the lawn, and the enclosures round the ring: the tiger's (north),
+// the ravens' aviary (north-east), the wolves' run (south-east), the deer paddock (south), the foxes' den (north-west).
+// Benches, lamps, flower beds and trees along the paths. The Zookeeper stands inside the gate. Part of the town's safe
+// ground: no monsters. Built from the ground plan only, so the server and every page build the same. The pictures are
+// Blender (spr/zoo.webp: zoo_*); the animals are drawn like the pets (08za_pets.js: zooAnimals).
+// Room is left on the lawn and east of the ring for more enclosures later.
+const ZOO = { x0: 44, y0: -70, w: 39, h: 39 };   // (from the town's middle: its north-west corner, its size in tiles)
+const ZOO_GATE = { lx: 0, ly0: 19, ly1: 20 };     // the gateway in the west wall (the road comes in along game x)
+// the enclosures: their insides (lx0..lx1, ly0..ly1, in the park's own tiles), fence kind, ground, animals
+const ZOO_PENS = {
+  tiger: { lx0: 10, lx1: 28, ly0: 1, ly1: 7, fence: 'rail', ground: 1, animals: [['bigtiger', 1]] },
+  wolf: { lx0: 32, lx1: 37, ly0: 23, ly1: 37, fence: 'rail', ground: 0, animals: [['wolf', 3]] },
+  deer: { lx0: 10, lx1: 28, ly0: 32, ly1: 37, fence: 'wood', ground: 0, animals: [['deer', 3]] },
+  fox: { lx0: 1, lx1: 6, ly0: 2, ly1: 14, fence: 'wood', ground: 1, animals: [['fox', 2]] },
+  aviary: { lx0: 32, lx1: 35, ly0: 3, ly1: 6, fence: null, ground: 1, animals: [['raven', 4]] },
+};
+function zooT(lx, ly) { return [TOWN.x + ZOO.x0 + lx, TOWN.y + ZOO.y0 + ly]; }
+function zooAt(x, y) { const lx = Math.floor(x) - TOWN.x - ZOO.x0, ly = Math.floor(y) - TOWN.y - ZOO.y0; return lx >= 0 && ly >= 0 && lx < ZOO.w && ly < ZOO.h; }
+function zooPenAt(x, y) { const lx = Math.floor(x) - TOWN.x - ZOO.x0, ly = Math.floor(y) - TOWN.y - ZOO.y0; for (const k in ZOO_PENS) { const P = ZOO_PENS[k]; if (lx >= P.lx0 && lx <= P.lx1 && ly >= P.ly0 && ly <= P.ly1) return k; } return null; }
+function buildZoo(map, reserved) {
+  const { x0, y0, w, h } = ZOO, X0 = TOWN.x + x0, Y0 = TOWN.y + y0, I = (lx, ly) => map.idx(X0 + lx, Y0 + ly);
+  const inR = (x, y, m) => x >= X0 - m && x <= X0 + w - 1 + m && y >= Y0 - m && y <= Y0 + h - 1 + m;
+  const zoneOf = (x, y) => map.zone[map.idx(Math.floor(x), Math.floor(y))];
+  // the world chests and the herb and ore spots that stood here move out (in a spiral: the same in every page and the server)
+  const moveOut = (pred) => { for (const o of map.objects) if ((o.type === 'wchest' || o.type === 'node') && pred(o.x, o.y)) {
+    const z = o.type === 'node' ? zoneOf(o.x, o.y) : o.zone, ox = Math.floor(o.x), oy = Math.floor(o.y); map.block[map.idx(ox, oy)] = 0;
+    for (let k = 1; k < 3000; k++) {
+      const a = k * 2.39996, d = 6 + Math.sqrt(k) * 1.2, x = Math.floor(ox + Math.cos(a) * d), y = Math.floor(oy + Math.sin(a) * d);
+      if (!map.inb(x, y) || inR(x, y, 3) || zoneOf(x, y) !== z || map.block[map.idx(x, y)] || map.ground[map.idx(x, y)] === 9 || reserved[map.idx(x, y)]) continue;
+      if (map.objects.some(q => q !== o && Math.abs(q.x - x - 0.5) < 3 && Math.abs(q.y - y - 0.5) < 3)) continue;
+      o.x = x + 0.5; o.y = y + 0.5; map.block[map.idx(x, y)] = 1; break;
+    } } };
+  moveOut((x, y) => inR(x, y, 2));
+  // no monsters in or round the park: their camps here are given up (none of them is a zone's champion: checked)
+  map.zooGone = map.spawns.filter(sp => inR(sp.x, sp.y, 8)).map(sp => sp.type + (sp.named !== undefined ? '*' : ''));
+  map.spawns = map.spawns.filter(sp => sp.named !== undefined || !inR(sp.x, sp.y, 8));
+  // the road: west from the gateway until it meets a road (two tiles wide), cleared like the park
+  let rx = -1; for (; rx > -30; rx--) { const a = map.ground[I(rx, ZOO_GATE.ly0)], b = map.ground[I(rx, ZOO_GATE.ly1)]; if (a === 9 && b === 9) break; }
+  const roadX0 = rx + 1;
+  if (roadX0 < 0) { moveOut((x, y) => x >= X0 + roadX0 - 1 && x < X0 && y >= Y0 + ZOO_GATE.ly0 - 2 && y <= Y0 + ZOO_GATE.ly1 + 2); clearQuarter(map, reserved, x0 + roadX0, y0 + ZOO_GATE.ly0 - 1, x0 - 1, y0 + ZOO_GATE.ly1 + 1); }
+  for (let lx = roadX0; lx < 0; lx++) for (let ly = ZOO_GATE.ly0; ly <= ZOO_GATE.ly1; ly++) map.ground[I(lx, ly)] = 9;
+  // the park's land: cleared, safe ground, grass
+  clearQuarter(map, reserved, x0, y0, x0 + w - 1, y0 + h - 1, 0);
+  const sp = (k, v) => WA.ready ? propSprite(k, v) : null;
+  const put = (lx, ly, key, v, extra = {}, blk = true) => { if (blk) map.block[I(lx, ly)] = 1; map.addProp(Object.assign({ x: X0 + lx + 0.5, y: Y0 + ly + 0.5, kind: 'decor', spr: sp(key, v), tall: true, key }, extra)); };
+  const block = (lx, ly) => { map.block[I(lx, ly)] = 1; };
+  const paved = (lx, ly) => { map.ground[I(lx, ly)] = 8; };
+  // ---- the paths: the avenue from the gate, the ring round the lawn, the fountain's round plaza
+  for (let lx = 0; lx <= 30; lx++) for (const ly of [19, 20]) paved(lx, ly);
+  for (let lx = 8; lx <= 30; lx++) for (const ly of [9, 10, 29, 30]) paved(lx, ly);
+  for (let ly = 9; ly <= 30; ly++) for (const lx of [8, 9, 29, 30]) paved(lx, ly);
+  for (let ly = 14; ly <= 25; ly++) for (let lx = 14; lx <= 25; lx++) if (Math.hypot(lx + 0.5 - 19.5, ly + 0.5 - 20) <= 4.6) paved(lx, ly);
+  // spurs from the ring to the enclosures' fronts
+  for (let ly = 31; ly <= 31; ly++) for (const lx of [18, 19, 20]) paved(lx, ly);
+  for (let lx = 31; lx <= 31; lx++) for (const ly of [19, 20]) paved(lx, ly);
+  // ---- the perimeter: railing on the edges, piers at the corners and every sixth tile, the gateway
+  const pier = (lx, ly) => put(lx, ly, 'zoo_pier', 0);
+  for (let lx = 0; lx < w; lx++) for (const ly of [0, h - 1]) { if (lx % 6 === 0 || lx === w - 1) pier(lx, ly); else put(lx, ly, 'zoo_railx', (lx * 7 + ly) % 3 === 0 ? 1 : 0); }
+  for (let ly = 1; ly < h - 1; ly++) for (const lx of [0, w - 1]) {
+    if (lx === 0 && ly >= ZOO_GATE.ly0 - 1 && ly <= ZOO_GATE.ly1 + 1) continue;
+    if (ly % 6 === 0) pier(lx, ly); else put(lx, ly, 'zoo_raily', (ly * 5 + lx) % 3 === 0 ? 1 : 0);
+  }
+  // the gate: its piers stand on the tiles either side of the two-tile way in
+  block(0, ZOO_GATE.ly0 - 1); block(0, ZOO_GATE.ly1 + 1);
+  map.addProp({ x: X0 + 0.5, y: Y0 + ZOO_GATE.ly1 + 1.5, kind: 'decor', spr: sp('zoo_gate', 0), tall: true, house: { x: X0 + 0.5, y: Y0 + ZOO_GATE.ly0 + 1 } });
+  for (const ly of [ZOO_GATE.ly0 - 1, ZOO_GATE.ly1 + 1]) map.lights.push({ x: X0 + 0.5, y: Y0 + ly + 0.5, r: 4.2, col: '#ffb868' });
+  // ---- the enclosures: fences, their ground, and what is inside (all of an enclosure's inside is closed to people)
+  const fenceRun = (kind, lx0, ly0, lx1, ly1) => { // a straight fence along x (ly0 === ly1) or along y, piers / posts at its ends and every 6
+    const alongX = ly0 === ly1, n = alongX ? lx1 - lx0 : ly1 - ly0;
+    for (let k = 0; k <= n; k++) {
+      const lx = alongX ? lx0 + k : lx0, ly = alongX ? ly0 : ly0 + k; if (map.block[I(lx, ly)] && map.props.some(p => Math.floor(p.x) === X0 + lx && Math.floor(p.y) === Y0 + ly)) continue;
+      const end = k === 0 || k === n || k % 6 === 0;
+      if (kind === 'rail') { if (end) pier(lx, ly); else put(lx, ly, alongX ? 'zoo_railx' : 'zoo_raily', (lx + ly) % 4 === 0 ? 1 : 0); }
+      else { if (end) put(lx, ly, 'zoo_wpost', 0); else put(lx, ly, alongX ? 'zoo_woodx' : 'zoo_woody', 0); }
+    }
+  };
+  for (const k in ZOO_PENS) { const P = ZOO_PENS[k]; for (let ly = P.ly0; ly <= P.ly1; ly++) for (let lx = P.lx0; lx <= P.lx1; lx++) { map.ground[I(lx, ly)] = P.ground; block(lx, ly); } }
+  // tiger: railing along its south side and its two ends (the park's wall is its north side)
+  fenceRun('rail', 9, 8, 29, 8); fenceRun('rail', 9, 1, 9, 8); fenceRun('rail', 29, 1, 29, 8);
+  // wolves: railing along the west and north (the park's walls close the rest)
+  fenceRun('rail', 31, 22, 37, 22); fenceRun('rail', 31, 22, 31, 37);
+  // deer: a wooden fence along the north and the ends
+  fenceRun('wood', 9, 31, 29, 31); fenceRun('wood', 9, 31, 9, 37); fenceRun('wood', 29, 31, 29, 37);
+  // foxes: a wooden fence along the east and south
+  fenceRun('wood', 7, 1, 7, 15); fenceRun('wood', 1, 15, 7, 15);
+  // the furnishings inside (anchors at a tile's middle; bigger pieces are drawn about their middle tile)
+  const inside = (lx, ly, key, v, extra) => put(lx, ly, key, v, extra || {}, false);
+  inside(13, 3, 'zoo_rocks', 0);
+  // (the pool is flat: drawn with the floor)
+  map.addProp({ x: X0 + 20.5, y: Y0 + 4.0, kind: 'decor', spr: sp('zoo_pool', 0), flat: true });
+  inside(25, 5, 'zoo_log', 0); inside(17, 6, 'zoo_perch', 0); inside(26, 2, 'zoo_boulder', 1);
+  map.addProp({ x: X0 + 11.5, y: Y0 + 6.5, kind: 'decor', spr: buildDecor('oak', 3), tall: true }); map.addProp({ x: X0 + 27.5, y: Y0 + 6.5, kind: 'decor', spr: buildDecor('oak2', 1), tall: true });
+  inside(23, 2, 'zoo_rocks', 0); inside(11, 3, 'zoo_boulder', 0); inside(16, 2, 'zoo_boulder', 1);
+  for (const [lx, ly, v] of [[15, 3, 2], [18, 1, 0]]) map.addProp({ x: X0 + lx + 0.5, y: Y0 + ly + 0.5, kind: 'decor', spr: buildDecor('bush', v), tall: true });
+  // tall grass over the enclosures' ground (on free tiles only: a fixed pattern, the same everywhere)
+  for (const k of ['tiger', 'wolf', 'deer', 'fox']) { const P = ZOO_PENS[k];
+    for (let ly = P.ly0; ly <= P.ly1; ly++) for (let lx = P.lx0; lx <= P.lx1; lx++) {
+      const hsh = ((lx * 73856093) ^ (ly * 19349663) ^ (k.length * 83492791)) >>> 0; if (hsh % 100 > (k === 'deer' ? 22 : 16)) continue;
+      if (map.props.some(p => Math.abs(p.x - (X0 + lx + 0.5)) < 1.2 && Math.abs(p.y - (Y0 + ly + 0.5)) < 1.2 && !(p.key === 'zoo_tuft'))) continue;
+      map.addProp({ x: X0 + lx + 0.5 + ((hsh >> 8) % 7 - 3) * 0.06, y: Y0 + ly + 0.5 + ((hsh >> 12) % 7 - 3) * 0.06, kind: 'decor', spr: sp('zoo_tuft', (hsh >> 4) % 3), tall: false, key: 'zoo_tuft' });
+    } }
+  // the aviary: its back half behind the birds, its front half before them (both drawn about the dome's middle)
+  { const cx = X0 + 34, cy = Y0 + 5;
+    map.addProp({ x: cx - 1.6, y: cy - 1.6, kind: 'decor', spr: sp('zoo_aviary_b', 0), tall: false, house: { x: cx, y: cy } });
+    map.addProp({ x: cx + 1.6, y: cy + 1.6, kind: 'decor', spr: sp('zoo_aviary_f', 0), tall: true, house: { x: cx, y: cy } }); }
+  // wolves: a shelter, rocks, pines, a log
+  inside(35, 34, 'zoo_shelter', 0); inside(33, 25, 'zoo_boulder', 0); inside(36, 28, 'zoo_rocks', 0); inside(33, 31, 'zoo_log', 0);
+  for (const [lx, ly, v] of [[36, 24, 0], [33, 36, 2], [36, 31, 1]]) map.addProp({ x: X0 + lx + 0.5, y: Y0 + ly + 0.5, kind: 'decor', spr: buildDecor('pine', v), tall: true });
+  // deer: a hay rack, a trough, an oak
+  inside(14, 34, 'zoo_hay', 0); inside(22, 35, 'zoo_trough', 0); map.addProp({ x: X0 + 26.5, y: Y0 + 35.5, kind: 'decor', spr: buildDecor('oak', 5), tall: true }); map.addProp({ x: X0 + 11.5, y: Y0 + 36.5, kind: 'decor', spr: buildDecor('oak2', 4), tall: true });
+  // foxes: the den, a log, bushes
+  inside(3, 6, 'zoo_den', 0); inside(4, 11, 'zoo_log', 0); for (const [lx, ly, v] of [[2, 2, 0], [5, 13, 2]]) map.addProp({ x: X0 + lx + 0.5, y: Y0 + ly + 0.5, kind: 'decor', spr: buildDecor('bush', v), tall: true });
+  // ---- the signs before each enclosure
+  for (const [lx, ly, v] of [[19, 11, 0], [31, 26, 1], [20, 28, 3], [8, 11, 2], [31, 8, 4]]) { if (map.block[I(lx, ly)]) continue; put(lx, ly, 'zoo_sign', v); }
+  // ---- the fountain in the plaza (3 x 3 tiles)
+  for (let ly = 19; ly <= 21; ly++) for (let lx = 18; lx <= 20; lx++) block(lx, ly);
+  map.addProp({ x: X0 + 19.5, y: Y0 + 20.5, kind: 'decor', spr: sp('zoo_fountain', 0), tall: true });
+  // ---- lamps at the ring's corners, along the avenue and round the plaza
+  for (const [lx, ly] of [[7, 8], [31, 8], [7, 31], [31, 31], [4, 18], [4, 21], [13, 18], [13, 22], [26, 18], [26, 22]]) {
+    if (map.block[I(lx, ly)]) continue; put(lx, ly, 'zoo_lamp', 0); map.lights.push({ x: X0 + lx + 0.5, y: Y0 + ly + 0.5, r: 4.4, col: '#ffc070' });
+  }
+  // ---- the lawn: trees, flower beds, benches facing the paths, bins
+  for (const [lx, ly, t, v] of [[12, 13, 'oak', 0], [26, 13, 'oak2', 2], [12, 26, 'oak', 4], [26, 26, 'oak2', 3], [34, 14, 'oak', 1], [3, 32, 'oak', 2], [5, 26, 'oak2', 5]]) {
+    if (map.block[I(lx, ly)]) continue; block(lx, ly); map.addProp({ x: X0 + lx + 0.5, y: Y0 + ly + 0.5, kind: 'decor', spr: buildDecor(t, v), tall: true });
+  }
+  for (const [lx, ly, v] of [[16, 12, 0], [22, 12, 1], [16, 27, 2], [22, 27, 3], [11, 17, 1], [11, 23, 0], [27, 17, 2], [27, 23, 3], [34, 17, 0], [3, 24, 2]]) { if (!map.block[I(lx, ly)]) put(lx, ly, 'zoo_flowers', v, { tall: false }); }
+  for (const [lx, ly, v] of [[19, 11, 0], [15, 28, 0], [23, 28, 0], [10, 15, 1], [10, 25, 1], [28, 15, 1], [28, 25, 1], [35, 19, 1], [2, 22, 0], [5, 17, 0]]) { if (!map.block[I(lx, ly)]) put(lx, ly, 'zoo_bench', v, { tall: false }); }
+  for (const [lx, ly] of [[7, 22], [31, 21], [17, 31], [21, 8]]) if (!map.block[I(lx, ly)]) put(lx, ly, 'zoo_bin', 0, { tall: false });
+  // ---- people: the Zookeeper inside the gate, the kitten's tree on the lawn by the keeper's corner (Save the Cat)
+  { const [x, y] = zooT(3, 22); block(3, 22); map.objects.push({ type: 'npc', role: 'zookeeper', x: x + 0.5, y: y + 0.5, name: 'Zookeeper Ambrose', title: 'Cinderhallow Zoo', r: 2 }); }
+  { const [x, y] = zooT(4, 29); block(4, 29); map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor('oak', 2), tall: true, catTree: true }); map.objects.push({ type: 'kitten', x: x + 0.5, y: y + 0.5, r: 1.6, name: 'An old oak' }); }
+  map.zoo = { x: X0 + w / 2, y: Y0 + h / 2, gate: { x: X0 + 0.5, y: Y0 + ZOO_GATE.ly1 } };
+}
+
 // ===== Rendering =====
 let cv, ctx, lc, lctx, vign;
 const SQ2 = Math.SQRT2;
@@ -11040,6 +11198,8 @@ function render() {
   for (const m of G.monsters) { const s = toScreen(m.x, m.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 40 || s.y > b + 200) continue; DRAW.push({ d: m.x + m.y, k: 2, o: m }); }
   DRAW.push({ d: p.x + p.y, k: 3, o: p });
   for (const a of wildHere(map)) { const s = toScreen(a.x, a.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 80 || s.y > b + 120) continue; DRAW.push({ d: a.x + a.y, k: 6, o: a }); } // wildlife (07zb_animals.js)
+  for (const a of zooAnimals(map)) { const s = toScreen(a.x, a.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 120 || s.y > b + 120) continue; DRAW.push({ d: a.x + a.y, k: 6, o: a }); } // the zoo's animals (08zb_zoo.js)
+  for (const a of petsHere(map)) { const s = toScreen(a.x, a.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 80 || s.y > b + 120) continue; DRAW.push({ d: a.x + a.y, k: 6, o: a }); } // pets (08za_pets.js)
   if (p.picking && p.picking.station && !p.picking.station.fixed) DRAW.push({ d: p.picking.station.x + p.picking.station.y, k: 5, o: p.picking.station });
   for (const rp of remotePlayersHere()) { const s = toScreen(rp.x, rp.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 40 || s.y > b + 200) continue; DRAW.push({ d: rp.x + rp.y, k: 4, o: rp }); }
   DRAW.sort((a, b2) => a.d - b2.d);
@@ -13113,6 +13273,7 @@ function drawWild(o) {
   if (o.z > 0.15) { // a flying crow's shadow stays on the ground, fainter the higher it goes
     ctx.globalAlpha = Math.max(0, 0.35 - o.z * 0.06); ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(s.x, s.y, 7, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
   }
+  if (o.sc) { ctx.drawImage(sp.c, Math.round(s.x - sp.ax * o.sc), Math.round(s.y - sp.ay * o.sc - lift), sp.c.width * o.sc, sp.c.height * o.sc); return; }
   ctx.drawImage(sp.c, Math.round(s.x - sp.ax), Math.round(s.y - sp.ay - lift));
 }
 
@@ -13276,6 +13437,7 @@ const UI = {
         <div class="tt-row"><span>On failure</span><b style="color:#ff8060">item loses 1 level</b></div>
         <div class="tt-hint">Drag onto gear to see your exact chance.</div>`;
     }
+    if (isPetItem(it)) { const D = PROF_ITEMS[it.id], out = petOut(P_) === it; return `<div class="tt-name" style="color:${D.col}">${esc(D.name)}</div><div class="tt-sub">Pet${out ? ' · <span style="color:#9fe0a0">with you now</span>' : ''}</div><div class="tt-desc">${D.desc}</div><div class="tt-sub">Tradeable · Merchants do not buy pets</div>`; }
     if (it.kind === 'prof') { const D = PROF_ITEMS[it.id] || { name: it.id, desc: '', value: 1 }; return `<div class="tt-name" style="color:${D.col}">${esc(D.name)}</div><div class="tt-sub">${PROF_TYPE_LABEL(it.id, D)} · Tier ${D.tier}</div><div class="tt-desc">${D.desc}${D.type === 'cons' ? '<br><i>Click to use.</i>' : D.type === 'scroll' ? '<br><i>Click it, then click the piece of gear to enchant (or drag it onto the gear).</i>' : D.type === 'formula' || D.type === 'draft' ? ((P_.formulas || []).includes(D.recipe) ? '<br><i style="color:#ff8060">You already know it.</i>' : '<br><i>Click to learn it.</i>') : D.type === 'bag' ? '' : ''}</div><div class="tt-sub">Sells for ${D.value} gold each${it.qty > 1 ? ' · ×' + it.qty : ''}</div>`; }
     if (it.kind === 'mat') return `<div class="tt-name" style="color:#d8c8a0">${MATS[it.id].name}</div><div class="tt-sub">Material</div><div class="tt-desc">Taken from the creatures of the wild. Wanted by quest-givers and merchants.</div><div class="tt-val">Sell: ${matValue(it)}g each</div>`;
     if (it.kind === 'key') { const KY = KEYS[it.id] || KEYS.barracks, D = DUNGEONS[keyDungeon(it.id in KEYS ? it.id : 'barracks')];
@@ -13638,6 +13800,7 @@ const UI = {
     if (o.role === 'arena') { UI.openArena(o); return; }
     if (o.role === 'steward') { UI.openHall(o); return; }
     if (o.role === 'tradepost') { UI.openTradePost(o); return; }
+    if (o.role === 'zookeeper' || o.role === 'catgirl') { UI.openZoo(o); return; }
     if (FAIRE_ROLES.includes(o.role)) { UI.openFaire(o); return; }
     G.towerNpc = null; G.questNpc = o.role === 'quest' || o.role === 'dquest' || o.role === 'vquest' ? o : null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
     if (o.role === 'shop' || o.role === 'provisioner') { G.vendor = o; UI.vTab = 'sale'; UI.close('dialog'); UI.open('vendor'); UI.open('bag'); return; }
@@ -14553,6 +14716,7 @@ function PROF_TYPE_LABEL(id, D) {
     bar: 'Ingot', leather: 'Leather', pelt: 'Pelt', tpelt: 'Tanned pelt', scale: 'Drakescale', cloth: 'Cloth', woven: 'Woven cloth', twine: 'Twine', supply: 'Supplies', reagent: 'Stain', bag: 'Bag' };
   if (D.type === 'tool') return /^rod\d$/.test(id) ? 'Enchanting tool' : 'Tool';
   if (D.type === 'bag') return `Bag · ${D.size} slots`;
+  if (D.type === 'pet') return 'Pet';
   return T[D.type] || 'Consumable';
 }
 // ---------- Inventory actions ----------
@@ -15048,6 +15212,13 @@ function chatCommand(text) {
     case 'announce': case 'ann': if (need(3)) { const t = text.replace(/^\/\S+\s*/, ''); if (!t) log('Usage: /announce <message>', '#ff8060'); else sendAnnouncement(t, 20); } break;
     case 'gold': if (need(3)) { const amt = parseInt(args[0], 10); const i = args[1] ? findChar(args[1]) : G.charIdx; if (!(amt > 0) || i < 0) log('Usage: /gold <amount> [character name]', '#ff8060'); else staffGold(i, amt); } break;
     case 'god': if (need(3)) toggleGod(); break;
+    case 'pet': if (need(3)) { // /pet <tiger|wolfpup|fox|cat> [tabby|ginger|grey|black] [player]
+      const id = petIdFrom(args[0], args[1]), rest = args.slice(args[0] && String(args[0]).toLowerCase() === 'cat' && PET_DEF['pet_cat' + String(args[1] || '').toLowerCase()] ? 2 : 1), who = rest.join(' ').trim();
+      if (!id) { log('Usage: /pet <tiger | wolfpup | fox | cat> [tabby | ginger | grey | black] [player name]', '#ff8060'); break; }
+      if (!who || who.toLowerCase() === P_.name.toLowerCase()) staffSpawnSelf({ cat: 'pet', pet: id }, false);
+      else if (window.SRV && window.SRV.token && window.SRV.token()) staffNet('give', who, null, { item: { kind: 'mat', id: 'petgift', pet: id, qty: 1 } }); // (the gift is turned into the pet by the game server)
+      else { const i = findChar(who); if (i < 0) log(`No character called ${who}.`, '#ff8060'); else deliverItem('char:' + i, petItem(id)); }
+    } break;
     case 'exp': if (need(3)) { const amt = parseInt(args[0], 10); if (!(amt > 0)) log('Usage: /exp <amount>', '#ff8060'); else { P_.expBank = (P_.expBank || 0) + amt; log(`Added ${fmt(amt)} EXP to spend.`, '#f0c040'); UI.refreshChar(); saveGame(); } } break;
     case 'level': if (need(3)) { const L = parseInt(args[0], 10); const i = args[1] ? findChar(args.slice(1).join(' ')) : G.charIdx; if (!(L >= 1) || i < 0) log('Usage: /level <1-100> [character name]', '#ff8060'); else staffSetLevel(i, L); } break;
     case 'kick': case 'ban': case 'unban': case 'mute': case 'unmute':
@@ -15124,6 +15295,7 @@ function staffMakeItem(sp) {
   if (sp.cat === 'gem') return { uid: uid(), kind: 'gem', gem: GEMS[sp.gem] ? sp.gem : GEM_KEYS[0], tier: clamp(sp.gtier | 0, 0, 5), qty: q };
   if (sp.cat === 'potion') return { uid: uid(), kind: 'potion', id: sp.pot, qty: q };
   if (sp.cat === 'key') return { uid: uid(), kind: 'key', id: sp.key || 'barracks', qty: q };
+  if (sp.cat === 'pet') return PET_DEF[sp.pet] ? petItem(sp.pet) : null;
   return { uid: uid(), kind: 'mat', id: sp.mat, qty: q };
 }
 function deliverItem(target, it) {
@@ -16902,6 +17074,8 @@ function placeProfNodes(map) {
   buildVerdrathGate(map); // (the very last thing placed: nothing else in the world moves)
   if (typeof joinRoads === 'function') joinRoads(map); // (then the roads are joined up: only road ground and landscape decor change)
   if (typeof buildMarket === 'function') buildMarket(map, map.reserved || new Uint8Array(map.w * map.h)); // (Cinderhallow Market, after all the rest is placed: nothing else in the world moves)
+  if (typeof buildZoo === 'function') buildZoo(map, map.reserved || new Uint8Array(map.w * map.h)); // (the Zoo Park, north of the Market: 06n_zoo.js)
+  if (typeof placeElsie === 'function') placeElsie(map); // (Elsie, who lost her kitten: 08zb_zoo.js)
   if (typeof buildTownLife === 'function') buildTownLife(map); // (and the town's gardens, water and lanterns: town ground only)
   if (typeof buildHollowLife === 'function') buildHollowLife(map); // (and Emberwright Hollow's gardens: its own ground only)
   if (typeof tlFixStalls === 'function') tlFixStalls(map); // (merchants behind their stalls' counters)
@@ -17125,6 +17299,7 @@ function finishCraft(r) {
 function useProfItem(i) {
   const p = P_, it = p.bag[i], D = it && PROF_ITEMS[it.id]; if (!D) return false;
   if (D.type === 'scroll') { if (typeof UI.openEnScroll === 'function' && typeof document !== 'undefined') UI.openEnScroll(it.uid); return true; } // choose the gear piece to enchant (in the player's own window)
+  if (D.type === 'pet') return togglePet(i); // call a pet out or send it home (08za_pets.js)
   if (D.type === 'formula') return learnFormula(i);
   if (D.type === 'draft') return learnDraft(i);
   if (D.type !== 'cons') return false;
@@ -17636,6 +17811,19 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-18b', date: '18 December 2026', title: 'Pets, and the Cinderhallow Zoo Park',
+    items: [
+      'Pets! A pet is a companion that follows you everywhere you go: it walks at your heels, runs to keep up, wanders round you when you stand still, and sits down beside you when you rest. Everyone can see everyone\'s pet. Pets never fight and cannot be harmed — they are just for showing off.',
+      'Click a pet in your bag to call it to your side, and click it again to send it home. One pet can be out at a time. A pet goes home by itself if it leaves your bag.',
+      'Pets can be traded to other players and kept in your stash. Merchants do not buy them.',
+      'The first pets are a house cat in four coats (tabby, ginger, grey and black), the Red Fox, the Wolf Pup and the Tiger Cub. They are made from real, fully animated animal models with real fur.',
+      'The house cats are the reward for a new quest, Save the Cat: little Elsie in Cinderhallow has lost her kitten Pip. Find him, bring him home, and choose a kitten of your own. One per character.',
+      'The Red Fox, the Wolf Pup and the Tiger Cub are very rare finds: the fox from the world bosses and from the Gold, Platinum and Ebony strongboxes of Greenwood Vale, the wolf pup from the lords of the Frostbound Halls and the Rimebound Caverns, and the tiger cub — rarest of all — from the master of the Crownfall Palace.',
+      'The Cinderhallow Zoo Park has opened north of the Market, reached by its own road off the north-east road: an iron-railed park with a gated entrance, an avenue to a fountain, paths, lamps, benches, flower beds and trees, and its animals in their enclosures — a tiger among the rocks by her pool, wolves in their run, foxes at their den, deer in the paddock and ravens in a great domed aviary. Zookeeper Ambrose stands inside the gate.',
+      'The Zoo Park is part of the town: no monsters roam there. The monster camps that stood on its ground have gone.',
+    ],
+  },
   {
     id: '2026-12-18a', date: '18 December 2026', title: 'Crownfall Palace, rebuilt',
     items: [
@@ -18779,6 +18967,7 @@ function sellBagItem(i) {
   const p = P_, it = p.bag[i]; if (!it) return;
   if (!nearMerchant(SELLERS)) { log('You need to be at a merchant to sell.', '#ff6040'); return; }
   if (it.trial) { log('Trial Tower rewards cannot be sold.', '#ff8060'); return; }
+  if (isPetItem(it)) { log('Merchants do not buy pets. Trade it to another player instead.', '#ff8060'); return; }
   const v = sellValue(it);
   p.gold += v; p.bag[i] = null; soldToMerchant(p, it, v); barterGain(p, 1); if (UI.open_.vendor) UI.refreshVendor(); log(`Sold ${itemName(it)}${it.qty > 1 ? ' x' + it.qty : ''} for ${v} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
@@ -18789,7 +18978,7 @@ function sellJunk() {
 }
 function sellMats() {
   const p = P_; if (!nearMerchant(SELLERS)) return;
-  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; soldToMerchant(p, it, matValue(it) * it.qty * (1 + barterBonus(p))); p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && !['cons', 'trophy', 'ench', 'tool', 'scroll', 'formula', 'draft', 'supply'].includes(PROF_ITEMS[it.id].type)) { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; soldToMerchant(p, it, PROF_ITEMS[it.id].value * it.qty * (1 + barterBonus(p))); p.bag[i] = null; } });
+  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; soldToMerchant(p, it, matValue(it) * it.qty * (1 + barterBonus(p))); p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && !['cons', 'trophy', 'ench', 'tool', 'scroll', 'formula', 'draft', 'supply', 'pet'].includes(PROF_ITEMS[it.id].type)) { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; soldToMerchant(p, it, PROF_ITEMS[it.id].value * it.qty * (1 + barterBonus(p))); p.bag[i] = null; } });
   g = Math.round(g * (1 + barterBonus(p))); p.gold += g; if (UI.open_.vendor) UI.refreshVendor(); barterGain(p, Math.ceil(n / 5)); log(`Sold ${n} materials for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
 function stashTake(i) {
@@ -18891,7 +19080,7 @@ function socketByUid(u, gemUid) { const it = itemByUid(u); if (it) return trySoc
 // use a thing in the world (chest, crate, ore vein, herb, waystone...) by its place in the map's object list
 function interactObj(i) {
   const p = P_, o = G.map.objects[i]; if (!o || p.dead) return;
-  if (!['chest', 'wchest', 'node', 'waystone', 'portal', 'solo', 'exit', 'fgate', 'vgate'].includes(o.type)) return; // (NPCs, stash and stations only open windows)
+  if (!['chest', 'wchest', 'node', 'waystone', 'portal', 'solo', 'exit', 'fgate', 'vgate', 'kitten'].includes(o.type)) return; // (NPCs, stash and stations only open windows)
   if (dist(p, o) > (o.r || 1.8) + 1.2) return; // must be next to it
   interact(o);
 }
@@ -18932,7 +19121,7 @@ const ACT_ARGS = {
   useProfItem: ['bag'], extractAtJeweler: ['uid'], upgradeByUid: ['uid', 'uid'], socketByUid: ['uid', 'uid'],
   takeLoot: ['int'], lootAll: [], acceptQuest: ['id'], completeQuest: ['id'], trainApply: ['pend', 'bool'], resetTrainingPaid: [],
   staffGodToggle: [], staffOhkToggle: [], staffGoldSelf: ['int9'], staffLevelSelf: ['int'], staffEditSelf: ['obj'], staffSpawnSelf: ['obj', 'bool'], staffTeleportTo: ['num', 'num'],
-  interactObj: ['int9'], useGate: ['id'], travelToWs: ['id'], startRecall: [], cancelRecall: [], craftById: ['id', 'int'], stopCraft: [], openShop: ['int'], buyStockAt: ['int', 'int'],
+  catQuest: ['id', 'id'], interactObj: ['int9'], useGate: ['id'], travelToWs: ['id'], startRecall: [], cancelRecall: [], craftById: ['id', 'int'], stopCraft: [], openShop: ['int'], buyStockAt: ['int', 'int'],
 };
 const ACT = {};
 // the real functions are kept here; the names now point at a wrapper that asks the server in server play
@@ -19002,7 +19191,7 @@ acceptQuest = makeRemote('acceptQuest');
 completeQuest = makeRemote('completeQuest');
 ACT.trainApply = trainApply; trainApply = makeRemote('trainApply');
 ACT.resetTrainingPaid = resetTrainingPaid; resetTrainingPaid = makeRemote('resetTrainingPaid');
-ACT.interactObj = interactObj; ACT.travelToWs = travelToWs; ACT.craftById = craftById; ACT.stopCraft = stopCraft; ACT.openShop = openShop; ACT.buyStockAt = buyStockAt;
+ACT.catQuest = catQuest; catQuest = makeRemote('catQuest'); ACT.interactObj = interactObj; ACT.travelToWs = travelToWs; ACT.craftById = craftById; ACT.stopCraft = stopCraft; ACT.openShop = openShop; ACT.buyStockAt = buyStockAt;
 interactObj = makeRemote('interactObj'); travelToWs = makeRemote('travelToWs'); craftById = makeRemote('craftById'); stopCraft = makeRemote('stopCraft'); openShop = makeRemote('openShop'); buyStockAt = makeRemote('buyStockAt');
 ACT.startRecall = startRecall; startRecall = makeRemote('startRecall');
 // (Esc asks whether there was a recall to cancel: in server play the answer is what the server last said)
@@ -19029,7 +19218,7 @@ staffGodToggle = makeRemote('staffGodToggle'); staffOhkToggle = makeRemote('staf
     if (o && o.type === 'ghgate') return GR.ghGo(); // the Guild Hall Portal in the Guild Quarter: the way to your guild's hall
     if (o && (o.type === 'tdoor' || o.type === 'gboard')) return interact0(o); // (the Community Goal board: its window opens here too) // the Trial Tower's door: the Keeper's window opens here
     if (o && ['npc', 'stash', 'station', 'waystone'].includes(o.type)) { if (o.type === 'waystone' && !P_.ws.includes(o.id)) interactObj(ix(o)); return interact0(o); } // windows open here
-    if (o && ['chest', 'wchest', 'node', 'portal'].includes(o.type)) return interactObj(ix(o));
+    if (o && ['chest', 'wchest', 'node', 'portal', 'kitten'].includes(o.type)) return interactObj(ix(o));
     if (o && o.type === 'solo') { // a solo dungeon: confirm here, the server checks and uses the key
       const D = DUNGEONS[o.dungeon], KY = KEYS[D.key];
       if (!countIn(P_.bag, 'k' + D.key)) { const [lo, hi] = keyWindow(D.key); log(`The way down is sealed. You need ${KY.name} — they drop from monsters of level ${lo} to ${hi}.`, '#ff8060'); return; }
@@ -20958,6 +21147,221 @@ UI.pwDetail = function () {
   $('pwMake').onclick = () => craftRecipe(r, qOf());
   $('pwAll').onclick = () => craftRecipe(r, maxCraft(P_, r));
 };
+
+// ===== Pets (December 2026): companions that follow their owner everywhere; for show only =====
+// A pet is an item (a profession item of type 'pet', so it trades, stacks never, and goes in the stash like any other).
+// Use it to call the pet out; use it again (or use another) to send it home. One pet out at a time.
+// Pets never fight, never take damage, never block anyone and give nothing: they are pictures, like the wildlife.
+// The pet that is out is kept in the character's look (cos.pet: the item's id); it only counts while that item is in
+// the bag, so a pet traded away, stored or destroyed goes home by itself. Everyone sees everyone's pet: the game server
+// sends it with the player's look (the fifth part of the look tag), and each browser walks it behind its owner.
+// The models: AnimalAnimator.com (CC-BY), grown fur and coats added in Blender (spr/pets.webp, keys pet_<tag>_<pose>_<dir>).
+const PET_DEF = {
+  pet_cattabby: { tag: 'cattabby', name: 'Tabby Cat', col: '#e6d2a6', sit: true, walk: 0.58, run: 0.85, gap: 1.2 },
+  pet_catginger: { tag: 'catginger', name: 'Ginger Cat', col: '#f0b070', sit: true, walk: 0.58, run: 0.85, gap: 1.2 },
+  pet_catgrey: { tag: 'catgrey', name: 'Grey Cat', col: '#b8c4d0', sit: true, walk: 0.58, run: 0.85, gap: 1.2 },
+  pet_catblack: { tag: 'catblack', name: 'Black Cat', col: '#a8a0b8', sit: true, walk: 0.58, run: 0.85, gap: 1.2 },
+  pet_fox: { tag: 'fox', name: 'Red Fox', col: '#ff9b5a', sit: false, walk: 0.68, run: 1.0, gap: 1.3 },
+  pet_wolfpup: { tag: 'wolfpup', name: 'Wolf Pup', col: '#a8c8ff', sit: true, walk: 0.8, run: 1.15, gap: 1.4 },
+  pet_tiger: { tag: 'tiger', name: 'Tiger Cub', col: '#ffb347', sit: false, walk: 1.15, run: 1.7, gap: 1.8 },
+};
+const PET_TAGS = {}; for (const id in PET_DEF) PET_TAGS[PET_DEF[id].tag] = id;
+// who can walk behind a player: the pets, and Pip the kitten while you take him home (Save the Cat: 08zb_zoo.js)
+const PET_FOLLOW = {}; for (const id in PET_DEF) PET_FOLLOW[PET_DEF[id].tag] = PET_DEF[id];
+PET_FOLLOW.kitten = { tag: 'cattabby', name: 'Pip', sit: true, walk: 0.45, run: 0.65, gap: 1.0, sc: 0.75 }; PET_TAGS.kitten = 'kitten';
+const PET_WHERE = {
+  pet_cattabby: 'The reward for "Save the Cat".', pet_catginger: 'The reward for "Save the Cat".', pet_catgrey: 'The reward for "Save the Cat".', pet_catblack: 'The reward for "Save the Cat".',
+  pet_fox: 'A rare find: world bosses, and the strongboxes of Greenwood Vale.', pet_wolfpup: 'A rare find: the lords of the Frostbound Halls and the Rimebound Caverns.', pet_tiger: 'A very rare find: the master of the Crownfall Palace.',
+};
+for (const id in PET_DEF) PROF_ITEMS[id] = { name: PET_DEF[id].name, type: 'pet', tier: 1, col: PET_DEF[id].col, value: 0, pet: PET_DEF[id].tag,
+  desc: `A companion. Click it to call it to your side; click it again to send it home. It follows you wherever you go and everyone can see it. It never fights.<br><span style="color:#a89878">${PET_WHERE[id]}</span>` };
+function isPetItem(it) { return !!(it && it.kind === 'prof' && PET_DEF[it.id]); }
+function petItem(id) { return { uid: uid(), kind: 'prof', id, qty: 1 }; }
+// the pet a character has out: the item, while it is in their bag
+function petOut(p) { const u = p && p.cos && p.cos.pet; if (!u || !Array.isArray(p.bag)) return null; const it = p.bag.find(x => x && x.uid === u); return isPetItem(it) ? it : null; }
+function petTagOf(p) { const it = petOut(p); return it ? PET_DEF[it.id].tag : typeof catStage === 'function' && catStage(p) === 2 ? 'kitten' : ''; }
+// call out / send home (from useProfItem: an action, so in server play the server does it)
+function togglePet(i) {
+  const p = P_, it = p.bag[i]; if (!isPetItem(it)) return false;
+  const F = faireOf(p), D = PET_DEF[it.id];
+  if (F.pet === it.uid) { F.pet = ''; log(`Your ${D.name} goes home.`, D.col); }
+  else { F.pet = it.uid; log(`Your ${D.name} comes to your side.`, D.col); sfx('click', 0.5); }
+  UI.refreshBag(); saveGame(); return true;
+}
+// a rare pet from a boss or chest (each player's own roll, like the rest of their loot)
+const PET_DROPS = { group_frost: ['pet_wolfpup', 1 / 1000], solo_rime: ['pet_wolfpup', 1 / 1000], group_palace: ['pet_tiger', 1 / 5000] };
+function petDropRoll(src, x, y) {
+  let e = src && PET_DROPS[src]; if (!e && src && /^wboss\d+$/.test(src)) e = ['pet_fox', 1 / 1000];
+  if (e && Math.random() < e[1]) petDropped(e[0], x, y);
+}
+function petChestRoll(o) { if (o && o.zone === 0 && (o.tier | 0) >= 3 && Math.random() < 1 / 2000) petDropped('pet_fox', o.x, o.y); } // Greenwood Vale's Gold, Platinum and Ebony strongboxes
+function petDropped(id, x, y) { dropAt(x, y, { item: petItem(id) }); log(`Something stirs in the loot... a ${PET_DEF[id].name}!`, PET_DEF[id].col); sfx('rareloot'); }
+// the Owner: /pet <tiger|wolfpup|fox|cat> [tabby|ginger|grey|black] [player]
+function petIdFrom(a, b) {
+  a = String(a || '').toLowerCase(); b = String(b || '').toLowerCase();
+  if (a === 'cat') return PET_DEF['pet_cat' + (b || 'tabby')] ? 'pet_cat' + (b || 'tabby') : null;
+  return PET_DEF['pet_' + a] ? 'pet_' + a : PET_DEF['pet_' + a + b] ? 'pet_' + a + b : null;
+}
+
+// ---------- in the world: each owner's pet walks behind them (every browser on its own: it is only a picture) ----------
+const PETS = { f: new Map(), map: null };
+function petsOn() { return !!WA.propImg11; }
+// which of the 8 views (0: facing screen right, then clockwise in steps of 45 degrees: 2 faces you, 6 faces away)
+function petDirOf(dx, dy, d0) { const r = dx - dy, t = dx + dy; if (Math.abs(r) + Math.abs(t) < 1e-6) return d0; return ((Math.round(Math.atan2(t * 0.5, r) / (Math.PI / 4)) % 8) + 8) % 8; }
+function petStep(key, owner, tag, dt, map) {
+  const D = PET_FOLLOW[tag]; if (!D) return null; const st = D.tag, sc = D.sc;
+  let F = PETS.f.get(key);
+  const fresh = !F || F.tag !== tag || F.map !== map || Math.hypot(F.x - owner.x, F.y - owner.y) > 10;
+  if (fresh) { F = { tag, map, x: owner.x, y: owner.y, d: F ? F.d : 1, ph: 0, still: 0, trail: [{ x: owner.x, y: owner.y }], wander: null, wt: 3 + Math.random() * 4, ox: owner.x, oy: owner.y, ost: 0 }; PETS.f.set(key, F); F.x += 0.85; F.y -= 0.25; }
+  F.seen = G.time;
+  // the owner's way: a trail of points they walked (open ground), so the pet goes round what the owner went round
+  const L = F.trail[F.trail.length - 1];
+  if (Math.hypot(owner.x - L.x, owner.y - L.y) > 0.2) { F.trail.push({ x: owner.x, y: owner.y }); if (F.trail.length > 60) F.trail.shift(); }
+  const om = Math.hypot(owner.x - F.ox, owner.y - F.oy) > 0.02; F.ox = owner.x; F.oy = owner.y; F.ost = om ? 0 : F.ost + dt;
+  // where to be: a little way back along the trail
+  let tx = F.x, ty = F.y, want = D.gap, acc = 0, slow = false;
+  const dOwn = Math.hypot(F.x - owner.x, F.y - owner.y);
+  if (dOwn > D.gap + 0.35 || om) {
+    let px = owner.x, py = owner.y; tx = px; ty = py;
+    for (let k = F.trail.length - 1; k >= 0; k--) { const q = F.trail[k], s = Math.hypot(q.x - px, q.y - py); if (acc + s >= want) { const u = (want - acc) / (s || 1); tx = px + (q.x - px) * u; ty = py + (q.y - py) * u; acc = want; break; } acc += s; px = q.x; py = q.y; tx = px; ty = py; }
+    F.wander = null;
+  } else if (F.ost > 6) { // the owner stands still: now and then a stroll round them
+    F.wt -= dt;
+    if (!F.wander && F.wt <= 0) { F.wt = 7 + Math.random() * 7; for (let n = 0; n < 8; n++) { const a = Math.random() * Math.PI * 2, r = 0.9 + Math.random() * 0.9, wx = owner.x + Math.cos(a) * r, wy = owner.y + Math.sin(a) * r; if (!map.blocked(wx, wy) && !map.blocked((wx + F.x) / 2, (wy + F.y) / 2)) { F.wander = { x: wx, y: wy }; break; } } }
+    if (F.wander) { tx = F.wander.x; ty = F.wander.y; slow = true; if (Math.hypot(tx - F.x, ty - F.y) < 0.1) F.wander = null; }
+  }
+  const dx = tx - F.x, dy = ty - F.y, dl = Math.hypot(dx, dy);
+  let spd = 0;
+  if (dl > 0.06) { spd = slow ? 0.8 : Math.min(7, Math.max(1.1, dl * 3)); const s = Math.min(dl, spd * dt); F.x += dx / dl * s; F.y += dy / dl * s; F.d = petDirOf(dx, dy, F.d); }
+  const run = spd > 2.6;
+  if (spd > 0) { F.still = 0; F.ph += dt * spd / (run ? D.run : D.walk) * (run ? 6 : 8); return { x: F.x, y: F.y, z: 0, sc, key: 'pet_' + st + '_' + (run ? 'run' : 'walk') + '_' + F.d, f: Math.floor(F.ph) % (run ? 6 : 8) }; }
+  F.still += dt; F.ph = 0;
+  return { x: F.x, y: F.y, z: 0, sc, key: 'pet_' + st + '_' + (D.sit && F.still > 5 ? 'sit' : 'idle') + '_' + F.d, f: 0 };
+}
+// each frame (07_render.js): my pet and the pets of the players I can see
+function petsHere(map) {
+  if (!petsOn() || !map || G.mode === 'title' || !P_) return [];
+  const dt = Math.max(0, Math.min(0.1, G.time - (PETS.t === undefined ? G.time : PETS.t))); PETS.t = G.time;
+  if (PETS.map !== map) { PETS.map = map; PETS.f.clear(); }
+  const out = [], mine = petTagOf(P_);
+  if (mine) { const e = petStep('', P_, mine, dt, map); if (e) out.push(e); }
+  if (typeof remotePlayersHere === 'function') for (const r of remotePlayersHere()) { const t = r.cos && r.cos.pet; if (!t || r.stealth || !PET_TAGS[t]) continue; const e = petStep('r:' + r.name, r, t, dt, map); if (e) out.push(e); }
+  if (G.time - (PETS.gc || 0) > 5) { PETS.gc = G.time; for (const [k, F] of PETS.f) if (G.time - (F.seen || 0) > 3) PETS.f.delete(k); }
+  return out;
+}
+
+// ===== The Zoo Park's life and "Save the Cat" (06n_zoo.js builds the park) =====
+// ---------- the animals in their enclosures: pictures only, each page walks its own (like the wildlife) ----------
+const ZOO_LIFE = { map: null, list: null, t: undefined };
+const ZOO_KIND = { // sprite: 'pet' (pet_<tag>_<pose>_<0-7>), 'an' (wildlife: an_<sp>_<pose>_<a-d>); speeds in tiles a second
+  bigtiger: { spr: 'pet', tag: 'bigtiger', alt: 'tiger', walk: 0.9, stride: 1.4, idle: ['idle'], rest: [5, 14] },
+  wolf: { spr: 'pet', tag: 'wolf', alt: 'wolfpup', walk: 0.8, stride: 1.0, idle: ['idle', 'sit'], rest: [4, 12] },
+  fox: { spr: 'pet', tag: 'fox', walk: 0.6, stride: 0.68, idle: ['idle'], rest: [4, 10] },
+  deer: { spr: 'an', tag: 'deer', walk: 0.5, stride: 1.1, idle: ['stand', 'graze'], rest: [6, 16] },
+  raven: { spr: 'bird' },
+};
+function zooLifeOn() { return typeof petsOn === 'function' && petsOn(); }
+function zooObstacles(map, P) { // tiles inside an enclosure with something standing on them
+  const X0 = TOWN.x + ZOO.x0, Y0 = TOWN.y + ZOO.y0, s = new Set();
+  for (const p of map.props) { if (p.flat && !p.spr) continue; const lx = Math.floor(p.x) - X0, ly = Math.floor(p.y) - Y0; if (lx >= P.lx0 - 1 && lx <= P.lx1 + 1 && ly >= P.ly0 - 1 && ly <= P.ly1 + 1) { s.add(lx + ',' + ly); if (/zoo_(rocks|pool|den|shelter|hay)/.test(p.key || '')) { s.add((lx + 1) + ',' + ly); s.add(lx + ',' + (ly + 1)); s.add((lx - 1) + ',' + ly); s.add(lx + ',' + (ly - 1)); } } }
+  return s;
+}
+function zooSpot(P, obs) { for (let n = 0; n < 30; n++) { const lx = P.lx0 + 0.3 + Math.random() * (P.lx1 - P.lx0 + 0.4), ly = P.ly0 + 0.3 + Math.random() * (P.ly1 - P.ly0 + 0.4); if (!obs.has(Math.floor(lx) + ',' + Math.floor(ly))) return [lx, ly]; } return [(P.lx0 + P.lx1) / 2 + 0.5, (P.ly0 + P.ly1) / 2 + 0.5]; }
+function zooInit(map) {
+  const X0 = TOWN.x + ZOO.x0, Y0 = TOWN.y + ZOO.y0, out = [];
+  for (const k in ZOO_PENS) { const P = ZOO_PENS[k], obs = zooObstacles(map, P);
+    for (const [kind, n] of P.animals) for (let i = 0; i < n; i++) { const [lx, ly] = zooSpot(P, obs); out.push({ kind, D: ZOO_KIND[kind], P, obs, X0, Y0, x: X0 + lx, y: Y0 + ly, d: (i * 3) % 8, ph: 0, rest: 1 + Math.random() * 6, go: null, pose: 'idle', a: Math.random() * 6.28, z: 1 + Math.random(), perch: i }); } }
+  return out;
+}
+const ZOO_VIEW4 = ['a', 'a', 'a', 'c', 'c', 'd', 'b', 'b']; // (8 directions to the wildlife's four views)
+function zooAnimals(map) {
+  if (!zooLifeOn() || !map || map.kind !== 'world' || !map.zoo) return [];
+  if (Math.abs(P_.x - map.zoo.x) > 45 || Math.abs(P_.y - map.zoo.y) > 45) return [];
+  if (ZOO_LIFE.map !== map) { ZOO_LIFE.map = map; ZOO_LIFE.list = zooInit(map); }
+  const dt = Math.max(0, Math.min(0.1, G.time - (ZOO_LIFE.t === undefined ? G.time : ZOO_LIFE.t))); ZOO_LIFE.t = G.time;
+  const out = [];
+  for (const A of ZOO_LIFE.list) {
+    const D = A.D;
+    if (D.spr === 'bird') { // ravens in the aviary: round the dead tree inside, now and then on a branch
+      const cx = A.X0 + 34, cy = A.Y0 + 5; A.rest -= dt;
+      if (A.rest <= 0) { A.perched = !A.perched; A.rest = A.perched ? 4 + Math.random() * 8 : 3 + Math.random() * 5; }
+      if (A.perched) { const br = [[0.5, 0.2, 1.3], [-0.5, 0.3, 1.5], [0.1, -0.6, 1.75], [-0.3, -0.2, 1.0]][A.perch % 4]; out.push({ x: cx + br[0], y: cy + br[1], z: br[2], key: 'an_crow_perch_' + (A.perch % 2 ? 'a' : 'c'), f: 0 }); }
+      else { A.a += dt * (0.9 + (A.perch % 3) * 0.2) * (A.perch % 2 ? 1 : -1); const r = 0.9 + (A.perch % 2) * 0.35, x = cx + Math.cos(A.a) * r, y = cy + Math.sin(A.a) * r, vx = -Math.sin(A.a) * (A.perch % 2 ? 1 : -1), vy = Math.cos(A.a) * (A.perch % 2 ? 1 : -1);
+        A.ph += dt * 12; out.push({ x, y, z: 1.3 + Math.sin(A.a * 2) * 0.35, key: 'an_crow_fly_' + ZOO_VIEW4[petDirOf(vx, vy, 0)], f: Math.floor(A.ph) % 8 }); }
+      continue;
+    }
+    if (A.go) {
+      const dx = A.go[0] - A.x, dy = A.go[1] - A.y, l = Math.hypot(dx, dy);
+      if (l < 0.05) { A.go = null; A.rest = D.rest[0] + Math.random() * (D.rest[1] - D.rest[0]); A.pose = D.idle[Math.floor(Math.random() * D.idle.length)]; }
+      else { const s = Math.min(l, D.walk * dt); A.x += dx / l * s; A.y += dy / l * s; A.d = petDirOf(dx, dy, A.d); A.ph += dt * D.walk / D.stride * 8; }
+    } else { A.rest -= dt; if (A.rest <= 0) { const [lx, ly] = zooSpot(A.P, A.obs); A.go = [A.X0 + lx, A.Y0 + ly]; } }
+    const walking = !!A.go;
+    if (D.spr === 'an') out.push({ x: A.x, y: A.y, z: 0, key: 'an_' + D.tag + '_' + (walking ? 'walk' : A.pose) + '_' + ZOO_VIEW4[A.d], f: walking ? Math.floor(A.ph) % 8 : 0 });
+    else { const tag = WA.props['pet_' + D.tag + '_idle_0'] ? D.tag : D.alt || D.tag, pose = walking ? 'walk' : (A.pose === 'sit' && !WA.props['pet_' + tag + '_sit_0'] ? 'idle' : A.pose);
+      out.push({ x: A.x, y: A.y, z: 0, key: 'pet_' + tag + '_' + pose + '_' + A.d, f: walking ? Math.floor(A.ph) % 8 : 0 }); }
+  }
+  // the kitten up its oak, for a player who is looking for it (only they see it)
+  const q = catStage(P_); if (q === 1) { const k = map.objects.find(o => o.type === 'kitten'); if (k) out.push({ x: k.x + 0.05, y: k.y + 0.05, z: 2.3, key: 'pet_cattabby_sit_2', f: 0, sc: 0.72, kitten: true }); }
+  return out;
+}
+
+// ---------- Save the Cat: Elsie in Cinderhallow lost her kitten Pip in the zoo park ----------
+// cos.catq: 0 not asked, 1 looking for Pip, 2 Pip found (he follows you back), 3 done (your own kitten chosen)
+const CAT_COATS = ['tabby', 'ginger', 'grey', 'black'];
+function catStage(p) { const c = p && p.cos; return c && c.catq >= 1 && c.catq <= 3 ? c.catq | 0 : 0; }
+function nearNpcRole(role, r) { const p = P_, m = G.map; if (!m || m.kind !== 'world') return null; for (const o of m.objects) if (o.type === 'npc' && o.role === role && dist2(o.x, o.y, p.x, p.y) < r * r) return o; return null; }
+function catQuest(step, coat) {
+  const p = P_, F = faireOf(p), st = catStage(p);
+  if (step === 'accept') {
+    if (st !== 0 || !nearNpcRole('catgirl', 7)) return;
+    F.catq = 1; log('Quest accepted: Save the Cat. Elsie\'s kitten Pip was last seen in the Zoo Park, north of the Market.', '#ffd080'); sfx('click', 0.5);
+  } else if (step === 'reward') {
+    if (st !== 2 || !nearNpcRole('catgirl', 7) || !CAT_COATS.includes(coat)) return;
+    const it = petItem('pet_cat' + coat);
+    if (!addToContainer(p.bag, it)) { log('Your bags are full: make room for your kitten first.', '#ff6040'); return; }
+    F.catq = 3; log(`Quest complete: Save the Cat. You received a ${PET_DEF['pet_cat' + coat].name}! Click it in your bag to call it to your side.`, '#ffd080'); sfx('rareloot');
+    if (!F.pet) F.pet = it.uid; // (your new kitten comes straight to you)
+  }
+  UI.refreshBag(); saveGame();
+}
+// coaxing Pip down from the old oak (an action through interactObj: the server does it in server play)
+function catRescue(o) {
+  const p = P_, F = faireOf(p), st = catStage(p);
+  if (st === 0) { log('A tired meow comes from high up in the branches. Someone must have lost a kitten...', '#c8b898'); return; }
+  if (st !== 1) { log('The old oak rustles in the wind.', '#a0a0a0'); return; }
+  F.catq = 2; log('You coax Pip down from the old oak. He clings to you, then trots along at your heels. Take him back to Elsie in Cinderhallow.', '#ffd080'); sfx('click', 0.6);
+  saveGame();
+}
+
+// ---------- the windows: the Zookeeper and Elsie ----------
+UI.openZoo = function (o) {
+  const p = P_, st = catStage(p); $('dlgTitle').textContent = o.name; $('p_dialog').style.width = '400px';
+  let h = '';
+  if (o.role === 'zookeeper') {
+    h = `<p class="npctext">"Welcome to the Cinderhallow Zoo Park! Mind the railings — the tiger has a temper before her supper. The wolves are in the run to the south-east, the foxes in their den by the gate, the deer in the paddock and the ravens in the aviary."</p>`;
+    if (st === 1) h += `<p class="npctext">"A kitten? Aye, I heard one mewing up the old oak in the south-west corner of the park. Poor thing's too frightened to come down by itself."</p>`;
+    h += `<p class="hint">Rare companions are said to be found by those who brave the deepest places: a Wolf Pup from the lords of the frozen halls, a Red Fox from the world's great beasts, and — so the stories go — a Tiger Cub from the Crownfall Palace. Any pet can be traded, and called out from your bag.</p>`;
+  } else {
+    if (st === 0) h = `<p class="npctext">"Oh, please help me! My kitten Pip ran off when they opened the new Zoo Park, north of the Market. I've looked everywhere and I can't find him! Would you look for him? He's only little..."</p><button class="btn" id="catAcc">I'll find Pip (Save the Cat)</button>`;
+    else if (st === 1) h = `<p class="npctext">"Have you found Pip yet? He's a little tabby with a white chin. He loves to climb — Mama says one day he'll climb so high he can't come down."</p><p class="hint">Search the Zoo Park, north of the Market. The Zookeeper may have heard something.</p>`;
+    else if (st === 2) h = `<p class="npctext">"Pip! You found him! Oh, thank you, thank you!" <i>Elsie scoops him up and he purrs like a little engine.</i> "Mama's cat had kittens last month... she said I could give one to whoever brought Pip home. Which one would you like?"</p>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px">${CAT_COATS.map(c => { const it = { kind: 'prof', id: 'pet_cat' + c, qty: 1 }; return `<button class="btn" data-coat="${c}" style="display:flex;flex-direction:column;align-items:center;padding:4px"><img src="${itemIcon(it)}" style="width:52px;height:52px"><small style="color:${PET_DEF['pet_cat' + c].col}">${PET_DEF['pet_cat' + c].name}</small></button>`; }).join('')}</div>`;
+    else h = `<p class="npctext">"Pip hasn't climbed a single tree since! Well... only small ones. How is your kitten getting on?"</p>`;
+  }
+  $('dlgBody').innerHTML = h; UI.open('dialog');
+  if ($('catAcc')) $('catAcc').onclick = () => { catQuest('accept', 'none'); setTimeout(() => UI.openZoo(o), 400); };
+  $('dlgBody').querySelectorAll('[data-coat]').forEach(b => b.onclick = () => { catQuest('reward', b.dataset.coat); setTimeout(() => { UI.openZoo(o); UI.open('bag'); }, 500); });
+};
+// Elsie stands in the town square, near its fountain (the first free tile in a spiral from her spot)
+function placeElsie(map) {
+  const TX = TOWN.x, TY = TOWN.y;
+  for (let k = 0; k < 400; k++) {
+    const a = k * 2.39996, d = Math.sqrt(k) * 0.9, x = Math.floor(TX + 4 + Math.cos(a) * d), y = Math.floor(TY - 5 + Math.sin(a) * d), i = map.idx(x, y);
+    if (map.block[i] || map.objects.some(o => Math.floor(o.x) === x && Math.floor(o.y) === y) || map.ground[i] === 9) continue;
+    let room = true; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (map.block[map.idx(x + dx, y + dy)]) room = false; if (!room) continue;
+    map.objects.push({ type: 'npc', role: 'catgirl', x: x + 0.5, y: y + 0.5, name: 'Elsie', title: 'Save the Cat', r: 2 }); map.block[i] = 1; return;
+  }
+}
 
 // ===== Input, title screen, main loop =====
 function initInput() {
