@@ -2856,7 +2856,7 @@ function rigState(e, rig) {
     if (Math.abs(dx) + Math.abs(dy) > 0.002) { e._mvT = G.time; e.dir = flDir(dx, dy); }
   }
   e._lx = e.x; e._ly = e.y;
-  const moving = e.isPlayer ? e.moving : G.time - (e._mvT || -9) < 0.15;
+  const moving = (e.isPlayer ? e.moving : true) && G.time - (e._mvT || -9) < 0.15; // (only while really moving: never running on the spot)
   // the run's 8 frames are tied to the ground covered: one frame per FL_RUN_TILE tiles, so a planted foot moves with the
   // ground (measured from the FLARE run frames: ~14.5 px of foot per frame = 0.32 of a tile across the screen)
   if (moving) return { anim: 'run', st: { run: (e.anim || G.time * 3.1) * FL_RUN_K } };
@@ -17941,6 +17941,13 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-18j', date: '18 December 2026', title: 'A calmer walk',
+    items: [
+      'Walking to something you click (the Stash, a merchant, a spot on the ground) no longer makes your legs pump twice as fast as you move: your stride now keeps pace with the ground, however you move.',
+      'Your character no longer runs on the spot when a path is very short or something is in the way.'
+    ]
+  },
+  {
     id: '2026-12-18i', date: '18 December 2026', title: 'The Gallows Gala, and a smoother stride',
     items: [
       'The Weekend Faire is now the Gallows Gala. It still opens every Friday at 18:00 through its gate north of the Cinderhallow square, with the Gala Merchant, the Gala Crier, Gala Tokens and all its games. Everything you earned or bought there is still yours.',
@@ -18882,6 +18889,7 @@ const PLAY = {
     let spdMul = 1 + (p.st.speed || 0); for (const b of p.buffs) if (b.mods && b.mods.speed) spdMul += b.mods.speed;
     const spd = 4.4 * spdMul, mv = SETTINGS.moveMode === 'wasd' ? (G.move || {}) : {};
     let kx = 0, ky = 0; if (mv.moveUp) ky -= 1; if (mv.moveDown) ky += 1; if (mv.moveLeft) kx -= 1; if (mv.moveRight) kx += 1;
+    const x0 = p.x, y0 = p.y, a0 = p.anim;
     p.moving = false;
     if (kx || ky) { const [wx, wy] = screenToWorldDir(kx, ky); moveEnt(p, wx * spd * dt, wy * spd * dt, map); face(p, wx, wy); p.moving = true; p.anim += dt * spd * 2.2; p.path = null; }
     else if (G.mouse.down && G.mouse.holdMove) { const d = Math.hypot(G.mouse.wx - p.x, G.mouse.wy - p.y); if (d > 0.3) { moveToward(p, G.mouse.wx, G.mouse.wy, spd, dt, map); p.moving = true; } }
@@ -18889,7 +18897,7 @@ const PLAY = {
     else if (p.target && p.attacking && !p.target.dead) { // walking into range of the target
       const C = CLASSES[p.cls], d = dist(p, p.target); if (d > C.range && map.clearLineR(p.x, p.y, p.target.x, p.target.y)) { moveToward(p, p.target.x, p.target.y, spd, dt, map); p.moving = true; }
     }
-    if (p.moving && !(kx || ky)) p.anim += dt * spd * 2.2;
+    p.anim = a0 + Math.hypot(p.x - x0, p.y - y0) * 2.2; // (the legs keep pace with the ground really covered: once, however I moved)
     if (map.kind === 'arena' && G.arena && G.arena.phase === 0 && G.arena.spot) { const h = arenaHoldPos(G.arena.spot, p.x, p.y); if (h) { p.x = h.x; p.y = h.y; } } // before the fight: by my starting place
     // walked up to something I clicked (a chest, a corpse, a merchant...): use it once I am next to it
     if (p.interact) {
