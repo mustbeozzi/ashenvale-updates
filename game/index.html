@@ -17879,6 +17879,12 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-18e', date: '18 December 2026', title: 'See further on your phone',
+    items: [
+      'On a phone or other touch screen you can now pinch out twice as far as before, to see much more of the world around you.'
+    ]
+  },
+  {
     id: '2026-12-18d', date: '18 December 2026', title: 'Play on your phone',
     items: [
       'Grimpyre can now be played on an Android phone, in the browser. Hold your phone sideways; the phone controls turn on by themselves on a touch screen (Settings \u2192 General \u2192 Phone controls: Auto, On or Off).',
@@ -21471,6 +21477,7 @@ function placeElsie(map) {
 // with the potions and Recall beside it, the chat small at the bottom-left. A joystick can be switched on instead of
 // tapping to walk. Long-press a button to see its tooltip. Saved interface positions (Edit interface) are for the PC:
 // a phone uses its own fixed layout.
+const PHONE_ZMIN = 0.3; // how far a touch screen can zoom out (a computer stops at 0.6)
 const PHONE = {
   on: false, stick: null, lp: null,
   want() {
@@ -21522,7 +21529,7 @@ const PHONE = {
     }, { passive: false });
     c.addEventListener('touchmove', e => {
       e.preventDefault();
-      if (pinch && e.touches.length >= 2) { const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); G.zoom = clamp(pinch.z * d / Math.max(20, pinch.d), 0.6, 1.6); return; }
+      if (pinch && e.touches.length >= 2) { const [a, b] = e.touches, d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); G.zoom = clamp(pinch.z * d / Math.max(20, pinch.d), PHONE_ZMIN, 1.6); return; }
       for (const t of e.changedTouches) {
         if (T.stick && t.identifier === T.stick.id) { T.stickMove(t); continue; }
         if (t.identifier === finger) { G.mouse.x = t.clientX; G.mouse.y = t.clientY; }
