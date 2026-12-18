@@ -10990,7 +10990,9 @@ function buildZoo(map, reserved) {
   const inR = (x, y, m) => x >= X0 - m && x <= X0 + w - 1 + m && y >= Y0 - m && y <= Y0 + h - 1 + m;
   const zoneOf = (x, y) => map.zone[map.idx(Math.floor(x), Math.floor(y))];
   // the world chests and the herb and ore spots that stood here move out (in a spiral: the same in every page and the server)
-  const moveOut = (pred) => { for (const o of map.objects) if ((o.type === 'wchest' || o.type === 'node') && pred(o.x, o.y)) {
+  // (fishing spots are not moved here: they stay in their water, see the end)
+  const fishZ = new Map(map.objects.filter(o => o.type === 'node' && o.prof === 'fishing').map(o => [o, zoneOf(o.x, o.y)]));
+  const moveOut = (pred) => { for (const o of map.objects) if ((o.type === 'wchest' || o.type === 'node') && o.prof !== 'fishing' && pred(o.x, o.y)) {
     const z = o.type === 'node' ? zoneOf(o.x, o.y) : o.zone, ox = Math.floor(o.x), oy = Math.floor(o.y); map.block[map.idx(ox, oy)] = 0;
     for (let k = 1; k < 3000; k++) {
       const a = k * 2.39996, d = 6 + Math.sqrt(k) * 1.2, x = Math.floor(ox + Math.cos(a) * d), y = Math.floor(oy + Math.sin(a) * d);
@@ -11096,8 +11098,22 @@ function buildZoo(map, reserved) {
   for (const [lx, ly] of [[7, 22], [31, 21], [17, 31], [21, 8]]) if (!map.block[I(lx, ly)]) put(lx, ly, 'zoo_bin', 0, { tall: false });
   // ---- people: the Zookeeper inside the gate, the kitten's tree on the lawn by the keeper's corner (Save the Cat)
   { const [x, y] = zooT(3, 22); block(3, 22); map.objects.push({ type: 'npc', role: 'zookeeper', x: x + 0.5, y: y + 0.5, name: 'Zookeeper Ambrose', title: 'Cinderhallow Zoo', r: 2 }); }
-  { const [x, y] = zooT(4, 29); block(4, 29); map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor('oak', 2), tall: true, catTree: true }); map.objects.push({ type: 'kitten', x: x + 0.5, y: y + 0.5, r: 1.6, name: 'An old oak' }); }
+  { const [x, y] = zooT(4, 29); block(4, 29); map.addProp({ x: x + 0.5, y: y + 0.5, kind: 'decor', spr: buildDecor('oak', 2), tall: true, catTree: true }); map.objects.push({ type: 'kitten', x: x + 0.5, y: y + 0.5, r: 1.6, name: 'An old oak', noLabel: true }); }
   map.zoo = { x: X0 + w / 2, y: Y0 + h / 2, gate: { x: X0 + 0.5, y: Y0 + ZOO_GATE.ly1 } };
+  // ---- fishing spots: one whose water is still there stays; one whose water the park or its road took goes to the
+  // nearest water of its zone with open shore beside it (as fishing spots are first placed), never onto land
+  const shore = (x, y, z) => [[0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => fishShoreOk(map, x + dx, y + dy, z));
+  for (const [o, z] of fishZ) {
+    const ox = Math.floor(o.x), oy = Math.floor(o.y);
+    if (fishWater(map, map.idx(ox, oy)) && !inR(ox, oy, 1) && shore(ox, oy, z)) continue;
+    for (let k = 1; k < 8000; k++) {
+      const a = k * 2.39996, d = 1 + Math.sqrt(k) * 0.7, x = Math.floor(ox + Math.cos(a) * d), y = Math.floor(oy + Math.sin(a) * d);
+      if (!map.inb(x, y) || inR(x, y, 3)) continue;
+      const j = map.idx(x, y); if (!fishWater(map, j) || map.zone[j] !== z || !shore(x, y, z)) continue;
+      if (map.objects.some(q => q !== o && (q.prof === 'fishing' ? Math.hypot(q.x - x - 0.5, q.y - y - 0.5) < 2.5 : Math.abs(q.x - x - 0.5) < 3 && Math.abs(q.y - y - 0.5) < 3))) continue;
+      o.x = x + 0.5; o.y = y + 0.5; break;
+    }
+  }
 }
 
 // ===== Rendering =====
@@ -11370,9 +11386,30 @@ function drawLootGlitter(o, sc, t) {
   }
   ctx.globalAlpha = 1;
 }
+// where a house's picture is pinned. The old drawn houses are pinned at their back corner; the Blender houses are
+// pinned at the middle of the ground they stand on (as their chimney smoke is: 04u_townlife.js), so their walls meet
+// the ground of their own tiles. Which a picture is, is read once from the picture: where the bottom of its walls is.
+function houseScreen(pr) {
+  const h = pr.house, sp = pr.spr;
+  if (sp && h.w && sp._hc === undefined) sp._hc = houseCentred(sp, h);
+  return sp && sp._hc ? toScreen(h.x + h.w / 2, h.y + h.h / 2) : toScreen(h.x, h.y);
+}
+function houseCentred(sp, h) {
+  if (sp.chim) return true;
+  try {
+    const c = sp.c, x = c.getContext ? c.getContext('2d') : null; let cv = c, cx = x;
+    if (!cx) { cv = makeCanvas(c.width, c.height); cx = cv.getContext('2d'); cx.drawImage(c, 0, 0); }
+    const d = cx.getImageData(0, 0, cv.width, cv.height).data;
+    for (let y = cv.height - 1; y >= 0; y--) for (let X = 0; X < cv.width; X++) {
+      const i = (y * cv.width + X) * 4; if (d[i + 3] < 250 || d[i] + d[i + 1] + d[i + 2] < 30) continue; // (not shadow)
+      return y - sp.ay < (h.w + h.h) * HH * 0.75; // (its walls end near the middle of the ground: pinned at the middle)
+    }
+  } catch (e) { }
+  return false;
+}
 function drawProp(pr, pss, p) {
   const spr = pr.vent ? (propSprite('vent', ventHot(pr.vent) ? 1 : 0) || pr.spr) : pr.spr; // (a lava vent blazes before it blows)
-  let s = pr.house ? (pr._hs || (pr._hs = toScreen(pr.house.x, pr.house.y))) : (pr._s || (pr._s = toScreen(pr.x, pr.y)));
+  let s = pr.house ? (pr._hs || (pr._hs = houseScreen(pr))) : (pr._s || (pr._s = toScreen(pr.x, pr.y)));
   let alpha = 1;
   if (pr.tall && pr.x + pr.y > p.x + p.y) {
     const sx = s.x - spr.ax, sy = s.y - spr.ay;
@@ -17900,6 +17937,14 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-18h', date: '18 December 2026', title: 'Houses on firm ground',
+    items: [
+      'Every house in Cinderhallow, Emberwright Hollow and out in the world now stands right on its own ground, with no strip of grass showing in front of it. Chimney smoke now rises from the chimneys.',
+      'The fishing spots near the Zoo Park are back in the water.',
+      'The old oak in the Zoo Park no longer shows a name above it.'
+    ]
+  },
   {
     id: '2026-12-18g', date: '18 December 2026', title: 'Grimpyre on your Home screen',
     items: [
