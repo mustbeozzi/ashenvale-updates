@@ -496,7 +496,7 @@ body.dragging .ench-slot{border-color:#d9a441}
 .bar span{left:auto;right:6px;text-align:right;font:500 10px var(--sans);line-height:15px;color:rgba(255,255,255,.78)}
 #buffs{margin-top:5px}
 .buff{width:26px;height:26px;border:1px solid #000;box-shadow:0 0 0 1px #5a4630}
-#tframe{left:50%;top:10px;transform:translateX(-30%);flex-direction:row-reverse;align-items:flex-start}
+#tframe{left:auto;right:224px;top:46px;transform:none;flex-direction:row-reverse;align-items:flex-start} /* (top right, under the fps counter: clear of the event bar in the middle) */
 #tframe .tinfo{width:270px;margin:14px 12px 0 0}
 #tframe .uname{text-align:right;color:#e03a2a;font:700 13px var(--serif);letter-spacing:2px}
 #tframe .portrait{width:74px;height:74px;box-shadow:0 0 0 1px #000,0 0 0 3px #7a5a24,0 0 0 4px #1a120a,0 0 0 7px #d0a848,0 0 0 8px #000,0 0 18px rgba(210,160,60,.35)}
@@ -709,6 +709,9 @@ canvas,body,html{outline:none}
 .lgsub{font:600 clamp(15px,1.6vw,20px) var(--serif);letter-spacing:.18em;text-transform:uppercase;color:#d8c8b0;margin-top:2px}
 #wevbar{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:6;pointer-events:none;text-align:center;font:600 13px var(--serif);color:#f4e4c4;background:linear-gradient(180deg,rgba(24,16,10,.92),rgba(10,7,5,.92));border:1px solid #6e5430;border-radius:3px;padding:6px 16px;box-shadow:0 3px 12px rgba(0,0,0,.8);text-shadow:0 1px 2px #000;max-width:620px}
 #wevbar small{display:block;font:11.5px var(--sans);color:#d8c8a8;margin-top:2px}
+/* a phone: a slim one-line event bar between your bars and the menu button */
+body.phone #wevbar{left:calc(50% + 50px);top:6px;max-width:300px;padding:3px 10px;font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:0}
+body.phone #wevbar small{display:none}
 #arenabar{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:6;text-align:center;font:600 13px var(--serif);color:#f4e4c4;background:linear-gradient(180deg,rgba(30,18,10,.92),rgba(12,7,5,.92));border:1px solid #7a4a2a;border-radius:3px;padding:6px 14px;box-shadow:0 2px 10px rgba(0,0,0,.5);display:flex;align-items:center;gap:10px}
 #arenabar.hidden{display:none}
 #arenabar small{display:block;font:11.5px var(--sans);color:#d8c8a8;margin-top:2px}
@@ -1019,6 +1022,113 @@ body.phone .islot, body.phone .spell, body.phone [data-ab]{touch-action:none;-we
 body.phone .panel .x{width:30px;height:30px;font-size:16px}
 body.phone #profBody{height:auto;flex:1;min-height:0}
 body.phone.phwin:not(.chatting) #chat{visibility:hidden}
+/* ===== the Trading Post window (08pb_tpwin.js) ===== */
+#p_tpost{width:min(1060px,calc(100vw - 24px));height:min(680px,calc(100vh - 110px));max-height:none}
+#p_tpost .pb{display:flex;flex-direction:column;flex:1;min-height:0;padding:10px 12px;overflow:hidden}
+.tpmsg{padding:30px;text-align:center;display:flex;flex-direction:column;gap:6px;color:#c8b890}.tpmsg b{color:var(--gold);font:600 16px var(--serif)}
+.tph{display:flex;align-items:center;gap:10px;border-bottom:1px solid #3a2e22;padding-bottom:8px;margin-bottom:8px}
+.tptabs2{display:flex;gap:4px;flex:1}
+.tptabs2 button{background:linear-gradient(180deg,#221a12,#120d09);border:1px solid #3a2e22;color:#c8b890;font:600 13px var(--serif);letter-spacing:1px;padding:7px 16px;cursor:pointer;text-transform:uppercase}
+.tptabs2 button:hover{color:#f0dca0}.tptabs2 button.on{color:#ffe7a0;border-color:#a07a3a;background:linear-gradient(180deg,#3a2a16,#1a120a);box-shadow:inset 0 -2px 0 #d9a441}
+.tptabs2 em{font-style:normal;color:#a89878;font:500 11px var(--sans);margin-left:4px}
+.tphr{display:flex;align-items:center;gap:10px}
+.tpgold2{display:flex;align-items:center;gap:6px;color:#f0d060;font:700 14px var(--sans)}
+.tpboxbtn{position:relative;background:#1a120a;border:1px solid #4a3a28;color:#c8b890;font:600 12px var(--sans);padding:6px 12px;cursor:pointer}
+.tpboxbtn.has{border-color:#d9a441;color:#ffe7a0;box-shadow:0 0 10px rgba(217,164,65,.35)}
+.tpboxbtn i{position:absolute;top:-7px;right:-7px;min-width:17px;height:17px;border-radius:9px;background:#f0c860;color:#1a1208;font:700 10.5px/17px var(--sans);font-style:normal;text-align:center;box-shadow:0 0 0 1px #000}
+.tpbody2{flex:1;min-height:0;display:flex;gap:10px}
+.tpfoot2{margin-top:8px;color:#7a6c58;font-size:11px;text-align:center}
+.tpside2{width:184px;flex:none;display:flex;flex-direction:column;gap:6px;min-height:0}
+.tpside2 h5,.tpmain2 h5{margin:6px 0 2px;font:600 11px var(--serif);color:#b8a070;letter-spacing:1px;text-transform:uppercase}
+.tpmain2 h5 small{text-transform:none;letter-spacing:0;color:#7a6c58;font:11px var(--sans);margin-left:6px}
+.tpsearch,.tpside2 select,.tplv input,.tpbox2 input{height:30px;background:rgba(0,0,0,.5);border:1px solid #4a3a28;color:#f0ead8;font:13px var(--sans);padding:0 8px;outline:none;width:100%;box-sizing:border-box}
+.tpsearch:focus,.tpbox2 input:focus{border-color:#a07a3a}
+.tpgrpsel{display:none}
+.tpcats{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px;min-height:0}
+.tpcats button{display:flex;align-items:center;gap:8px;background:none;border:1px solid transparent;color:#c8b890;font:13px var(--sans);padding:5px 6px;cursor:pointer;text-align:left}
+.tpcats button img{width:22px;height:22px}.tpcats .tpall{width:22px;text-align:center;color:#a07a3a}
+.tpcats button span:nth-child(2){flex:1}.tpcats button em{font-style:normal;font-size:11px;color:#1a1208;background:#a08050;border-radius:8px;padding:0 6px}
+.tpcats button:hover{background:rgba(200,160,80,.08)}.tpcats button.on{background:rgba(200,160,80,.16);border-color:#6a5230;color:#ffe7a0}
+.tponly{font-size:12px;color:#a89878;display:flex;align-items:center;gap:6px}
+.tpmain2{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+.tptable{flex:1;display:flex;flex-direction:column;min-height:0;border:1px solid #2e2620;background:rgba(0,0,0,.25)}
+.tpthead,.tptr{display:flex;align-items:center;gap:6px;padding:0 10px}
+.tpthead{height:30px;border-bottom:1px solid #3a2e22;background:rgba(40,30,18,.6);font:600 11px var(--sans);color:#a89878;text-transform:uppercase;letter-spacing:.5px}
+.tpthead span{cursor:pointer;user-select:none}.tpthead span.on{color:#ffe7a0}
+.tptbody{flex:1;overflow-y:auto;min-height:0}
+.tptr{height:38px;border-bottom:1px solid #221c16;cursor:pointer;font-size:13px}
+.tptr:hover{background:rgba(200,160,80,.07)}.tptr.on{background:rgba(200,160,80,.16);box-shadow:inset 3px 0 0 #d9a441}
+.c-it{flex:1;min-width:0;display:flex;align-items:center;gap:8px}.c-it b{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c-n{width:58px;flex:none;text-align:right}.c-p{width:74px;flex:none;text-align:right}
+.gs{color:#9fe09f}.gb{color:#9fd0ff}.gg{color:#e8c470}.dim{color:#5a5040}.dim2{color:#c8b890}
+.tpt{font-style:normal;font-size:9px;margin-left:4px;vertical-align:1px}.tpt.up{color:#ff8a70}.tpt.dn{color:#8fe08f}.tpt.eq{color:#8a7a60}
+.tpempty{padding:24px 16px;color:#8a7a60;text-align:center;font-size:13px}
+.tpdet2{width:290px;flex:none;display:flex;flex-direction:column;gap:8px;overflow-y:auto;min-height:0;border:1px solid #3a2e22;background:linear-gradient(180deg,rgba(40,28,16,.55),rgba(10,7,5,.55));padding:10px}
+.tpdet2.empty{justify-content:center}
+.tpback{display:none}
+.tpdh{display:flex;gap:10px;align-items:flex-start;position:relative;padding-right:30px}.tpdA,.tpdB{display:flex;flex-direction:column;gap:8px}.tpfr{display:none}
+.tpdh b{font:600 15px var(--serif);display:block;margin-bottom:2px}.tpdh small{display:block;color:#a89878;font-size:11.5px}
+.tpdh .tpdx{position:absolute;right:0;top:0}
+.tpspark svg{width:100%;height:46px;display:block;background:rgba(0,0,0,.3);border:1px solid #2e2620}.tpspark span{font-size:11px;color:#8a7a60}.tpspark.none{font-size:11.5px;color:#6a5e4c;padding:8px;border:1px dashed #2e2620;text-align:center}
+.tpbook{display:flex;gap:10px}.tpbook>div{flex:1}
+.tpbook h4,.tpbox2 h4,.tpcoll h4,.tpmyh{margin:0 0 4px;font:600 12px var(--serif);letter-spacing:1px;text-transform:uppercase;color:#d8c8a0}
+.tpbk{display:flex;justify-content:space-between;font-size:12px;padding:1px 0;border-bottom:1px solid rgba(255,255,255,.03)}.tpbk.none{color:#6a5e4c;font-style:italic}
+.tpbox2{border-top:1px solid #3a2e22;padding-top:8px;display:flex;flex-direction:column;gap:5px}
+.tpbox2.buy h4{color:#9fd0ff}.tpbox2.sell h4{color:#9fe09f}
+.tpbox2 small{color:#a89878;font-size:11.5px}.tpbox2 small b{color:#f0d060}
+.tpline{display:flex;align-items:center;gap:4px}.tpline input{width:64px;text-align:center}.tpline input.wide{width:140px}.tpline span{color:#8a7a60}
+.tpstep{width:26px;height:30px;background:#1a120a;border:1px solid #4a3a28;color:#e8d8a8;cursor:pointer;font:700 14px var(--sans)}
+.tpchips{display:flex;gap:4px;flex-wrap:wrap}
+.tpchip{background:rgba(200,160,80,.1);border:1px solid #4a3a28;color:#d8c8a0;font:11.5px var(--sans);padding:3px 7px;cursor:pointer}.tpchip:hover{border-color:#a07a3a;color:#ffe7a0}.tpchip.mx{height:30px}
+.tpqual{display:flex;flex-wrap:wrap;gap:3px}.tpqual button{background:rgba(0,0,0,.4);border:1px solid #3a2e22;color:var(--c);font:12px var(--sans);padding:3px 7px;cursor:pointer}.tpqual button.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+.tplv{display:flex;align-items:center;gap:4px}.tplv span{color:#8a7a60}
+.tpside2.gear #tpFgo{margin-top:8px}
+.tpcards{flex:1;overflow-y:auto;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;align-content:start;padding:2px}
+.tpcard{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid #2e2620;border-left:3px solid var(--c);background:rgba(0,0,0,.3)}
+.tpcard:hover{background:rgba(200,160,80,.06)}
+.tpcn{flex:1;min-width:0}.tpcn b{display:block;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tpcn small{display:block;font-size:11px;color:#a89878}.tpcn small.dim{color:#7a6c58}
+.tpcp{display:flex;flex-direction:column;align-items:flex-end;gap:4px}.tpcp b{color:#f0d060}
+.tppg{display:flex;align-items:center;justify-content:center;gap:10px;padding-top:6px;font-size:12px;color:#a89878}
+.sellm{overflow-y:auto}
+.tpgrid{display:grid;grid-template-columns:repeat(auto-fill,42px);gap:3px}
+.tpcell{width:42px;height:42px;border:1px solid #3a3028;background:#100c08;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer}
+.tpcell .islot{width:40px;height:40px;border:0;background:none}
+.tpcell.no{opacity:.35;cursor:default}.tpcell.on{border-color:#f0c860;box-shadow:0 0 0 1px #f0c860,0 0 10px rgba(240,200,96,.4)}
+.tpstpg{display:flex;gap:3px;margin-bottom:4px}.tpstpg button{width:26px;height:22px;background:#1a120a;border:1px solid #3a2e22;color:#a89878;font:11px var(--sans);cursor:pointer}.tpstpg button.on{color:#ffe7a0;border-color:#a07a3a}
+.tpdet2 .warn{color:#ff9070}
+.tpmain2.full{overflow-y:auto}
+.tpcoll{border:1px solid #3a2e22;background:rgba(0,0,0,.3);padding:10px;margin-bottom:10px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tpcoll.has{border-color:#a07a3a;box-shadow:0 0 12px rgba(217,164,65,.18)}
+.tpcoll h4{margin:0}.tpcollin{display:flex;gap:4px;flex-wrap:wrap;align-items:center;flex:1}.tpcg{display:flex;align-items:center;gap:6px;color:#f0d060;margin-right:8px}
+.tpmyh em{font-style:normal;color:#8a7a60;font:12px var(--sans)}
+.tptable.my .c-k{width:70px}.tptable.my .c-pr{width:150px;display:flex;flex-direction:column;gap:2px}.tptable.my .c-t{width:80px;text-align:right;color:#a89878}.tptable.my .c-x{width:80px;text-align:right}
+.tptable.my .tptr{cursor:default;height:44px}
+.tpbar{display:block;height:6px;background:#221a12;border:1px solid #3a2e22}.tpbar i{display:block;height:100%;background:linear-gradient(90deg,#8a6a2a,#e8c060)}
+.c-pr small{font-size:10.5px;color:#8a7a60}
+/* a phone: the category list becomes a drop-down, a good's panel opens over the list */
+body.phone #p_tpost{width:calc(100vw - 12px)!important;height:auto}
+body.phone #p_tpost .ph{padding:3px 10px;min-height:0}body.phone #p_tpost .ph h3{font-size:14px}
+body.phone #p_tpost .pb{padding:6px 8px}
+body.phone .tpfoot2{display:none}
+body.phone .tph{padding:6px 0 5px;margin-bottom:5px}body.phone .tpboxbtn{padding:4px 9px}
+body.phone .tpsearch,body.phone .tpside2 select,body.phone .tplv input{height:28px;font-size:12px}
+body.phone .tpqual,body.phone #tpFgo{display:none}body.phone .tpfr{display:block}
+body.phone .tptr{height:34px}body.phone .tpthead{height:26px;font-size:10px}
+body.phone .tpbody2.det .tpdet2{flex-direction:row;gap:12px;padding:8px}
+body.phone .tpdA,body.phone .tpdB{flex:1;overflow-y:auto;min-height:0}
+body.phone .tpcards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+body.phone .tpside2{width:auto;flex-direction:row;flex-wrap:wrap}
+body.phone .tpbody2{flex-direction:column;position:relative}
+body.phone .tpcats,body.phone .tponly{display:none}
+body.phone .tpgrpsel{display:block;flex:1}
+body.phone .tpsearch{flex:1}
+body.phone .tpside2.gear{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;flex:none}
+body.phone .tpside2.gear h5{display:none}
+body.phone .tpdet2{display:none}
+body.phone .tpbody2.det .tpdet2{display:flex;position:absolute;inset:0;width:auto;z-index:3;background:#120d09}
+body.phone .tpback{display:block;align-self:flex-start;background:none;border:1px solid #4a3a28;color:#d8c8a0;padding:4px 10px;font:12px var(--sans)}
+body.phone .c-n{width:44px}body.phone .c-p{width:62px}
+body.phone .tptabs2 button{padding:6px 9px;font-size:12px}
 #phAct{position:fixed;z-index:120;display:flex;gap:6px}
 #phAct.hidden{display:none}
 #phAct button{min-width:74px;height:38px;padding:0 12px;font:600 14px var(--serif);color:#f0e0b8;background:linear-gradient(180deg,#3a2a1a,#1a120a);border:1px solid #8a6a34;box-shadow:0 0 0 1px #000,0 3px 10px rgba(0,0,0,.8);letter-spacing:.5px}
@@ -2912,13 +3022,15 @@ function rigState(e, rig) {
   // the run's 8 frames are tied to the ground covered: one frame per FL_RUN_TILE tiles, so a planted foot moves with the
   // ground (measured from the FLARE run frames: ~14.5 px of foot per frame = 0.32 of a tile across the screen)
   if (moving) return { anim: 'run', st: { run: (e.anim || G.time * 3.1) * FL_RUN_K } };
+  // townsfolk standing still stand upright (FLARE's stance is a fighting crouch: they take the run's upright passing frame)
+  if (e.type === 'npc' || e.type === 'villager') return { anim: 'run', st: { run: 4, upright: 1 } };
   return { anim: 'stance', st: { t: G.time + (e.sx || e.x || 0) * 0.37 } };
 }
 // draws an entity with its rig. opts: {alpha, comp, dir, anim, st}
 function drawRig(e, rig, x, y, size, opts = {}) {
   if (!rigReady(rig)) return false;
   let { anim, st } = opts.anim ? opts : rigState(e, rig);
-  const dir = opts.dir !== undefined ? opts.dir : (e.dir !== undefined ? e.dir : 6);
+  const dir = st && st.upright ? 6 : opts.dir !== undefined ? opts.dir : (e.dir !== undefined ? e.dir : 6); // (standing townsfolk face you: FLARE's only upright standing pose is the run's passing frame seen from the front)
   const sc = (rig.k || 1) * (size || 1);
   if (anim === 'die') {
     const A0 = flAnim(rig.sheet || (rig.outfit.g + '_' + rig.outfit.chest), 'die');
@@ -17999,6 +18111,20 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-19b', date: '19 December 2026', title: 'A new Trading Post',
+    items: [
+      'The Trading Post has a new, wide window with four tabs: Market, Gear, Sell and My orders. Your gold and your collection box are always at the top; the box lights up and shows a count when something waits for you.',
+      'Market: goods sorted into groups with pictures and a search box, and a table you can sort by any column. An arrow shows when the lowest price is above or below the usual one. Pick a good to see the five best sellers and buyers, a line of its recent sale prices, and to buy or sell with quick price buttons and your total after the fee.',
+      'Gear: search by slot, quality, class and level, and sort by price, level or newest. Hover a piece to see it in full.',
+      'Sell: your bag and stash side by side. Click gear to list it, or goods to put them up for sale, with a suggested price. Things in the stash can be taken to your bag from there.',
+      'My orders: each order with how much is done and the time left, and Cancel.',
+      'Split a pile: Ctrl+click a pile in your bag or stash (on a phone: hold it, then Split) and choose how many to take off.',
+      'Townsfolk standing still now stand up straight and face you.',
+      'The window of what you target now sits at the top right, clear of the messages at the top of the screen.',
+      'On a phone: the Trading Post fills the screen, the event bar at the top is slimmer, and the ability buttons are smaller.'
+    ]
+  },
+  {
     id: '2026-12-19a', date: '19 December 2026', title: 'Handy things, and a tidier phone screen',
     items: [
       'Lock your items: Alt+click an item (on a phone: hold your finger on it, then Lock). A locked item shows a padlock and cannot be sold, sold as junk or destroyed by mistake. Trading it to someone takes the lock off.',
@@ -20130,7 +20256,7 @@ const TR = {};
 for (const n of ['tpView', 'tpSell', 'tpBuy', 'tpList', 'tpBuyGear', 'tpCancel', 'tpCollect']) TR[n] = makeRemote(n);
 G.tpD = { mk: null, my: null, gd: null, gear: null };
 G.tpS = { tab: 'mk', grp: -1, q: '', onlyOrders: true, k: '', bq: '', bp: '', sq: '', sp: '', gearF: { sl: '', r: 0, lo: 0, hi: 0, c: '', q: '', so: 'p', pg: 0 }, sel: -1, lp: '' };
-function tpWinOpen() { return UI.open_.dialog && $('dlgTitle').textContent === 'Trading Post'; }
+function tpWinOpen() { return !!UI.open_.tpost; } // (its own window: 08pb_tpwin.js)
 // what the server sends
 function tpFromServer(d) {
   if (!d || typeof d !== 'object') return;
@@ -20321,6 +20447,256 @@ function tpWire(B) {
   B.querySelectorAll('[data-tpmy]').forEach(el => { const r = MY && MY.my.find(x => x[0] === el.dataset.tpmy); if (!r) return; const it = r[1] === 'g' ? r[2] : (tpGood(r[2]) || {}).it; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'loot'), e); el.onmouseleave = () => UI.tip(null); });
   B.querySelectorAll('[data-tpbx]').forEach(el => { const it = MY && MY.box.it[+el.dataset.tpbx]; if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, 'loot'), e); el.onmouseleave = () => UI.tip(null); });
 }
+
+// ===== The Trading Post window (replaces the Trade Clerk's talk window for it) =====
+// One wide window: Market (goods with orders) · Gear (listed pieces) · Sell (from your bag and stash) · My orders, with
+// the collection box always in the header. It asks the game server through the same requests as before (TR.*,
+// 08p_tradepost.js); the server's rules and checks are unchanged. On a phone the category list folds into a drop-down
+// and a good's panel opens over the list.
+UI.panels.push('tpost');
+function tpMakePanel() {
+  if ($('p_tpost') || !document.body) return;
+  const d = document.createElement('div'); d.id = 'p_tpost'; d.className = 'panel frame hidden';
+  d.innerHTML = '<div class="ph"><h3>Trading Post</h3><span class="x" onclick="UI.close(\'tpost\')">✕</span></div><div class="pb" id="tpBody"></div>';
+  document.body.appendChild(d);
+}
+{ const ui0 = UI.init; UI.init = function () { tpMakePanel(); return ui0.apply(this, arguments); }; }
+Object.assign(G.tpS, { cat: -1, sort: 'n', sdir: 1, ssel: null, stPg: 0, det: false });
+// the middle of the screen, below the player frame
+UI.tpPlace = function () {
+  const el = $('p_tpost'); if (!el || (typeof PHONE !== 'undefined' && PHONE.on)) return;
+  const pf = $('pframe'), pfr = pf && !pf.classList.contains('hidden') ? pf.getBoundingClientRect() : null;
+  const w = el.offsetWidth, h = el.offsetHeight, L = Math.max(8, (innerWidth - w) / 2); let T = Math.max(8, (innerHeight - h) / 2);
+  if (pfr && L < pfr.right + 8 && T < pfr.bottom + 8) T = Math.min(pfr.bottom + 10, Math.max(8, innerHeight - h - 8));
+  Object.assign(el.style, { left: Math.round(L) + 'px', top: Math.round(T) + 'px', right: 'auto' });
+};
+const TP_ICON_OF = {}; // a picture for each market group: its first good
+function tpGroupIcon(g) { if (TP_ICON_OF[g] !== undefined) return TP_ICON_OF[g]; const e = tpCatalog().find(e => e.grp === g); return TP_ICON_OF[g] = e ? itemIcon(Object.assign({ qty: 1 }, e.it)) : ''; }
+function tpHave(k) { let b = 0, s = 0; for (const it of P_.bag) if (it && stackKey(it) === k && !it.bound) b += it.qty; for (const it of (G.save && G.save.stash) || []) if (it && stackKey(it) === k && !it.bound) s += it.qty; return [b, s]; }
+// a little line of the last sales' prices (oldest left)
+function tpSpark(h) {
+  if (!h || h.length < 2) return '<div class="tpspark none">Not enough sales yet for a price line.</div>';
+  const pts = h.slice(0, 20).reverse(), ps = pts.map(x => x[1]), lo = Math.min(...ps), hi = Math.max(...ps), W = 260, H = 46, r = hi - lo || 1;
+  const xy = pts.map((x, i) => [6 + i * (W - 12) / Math.max(1, pts.length - 1), H - 6 - (x[1] - lo) / r * (H - 14)]);
+  const path = xy.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
+  return `<div class="tpspark"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${path} L ${xy[xy.length - 1][0].toFixed(1)} ${H} L 6 ${H} Z" fill="rgba(217,164,65,.14)"/><path d="${path}" fill="none" stroke="#d9a441" stroke-width="1.6"/>${xy.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="1.8" fill="#f0d070"/>`).join('')}</svg><span>${tpG(lo)} – ${tpG(hi)} · last ${pts.length} sales</span></div>`;
+}
+function tpTrend(m) { // the lowest asking price against the usual price
+  if (!m || !m[1] || !m[4]) return ''; const d = (m[0] - m[4]) / m[4];
+  return Math.abs(d) < 0.05 ? '<i class="tpt eq" title="About the usual price">●</i>' : d > 0 ? `<i class="tpt up" title="${Math.round(d * 100)}% above the usual price">▲</i>` : `<i class="tpt dn" title="${Math.round(-d * 100)}% below the usual price">▼</i>`;
+}
+UI.openTradePost = function (o, refresh) {
+  const on = ghOn(), S = G.tpS, D = G.tpD, p = P_;
+  G.tpNpc = o; G.hallNpc = null; G.goalNpc = null; G.towerNpc = null; G.faireNpc = null; G.questNpc = null; G.arenaNpc = null;
+  if (!refresh && on && p.level >= TP_LEVEL) { D.no = null; TR.tpView('mk', {}); TR.tpView('my', {}); if (S.k) TR.tpView('gd', { k: S.k }); if (S.tab === 'gear') TR.tpView('gear', S.gearF); }
+  tpMakePanel(); const B = $('tpBody'); if (!B) return;
+  // keep where the lists were scrolled and the box being typed in
+  const keep = {}; B.querySelectorAll('[data-keep]').forEach(el => keep[el.dataset.keep] = el.scrollTop);
+  const ae = document.activeElement, focusId = refresh && ae && B.contains(ae) && ae.id ? ae.id : '', caret = focusId && ae.selectionStart !== undefined ? ae.selectionStart : null;
+  let h;
+  if (!on) h = `<div class="tpmsg"><b>Online only</b><span>The Trading Post trades with other players, so it is open when you play online on the game server.</span></div>`;
+  else if (p.level < TP_LEVEL) h = `<div class="tpmsg"><b>Level ${TP_LEVEL} and up</b><span>The Trading Post is open to adventurers of level ${TP_LEVEL} and higher.</span></div>`;
+  else if (D.no) h = `<div class="tpmsg"><span>${esc(D.no)}</span></div>`;
+  else {
+    const my = D.my, used = my ? my.my.length : 0, boxN = my ? (my.box.g > 0 ? 1 : 0) + my.box.it.length : 0;
+    const tabs = [['mk', 'Market'], ['gear', 'Gear'], ['sell', 'Sell'], ['my', `My orders <em>${used}/${TP_SLOTS}</em>`]];
+    h = `<div class="tph"><div class="tptabs2">${tabs.map(([k, n]) => `<button class="${S.tab === k ? 'on' : ''}" data-tptab="${k}">${n}</button>`).join('')}</div>
+      <div class="tphr"><span class="tpgold2"><span class="coin"></span>${fmt(p.gold)}</span><button class="tpboxbtn${boxN ? ' has' : ''}" id="tpBoxBtn" title="What you sold and bought waits here">Collection box${boxN ? `<i>${boxN}</i>` : ''}</button></div></div>`;
+    h += `<div class="tpbody2 tp-${S.tab}${S.det ? ' det' : ''}">` + (S.tab === 'mk' ? tpMkHtml2() : S.tab === 'gear' ? tpGearHtml2() : S.tab === 'sell' ? tpSellHtml2() : tpMyHtml2()) + '</div>';
+    h += `<div class="tpfoot2">${TP_SLOTS} orders and listings at once · ${Math.round(TP_TAX * 100)}% of each sale goes to the Trading Post · unsold orders come back after ${TP_DAYS} days · what you buy and sell waits in your collection box</div>`;
+  }
+  B.innerHTML = h;
+  B.querySelectorAll('[data-keep]').forEach(el => { if (keep[el.dataset.keep] !== undefined) el.scrollTop = keep[el.dataset.keep]; });
+  if (!refresh || !UI.open_.tpost) { UI.open('tpost'); UI.tpPlace(); }
+  if (focusId && $(focusId)) { const el = $(focusId); el.focus(); try { if (caret !== null && el.setSelectionRange) el.setSelectionRange(caret, caret); } catch (e) { } }
+  tpWire2(B);
+};
+// ---------- Market ----------
+function tpMkHtml2() {
+  const S = G.tpS, M = G.tpD.mk || {}, cat = tpCatalog(), q = S.q.trim().toLowerCase();
+  const has = e => M[e.k] && (M[e.k][1] || M[e.k][3]);
+  const cnt = g => cat.filter(e => (g < 0 || e.grp === g) && has(e)).length;
+  const groups = [[-1, 'All goods']].concat(TP_GROUPS.map((n, i) => [i, n]).filter(x => x[1]));
+  let side = `<aside class="tpside2"><input id="tpQ" class="tpsearch" placeholder="Search goods" value="${esc(S.q)}" autocomplete="off">
+    <select id="tpGrpSel" class="tpgrpsel">${groups.map(([g, n]) => `<option value="${g}" ${S.cat === g ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <div class="tpcats">${groups.map(([g, n]) => { const c = cnt(g); return `<button class="${S.cat === g ? 'on' : ''}" data-tpcat="${g}">${g >= 0 ? `<img src="${tpGroupIcon(g)}" alt="">` : '<span class="tpall">◆</span>'}<span>${n}</span>${c ? `<em>${c}</em>` : ''}</button>`; }).join('')}</div>
+    <label class="tponly"><input type="checkbox" id="tpOnly" ${S.onlyOrders ? 'checked' : ''}> Only goods with orders</label></aside>`;
+  let L = cat.filter(e => (S.cat < 0 || e.grp === S.cat) && (!q || itemName(e.it).toLowerCase().includes(q)) && (!S.onlyOrders || has(e)));
+  const m = e => M[e.k] || [0, 0, 0, 0, 0], key = { n: e => itemName(e.it), fs: e => m(e)[1], lo: e => m(e)[1] ? m(e)[0] : Infinity, w: e => m(e)[3], bo: e => m(e)[2], u: e => m(e)[4] }[S.sort] || (e => itemName(e.it));
+  L.sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * S.sdir; });
+  const th = (c, n, cls) => `<span class="${cls || ''}${S.sort === c ? ' on' : ''}" data-tpsort="${c}">${n}${S.sort === c ? (S.sdir > 0 ? ' ▴' : ' ▾') : ''}</span>`;
+  let main = `<main class="tpmain2"><div class="tptable"><div class="tpthead">${th('n', 'Item', 'c-it')}${th('fs', 'For sale', 'c-n')}${th('lo', 'Lowest', 'c-p')}${th('w', 'Wanted', 'c-n')}${th('bo', 'Best offer', 'c-p')}${th('u', 'Usual', 'c-p')}</div><div class="tptbody" data-keep="mk">`;
+  if (!G.tpD.mk) main += '<div class="tpempty">Loading…</div>';
+  else if (!L.length) main += `<div class="tpempty">${S.onlyOrders ? 'Nothing here has orders right now. Untick "Only goods with orders" to see every good and place the first order.' : 'Nothing found.'}</div>`;
+  else main += L.map(e => { const x = m(e); return `<div class="tptr${S.k === e.k ? ' on' : ''}" data-tpk="${e.k}"><span class="c-it" data-tpgood="${e.k}">${tpIcon(e.it, 26)}<b style="color:${itemColor(e.it)}">${esc(itemName(e.it))}</b></span>
+      <span class="c-n ${x[1] ? 'gs' : 'dim'}">${x[1] ? fmt(x[1]) : '—'}</span><span class="c-p ${x[1] ? 'gs' : 'dim'}">${x[1] ? tpG(x[0]) + tpTrend(x) : '—'}</span>
+      <span class="c-n ${x[3] ? 'gb' : 'dim'}">${x[3] ? fmt(x[3]) : '—'}</span><span class="c-p ${x[3] ? 'gb' : 'dim'}">${x[3] ? tpG(x[2]) : '—'}</span><span class="c-p dim2">${x[4] ? tpG(x[4]) : '—'}</span></div>`; }).join('');
+  main += '</div></div></main>';
+  return side + main + tpGoodPanel();
+}
+function tpGoodPanel() {
+  const S = G.tpS, k = S.k, e = k && tpGood(k);
+  if (!e) return `<section class="tpdet2 empty"><div class="tpempty">Pick a good to see who sells and buys it, its recent prices, and to buy or sell.</div></section>`;
+  const D = G.tpD.gd && G.tpD.gd.k === k ? G.tpD.gd : null, p = P_, [hb, hs] = tpHave(k), M = (G.tpD.mk || {})[k] || [0, 0, 0, 0, 0];
+  const low = (D && D.s[0] && D.s[0][0]) || 0, best = (D && D.b[0] && D.b[0][0]) || 0, usual = D ? D.g : M[4];
+  const bq = S.bq !== '' ? S.bq : '1', bp = S.bp !== '' ? S.bp : String(low || usual || ''), sq = S.sq !== '' ? S.sq : String(hb || ''), sp = S.sp !== '' ? S.sp : String(best || usual || low || tpVendorEach(e.it) || '');
+  const book = (rows, col, empty) => rows && rows.length ? rows.slice(0, 5).map(([pr, n]) => `<div class="tpbk"><span style="color:${col}">${tpG(pr)}</span><span>× ${fmt(n)}</span></div>`).join('') : `<div class="tpbk none">${empty}</div>`;
+  const bTot = (+bq | 0) * (+bp | 0), sTot = (+sq | 0) * (+sp | 0), v = tpVendorEach(e.it);
+  const chip = (id, n, val) => val ? `<button class="tpchip" data-tpset="${id}" data-v="${val}">${n} ${tpG(val)}</button>` : '';
+  return `<section class="tpdet2"><div class="tpdA"><button class="tpback" id="tpBack">‹ Back to the list</button>
+    <div class="tpdh"><span data-tpgood="${k}">${tpIcon(e.it, 44)}</span><div><b style="color:${itemColor(e.it)}">${esc(itemName(e.it))}</b><small>You have ${fmt(hb)} in your bags${hs ? ` · ${fmt(hs)} in your stash` : ''}</small><small>${usual ? `Usual price <b>${tpG(usual)}</b> each` : 'No sales yet'}</small></div><span class="x tpdx" id="tpGdX" title="Close">✕</span></div>
+    ${D ? tpSpark(D.h) : '<div class="tpspark none">Loading…</div>'}
+    <div class="tpbook"><div><h4 class="gs">For sale</h4>${D ? book(D.s, '#9fe09f', 'Nobody is selling.') : ''}</div><div><h4 class="gb">Wanted</h4>${D ? book(D.b, '#9fd0ff', 'Nobody is buying.') : ''}</div></div></div>
+    <div class="tpdB"><div class="tpbox2 buy"><h4>Buy</h4>
+      <div class="tpline"><button class="tpstep" data-tpstep="tpBq" data-d="-1">−</button><input id="tpBq" type="number" min="1" value="${esc(bq)}"><button class="tpstep" data-tpstep="tpBq" data-d="1">+</button><span>×</span><input id="tpBp" type="number" min="1" value="${esc(bp)}"><span>g</span></div>
+      <div class="tpchips">${chip('tpBp', 'Lowest', low)}${chip('tpBp', 'Usual', usual)}</div>
+      <small>Up to <b id="tpBtot">${tpG(bTot)}</b>, held until bought. You pay less if a seller asks less.</small>
+      <button class="btn small" id="tpBuyBtn" ${bTot > 0 && bTot <= p.gold ? '' : 'disabled'}>Place buy order</button></div>
+    <div class="tpbox2 sell"><h4>Sell</h4>
+      <div class="tpline"><button class="tpstep" data-tpstep="tpSq" data-d="-1">−</button><input id="tpSq" type="number" min="1" max="${hb}" value="${esc(sq)}"><button class="tpstep" data-tpstep="tpSq" data-d="1">+</button><button class="tpchip mx" data-tpset="tpSq" data-v="${hb}">Max</button><span>×</span><input id="tpSp" type="number" min="1" value="${esc(sp)}"><span>g</span></div>
+      <div class="tpchips">${chip('tpSp', 'Best offer', best)}${low > 1 ? chip('tpSp', '1g under', low - 1) : ''}${chip('tpSp', 'Usual', usual)}</div>
+      <small>You get <b id="tpStot">${tpG(sTot - tpTax(sTot))}</b> after the ${Math.round(TP_TAX * 100)}% fee${v ? ` · a merchant pays ${tpG(v)} each` : ''}.${hs && !hb ? ' Take them out of your stash first (Sell tab).' : ''}</small>
+      <button class="btn small" id="tpSellBtn" data-have="${hb}" ${hb > 0 && (+sq | 0) >= 1 && (+sq | 0) <= hb && (+sp | 0) >= 1 ? '' : 'disabled'}>Place sell order</button></div></div>
+  </section>`;
+}
+// ---------- Gear ----------
+function tpGearHtml2() {
+  const F = G.tpS.gearF, D = G.tpD.gear;
+  let side = `<aside class="tpside2 gear"><input id="tpFq" class="tpsearch" placeholder="Search by name" value="${esc(F.q)}" autocomplete="off">
+    <h5>Slot</h5><select id="tpFsl"><option value="">Any slot</option>${Object.entries(TP_SLOT_NAMES).map(([k, n]) => `<option value="${k}" ${F.sl === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <h5>Quality</h5><div class="tpqual">${RARITY.map((r, i) => `<button class="${F.r === i ? 'on' : ''}" data-tpq="${i}" style="--c:${r.color}">${i ? r.name + '+' : 'Any'}</button>`).join('')}</div>
+    <select id="tpFr" class="tpfr">${RARITY.map((r, i) => `<option value="${i}" ${F.r === i ? 'selected' : ''}>${i ? r.name + ' and better' : 'Any quality'}</option>`).join('')}</select>
+    <h5>Class</h5><select id="tpFc"><option value="">Any class</option>${CLASS_IDS.map(c => `<option value="${c}" ${F.c === c ? 'selected' : ''}>${CLASSES[c].name}</option>`).join('')}</select>
+    <h5>Level</h5><div class="tplv"><input id="tpFlo" type="number" min="0" value="${F.lo || ''}" placeholder="from"><span>–</span><input id="tpFhi" type="number" min="0" value="${F.hi || ''}" placeholder="to"></div>
+    <h5>Sort</h5><select id="tpFso"><option value="p" ${F.so === 'p' ? 'selected' : ''}>Cheapest first</option><option value="pd" ${F.so === 'pd' ? 'selected' : ''}>Dearest first</option><option value="l" ${F.so === 'l' ? 'selected' : ''}>Highest level</option><option value="n" ${F.so === 'n' ? 'selected' : ''}>Newest</option></select>
+    <button class="btn small" id="tpFgo">Search</button></aside>`;
+  let main = '<main class="tpmain2"><div class="tpcards" data-keep="gear">';
+  if (!D) main += '<div class="tpempty">Loading…</div>';
+  else if (!D.list.length) main += '<div class="tpempty">No gear listed that fits. Try fewer filters.</div>';
+  else main += D.list.map(([id, it, pr, seller, mine, ex], i) => `<div class="tpcard" style="--c:${itemColor(it)}"><span class="tpci" data-tpgi="${i}">${tpIcon(it, 44)}</span>
+      <div class="tpcn"><b style="color:${itemColor(it)}">${esc(itemName(it))}</b><small>Level ${it.req} · ${TP_SLOT_NAMES[it.slot] || ''} · ${(RARITY[it.rarity] || {}).name || ''}</small><small class="dim">${mine ? 'Yours' : 'by ' + esc(seller)} · ${tpLeftTime(ex)} left</small></div>
+      <div class="tpcp"><b>${tpG(pr)}</b>${mine ? '<button class="btn small" disabled>Yours</button>' : `<button class="btn small" data-tpbuy="${i}" ${P_.gold >= pr ? '' : 'disabled'}>Buy</button>`}</div></div>`).join('');
+  main += '</div>';
+  if (D && D.list.length) main += `<div class="tppg"><button class="btn small" id="tpPgPrev" ${D.pg > 0 ? '' : 'disabled'}>‹ Previous</button><span>Page ${D.pg + 1} of ${D.pages} · ${fmt(D.n)} listed</span><button class="btn small" id="tpPgNext" ${D.pg + 1 < D.pages ? '' : 'disabled'}>Next ›</button></div>`;
+  return side + main + '</main>';
+}
+// ---------- Sell: your bag and your stash ----------
+function tpSellHtml2() {
+  const S = G.tpS, p = P_, st = (G.save && G.save.stash) || [], pg = S.stPg | 0;
+  const cell = (it, from, i) => { const ok = it && tpCanSell(it) && !it.lk, on = S.ssel && S.ssel.from === from && S.ssel.i === i;
+    return `<div class="tpcell${ok ? '' : ' no'}${on ? ' on' : ''}" ${it ? `data-tpsc="${from}:${i}"` : ''}>${it ? UI.slotHTML(it) : ''}</div>`; };
+  let main = `<main class="tpmain2 sellm"><h5>Your bag <small>Click something to sell it</small></h5><div class="tpgrid">${p.bag.map((it, i) => cell(it, 'bag', i)).join('')}</div>
+    <h5>Your stash <small>Take things out to sell them</small></h5><div class="tpstpg">${Array.from({ length: STASH_PAGES }, (_, i) => `<button class="${pg === i ? 'on' : ''}" data-tpstpg="${i}">${i + 1}</button>`).join('')}</div>
+    <div class="tpgrid">${st.slice(pg * STASH_PAGE, (pg + 1) * STASH_PAGE).map((it, j) => cell(it, 'stash', pg * STASH_PAGE + j)).join('')}</div></main>`;
+  return main + tpSellPanel();
+}
+function tpSellPanel() {
+  const S = G.tpS, sel = S.ssel, p = P_, A = sel ? (sel.from === 'bag' ? p.bag : G.save.stash) : null, it = A && A[sel.i];
+  if (!it) return `<section class="tpdet2 empty"><div class="tpempty">Pick gear or goods from your bag to sell them on the Trading Post.</div></section>`;
+  const top = `<button class="tpback" id="tpBack">‹ Back</button><div class="tpdh"><span data-tpsell="1">${tpIcon(it, 44)}</span><div><b style="color:${itemColor(it)}">${esc(itemName(it))}</b><small>${it.qty > 1 ? fmt(it.qty) + ' · ' : ''}in your ${sel.from === 'bag' ? 'bag' : 'stash'}</small></div><span class="x tpdx" id="tpSelX">✕</span></div>`;
+  if (it.lk) return `<section class="tpdet2">${top}<div class="tpempty">This item is locked. Unlock it first (Alt+click it) to sell it.</div></section>`;
+  if (!tpCanSell(it)) return `<section class="tpdet2">${top}<div class="tpempty">This cannot be traded.</div></section>`;
+  if (sel.from === 'stash') return `<section class="tpdet2">${top}<div class="tpempty">It is in your stash. Take it to your bag to sell it.</div><button class="btn" id="tpTake" ${p.bag.indexOf(null) >= 0 ? '' : 'disabled'}>Take to my bag</button>${p.bag.indexOf(null) < 0 ? '<small class="warn">Your bag is full.</small>' : ''}</section>`;
+  const v = tpVendorEach(it);
+  if (it.kind === 'gear') {
+    const pr = +S.lp | 0, full = G.tpD.my && G.tpD.my.my.length >= TP_SLOTS;
+    return `<section class="tpdet2">${top}<div class="tpbox2 sell"><h4>List it for</h4><div class="tpline"><input id="tpLp" type="number" min="1" value="${esc(S.lp)}" class="wide"><span>g</span></div>
+      <div class="tpchips">${v ? `<button class="tpchip" data-tpset="tpLp" data-v="${v * 2}">2× merchant ${tpG(v * 2)}</button><button class="tpchip" data-tpset="tpLp" data-v="${v * 5}">5× merchant ${tpG(v * 5)}</button>` : ''}</div>
+      <small>You get <b id="tpLrec">${tpG(pr - tpTax(pr))}</b> after the ${Math.round(TP_TAX * 100)}% fee${v ? ` · a merchant pays ${tpG(v)}` : ''}.</small>
+      <button class="btn small" id="tpListBtn" data-full="${full ? 1 : 0}" ${pr >= 1 && !full ? '' : 'disabled'}>List it</button>${full ? `<small class="warn">You already have ${TP_SLOTS} orders and listings.</small>` : ''}</div></section>`;
+  }
+  // a good: a sell order on the market
+  const k = stackKey(it), D = G.tpD.gd && G.tpD.gd.k === k ? G.tpD.gd : null, M = (G.tpD.mk || {})[k] || [0, 0, 0, 0, 0], [hb] = tpHave(k);
+  const low = (D && D.s[0] && D.s[0][0]) || M[0] || 0, best = (D && D.b[0] && D.b[0][0]) || M[2] || 0, usual = D ? D.g : M[4];
+  const sq = S.sq !== '' ? S.sq : String(hb || ''), sp = S.sp !== '' ? S.sp : String(best || usual || v || ''), sTot = (+sq | 0) * (+sp | 0);
+  const chip = (n, val) => val ? `<button class="tpchip" data-tpset="tpSp" data-v="${val}">${n} ${tpG(val)}</button>` : '';
+  S.k = k;
+  return `<section class="tpdet2">${top}${D ? tpSpark(D.h) : ''}<div class="tpbox2 sell"><h4>Sell</h4>
+    <div class="tpline"><button class="tpstep" data-tpstep="tpSq" data-d="-1">−</button><input id="tpSq" type="number" min="1" max="${hb}" value="${esc(sq)}"><button class="tpstep" data-tpstep="tpSq" data-d="1">+</button><button class="tpchip mx" data-tpset="tpSq" data-v="${hb}">Max</button><span>×</span><input id="tpSp" type="number" min="1" value="${esc(sp)}"><span>g</span></div>
+    <div class="tpchips">${chip('Best offer', best)}${low > 1 ? chip('1g under', low - 1) : ''}${chip('Usual', usual)}</div>
+    <small>You get <b id="tpStot">${tpG(sTot - tpTax(sTot))}</b> after the ${Math.round(TP_TAX * 100)}% fee${v ? ` · a merchant pays ${tpG(v)} each` : ''}.</small>
+    <button class="btn small" id="tpSellBtn" data-have="${hb}" ${hb > 0 && (+sq | 0) >= 1 && (+sq | 0) <= hb && (+sp | 0) >= 1 ? '' : 'disabled'}>Place sell order</button></div></section>`;
+}
+// ---------- My orders ----------
+function tpMyHtml2() {
+  const my = G.tpD.my; if (!my) return '<main class="tpmain2"><div class="tpempty">Loading…</div></main>';
+  const b = my.box, boxN = (b.g > 0 ? 1 : 0) + b.it.length;
+  let h = `<main class="tpmain2 full" data-keep="my"><div class="tpcoll${boxN ? ' has' : ''}"><h4>Collection box</h4>${boxN ? `<div class="tpcollin">${b.g > 0 ? `<b class="tpcg"><span class="coin"></span>${fmt(b.g)} gold</b>` : ''}${b.it.map((it, i) => `<span class="tpcell" data-tpbx="${i}">${UI.slotHTML(it)}</span>`).join('')}</div><button class="btn" id="tpCollect">Collect all</button>` : '<span class="dim">Empty. What you sell and buy comes here.</span>'}</div>
+    <h4 class="tpmyh">Orders and listings <em>${my.my.length}/${TP_SLOTS}</em></h4>`;
+  if (!my.my.length) return h + '<div class="tpempty">None yet. Place orders on the Market, or list gear from the Sell tab.</div></main>';
+  h += `<div class="tptable my"><div class="tpthead"><span class="c-k">Order</span><span class="c-it">Item</span><span class="c-pr">Done</span><span class="c-p">Each</span><span class="c-t">Time left</span><span class="c-x"></span></div>` + my.my.map(([id, t, what, pr, q, f, ex]) => {
+    const it = t === 'g' ? what : (tpGood(what) || {}).it; if (!it) return '';
+    const kind = t === 'b' ? '<span class="gb">Buying</span>' : t === 's' ? '<span class="gs">Selling</span>' : '<span class="gg">Listed</span>', pc = q ? Math.round(f / q * 100) : 0;
+    return `<div class="tptr"><span class="c-k">${kind}</span><span class="c-it" data-tpmy="${esc(id)}">${tpIcon(it, 26)}<b style="color:${itemColor(it)}">${esc(itemName(it))}</b></span>
+      <span class="c-pr"><span class="tpbar"><i style="width:${pc}%"></i></span><small>${fmt(f)} / ${fmt(q)}</small></span><span class="c-p">${tpG(pr)}</span><span class="c-t">${tpLeftTime(ex)}</span><span class="c-x"><button class="btn small" data-tpcan="${esc(id)}">Cancel</button></span></div>`; }).join('') + '</div>';
+  return h + '</main>';
+}
+// ---------- the window's buttons and boxes ----------
+function tpWire2(B) {
+  const S = G.tpS, o = G.tpNpc, re = () => UI.openTradePost(o, true), val = id => $(id) ? $(id).value : '';
+  const tip = (el, it, where) => { if (!it) return; el.onmouseenter = e => UI.tip(UI.itemTip(it, where), e); el.onmouseleave = () => UI.tip(null); };
+  B.querySelectorAll('[data-tptab]').forEach(el => el.onclick = () => { S.tab = el.dataset.tptab; S.det = false; S.ssel = null; if (S.tab === 'gear') TR.tpView('gear', S.gearF); if (S.tab === 'my' || S.tab === 'sell') TR.tpView('my', {}); if (S.tab === 'mk') TR.tpView('mk', {}); re(); });
+  if ($('tpBoxBtn')) $('tpBoxBtn').onclick = () => { S.tab = 'my'; S.det = false; TR.tpView('my', {}); re(); };
+  if ($('tpCollect')) $('tpCollect').onclick = () => TR.tpCollect();
+  // market
+  B.querySelectorAll('[data-tpcat]').forEach(el => el.onclick = () => { S.cat = +el.dataset.tpcat; re(); });
+  if ($('tpGrpSel')) $('tpGrpSel').onchange = () => { S.cat = +val('tpGrpSel'); re(); };
+  if ($('tpQ')) $('tpQ').oninput = () => { S.q = val('tpQ'); re(); };
+  if ($('tpOnly')) $('tpOnly').onchange = () => { S.onlyOrders = $('tpOnly').checked; re(); };
+  B.querySelectorAll('[data-tpsort]').forEach(el => el.onclick = () => { const c = el.dataset.tpsort; if (S.sort === c) S.sdir = -S.sdir; else { S.sort = c; S.sdir = c === 'n' ? 1 : (c === 'lo' ? 1 : -1); } re(); });
+  B.querySelectorAll('[data-tpk]').forEach(el => el.onclick = () => { const k = el.dataset.tpk; if (S.k !== k) { S.k = k; S.bq = ''; S.bp = ''; S.sq = ''; S.sp = ''; G.tpD.gd = null; } S.det = true; TR.tpView('gd', { k }); re(); });
+  B.querySelectorAll('[data-tpgood]').forEach(el => { const e = tpGood(el.dataset.tpgood); if (e) tip(el, Object.assign({ qty: 1 }, e.it), 'loot'); });
+  if ($('tpGdX')) $('tpGdX').onclick = () => { S.k = ''; S.det = false; re(); };
+  if ($('tpBack')) $('tpBack').onclick = () => { S.det = false; if (S.tab === 'sell') S.ssel = null; re(); };
+  B.querySelectorAll('[data-tpstep]').forEach(el => el.onclick = () => { const i = $(el.dataset.tpstep); if (!i) return; const mx = i.max ? +i.max : Infinity; i.value = Math.max(1, Math.min(mx > 0 ? mx : Infinity, (Math.floor(+i.value) || 0) + (+el.dataset.d))); i.oninput && i.oninput(); });
+  B.querySelectorAll('[data-tpset]').forEach(el => el.onclick = () => { const i = $(el.dataset.tpset); if (!i) return; i.value = el.dataset.v; i.oninput && i.oninput(); });
+  for (const [id, key] of [['tpBq', 'bq'], ['tpBp', 'bp'], ['tpSq', 'sq'], ['tpSp', 'sp'], ['tpLp', 'lp']]) if ($(id)) $(id).oninput = () => { S[key] = val(id); tpCalc(); };
+  if ($('tpBuyBtn')) $('tpBuyBtn').onclick = () => {
+    const k = S.k, q = Math.floor(+val('tpBq')), pr = Math.floor(+val('tpBp')), D = G.tpD.gd, g = D && D.k === k ? D.g : 0; if (!(q >= 1 && pr >= 1)) return;
+    const warn = g && pr > g * 2 ? `That is more than twice the usual price (about ${tpG(g)} each).` : '';
+    askConfirm(`${warn ? `<span style="color:#ff9070">${warn}</span><br>` : ''}Place a buy order for <b>${fmt(q)} ${esc(tpGoodName(k))}</b> at up to <b>${tpG(pr)}</b> each? <b>${tpG(q * pr)}</b> is held until it is bought or you cancel.`, () => { TR.tpBuy(k, q, pr); S.bq = ''; S.bp = ''; }, 'Place order');
+  };
+  if ($('tpSellBtn')) $('tpSellBtn').onclick = () => {
+    const k = S.k, q = Math.floor(+val('tpSq')), pr = Math.floor(+val('tpSp')), D = G.tpD.gd, g = D && D.k === k ? D.g : 0, e = tpGood(k); if (!(q >= 1 && pr >= 1) || !e) return;
+    const v = tpVendorEach(e.it), w = [];
+    if (g && pr < g / 2) w.push(`That is less than half the usual price (about ${tpG(g)} each).`);
+    if (v && pr - pr * TP_TAX < v) w.push(`A merchant would pay you ${tpG(v)} each.`);
+    askConfirm(`${w.length ? `<span style="color:#ff9070">${w.join(' ')}</span><br>` : ''}Sell <b>${fmt(q)} ${esc(tpGoodName(k))}</b> at <b>${tpG(pr)}</b> each? They are taken from your bags now.`, () => { TR.tpSell(k, q, pr); S.sq = ''; S.sp = ''; if (S.tab === 'sell') S.ssel = null; }, 'Place order');
+  };
+  // gear
+  const gf = () => { const F = S.gearF; F.sl = val('tpFsl'); F.c = val('tpFc'); F.lo = Math.max(0, +val('tpFlo') | 0); F.hi = Math.max(0, +val('tpFhi') | 0); F.q = val('tpFq').slice(0, 30); F.so = val('tpFso') || 'p'; };
+  const go = () => { gf(); S.gearF.pg = 0; G.tpD.gear = null; TR.tpView('gear', S.gearF); re(); };
+  if ($('tpFgo')) { $('tpFgo').onclick = go; for (const id of ['tpFsl', 'tpFc', 'tpFso']) $(id).onchange = go; for (const id of ['tpFq', 'tpFlo', 'tpFhi']) $(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); }; }
+  if ($('tpFr')) $('tpFr').onchange = () => { S.gearF.r = +val('tpFr'); go(); };
+  B.querySelectorAll('[data-tpq]').forEach(el => el.onclick = () => { S.gearF.r = +el.dataset.tpq; go(); });
+  if ($('tpPgPrev')) $('tpPgPrev').onclick = () => { S.gearF.pg = Math.max(0, S.gearF.pg - 1); TR.tpView('gear', S.gearF); };
+  if ($('tpPgNext')) $('tpPgNext').onclick = () => { S.gearF.pg++; TR.tpView('gear', S.gearF); };
+  const GD = G.tpD.gear;
+  B.querySelectorAll('[data-tpgi]').forEach(el => { const r = GD && GD.list[+el.dataset.tpgi]; if (r) tip(el, r[1], 'loot'); });
+  B.querySelectorAll('[data-tpbuy]').forEach(el => { const r = GD && GD.list[+el.dataset.tpbuy]; if (!r) return; el.onclick = () => askConfirm(`Buy <b style="color:${itemColor(r[1])}">${esc(itemName(r[1]))}</b> from ${esc(r[3])} for <b>${tpG(r[2])}</b>?`, () => TR.tpBuyGear(r[0], r[2]), 'Buy'); });
+  // selling
+  B.querySelectorAll('[data-tpsc]').forEach(el => {
+    const [from, i] = el.dataset.tpsc.split(':'), A = from === 'bag' ? P_.bag : G.save.stash, it = A[+i]; tip(el, it, from === 'bag' ? 'bag' : 'stash');
+    el.onclick = () => { UI.tip(null); S.ssel = { from, i: +i }; S.det = true; S.sq = ''; S.sp = ''; if (it && it.kind === 'gear') S.lp = String(Math.max(1, tpVendorEach(it) * 2)); else if (it && stackKey(it)) { G.tpD.gd = null; TR.tpView('gd', { k: stackKey(it) }); } re(); };
+  });
+  B.querySelectorAll('[data-tpstpg]').forEach(el => el.onclick = () => { S.stPg = +el.dataset.tpstpg; re(); });
+  if ($('tpSelX')) $('tpSelX').onclick = () => { S.ssel = null; S.det = false; re(); };
+  if ($('tpTake')) $('tpTake').onclick = () => { const s = S.ssel, j = P_.bag.indexOf(null); if (!s || j < 0) return; moveItem('stash', s.i, 'bag', j); S.ssel = { from: 'bag', i: j }; setTimeout(re, 400); };
+  B.querySelectorAll('[data-tpsell]').forEach(el => { const s = S.ssel, A = s && (s.from === 'bag' ? P_.bag : G.save.stash); tip(el, A && A[s.i], 'bag'); });
+  if ($('tpListBtn')) $('tpListBtn').onclick = () => {
+    const s = S.ssel, i = s && s.i, it = s && P_.bag[i], pr = Math.floor(+val('tpLp')); if (!it || !(pr >= 1)) return;
+    const v = tpVendorEach(it), warn = v && pr - tpTax(pr) < v ? `<span style="color:#ff9070">A merchant would pay you ${tpG(v)} for it.</span><br>` : '';
+    askConfirm(`${warn}List <b style="color:${itemColor(it)}">${esc(itemName(it))}</b> for <b>${tpG(pr)}</b>? It leaves your bags now; you can take it down again under My orders.`, () => { TR.tpList(i, it.uid, pr); S.ssel = null; S.lp = ''; S.det = false; }, 'List it');
+  };
+  // my orders
+  const MY = G.tpD.my;
+  B.querySelectorAll('[data-tpcan]').forEach(el => el.onclick = () => TR.tpCancel(el.dataset.tpcan));
+  B.querySelectorAll('[data-tpmy]').forEach(el => { const r = MY && MY.my.find(x => x[0] === el.dataset.tpmy); if (!r) return; tip(el, r[1] === 'g' ? r[2] : Object.assign({ qty: 1 }, (tpGood(r[2]) || {}).it), 'loot'); });
+  B.querySelectorAll('[data-tpbx]').forEach(el => tip(el, MY && MY.box.it[+el.dataset.tpbx], 'loot'));
+  B.querySelectorAll('input').forEach(i => { const k0 = i.onkeydown; i.addEventListener('keydown', e => e.stopPropagation()); });
+}
+// the bag or stash changed while the Sell tab is open: show it
+{ const rb0 = UI.refreshBag; UI.refreshBag = function () { const r = rb0.apply(this, arguments); if (UI.open_.tpost && G.tpS.tab === 'sell' && !UI._tpRb) { UI._tpRb = 1; setTimeout(() => { UI._tpRb = 0; if (UI.open_.tpost) UI.openTradePost(G.tpNpc, true); }, 60); } return r; }; }
 
 // ===== Transmog: keep your gear's stats, show another look (Wardrobe, Esc menu) =====
 // Looks follow the game's own art: per slot, the armor style your class wears at each item tier (a Vanguard's leather,
@@ -21689,9 +22065,9 @@ const PHONE = {
   layout() {
     if (!this.on) return;
     const sl = document.querySelectorAll('#slots > .aslot'); if (!sl.length) return;
-    const W = innerWidth, H = innerHeight, u = Math.max(44, Math.min(64, Math.min(W, H) * 0.15)), big = u * 1.3, cx = W - big * 0.5 - 14, cy = H - big * 0.5 - 14;
+    const W = innerWidth, H = innerHeight, u = Math.max(38, Math.min(52, Math.min(W, H) * 0.118)), big = u * 1.28, cx = W - big * 0.5 - 10, cy = H - big * 0.5 - 10; // (smaller: about a fifth less screen than before)
     // three buttons on an inner ring (45 degrees apart), four on an outer one (30 apart): far enough apart for a thumb
-    const R1 = Math.max(big * 0.5 + u * 0.5 + 8, (u + 8) / (2 * Math.sin(Math.PI / 8))), R2 = Math.max(R1 + u + 8, (u + 8) / (2 * Math.sin(Math.PI / 12)));
+    const R1 = Math.max(big * 0.5 + u * 0.5 + 6, (u + 6) / (2 * Math.sin(Math.PI / 8))), R2 = Math.max(R1 + u + 6, (u + 6) / (2 * Math.sin(Math.PI / 12)));
     const pos = [[cx, cy, big]];
     for (let k = 0; k < 3; k++) { const a = Math.PI + k * Math.PI / 4; pos.push([cx + Math.cos(a) * R1, cy + Math.sin(a) * R1, u]); }
     for (let k = 0; k < 4; k++) { const a = Math.PI + k * Math.PI / 6; pos.push([cx + Math.cos(a) * R2, cy + Math.sin(a) * R2, u]); }
@@ -21705,10 +22081,10 @@ const PHONE = {
       }
     }
     // the potions and Recall: a row along the bottom, left of the arc, after the page button
-    const s2 = Math.round(u * 0.8), fz = Math.round(u * 0.66), x0 = cx - R2 - u * 0.5 - 12 - s2 - fz - 10;
-    { const fb = $('phFlip'); if (fb) Object.assign(fb.style, { left: Math.round(cx - R2 - u * 0.5 - 12 - fz) + 'px', top: Math.round(H - 12 - s2 / 2 - fz / 2) + 'px', width: fz + 'px', height: fz + 'px' }); }
+    const s2 = Math.round(u * 0.78), fz = Math.round(u * 0.7), x0 = cx - R2 - u * 0.5 - 12 - s2 - fz - 10;
+    { const fb = $('phFlip'); if (fb) Object.assign(fb.style, { left: Math.round(cx - R2 - u * 0.5 - 12 - fz) + 'px', top: Math.round(H - 8 - s2 / 2 - fz / 2) + 'px', width: fz + 'px', height: fz + 'px' }); }
     this.menuPlace();
-    [['as_hp', 0], ['as_mp', 1], ['as_recall', 2]].forEach(([id, k]) => { const d = $(id); if (d) Object.assign(d.style, { position: 'fixed', left: Math.round(x0 - k * (s2 + 10)) + 'px', top: Math.round(H - s2 - 12) + 'px', width: s2 + 'px', height: s2 + 'px' }); });
+    [['as_hp', 0], ['as_mp', 1], ['as_recall', 2]].forEach(([id, k]) => { const d = $(id); if (d) Object.assign(d.style, { position: 'fixed', left: Math.round(x0 - k * (s2 + 8)) + 'px', top: Math.round(H - s2 - 8) + 'px', width: s2 + 'px', height: s2 + 'px' }); });
   },
   unlayout() { document.body.classList.remove('phmenu', 'phflip'); document.querySelectorAll('#slots > .aslot, #slots2 > .aslot').forEach(d => { for (const k of ['position', 'left', 'top', 'width', 'height', 'display']) d.style[k] = ''; }); },
   // holding the phone upright: ask to turn it (the game is made for a wide screen)
@@ -21819,7 +22195,7 @@ function phoneInitUI() {
 const PH_LEFT = ['char', 'stash', 'vendor', 'jeweler', 'enchant', 'gemsock', 'dialog', 'spells', 'quests', 'ways', 'social', 'guild'];
 const PH_WHOLE = new Set(['bag', 'char', 'stash', 'vendor', 'jeweler', 'enchant', 'gemsock', 'trade', 'map']); // (shrink to fit; the others scroll)
 const PH_OWN = new Set(['loot', 'escmenu', 'staff', 'map']); // (these keep their own fitting)
-const PH_FILL = new Set(['prof']); // (as tall as the room: its recipe list fills it)
+const PH_FILL = new Set(['prof', 'tpost']); // (as tall as the room: its recipe list fills it)
 Object.assign(PHONE, {
   order: [], fitQ: 0,
   opening(n) { this.order = this.order.filter(k => k !== n); this.order.push(n); },
@@ -21951,12 +22327,13 @@ Object.assign(PHONE, {
       const pi = it.kind === 'prof' && PROF_ITEMS[it.id], use = it.kind === 'gear' ? 'Equip' : it.kind === 'potion' ? 'Drink' : pi && pi.type === 'pet' ? 'Send out' : pi && pi.type === 'bag' ? 'Equip bag' : 'Use';
       const L = [];
       if (UI.open_.vendor) L.push(['Sell', right]); else if (UI.open_.stash) L.push(['Put in stash', right]); else L.push([use, right]);
+      if (stackKey(it) && (it.qty || 1) > 1) L.push(['Split', () => UI.splitAsk('bag', +i)]);
       L.push([it.lk ? 'Unlock' : 'Lock', () => toggleLock('bag', +i, it.uid)]);
       if (!it.lk) L.push(['Destroy', () => bagClick(+i, { shiftKey: true }), 1]);
       return L;
     }
     if (inChar) { const it = i === 'pet' ? petOut(P_) : P_.equip[i]; if (!it) return []; const L = [[i === 'pet' ? 'Send home' : 'Take off', right]]; if (i !== 'pet') L.push([it.lk ? 'Unlock' : 'Lock', () => toggleLock('equip', i, it.uid)]); return L; }
-    if (inStash) { const it = G.save && G.save.stash && G.save.stash[+i]; return it ? [['Take', right], [it.lk ? 'Unlock' : 'Lock', () => toggleLock('stash', +i, it.uid)]] : []; }
+    if (inStash) { const it = G.save && G.save.stash && G.save.stash[+i]; return it ? [['Take', right]].concat(stackKey(it) && (it.qty || 1) > 1 ? [['Split', () => UI.splitAsk('stash', +i)]] : []).concat([[it.lk ? 'Unlock' : 'Lock', () => toggleLock('stash', +i, it.uid)]]) : []; }
     return el.oncontextmenu ? [['Use', right]] : [];
   },
   // chat: the chat button opens the phone's keyboard; the chat shows above it while you type
@@ -22343,6 +22720,49 @@ function qolInit() {
   }
 }
 { const ui0 = UI.init; UI.init = function () { const r = ui0.apply(this, arguments); qolInit(); return r; }; }
+
+// ---------- splitting a stack ----------
+// Ctrl+click a stack in the bag or the stash (on a phone: hold a finger on it, then Split), choose how many, and they
+// become a pile of their own in the first empty slot of the same bag (the stash: the same page first). A locked
+// stack gives two locked piles. Dragging one pile onto the other (or Sort, Deposit materials, loot) joins them again.
+ACT_ARGS.splitStack = ['from', 'int', 'int', 'uid'];
+ACT.splitStack = function (from, i, n, uidMeant) {
+  const p = P_; if (from !== 'bag' && from !== 'stash') return;
+  const A = from === 'bag' ? p.bag : G.save.stash, it = A[i];
+  if (!it || !stackKey(it) || (uidMeant !== undefined && uidMeant !== null && it.uid !== uidMeant)) return;
+  const q = it.qty || 1; n = Math.floor(n); if (!(n >= 1 && n < q)) return;
+  let j = -1;
+  if (from === 'stash') { const pg = Math.floor(i / STASH_PAGE) * STASH_PAGE; for (let k = pg; k < pg + STASH_PAGE && k < A.length; k++) if (!A[k]) { j = k; break; } }
+  if (j < 0) j = A.indexOf(null);
+  if (j < 0) { log(`No empty slot in your ${from === 'bag' ? 'bags' : 'stash'} to split into.`, '#ff8060'); return; }
+  A[j] = Object.assign({}, it, { uid: uid(), qty: n }); it.qty = q - n;
+  sfx('click', 0.5); UI.refreshBag(); if (UI.open_.stash) UI.refreshStash(); saveGame();
+};
+const splitStack = makeRemote('splitStack');
+// the little box: how many to take off the stack (half to begin with)
+UI.splitAsk = function (from, i) {
+  const A = from === 'bag' ? P_.bag : G.save.stash, it = A && A[i]; if (!it || !stackKey(it) || (it.qty || 1) < 2) return;
+  const q = it.qty, h = Math.floor(q / 2), u = it.uid;
+  askConfirm(`<div style="margin-bottom:8px">Split <b>${esc(itemName(it))}</b> (${fmt(q)})</div>
+    <div style="display:flex;gap:10px;align-items:center"><input id="splitR" type="range" min="1" max="${q - 1}" value="${h}" style="flex:1"><input id="splitN" type="number" min="1" max="${q - 1}" value="${h}" style="width:70px;font-size:15px;padding:4px 6px;background:#0c0a08;border:1px solid #5a4630;color:#f0e0b8"></div>
+    <small>A new pile of this many goes to an empty slot; ${fmt(q - h)} stay here.</small>`, () => { const n = Math.floor(+($('splitN') || {}).value); if (n >= 1 && n < q) splitStack(from, i, n, u); }, 'Split');
+  setTimeout(() => {
+    const r = $('splitR'), nb = $('splitN'), sm = nb && nb.parentElement.nextElementSibling; if (!r || !nb) return;
+    const show = v => { if (sm) sm.textContent = `A new pile of ${fmt(v)} goes to an empty slot; ${fmt(q - v)} stay here.`; };
+    r.oninput = () => { nb.value = r.value; show(+r.value); };
+    nb.oninput = () => { const v = Math.max(1, Math.min(q - 1, Math.floor(+nb.value || 1))); r.value = v; show(v); };
+    nb.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') $('confirmYes').click(); };
+    show(h); nb.focus(); nb.select();
+  }, 30);
+};
+// Ctrl+click (Cmd+click on a Mac) in the bag or the stash
+document.addEventListener('click', e => {
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || !P_) return;
+  const el = e.target.closest && e.target.closest('.islot'); if (!el) return;
+  const from = el.closest('#p_bag') ? 'bag' : el.closest('#p_stash') ? 'stash' : null; if (!from) return;
+  const i = +el.dataset.i, A = from === 'bag' ? P_.bag : G.save.stash, it = A[i]; if (!it || !stackKey(it) || (it.qty || 1) < 2) return;
+  e.preventDefault(); e.stopPropagation(); UI.tip(null); UI.splitAsk(from, i);
+}, true);
 
 // ===== Input, title screen, main loop =====
 function initInput() {
