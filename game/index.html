@@ -912,27 +912,42 @@ body.phone #tframe{zoom:.58!important;left:50%!important;top:56px!important;tran
 body.phone #mmwrap{zoom:.52!important;right:6px!important;top:6px!important;left:auto!important;bottom:auto!important;transform:none!important}
 body.phone .mmz{display:none}
 body.phone #partyframes{zoom:.55!important;top:96px!important}
-body.phone #tracker, body.phone #fps, body.phone #xpbar, body.phone .xbar, body.phone #slots2, body.phone .asep, body.phone #srvbonus{display:none!important}
+body.phone #tracker, body.phone #fps, body.phone #xpbar, body.phone .xbar, body.phone:not(.phflip) #slots2, body.phone .asep, body.phone #srvbonus{display:none!important}
 body.phone #chat{zoom:1!important;left:6px!important;bottom:6px!important;top:auto!important;right:auto!important;transform:none!important;width:min(300px,38vw)!important;min-width:0!important;height:86px!important;opacity:.9}
 body.phone #chat .chatside{display:none}
 body.phone #chatlog{font-size:11px!important;line-height:1.25!important}
 body.phone #chatInput{font-size:16px}
 body.phone #chatInput:not(.on){display:none}
-body.phone #slots .aslot.emptyslot{opacity:.45}
+body.phone #slots .aslot.emptyslot, body.phone #slots2 .aslot.emptyslot{opacity:.45}
 body.phone.phonestick #chat{left:auto!important;right:calc(min(300px,38vw) + 200px)!important;display:none!important}
 body.phone #actionbar{position:fixed!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:0!important;height:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;transform:none!important;zoom:1!important;overflow:visible!important}
 body.phone #actionbar::before, body.phone #actionbar::after{display:none!important}
 body.phone .abmid{display:block!important;width:0;height:0}
 body.phone #slots{display:block!important;width:0;height:0}
-body.phone #slots .aslot{z-index:20;border-radius:50%!important;border:2px solid #000!important;box-shadow:0 0 0 2px #8a6a34,0 0 0 3px #000,0 3px 10px rgba(0,0,0,.8)!important;background:radial-gradient(circle at 40% 35%,#2a2018,#080606)!important}
-body.phone #slots .aslot img{border-radius:50%}
-body.phone #slots .aslot .key{display:none}
-body.phone #slots .aslot .cdt{font-size:20px}
-body.phone #slots .aslot:active{box-shadow:0 0 0 2px #f0c860,0 0 0 3px #000,0 0 14px rgba(240,200,96,.6)!important}
-body.phone .abside{position:fixed!important;top:6px!important;display:flex!important;flex-direction:row!important;gap:6px!important;zoom:.78;z-index:21}
-body.phone #abL{right:calc(50% + 6px)!important;left:auto!important}
-body.phone #abR{left:calc(50% + 6px)!important;right:auto!important}
-body.phone .abside .rbtn{width:36px!important;height:36px!important}
+body.phone #slots .aslot, body.phone #slots2 .aslot{z-index:20;border-radius:50%!important;border:2px solid #000!important;box-shadow:0 0 0 2px #8a6a34,0 0 0 3px #000,0 3px 10px rgba(0,0,0,.8)!important;background:radial-gradient(circle at 40% 35%,#2a2018,#080606)!important}
+body.phone #slots .aslot img, body.phone #slots2 .aslot img{border-radius:50%}
+body.phone #slots .aslot .key, body.phone #slots2 .aslot .key{display:none}
+body.phone #slots .aslot .cdt, body.phone #slots2 .aslot .cdt{font-size:20px}
+body.phone #slots .aslot:active, body.phone #slots2 .aslot:active{box-shadow:0 0 0 2px #f0c860,0 0 0 3px #000,0 0 14px rgba(240,200,96,.6)!important}
+/* the window buttons: folded into one menu button at the top, between your bars and the map; a tap opens them */
+body.phone .abside{display:none!important}
+body.phone.phmenu .abside{display:flex!important;position:fixed!important;flex-direction:row!important;gap:8px!important;zoom:1;z-index:31;left:auto!important;bottom:auto!important;transform:none!important}
+body.phone.phmenu #abL{top:58px!important;right:var(--phmr,118px)!important}
+body.phone.phmenu #abR{top:108px!important;right:var(--phmr,118px)!important}
+body.phone .abside .rbtn{width:42px!important;height:42px!important}
+#phMenu,#phMenuBg,#phFlip{display:none}
+body.phone #phMenu{display:block;position:fixed;top:6px;right:var(--phmr,118px);width:44px;height:44px;z-index:32;border-radius:50%;border:2px solid #000;padding:9px;background:radial-gradient(circle at 40% 35%,#3a2c1c,#0c0906);box-shadow:0 0 0 2px #8a6a34,0 3px 8px rgba(0,0,0,.8)}
+body.phone #phMenu svg{width:100%;height:100%;display:block}
+body.phone.phmenu #phMenu{box-shadow:0 0 0 2px #f0c860,0 0 12px rgba(240,200,96,.5)}
+body.phone.phmenu #phMenuBg{display:block;position:fixed;top:50px;right:calc(var(--phmr,118px) - 8px);width:var(--phmw,330px);height:108px;z-index:30;background:linear-gradient(180deg,rgba(20,14,8,.94),rgba(8,6,4,.94));border:1px solid #6a5230;box-shadow:0 0 0 1px #000,0 8px 24px rgba(0,0,0,.7)}
+body.phone #staffBtn{right:auto;left:auto;top:10px;bottom:auto;right:calc(var(--phmr,118px) + 54px);zoom:.8;z-index:32}
+/* the arc's page button: abilities 1-8, or the second bar */
+body.phone #phFlip{display:flex;position:fixed;z-index:21;align-items:center;justify-content:center;border-radius:50%;border:2px solid #000;background:radial-gradient(circle at 40% 35%,#3a2c1c,#0c0906);box-shadow:0 0 0 2px #8a6a34,0 3px 8px rgba(0,0,0,.8);color:#f0dca0;font:700 13px var(--serif);padding:0}
+body.phone #phFlip svg{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px)}
+body.phone #phFlip b{position:relative}
+body.phone.phflip #slots > .aslot:not(#as_hp):not(#as_mp):not(#as_recall){display:none!important}
+body.phone.phflip #slots2{display:block!important;width:0;height:0}
+body.phone #slots2 > .aslot:nth-child(n+9){display:none!important}
 body.phone #castbar{zoom:.75!important;bottom:150px!important}
 body.phone .lgbox{zoom:.58;margin-top:0}
 body.phone .lglogo{margin-bottom:5vh}
@@ -945,6 +960,38 @@ body.phone .tleft:has(.classgrid) ~ .tbottom{right:10px}
 body.phone .tnotice{zoom:.7;top:10px;left:auto;right:16px;transform:none;max-width:520px}
 body.phone .tfoot, body.phone .theroname small{display:none}
 body.phone .theroname{zoom:.75}
+/* ===== quality of life (08zd_qol.js) ===== */
+.islot svg.lk{position:absolute;left:2px;top:2px;width:10px;height:12px;pointer-events:none;filter:drop-shadow(0 0 1px #000)}
+.tt-lock{display:flex;align-items:center;gap:6px;margin:3px 0 2px;color:#e8c870;font-size:11.5px}.tt-lock svg{width:10px;height:12px;flex:none}
+.ssearch{display:flex;gap:6px;margin:0 0 8px;align-items:center}
+#stashSearch{flex:1;height:26px;padding:0 8px;background:rgba(0,0,0,.55);border:1px solid #4a3a28;color:#f0ead8;font:12px var(--sans);outline:none}
+#stashSearch:focus{border-color:#8a6a34}
+#stashSearchX{width:26px;height:26px;background:#1a120a;border:1px solid #4a3a28;color:#d8c8a0;cursor:pointer}
+#p_stash.searching #stashGrid .islot{opacity:.25;filter:grayscale(.7)}
+#p_stash.searching #stashGrid .islot.smatch{opacity:1;filter:none;box-shadow:0 0 0 2px #f0c860,0 0 10px rgba(240,200,96,.55)}
+.stp{position:relative}.stp .sfind{position:absolute;top:-6px;right:-6px;min-width:15px;height:15px;padding:0 3px;border-radius:8px;background:#f0c860;color:#1a1208;font:700 9.5px/15px var(--sans);font-style:normal;text-align:center;box-shadow:0 0 0 1px #000}
+.gsets{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}
+.gsets .gsl{width:100%;font:600 11px var(--serif);color:#b8a070;letter-spacing:.5px;text-transform:uppercase}
+.gsets .gset{flex:1 1 auto}.gsets .gset .gsb{flex:1;text-align:left}
+.gset{display:flex;border:1px solid #4a3a28;background:rgba(0,0,0,.35)}
+.gset.on{border-color:#c8a050;box-shadow:0 0 0 1px rgba(200,160,80,.35)}
+.gset button{background:none;border:0;color:#e8dcc0;cursor:pointer;font:12px var(--sans);padding:5px 8px}
+.gset .gsb{min-width:72px;font-weight:600;color:#f0e0b8}.gset.empty .gsb{color:#8a7a60;font-weight:400}
+.gset.on .gsb{color:#ffe7a0}
+.gset .gss,.gset .gsr{border-left:1px solid #3a2e20;color:#b8a070;font-size:11px}
+.gset button:hover{background:rgba(200,160,80,.15)}
+#chatTabs{display:flex;gap:2px;margin:-2px 0 4px}
+#chatTabs button{position:relative;background:rgba(0,0,0,.35);border:1px solid #2e2620;color:#a89878;font:600 10.5px var(--sans);padding:2px 8px;cursor:pointer}
+#chatTabs button.on{color:#f0dca0;border-color:#6a5230;background:rgba(60,44,24,.6)}
+#chatTabs button i{display:none;position:absolute;top:-3px;right:-3px;width:7px;height:7px;border-radius:50%;background:#f0c860;box-shadow:0 0 0 1px #000}
+#chatTabs button.new i{display:block}
+#chatlog[data-tab="chat"] > div:not([data-ch="chat"]),#chatlog[data-tab="party"] > div:not([data-ch="party"]),#chatlog[data-tab="guild"] > div:not([data-ch="guild"]),#chatlog[data-tab="game"] > div:not([data-ch="game"]){display:none}
+.mapfoot .maphint{margin-right:auto;color:#a89878;font-size:12px;align-self:center}
+#mapClear{margin-right:8px}
+body.phone #chatTabs button{padding:3px 7px;font-size:11px}
+#chatlog > div.rep{color:#ff5a48!important;animation:chatRep 1.6s ease-out}
+@keyframes chatRep{0%{background:rgba(255,60,40,.45)}100%{background:rgba(255,60,40,.08)}}
+#chatlog > div.rep{background:rgba(255,60,40,.08)}
 #phoneBar, #phoneStick, #phoneTurn{display:none}
 body.phone #phoneBar{display:flex;position:fixed;left:6px;top:76px;flex-direction:column;gap:8px;z-index:21}
 body.phone #phoneBar button{width:42px;height:42px;padding:4px;border-radius:50%;border:2px solid #000;background:radial-gradient(circle at 40% 35%,#3a2c1c,#0c0906);box-shadow:0 0 0 2px #8a6a34,0 3px 8px rgba(0,0,0,.8)}
@@ -954,13 +1001,18 @@ body.phone.phonestick #phoneStick.on{opacity:.9}
 #phoneKnob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#c8a060,#6a4a20);border:2px solid #000;box-shadow:0 2px 8px rgba(0,0,0,.8)}
 body.phone #phoneTurn{display:flex;position:fixed;inset:0;z-index:9999;background:#0a0806;color:#e8d8b0;align-items:center;justify-content:center;text-align:center;font:600 18px var(--serif)}
 body.phone #phoneTurn.hidden{display:none}
-body.phone.chatting #chat{display:flex!important;flex-direction:column;left:6px!important;right:6px!important;bottom:4px!important;top:auto!important;width:auto!important;height:auto!important;max-height:calc(100% - 50px);z-index:60;opacity:1;background:rgba(8,6,4,.85);padding:4px}
-body.phone.chatting #chatlog{height:auto!important;max-height:calc(100vh - 90px);flex:1;font-size:13px!important}
+body.phone.chatting #chat{display:flex!important;flex-direction:column;left:6px!important;right:6px!important;top:var(--phkt,4px)!important;bottom:auto!important;width:auto!important;height:var(--phkh,150px)!important;max-height:none;z-index:60;opacity:1;background:rgba(8,6,4,.92);padding:4px;border:1px solid #6a5230}
+body.phone #chatlog{touch-action:pan-y}
+body.phone:not(.chatting) #chat .chatmain{cursor:text}
+body.phone:not(.phonestick) #phChat{display:none}
+body.phone.chatting #pframe, body.phone.chatting #mmwrap, body.phone.chatting #phMenu, body.phone.chatting .abside, body.phone.chatting #phMenuBg, body.phone.chatting #phFlip, body.phone.chatting #slots2{visibility:hidden!important}
+body.phone.chatting #chatlog{height:auto!important;max-height:none;flex:1;min-height:0;font-size:13px!important}
 body.phone.chatting #chatInput{display:block!important;position:static;height:34px;opacity:1}
 body.phone.chatting #slots, body.phone.chatting #phoneBar, body.phone.chatting #phoneStick{display:none!important}
 /* windows open: the ability buttons step aside (they come back while you drag a spell or an item onto them) */
-body.phone.phwin #slots{display:none!important}
-body.phone.phwin.dragging #slots{display:block!important}
+body.phone.phwin #slots, body.phone.phwin #slots2, body.phone.phwin #phFlip{display:none!important}
+body.phone.phwin.dragging #slots, body.phone.phwin.dragging.phflip #slots2, body.phone.phwin.dragging #phFlip{display:block!important}
+body.phone.phwin.dragging #phFlip{display:flex!important}
 body.phone.phwin #phoneStick, body.phone.phwin #phoneBar{display:none!important}
 body.phone .panel .pb, body.phone .panel [style*="overflow"]{touch-action:pan-y}
 body.phone .islot, body.phone .spell, body.phone [data-ab]{touch-action:none;-webkit-touch-callout:none}
@@ -7565,7 +7617,7 @@ function makePlayer(c) {
   return p;
 }
 function playerToSave(p) {
-  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags', 'bagV', 'bagX', 'pk'];
+  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags', 'bagV', 'bagX', 'pk', 'gsets', 'mk'];
   const o = {}; keys.forEach(k => o[k] = p[k]);
   // log out where you stand; inside a dungeon you return to its entrance in the world
   o.pos = G.map && G.map.vd ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER, m: 'vd' } : G.map && G.map.kind === 'world' ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER } : (G.returnPos ? Object.assign({ x: G.returnPos.x, y: G.returnPos.y, wv: WORLD_VER }, G.returnPos.m ? { m: G.returnPos.m } : {}) : null);
@@ -7584,7 +7636,10 @@ function loadSave() {
 
 // ---------- Messages / FX ----------
 function log(msg, col = '#d8d0c0') { UI.log(msg, col); }
-function ftext(x, y, text, col, size = 14, z = 40) { G.texts.push({ x, y, z, text, col, size, t: 0, vx: rr(-0.3, 0.3) }); }
+function ftext(x, y, text, col, size = 14, z = 40) {
+  if (/[a-z]/i.test(text)) { const o = G.texts.find(t => t.text === text && t.t < 1.2 && Math.abs(t.x - x) + Math.abs(t.y - y) < 2); if (o) { o.t = 0; o.x = x; o.y = y; o.vx = 0; o.again = (o.again | 0) + 1; return; } } // (a message, not a number: once, refreshed)
+  G.texts.push({ x, y, z, text, col, size, t: 0, vx: rr(-0.3, 0.3) });
+}
 function burst(x, y, col, n = 10, spd = 2, z = 20, add = true, life = 0.6) {
   for (let i = 0; i < n && G.parts.length < 600; i++) {
     const a = Math.random() * Math.PI * 2, s = Math.random() * spd;
@@ -14410,8 +14465,9 @@ const UI = {
       if (click && P_ && staffLevel(P_) >= 3 && SETTINGS.staffMapTp !== false && (G.map === G.world || (UI._dmi && UI._dmi.map === G.map))) {
         const Zc = UI.curMapZ(), bx = (click[0] - W / 2) / Zc.z + Zc.cx, by = (click[1] - H / 2) / Zc.z + Zc.cy, [wx, wy] = G.map === G.world ? UI.wmInv(bx * 2, by * 2) : UI._dmi.inv(bx * 2, by * 2);
         staffTeleport(wx, wy);
-      }
+      } else if (click && G.map === G.world) { const Zc = UI.curMapZ(), bx = (click[0] - W / 2) / Zc.z + Zc.cx, by = (click[1] - H / 2) / Zc.z + Zc.cy, [wx, wy] = UI.wmInv(bx * 2, by * 2); UI.mapMarkClick(wx, wy, click[0], click[1]); } // (your marker: 08zd_qol.js)
     });
+    c.addEventListener('contextmenu', e => { e.preventDefault(); if (G.map !== G.world) return; const [mx, my] = toCv(e), Zc = UI.curMapZ(), bx = (mx - W / 2) / Zc.z + Zc.cx, by = (my - H / 2) / Zc.z + Zc.cy, [wx, wy] = UI.wmInv(bx * 2, by * 2); UI.mapMarkClick(wx, wy, mx, my); });
     c.addEventListener('dblclick', () => { const Zc = UI.curMapZ(); Zc.z = 1; Zc.cx = W / 2; Zc.cy = H / 2; redraw(); });
   },
   drawDungeonMap() {
@@ -14851,6 +14907,7 @@ function PROF_TYPE_LABEL(id, D) {
 function bagClick(i, e) {
   const p = P_, it = p.bag[i]; if (!it) return;
   if (G.enchMode && !(e && e.shiftKey)) { enchInto(it); return; }
+  if (e && e.shiftKey && it.lk) { log(lockedMsg(), '#ff8060'); return; }
   if (e && e.shiftKey) { askConfirm(`Destroy ${esc(itemName(it))}? This cannot be undone.`, () => { if (p.bag[i] === it) destroyItem('bag', i, it.uid); }); return; }
   if (G.socketMode) { socketInto(it); return; }
   if (G.extractMode) { G.extractMode = false; UI.refreshJeweler(); extractAtJeweler(it.uid); return; }
@@ -15019,6 +15076,7 @@ function handleDrop(src, tgt, el) {
     const box0 = src.from === 'bag' ? p.bag : src.from === 'stash' ? G.save.stash : null;
     const it0 = src.from === 'equip' ? p.equip[src.i] : box0 ? box0[src.i] : null;
     if (!it0) return;
+    if (it0.lk) { log(lockedMsg(), '#ff8060'); return; }
     const destroy0 = () => {
       const cur = src.from === 'equip' ? p.equip[src.i] : box0[src.i]; if (cur !== it0) return;
       destroyItem(src.from, src.i, it0.uid);
@@ -17941,6 +17999,20 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-19a', date: '19 December 2026', title: 'Handy things, and a tidier phone screen',
+    items: [
+      'Lock your items: Alt+click an item (on a phone: hold your finger on it, then Lock). A locked item shows a padlock and cannot be sold, sold as junk or destroyed by mistake. Trading it to someone takes the lock off.',
+      'Deposit materials: a new button in the Stash puts every ore, herb, fish, leather, cloth, ingot, enchanting material and gem from your bag into the stash at once. Gear, potions and locked items stay in your bag.',
+      'Search the Stash: type a name or kind (ring, herb, ore...) and the matching items light up; each page tab shows how many it holds.',
+      'Your own map marker: click the world map to place a pin. It shows on the minimap too, with an arrow and the distance when it is further away. Click it again or press Clear marker to remove it.',
+      'Gear sets: save up to three sets of gear in the Character window (name them as you like, such as Fighting and Gathering) and put a whole set on with one click.',
+      'Chat tabs: All, Chat, Party, Guild and Game. With Party or Guild open, what you type goes there.',
+      'The same message no longer fills the chat or stacks above your head: it shows once and flashes red when it comes again.',
+      'One account plays one character at a time: logging in on another device or tab sends the first one back to the login screen.',
+      'On a phone: the window buttons now fold into one menu button at the top, clear of your bars and the map. A page button by your potions flips the ability buttons to a second set of eight. Tap the chat box to write; while you type, the chat moves to the top so the keyboard no longer hides it. And with nothing targeted, an attack picks the nearest monster.'
+    ]
+  },
+  {
     id: '2026-12-18j', date: '18 December 2026', title: 'A calmer walk',
     items: [
       'Walking to something you click (the Stash, a merchant, a spot on the ground) no longer makes your legs pump twice as fast as you move: your stride now keeps pace with the ground, however you move.',
@@ -18787,7 +18859,7 @@ const PLAY = {
     const ws = PLAY.ws = new WebSocket(url);
     ws.onopen = () => ws.send(JSON.stringify({ t: 'join', name: P_.name, token: window.SRV && window.SRV.token ? window.SRV.token() : null, char: playerToSave(P_), stash: G.save.stash })); // (the real server loads the character from the account; it ignores char / stash)
     ws.onmessage = e => { PLAY.lastMsg = Date.now(); let m; try { m = JSON.parse(e.data); } catch (x) { return; } if (m.t === 's') { PLAY.queue.push(m); if (PLAY.queue.length > 200) PLAY.queue.shift(); } else if (m.t === 'joined') { PLAY.retry = 0; PLAY.relogTried = false; const was = PLAY.reconn; PLAY.reconn = 0; if (!was) { if (!PLAY.quietJoin) log('Connected to the game server.', '#80d0ff'); PLAY.quietJoin = false; } else if (PLAY.lostShown) log('Reconnected to the game server.', '#80d0ff'); PLAY.lostShown = false; } else if (m.t === 'err') { PLAY.lastErr = m.err;
-      if (m.elsewhere) { PLAY.noReconnect = true; log(m.err, '#ff8060'); } // (logged in somewhere else: this page stays out)
+      if (m.elsewhere) { PLAY.noReconnect = true; const why = 'Your account was logged in somewhere else (another device or tab), so you were logged out here. One account plays one character at a time.'; try { PLAY.stop(); } catch (x) { } try { NET.party = null; NET.trade = null; } catch (x) { } showLogin(why); } // (logged in somewhere else: this page leaves the game and says why)
       else if (/log in again/i.test(m.err) && window.SRV && window.SRV.relogin && ((PLAY.reconn | 0) > 0 || !PLAY.relogTried)) { PLAY.relogTried = true; window.SRV.relogin().then(ok => { if (ok && G.mode === 'play') setTimeout(() => PLAY.start(true), 300); else log('Please reload the page (F5) and log in again.', '#ff8060'); }); } // (the server restarted and forgot this login: log in again by itself)
       else if (/not found/.test(m.err) && (PLAY.retry | 0) < 4) { PLAY.retry = (PLAY.retry | 0) + 1; setTimeout(() => { if (G.mode === 'play') PLAY.start(true); }, 1500); } else log(m.err, '#ff8060'); } }; // (a brand-new character may still be on its way to the server)
     // the connection dropped (the server restarting after an update, a network hiccup): connect again by itself, every few
@@ -19034,7 +19106,7 @@ const PLAY = {
     const ref = v => { if (!v || v.ref === undefined) return v; if (typeof v.ref === 'number') return PLAY.mons.get(v.ref) || null; const n = String(v.ref).slice(2); return n === P_.name ? P_ : PLAY.peers.get(n) || null; };
     for (const e of s.fx || []) { const o = {}; for (const k in e) o[k] = ref(e[k]); if (o.follow === null) delete o.follow; G.effects.push(o); }
     for (const e of s.pa || []) if (G.parts.length < GFX.parts) G.parts.push({ x: e[0], y: e[1], z: e[2], vx: e[3], vy: e[4], vz: e[5], life: e[6], t: 0, col: e[7], size: e[8], add: !!(e[9] & 1), float: !!(e[9] & 2), streak: !!(e[9] & 4) });
-    for (const e of s.tx || []) if (SETTINGS.dmgNums || !/^-?\d+!?$/.test(String(e[3]))) G.texts.push({ x: e[0], y: e[1], z: e[2], text: e[3], col: e[4], size: e[5], t: 0, vx: rr(-0.3, 0.3) });
+    for (const e of s.tx || []) if (SETTINGS.dmgNums || !/^-?\d+!?$/.test(String(e[3]))) ftext(e[0], e[1], e[3], e[4], e[5], e[2]); // (through ftext: the same message is shown once)
     for (const e of s.so || []) sfx(e[0], e[1], e[2] === null ? undefined : e[2], e[3] === null ? undefined : e[3]);
     for (const e of s.ev || []) { if (e[0] === 'log') log(e[1], e[2] || undefined); else if (e[0] === 'banner') banner(e[1], e[2], e[3] || undefined); }
     if (s.ch) PLAY.applyChar(s.ch);
@@ -19099,7 +19171,7 @@ const PLAY = {
     let d; try { d = JSON.parse(text); } catch (e) { return; }
     const p = P_, uidOf = it => it && it.uid;
     const gsU = G.gs && uidOf(G.gs.item), enU = G.ench && uidOf(G.ench.item), q0 = JSON.stringify(p.quests) + '|' + p.level;
-    for (const k of ['pk', 'arena', 'bb', 'bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags']) if (d[k] !== undefined) p[k] = d[k];
+    for (const k of ['pk', 'arena', 'bb', 'bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags', 'gsets', 'mk']) if (d[k] !== undefined) p[k] = d[k];
     PLAY.faireMarkChests();
     if (typeof profMainsInit === 'function') { profMainsInit(p); if (p.mainsPick && !UI.chooseAsked) { UI.chooseAsked = true; setTimeout(() => { if (P_.mainsPick) UI.openChooseMains(); }, 1500); } } // (two main professions: an old character may have to choose)
     if (Array.isArray(d.stash)) G.save.stash = d.stash;
@@ -19151,6 +19223,7 @@ function destroyItem(from, i, uidMeant) {
   const p = P_, box = from === 'bag' ? p.bag : from === 'stash' ? G.save.stash : null;
   const it = from === 'equip' ? p.equip[i] : box ? box[i] : null; if (!it) return;
   if (uidMeant !== undefined && uidMeant !== null && it.uid !== uidMeant) { log('That item has moved: nothing was destroyed. Try again.', '#ff8060'); return; }
+  if (it.lk) { log(lockedMsg(), '#ff8060'); return; } // (a locked item: 08zd_qol.js)
   if (from === 'equip') { p.equip[i] = null; fixRangerHands(p); calcStats(p); } else box[i] = null;
   sfx('upfail', 0.4); log(`Destroyed ${itemName(it)}.`, '#c08070');
   UI.refreshBag(); if (UI.open_.stash) UI.refreshStash(); if (UI.open_.char) UI.refreshChar(); saveGame();
@@ -19180,18 +19253,19 @@ function sellBagItem(i) {
   const p = P_, it = p.bag[i]; if (!it) return;
   if (!nearMerchant(SELLERS)) { log('You need to be at a merchant to sell.', '#ff6040'); return; }
   if (it.trial) { log('Trial Tower rewards cannot be sold.', '#ff8060'); return; }
+  if (it.lk) { log(lockedMsg(), '#ff8060'); return; }
   if (isPetItem(it)) { log('Merchants do not buy pets. Trade it to another player instead.', '#ff8060'); return; }
   const v = sellValue(it);
   p.gold += v; p.bag[i] = null; soldToMerchant(p, it, v); barterGain(p, 1); if (UI.open_.vendor) UI.refreshVendor(); log(`Sold ${itemName(it)}${it.qty > 1 ? ' x' + it.qty : ''} for ${v} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
 function sellJunk() {
   const p = P_; if (!nearMerchant(SELLERS)) return;
-  const t = gearTierFor(p.level); let g = 0, n = 0; p.bag.forEach((it, i) => { const d = gearDef(it); if (it && it.kind === 'gear' && !it.bound && d && !d.boss && !d.tower && (it.rarity | 0) <= 1 && !(it.sockets || []).some(Boolean) && (d.novice || d.tier < t)) { g += itemValue(it); n++; soldToMerchant(p, it, itemValue(it) * (1 + barterBonus(p))); p.bag[i] = null; } });
+  const t = gearTierFor(p.level); let g = 0, n = 0; p.bag.forEach((it, i) => { const d = gearDef(it); if (it && it.kind === 'gear' && !it.bound && !it.lk && d && !d.boss && !d.tower && (it.rarity | 0) <= 1 && !(it.sockets || []).some(Boolean) && (d.novice || d.tier < t)) { g += itemValue(it); n++; soldToMerchant(p, it, itemValue(it) * (1 + barterBonus(p))); p.bag[i] = null; } });
   g = Math.round(g * (1 + barterBonus(p))); p.gold += g; barterGain(p, n); if (UI.open_.vendor) UI.refreshVendor(); log(`Sold ${n} items for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
 function sellMats() {
   const p = P_; if (!nearMerchant(SELLERS)) return;
-  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; soldToMerchant(p, it, matValue(it) * it.qty * (1 + barterBonus(p))); p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && !['cons', 'trophy', 'ench', 'tool', 'scroll', 'formula', 'draft', 'supply', 'pet'].includes(PROF_ITEMS[it.id].type)) { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; soldToMerchant(p, it, PROF_ITEMS[it.id].value * it.qty * (1 + barterBonus(p))); p.bag[i] = null; } });
+  let g = 0, n = 0; p.bag.forEach((it, i) => { if (it && it.lk) return; if (it && it.kind === 'mat') { g += matValue(it) * it.qty; n += it.qty; soldToMerchant(p, it, matValue(it) * it.qty * (1 + barterBonus(p))); p.bag[i] = null; } else if (it && it.kind === 'prof' && PROF_ITEMS[it.id] && !['cons', 'trophy', 'ench', 'tool', 'scroll', 'formula', 'draft', 'supply', 'pet'].includes(PROF_ITEMS[it.id].type)) { g += PROF_ITEMS[it.id].value * it.qty; n += it.qty; soldToMerchant(p, it, PROF_ITEMS[it.id].value * it.qty * (1 + barterBonus(p))); p.bag[i] = null; } });
   g = Math.round(g * (1 + barterBonus(p))); p.gold += g; if (UI.open_.vendor) UI.refreshVendor(); barterGain(p, Math.ceil(n / 5)); log(`Sold ${n} materials for ${g} gold.`, '#f0d060'); UI.refreshBag(); saveGame();
 }
 function stashTake(i) {
@@ -19481,7 +19555,7 @@ function actArgsOk(name, a) {
     else if (t === 'obj') { if (!v || typeof v !== 'object' || Array.isArray(v) || JSON.stringify(v).length > 2000) return false; }
   }
   // positions given with a place must fit that place
-  if (name === 'moveItem' || name === 'destroyItem') {
+  if (name === 'moveItem' || name === 'destroyItem' || name === 'toggleLock') {
     const fit = (w, i) => w === 'equip' ? SLOTS.includes(i) : Number.isInteger(+i) && +i >= 0 && +i < (w === 'bag' ? p.bag.length : G.save.stash.length);
     if (!fit(a[0], a[1]) || (name === 'moveItem' && !fit(a[2], a[3]))) return false;
     if (a[0] !== 'equip') a[1] = +a[1]; if (name === 'moveItem' && a[2] !== 'equip') a[3] = +a[3];
@@ -20596,6 +20670,7 @@ function disenchantByUid(u) {
   const p = P_, i = p.bag.findIndex(x => x && x.uid === u), it = i >= 0 ? p.bag[i] : null;
   { const lk = typeof profLocked === 'function' && profLocked(p, 'enchanting'); if (lk) { log(lk, '#ff8060'); return false; } }
   if (!it) return false;
+  if (it.lk) { log(lockedMsg(), '#ff8060'); return false; }
   if (!nearEnchanter()) { log('Disenchanting is done next to Ysolde, the Enchanting Master in Emberwright Hollow (east of Cinderhallow).', '#ff8060'); return false; }
   if (!canDisenchant(it)) { log(it.kind === 'gear' ? 'Only Radiant or better gear can be disenchanted (not Novice or Trial items).' : 'Only gear can be disenchanted.', '#ff8060'); return false; }
   const t = enchTierOf(it), req = PROF_TIER_REQ[t - 1];
@@ -21620,17 +21695,22 @@ const PHONE = {
     const pos = [[cx, cy, big]];
     for (let k = 0; k < 3; k++) { const a = Math.PI + k * Math.PI / 4; pos.push([cx + Math.cos(a) * R1, cy + Math.sin(a) * R1, u]); }
     for (let k = 0; k < 4; k++) { const a = Math.PI + k * Math.PI / 6; pos.push([cx + Math.cos(a) * R2, cy + Math.sin(a) * R2, u]); }
-    let n = 0;
-    for (const d of sl) {
-      if (d.id === 'as_hp' || d.id === 'as_mp' || d.id === 'as_recall') continue;
-      const p = pos[n++]; if (!p) { d.style.display = 'none'; continue; }
-      Object.assign(d.style, { display: '', position: 'fixed', left: Math.round(p[0] - p[2] / 2) + 'px', top: Math.round(p[1] - p[2] / 2) + 'px', width: Math.round(p[2]) + 'px', height: Math.round(p[2]) + 'px' });
+    // two pages: abilities 1-8 (#slots) and the second bar's first 8 (#slots2); the page button flips between them
+    const page2 = [...document.querySelectorAll('#slots2 > .aslot')].slice(0, 8);
+    for (const list of [[...sl].filter(d => !/^as_/.test(d.id || '')), page2]) {
+      let n = 0;
+      for (const d of list) {
+        const p = pos[n++]; if (!p) { d.style.display = 'none'; continue; }
+        Object.assign(d.style, { display: '', position: 'fixed', left: Math.round(p[0] - p[2] / 2) + 'px', top: Math.round(p[1] - p[2] / 2) + 'px', width: Math.round(p[2]) + 'px', height: Math.round(p[2]) + 'px' });
+      }
     }
-    // the potions and Recall: a row along the bottom, left of the arc
-    const s2 = Math.round(u * 0.8), x0 = cx - R2 - u * 0.5 - 12 - s2;
+    // the potions and Recall: a row along the bottom, left of the arc, after the page button
+    const s2 = Math.round(u * 0.8), fz = Math.round(u * 0.66), x0 = cx - R2 - u * 0.5 - 12 - s2 - fz - 10;
+    { const fb = $('phFlip'); if (fb) Object.assign(fb.style, { left: Math.round(cx - R2 - u * 0.5 - 12 - fz) + 'px', top: Math.round(H - 12 - s2 / 2 - fz / 2) + 'px', width: fz + 'px', height: fz + 'px' }); }
+    this.menuPlace();
     [['as_hp', 0], ['as_mp', 1], ['as_recall', 2]].forEach(([id, k]) => { const d = $(id); if (d) Object.assign(d.style, { position: 'fixed', left: Math.round(x0 - k * (s2 + 10)) + 'px', top: Math.round(H - s2 - 12) + 'px', width: s2 + 'px', height: s2 + 'px' }); });
   },
-  unlayout() { document.querySelectorAll('#slots > .aslot').forEach(d => { for (const k of ['position', 'left', 'top', 'width', 'height', 'display']) d.style[k] = ''; }); },
+  unlayout() { document.body.classList.remove('phmenu', 'phflip'); document.querySelectorAll('#slots > .aslot, #slots2 > .aslot').forEach(d => { for (const k of ['position', 'left', 'top', 'width', 'height', 'display']) d.style[k] = ''; }); },
   // holding the phone upright: ask to turn it (the game is made for a wide screen)
   portrait() { const up = this.on && innerHeight > innerWidth * 1.05; const el = $('phoneTurn'); if (el) el.classList.toggle('hidden', !up); },
   // ---- touches on the world ----
@@ -21671,7 +21751,7 @@ const PHONE = {
     c.addEventListener('touchend', end); c.addEventListener('touchcancel', end);
     // long-press on an ability button: its tooltip (a tap uses it, as a click does)
     document.addEventListener('touchstart', e => {
-      const el = e.target.closest && e.target.closest('#slots .aslot, .rbtn, #phoneBar button'); if (!el || !T.on) return;
+      const el = e.target.closest && e.target.closest('#slots .aslot, #slots2 .aslot, .rbtn, #phoneBar button, #phFlip, #phMenu'); if (!el || !T.on) return;
       const t = e.changedTouches[0]; clearTimeout(T.lp);
       T.lp = setTimeout(() => { if (el.onmouseenter) { T.tipOK = true; try { el.onmouseenter({ clientX: Math.min(t.clientX, innerWidth - 260), clientY: Math.max(40, t.clientY - 120) }); } finally { T.tipOK = false; } T.tipOpen = true; } else if (el.title) { T.tipOK = true; UI.tip(`<div class="tt-name">${esc(el.title)}</div>`, { clientX: Math.min(t.clientX, innerWidth - 220), clientY: Math.max(40, t.clientY - 80) }); T.tipOK = false; T.tipOpen = true; } }, 450);
     }, { passive: true });
@@ -21708,7 +21788,21 @@ function phoneInitUI() {
   const bar = document.createElement('div'); bar.id = 'phoneBar';
   bar.innerHTML = `<button id="phChat" title="Chat"><svg viewBox="0 0 36 36"><path d="M6 9h24v14H15l-6 5v-5H6z" fill="#d8c8a0" stroke="#5a4a30" stroke-width="1.2"/></svg></button><button id="phTarget" title="Next target"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="10" fill="none" stroke="#e0b860" stroke-width="2.4"/><circle cx="18" cy="18" r="3" fill="#ff6040"/><path d="M18 3v7M18 26v7M3 18h7M26 18h7" stroke="#e0b860" stroke-width="2.4"/></svg></button><button id="phLoot" title="Loot nearby"><svg viewBox="0 0 36 36"><path d="M8 14h20v14H8z" fill="#7a5030" stroke="#e0b860" stroke-width="1.6"/><path d="M7 10h22v5H7z" fill="#9a6838" stroke="#e0b860" stroke-width="1.6"/><circle cx="18" cy="19" r="2.2" fill="#f0d080"/></svg></button>`;
   document.body.appendChild(bar);
-  $('phChat').onclick = () => { const ci = $('chatInput'); ci.classList.add('on'); ci.focus(); };
+  $('phChat').onclick = () => PHONE.chatOpen();
+  const mb = document.createElement('button'); mb.id = 'phMenu'; mb.title = 'Menu';
+  mb.innerHTML = '<svg viewBox="0 0 24 24"><g fill="#e8d8a8" stroke="#3a2a14" stroke-width=".8"><rect x="2" y="2" width="8.5" height="8.5" rx="1.6"/><rect x="13.5" y="2" width="8.5" height="8.5" rx="1.6"/><rect x="2" y="13.5" width="8.5" height="8.5" rx="1.6"/><rect x="13.5" y="13.5" width="8.5" height="8.5" rx="1.6"/></g></svg>';
+  mb.onclick = e => { e.stopPropagation(); document.body.classList.toggle('phmenu'); PHONE.menuPlace(); };
+  document.body.appendChild(mb);
+  const bg = document.createElement('div'); bg.id = 'phMenuBg'; { const ab = $('actionbar'); if (ab) ab.insertBefore(bg, ab.firstChild); else document.body.appendChild(bg); } // (with the buttons, under them)
+  // a button in the menu opens its window and folds the menu; a tap anywhere else folds it too
+  document.querySelectorAll('.abside .rbtn').forEach(b => b.addEventListener('click', () => setTimeout(() => document.body.classList.remove('phmenu'), 0)));
+  document.addEventListener('touchstart', e => { if (!document.body.classList.contains('phmenu')) return; if (e.target.closest && e.target.closest('#phMenu, #phMenuBg, .abside')) return; document.body.classList.remove('phmenu'); }, { capture: true, passive: true });
+  const fb = document.createElement('button'); fb.id = 'phFlip'; fb.title = 'Ability page';
+  fb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#b8925a" stroke-width="1.6" stroke-linecap="round"><path d="M5 9a7.5 7.5 0 0 1 13-2.5"/><path d="M18.5 3.5v3.4h-3.4"/><path d="M19 15a7.5 7.5 0 0 1-13 2.5"/><path d="M5.5 20.5v-3.4h3.4"/></svg><b>1</b>';
+  fb.onclick = () => { const on = document.body.classList.toggle('phflip'); fb.querySelector('b').textContent = on ? '2' : '1'; PHONE.layout(); if (typeof sfx === 'function') sfx('click', 0.4); };
+  document.body.appendChild(fb);
+  // the chat: a tap on it starts writing (not on its tabs)
+  const ch = $('chat'); if (ch) ch.addEventListener('click', e => { if (!PHONE.on || document.body.classList.contains('chatting') || (e.target.closest && e.target.closest('#chatTabs, .chatside'))) return; PHONE.chatOpen(); });
   $('phTarget').onclick = () => { tabTarget(); if (P_) P_.attacking = false; };
   $('phLoot').onclick = () => { if (UI.open_.loot) lootAll(); else { const n = nearestLootable(); if (n) openLoot(n); else log('Nothing to loot nearby.', '#a0a0a0'); } };
   const st = document.createElement('div'); st.id = 'phoneStick'; st.innerHTML = '<div id="phoneKnob"></div>'; document.body.appendChild(st);
@@ -21857,19 +21951,39 @@ Object.assign(PHONE, {
       const pi = it.kind === 'prof' && PROF_ITEMS[it.id], use = it.kind === 'gear' ? 'Equip' : it.kind === 'potion' ? 'Drink' : pi && pi.type === 'pet' ? 'Send out' : pi && pi.type === 'bag' ? 'Equip bag' : 'Use';
       const L = [];
       if (UI.open_.vendor) L.push(['Sell', right]); else if (UI.open_.stash) L.push(['Put in stash', right]); else L.push([use, right]);
-      L.push(['Destroy', () => bagClick(+i, { shiftKey: true }), 1]);
+      L.push([it.lk ? 'Unlock' : 'Lock', () => toggleLock('bag', +i, it.uid)]);
+      if (!it.lk) L.push(['Destroy', () => bagClick(+i, { shiftKey: true }), 1]);
       return L;
     }
-    if (inChar) return (i === 'pet' ? petOut(P_) : P_.equip[i]) ? [[i === 'pet' ? 'Send home' : 'Take off', right]] : [];
-    if (inStash) return G.save && G.save.stash && G.save.stash[+i] ? [['Take', right]] : [];
+    if (inChar) { const it = i === 'pet' ? petOut(P_) : P_.equip[i]; if (!it) return []; const L = [[i === 'pet' ? 'Send home' : 'Take off', right]]; if (i !== 'pet') L.push([it.lk ? 'Unlock' : 'Lock', () => toggleLock('equip', i, it.uid)]); return L; }
+    if (inStash) { const it = G.save && G.save.stash && G.save.stash[+i]; return it ? [['Take', right], [it.lk ? 'Unlock' : 'Lock', () => toggleLock('stash', +i, it.uid)]] : []; }
     return el.oncontextmenu ? [['Use', right]] : [];
   },
   // chat: the chat button opens the phone's keyboard; the chat shows above it while you type
   initChat() {
     const ci = $('chatInput'); if (!ci) return;
     ci.setAttribute('enterkeyhint', 'send'); ci.setAttribute('autocomplete', 'off');
-    ci.addEventListener('focus', () => { if (this.on) document.body.classList.add('chatting'); });
-    ci.addEventListener('blur', () => document.body.classList.remove('chatting'));
+    ci.addEventListener('focus', () => { if (this.on) { document.body.classList.add('chatting'); this.chatFit(); setTimeout(() => this.chatFit(), 350); setTimeout(() => this.chatFit(), 800); } });
+    ci.addEventListener('blur', () => { document.body.classList.remove('chatting'); });
+    let vv = null; try { vv = (window.top && window.top.visualViewport) || window.visualViewport; } catch (e) { vv = window.visualViewport; }
+    if (vv) { vv.addEventListener('resize', () => this.chatFit()); vv.addEventListener('scroll', () => this.chatFit()); }
+  },
+  chatOpen() { const ci = $('chatInput'); if (!ci) return; ci.classList.add('on'); ci.focus(); },
+  // while writing, the chat fills the part of the screen the keyboard leaves free (at the top), so what you type shows
+  chatFit() {
+    if (!document.body.classList.contains('chatting')) return;
+    let vv = null; try { vv = (window.top && window.top.visualViewport) || window.visualViewport; } catch (e) { vv = window.visualViewport; }
+    const free = vv ? Math.min(innerHeight, vv.height) : innerHeight, top = vv && vv.offsetTop > 0 && vv.height < innerHeight ? vv.offsetTop : 0;
+    const h = Math.max(90, Math.min(free - 8, 220));
+    document.body.style.setProperty('--phkt', Math.round(top + 4) + 'px'); document.body.style.setProperty('--phkh', Math.round(h) + 'px');
+    const log = $('chatlog'); if (log) log.scrollTop = log.scrollHeight;
+  },
+  // the menu button: between the end of your health and mana bars and the map
+  menuPlace() {
+    const mm = $('mmwrap'), r = mm && mm.getBoundingClientRect(), right = r && r.width ? Math.round(innerWidth - r.left + 10) : 118;
+    document.body.style.setProperty('--phmr', right + 'px');
+    const n = Math.max(document.querySelectorAll('#abL .rbtn').length, document.querySelectorAll('#abR .rbtn').length);
+    document.body.style.setProperty('--phmw', (n * 50 + 8) + 'px');
   },
 });
 // ===== Stage 3: lighter graphics, full screen, the screen kept awake =====
@@ -21913,6 +22027,322 @@ Object.assign(PHONE, {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) this.awake(); });
   },
 });
+
+// ===== Quality of life: locked items, Deposit materials, the map marker, stash search, gear sets, chat tabs, and (touch
+// screens only) attacking the nearest monster when nothing is targeted =====
+// Everything that changes a character is an action (08j_actions.js): in server play the server runs it and checks it.
+
+// ---------- locked items ----------
+// A locked item cannot be sold (merchant, Sell junk, Sell materials, the Trading Post), destroyed or disenchanted. It can
+// still be worn, moved and stored; the lock stays with it in the stash, and comes off when it is traded to someone.
+// Alt+click an item to lock or unlock it (on a phone: hold a finger on it, then Lock / Unlock).
+const LOCK_SVG = '<svg class="lk" viewBox="0 0 10 12" aria-hidden="true"><path d="M2.6 5V3.6a2.4 2.4 0 0 1 4.8 0V5" fill="none" stroke="#1a1208" stroke-width="2.6"/><path d="M2.6 5V3.6a2.4 2.4 0 0 1 4.8 0V5" fill="none" stroke="#e8c870" stroke-width="1.3"/><rect x="1" y="5" width="8" height="6.4" rx="1.2" fill="#e8c870" stroke="#1a1208" stroke-width="1"/><rect x="4.4" y="7" width="1.2" height="2.4" fill="#5a4010"/></svg>';
+const LOCKED_MSG = 'This item is locked. Unlock it first (Alt+click it).';
+function lockedMsg() { return typeof PHONE !== 'undefined' && PHONE.on ? 'This item is locked. Unlock it first (hold your finger on it, then Unlock).' : LOCKED_MSG; }
+ACT_ARGS.toggleLock = ['from', 'any', 'uid'];
+ACT.toggleLock = function (from, i, uidMeant) {
+  const p = P_, it = from === 'equip' ? p.equip[i] : from === 'bag' ? p.bag[i] : G.save.stash[i]; if (!it) return;
+  if (uidMeant !== undefined && uidMeant !== null && it.uid !== uidMeant) return;
+  if (it.lk) { delete it.lk; log(`Unlocked ${itemName(it)}.`, '#d8c8a0'); } else { it.lk = 1; log(`Locked ${itemName(it)}: it cannot be sold or destroyed.`, '#e8c870'); }
+  sfx('click', 0.5); UI.refreshBag(); if (UI.open_.stash) UI.refreshStash(); if (UI.open_.char) UI.refreshChar(); saveGame();
+};
+const toggleLock = makeRemote('toggleLock');
+// Alt+click in the bag, the stash or the Character window
+document.addEventListener('click', e => {
+  if (!e.altKey || !P_) return;
+  const el = e.target.closest && e.target.closest('.islot'); if (!el) return;
+  const from = el.closest('#p_bag') ? 'bag' : el.closest('#p_stash') ? 'stash' : el.closest('#p_char') ? 'equip' : null; if (!from) return;
+  const i = from === 'equip' ? el.dataset.i : +el.dataset.i; if (i === undefined || i === 'pet' || (from !== 'equip' && !Number.isInteger(i))) return;
+  const it = from === 'equip' ? P_.equip[i] : from === 'bag' ? P_.bag[i] : G.save.stash[i]; if (!it) return;
+  e.preventDefault(); e.stopPropagation(); toggleLock(from, i, it.uid); UI.tip(null);
+}, true);
+{ // the padlock on the item and a line in its tooltip
+  const sh0 = UI.slotHTML; UI.slotHTML = function (it, extra) { const h = sh0.call(this, it, extra); return it && it.lk ? h.replace(/<\/div>$/, LOCK_SVG + '</div>') : h; };
+  const it0 = UI.itemTip; UI.itemTip = function (it, where) {
+    const h = it0.call(this, it, where); if (!it || !it.lk) return h;
+    const line = `<div class="tt-lock">${LOCK_SVG}<span>Locked: cannot be sold or destroyed</span></div>`, k = h.indexOf('</div>');
+    return k < 0 ? h + line : h.slice(0, k + 6) + line + h.slice(k + 6);
+  };
+}
+
+// ---------- Deposit materials (the town stash) ----------
+// Every ore, herb, fish, ingot, leather, pelt, scale, cloth, twine, supply, reagent, enchanting material, monster
+// material and gem in your bag goes to the stash: onto the stacks there first, then into empty slots on any page.
+// Never gear, potions, keys, tools, bags, pets, scrolls, drafts, trophies or locked items.
+const DEPOSIT_T = new Set(['ore', 'herb', 'fish', 'ench', 'bar', 'leather', 'pelt', 'tpelt', 'scale', 'cloth', 'woven', 'twine', 'supply', 'reagent']);
+function isDepositMat(it) {
+  if (!it || it.lk) return false;
+  if (it.kind === 'mat' || it.kind === 'gem') return true;
+  if (it.kind === 'prof') { const d = PROF_ITEMS[it.id]; return !!d && DEPOSIT_T.has(d.type); }
+  return false;
+}
+function nearStashObj() { const p = P_, map = G.map; return !!(map && map.objects && map.objects.some(o => o.type === 'stash' && dist2(o.x, o.y, p.x, p.y) < 100)); }
+ACT_ARGS.depositMats = [];
+ACT.depositMats = function () {
+  const p = P_; if (!nearStashObj()) { log('Go to a stash to deposit your materials.', '#ff8060'); return; }
+  let n = 0, kinds = 0, left = 0;
+  for (let i = 0; i < p.bag.length; i++) {
+    const it = p.bag[i]; if (!isDepositMat(it)) continue;
+    const q = it.qty || 1;
+    if (addToContainer(G.save.stash, it)) { p.bag[i] = null; n += q; kinds++; } else left++;
+  }
+  if (!n && !left) { log('You have no materials to deposit.', '#a0a0a0'); return; }
+  if (n) { sfx('click', 0.6); log(`Deposited ${fmt(n)} material${n === 1 ? '' : 's'} (${kinds} stack${kinds === 1 ? '' : 's'}) in your stash.`, '#d8c8a0'); }
+  if (left) log(`Your stash is full: ${left} stack${left === 1 ? '' : 's'} stayed in your bag.`, '#ff8060');
+  UI.refreshBag(); UI.refreshStash(); saveGame();
+};
+const depositMats = makeRemote('depositMats');
+
+// ---------- stash search ----------
+// Matching items light up and the rest dim; each page tab shows how many matches it holds.
+function stashMatch(it, q) {
+  if (!it) return false;
+  let t = itemName(it);
+  if (it.kind === 'gear') t += ' ' + (typeof baseLabel === 'function' ? baseLabel(it.base) : '') + ' ' + (it.slot || '') + ' ' + ((RARITY[it.rarity] || {}).name || '');
+  else if (it.kind === 'prof' && PROF_ITEMS[it.id]) t += ' ' + PROF_ITEMS[it.id].type;
+  else t += ' ' + it.kind;
+  return t.toLowerCase().includes(q);
+}
+{
+  const rs0 = UI.refreshStash; UI.refreshStash = function () {
+    rs0.call(this); if (!UI.open_.stash) return;
+    const box = $('stashSearch'), q = box ? box.value.trim().toLowerCase() : '', S = G.save.stash;
+    $('p_stash').classList.toggle('searching', !!q);
+    $('stashGrid').querySelectorAll('.islot').forEach(el => { const m = !!q && stashMatch(S[+el.dataset.i], q); el.classList.toggle('smatch', m); });
+    $('stashTabs').querySelectorAll('.stp').forEach(b => {
+      const i = +b.dataset.i; let n = 0; if (q) for (let k = i * STASH_PAGE; k < (i + 1) * STASH_PAGE; k++) if (stashMatch(S[k], q)) n++;
+      let c = b.querySelector('.sfind'); if (n) { if (!c) { c = document.createElement('i'); c.className = 'sfind'; b.appendChild(c); } c.textContent = n; } else if (c) c.remove();
+    });
+    const cl = $('stashSearchX'); if (cl) cl.classList.toggle('hidden', !q);
+  };
+}
+
+// ---------- the map marker ----------
+// Click (or tap) a spot on the world map to drop a pin; click it again (or Clear marker) to take it away. It shows on
+// the world map and the minimap; off the minimap, an arrow on its edge points the way, with the distance in tiles.
+// One per character, kept with the character. (Staff who teleport with a map click: right-click sets the marker.)
+ACT_ARGS.setMark = ['int9', 'int9']; ACT_ARGS.clearMark = [];
+ACT.setMark = function (x, y) { const p = P_, w = G.world; if (!w || !(x < w.w && y < w.h)) return; p.mk = [x | 0, y | 0]; saveGame(); };
+ACT.clearMark = function () { const p = P_; if (!p.mk) return; p.mk = null; saveGame(); };
+const setMark = makeRemote('setMark'), clearMark = makeRemote('clearMark');
+function markAt() { const m = P_ && P_.mk; return Array.isArray(m) && m.length === 2 ? { x: m[0] + 0.5, y: m[1] + 0.5 } : null; }
+// the pin: a gold teardrop with a dark rim (the point at x, y)
+function drawMarkPin(x, a, b, k) {
+  x.save(); x.translate(a, b); x.scale(k, k);
+  x.beginPath(); x.ellipse(0, 1, 5, 2, 0, 0, Math.PI * 2); x.fillStyle = 'rgba(0,0,0,.45)'; x.fill();
+  x.beginPath(); x.moveTo(0, 0); x.bezierCurveTo(-3, -6, -7, -9, -7, -14); x.arc(0, -14, 7, Math.PI, 0); x.bezierCurveTo(7, -9, 3, -6, 0, 0); x.closePath();
+  const g = x.createLinearGradient(-7, -21, 7, -6); g.addColorStop(0, '#ffe7a0'); g.addColorStop(1, '#c88a20'); x.fillStyle = g; x.fill();
+  x.lineWidth = 1.6; x.strokeStyle = '#241608'; x.stroke();
+  x.beginPath(); x.arc(0, -14, 2.6, 0, Math.PI * 2); x.fillStyle = '#3a2410'; x.fill();
+  x.restore();
+}
+UI.markerUI = function () {
+  const b = $('mapClear'); if (b) b.classList.toggle('hidden', !(markAt() && G.map === G.world));
+};
+{
+  const wm0 = UI.drawWorldMap; UI.drawWorldMap = function () {
+    wm0.apply(this, arguments);
+    const m = markAt(), c = $('bigmap'); UI.markerUI(); if (!m || !c || !UI.wmm) return;
+    const x = c.getContext('2d'), W = c.width, H = c.height, Z = UI.curMapZ(), [a0, b0] = UI.wmm(m.x, m.y), a = (a0 / 2 - Z.cx) * Z.z + W / 2, b = (b0 / 2 - Z.cy) * Z.z + H / 2;
+    drawMarkPin(x, a, b, 1.25);
+    const d = Math.round(Math.hypot(m.x - P_.x, m.y - P_.y)); mapLabel(x, `Your marker · ${fmt(d)} tiles`, a, b + 14, '#ffe7a0', '700 11px Inter, sans-serif');
+  };
+  const mm0 = UI.drawMinimap; UI.drawMinimap = function () {
+    mm0.apply(this, arguments);
+    const m = markAt(); if (!m || G.map !== G.world || !P_) return;
+    const c = $('minimap'), x = c.getContext('2d'), p = P_, W = c.width, R = W / 2, k = W / 184, S = (UI.mmZoom || 2.6) * k;
+    const a = R + (m.x - p.x - (m.y - p.y)) * S, b = R + (m.x - p.x + (m.y - p.y)) * S * 0.5, dx = a - R, dy = b - R, d = Math.hypot(dx, dy);
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+    if (d < R - 16 * k) drawMarkPin(x, a, b + 4 * k, 0.75 * k);
+    else { // on the edge: an arrow pointing the way, and how far
+      const ux = dx / (d || 1), uy = dy / (d || 1), ex = R + ux * (R - 11 * k), ey = R + uy * (R - 11 * k), ang = Math.atan2(uy, ux);
+      x.translate(ex, ey); x.rotate(ang); x.beginPath(); x.moveTo(8 * k, 0); x.lineTo(-5 * k, -6 * k); x.lineTo(-2 * k, 0); x.lineTo(-5 * k, 6 * k); x.closePath();
+      x.fillStyle = '#ffd870'; x.fill(); x.lineWidth = 1.6 * k; x.strokeStyle = '#241608'; x.stroke(); x.rotate(-ang);
+      const tiles = Math.round(Math.hypot(m.x - p.x, m.y - p.y)), tx = -ux * 18 * k, ty = -uy * 14 * k;
+      x.font = `700 ${10 * k}px Inter, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 3 * k; x.strokeStyle = '#000'; x.strokeText(fmt(tiles), tx, ty); x.fillStyle = '#ffe7a0'; x.fillText(fmt(tiles), tx, ty);
+    }
+    x.restore();
+  };
+}
+// a click on the world map (from bindMapZoom): set the marker there, or take it away when it is right there
+UI.mapMarkClick = function (wx, wy, cx, cy) {
+  if (!P_ || G.map !== G.world) return;
+  const m = markAt(), c = $('bigmap');
+  if (m && c && UI.wmm) { const Z = UI.curMapZ(), [a0, b0] = UI.wmm(m.x, m.y), a = (a0 / 2 - Z.cx) * Z.z + c.width / 2, b = (b0 / 2 - Z.cy) * Z.z + c.height / 2; if (Math.hypot(a - cx, b - cy - 14) < 18) { clearMark(); P_.mk = null; sfx('click', 0.4); return; } }
+  const w = G.world, x = Math.floor(wx), y = Math.floor(wy); if (x < 0 || y < 0 || x >= w.w || y >= w.h) return;
+  setMark(x, y); P_.mk = [x, y]; sfx('click', 0.6); // (shown at once; the server's copy follows)
+};
+
+// ---------- gear sets ----------
+// Three sets in the Character window. Save stores what you wear now (not the pet); pressing a set puts its gear on from
+// your bag in one step, and what you take off goes to your bag. Missing pieces are named; if your bag is too full for
+// what comes off, nothing changes.
+const GSET_N = 3, GSET_NAMES = ['Set 1', 'Set 2', 'Set 3'];
+function gsetsOf(p) { if (!Array.isArray(p.gsets)) p.gsets = []; while (p.gsets.length < GSET_N) p.gsets.push(null); if (p.gsets.length > GSET_N) p.gsets.length = GSET_N; return p.gsets; }
+ACT_ARGS.saveSet = ['int']; ACT_ARGS.nameSet = ['int', 'id']; ACT_ARGS.equipSet = ['int'];
+ACT.saveSet = function (n) {
+  const p = P_; if (!(n >= 0 && n < GSET_N)) return; const L = gsetsOf(p), e = {};
+  for (const s of SLOTS) if (p.equip[s]) e[s] = [p.equip[s].uid, itemName(p.equip[s])];
+  if (!Object.keys(e).length) { log('You are not wearing anything to save.', '#ff8060'); return; }
+  L[n] = { n: (L[n] && L[n].n) || GSET_NAMES[n], e };
+  sfx('click', 0.6); log(`Saved what you wear as "${L[n].n}".`, '#d8c8a0'); if (UI.open_.char) UI.refreshChar(); saveGame();
+};
+ACT.nameSet = function (n, name) {
+  const p = P_; if (!(n >= 0 && n < GSET_N)) return; const L = gsetsOf(p);
+  const t = String(name || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16); if (!t) return;
+  L[n] = L[n] || { n: GSET_NAMES[n], e: {} }; L[n].n = t; if (UI.open_.char) UI.refreshChar(); saveGame();
+};
+ACT.equipSet = function (n) {
+  const p = P_; if (!(n >= 0 && n < GSET_N) || p.dead) return; const set = gsetsOf(p)[n];
+  if (!set || !set.e || !Object.keys(set.e).length) { log(`${set ? set.n : GSET_NAMES[n]} is empty: put on your gear, then press Save.`, '#ff8060'); return; }
+  // worked out on copies first: nothing changes unless it all fits
+  const bag = p.bag.slice(), eq = Object.assign({}, p.equip), missing = [], cant = []; let moved = 0, full = false;
+  const RING = s => s === 'ring1' || s === 'ring2';
+  for (const s of SLOTS) {
+    const want = set.e[s]; if (!want) continue; const [u, nm] = want;
+    if (eq[s] && eq[s].uid === u) continue;
+    let from = null, it = null;
+    { const bi = bag.findIndex(x => x && x.uid === u); if (bi >= 0) { from = ['bag', bi]; it = bag[bi]; } else for (const t of SLOTS) if (t !== s && eq[t] && eq[t].uid === u) { from = ['equip', t]; it = eq[t]; break; } }
+    if (!it) { missing.push(nm); continue; }
+    if (!canUse(p, it)) { cant.push(nm); continue; }
+    const old = eq[s];
+    if (from[0] === 'bag') bag[from[1]] = old || null; // (what comes off takes the bag slot the new piece leaves)
+    else if (RING(s) && RING(from[1])) eq[from[1]] = old || null; // (rings change hands)
+    else { eq[from[1]] = null; if (old) { const k = bag.indexOf(null); if (k < 0) { full = true; break; } bag[k] = old; } }
+    eq[s] = it; moved++;
+  }
+  if (full) { log('Your bags are too full to change gear: make some room first.', '#ff6040'); return; }
+  if (moved) {
+    for (let i = 0; i < p.bag.length; i++) p.bag[i] = bag[i]; for (const s of SLOTS) p.equip[s] = eq[s] || null;
+    if (typeof fixRangerHands === 'function') fixRangerHands(p); calcStats(p); sfx('equip');
+    log(`You put on ${set.n}.`, '#d8c8a0');
+  } else if (!missing.length && !cant.length) log(`You are already wearing ${set.n}.`, '#a0a0a0');
+  if (missing.length) log(`Not in your bags: ${missing.join(', ')}.`, '#ff8060');
+  if (cant.length) log(`You cannot use: ${cant.join(', ')}.`, '#ff8060');
+  UI.refreshBag(); if (UI.open_.char) UI.refreshChar(); saveGame();
+};
+const saveSet = makeRemote('saveSet'), nameSet = makeRemote('nameSet'), equipSet = makeRemote('equipSet');
+{
+  const rc0 = UI.refreshChar; UI.refreshChar = function () {
+    rc0.apply(this, arguments);
+    if (!UI.open_.char || !P_) return; const doll = $('charBody') && $('charBody').querySelector('.wk-doll'); if (!doll) return;
+    const L = gsetsOf(P_), on = s => !!(s && s.e && Object.keys(s.e).length && Object.keys(s.e).every(k => P_.equip[k] && P_.equip[k].uid === s.e[k][0]));
+    doll.insertAdjacentHTML('afterend', `<div class="gsets"><span class="gsl">Gear sets</span>${L.map((s, n) => `<div class="gset${on(s) ? ' on' : ''}${s && Object.keys(s.e || {}).length ? '' : ' empty'}"><button class="gsb" data-gs="${n}">${esc(s ? s.n : GSET_NAMES[n])}</button><button class="gss" data-gsave="${n}" title="Save what you wear now as this set">Save</button><button class="gsr" data-gren="${n}" title="Rename this set">✎</button></div>`).join('')}</div>`);
+    const box = $('charBody').querySelector('.gsets');
+    box.querySelectorAll('[data-gs]').forEach(b => {
+      const n = +b.dataset.gs; b.onclick = () => equipSet(n);
+      b.onmouseenter = e => { const s = L[n]; UI.tip(`<div class="tt-name">${esc(s ? s.n : GSET_NAMES[n])}</div>${s && s.e && Object.keys(s.e).length ? SLOTS.filter(k => s.e[k]).map(k => `<div class="tt-row"><span>${esc(SLOT_LABEL ? (SLOT_LABEL[k] || k) : k)}</span><b>${esc(s.e[k][1])}</b></div>`).join('') + '<div class="tt-hint">Click to put this set on.</div>' : '<div class="tt-desc">Empty. Put on the gear you want, then press Save.</div>'}`, e); };
+      b.onmouseleave = () => UI.tip(null);
+    });
+    box.querySelectorAll('[data-gsave]').forEach(b => { const n = +b.dataset.gsave; b.onclick = () => { const s = L[n]; if (s && s.e && Object.keys(s.e).length) askConfirm(`Save what you wear now as <b>${esc(s.n)}</b>? This replaces the gear saved in it.`, () => saveSet(n), 'Save'); else saveSet(n); }; });
+    box.querySelectorAll('[data-gren]').forEach(b => { const n = +b.dataset.gren; b.onclick = () => {
+      const s = L[n]; askConfirm(`<div style="margin-bottom:8px">Name this gear set:</div><input id="gsName" maxlength="16" value="${esc(s ? s.n : GSET_NAMES[n])}" style="width:100%;font-size:15px;padding:6px 8px;background:#0c0a08;border:1px solid #5a4630;color:#f0e0b8">`, () => { const v = ($('gsName') || {}).value; if (v && v.trim()) nameSet(n, v.trim().slice(0, 16)); }, 'Rename');
+      setTimeout(() => { const i = $('gsName'); if (i) { i.focus(); i.select(); i.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') $('confirmYes').click(); }; } }, 30);
+    }; });
+  };
+}
+const SLOT_LABEL = { head: 'Head', neck: 'Neck', chest: 'Chest', belt: 'Belt', hands: 'Hands', weapon: 'Weapon', ring1: 'Ring', ring2: 'Ring', feet: 'Feet', offhand: 'Off-hand', dagger: 'Dagger' };
+
+// ---------- chat tabs ----------
+// All · Chat (people talking, whispers) · Party · Guild · Game (loot, experience, the game's own messages). A tab you are
+// not looking at gets a dot when something new arrives for it (not Game: it is busy). With Party or Guild open, a line
+// without a /command goes to your party or guild. Game lines and players' lines are kept apart (so loot cannot push your
+// party's words out of the chat).
+const CHAT_TABS = [['all', 'All'], ['chat', 'Chat'], ['party', 'Party'], ['guild', 'Guild'], ['game', 'Game']];
+function chatTab() { const t = SETTINGS.chatTab; return CHAT_TABS.some(c => c[0] === t) ? t : 'all'; }
+function chatChanOf(who) { who = String(who || ''); return who.startsWith('[Party]') ? 'party' : who.startsWith('[Guild]') ? 'guild' : 'chat'; }
+function chatAdd(d, ch) {
+  const el = $('chatlog'); if (!el) return; d.dataset.ch = ch;
+  const atEnd = el.scrollHeight - el.scrollTop - el.clientHeight < 30, now = Date.now();
+  if (ch === 'game') { // the same message again soon: shown once (it moves to the bottom and flashes red) instead of piling up
+    const txt = d.textContent; let k = 0;
+    for (let q = el.lastElementChild; q && k < 40; q = q.previousElementSibling) { if (q.dataset.ch !== 'game') continue; k++;
+      if (q.textContent === txt && now - (q._at || 0) < 30000) { q._at = now; el.appendChild(q); q.classList.remove('rep'); void q.offsetWidth; q.classList.add('rep'); if (atEnd) el.scrollTop = el.scrollHeight; return; } }
+  }
+  d._at = now;
+  el.appendChild(d);
+  const same = el.querySelectorAll(ch === 'game' ? ':scope > div[data-ch="game"]' : ':scope > div:not([data-ch="game"])'), keep = ch === 'game' ? 80 : 120;
+  for (let k = 0; k < same.length - keep; k++) same[k].remove();
+  while (el.children.length > 220) el.removeChild(el.firstChild);
+  if (atEnd || ch !== 'game') el.scrollTop = el.scrollHeight;
+  const tab = chatTab(); if (ch !== 'game' && tab !== 'all' && tab !== ch) chatDot(ch, true);
+}
+function chatDot(ch, on) { const b = document.querySelector(`#chatTabs [data-ct="${ch}"]`); if (b) b.classList.toggle('new', on); }
+function chatShowTab(t) {
+  SETTINGS.chatTab = t; try { saveSettings(); } catch (e) { }
+  const el = $('chatlog'); if (el) { el.dataset.tab = t; el.scrollTop = el.scrollHeight; }
+  document.querySelectorAll('#chatTabs [data-ct]').forEach(b => b.classList.toggle('on', b.dataset.ct === t)); chatDot(t, false); if (t === 'all') CHAT_TABS.forEach(c => chatDot(c[0], false));
+  const ci = $('chatInput'); if (ci) ci.placeholder = t === 'party' ? 'Message your party · /help for commands' : t === 'guild' ? 'Message your guild · /help for commands' : 'Press Enter to chat · /help for commands';
+}
+UI.log = function (msg, col) { const d = document.createElement('div'); d.style.color = col; d.textContent = msg; chatAdd(d, 'game'); };
+UI.chatLine = function (who, text, col, textCol) {
+  const d = document.createElement('div');
+  d.innerHTML = `<span style="color:${col}">${esc(who)}:</span> <span style="color:${textCol || SAY_COL}">${esc(text)}</span>`;
+  chatAdd(d, chatChanOf(who));
+};
+UI.chat = function (c, text) {
+  const d = document.createElement('div'), r = rankOf(c), col = r ? RANKS[r].color : '#7ad0ff';
+  d.innerHTML = `<span style="color:${col}">${rankBadge(r)}${r ? `[${RANKS[r].name}] ` : ''}${esc(c.name)}:</span> <span style="color:#f0ead8">${esc(text)}</span>`;
+  chatAdd(d, 'chat');
+};
+{ // with Party or Guild open, plain lines go there
+  const cs0 = chatSay; chatSay = function (text) {
+    const t = chatTab(), s = String(text || '').trim();
+    if (s && s[0] !== '/' && (t === 'party' || t === 'guild')) return cs0('/' + (t === 'party' ? 'p' : 'g') + ' ' + s);
+    return cs0(text);
+  };
+}
+function chatTabsInit() {
+  const main = document.querySelector('#chat .chatmain'), log0 = $('chatlog'); if (!main || !log0 || $('chatTabs')) return;
+  log0.insertAdjacentHTML('beforebegin', `<div id="chatTabs">${CHAT_TABS.map(([k, n]) => `<button data-ct="${k}">${n}<i></i></button>`).join('')}</div>`);
+  [...log0.children].forEach(d => { if (!d.dataset.ch) d.dataset.ch = 'game'; }); // (what was there before: the game's lines)
+  document.querySelectorAll('#chatTabs [data-ct]').forEach(b => { b.onclick = e => { e.stopPropagation(); chatShowTab(b.dataset.ct); }; b.onmousedown = e => e.stopPropagation(); });
+  chatShowTab(chatTab());
+}
+
+// ---------- touch screens: the nearest monster when nothing is targeted ----------
+// Pressing an ability that needs a target with nothing targeted picks the nearest living monster with a clear line to
+// you, within the ability's range (at least 8 tiles: a melee hero walks over and strikes), then uses it. On a computer nothing changes (select with a click or Tab).
+function phoneAutoTarget(i) {
+  const p = P_; if (!p || p.dead || (p.target && !p.target.dead)) return false;
+  const ab = typeof barAb === 'function' ? barAb(p, i) : null; if (!ab || !abNeedsTarget(ab)) return false;
+  const melee = abilityRange(ab) <= 2.5, r = Math.min(Math.max(abilityRange(ab), 8), 14), map = G.map; let best = null, bd = 1e9; // (melee too: up to 8 tiles, you walk over and strike, as with a target you picked)
+  for (const m of G.monsters) {
+    if (m.dead || (m.def && m.def.pet)) continue; const d = Math.hypot(m.x - p.x, m.y - p.y);
+    if (d > r || d >= bd || (!melee && map.clearLineR && !map.clearLineR(p.x, p.y, m.x, m.y))) continue; best = m; bd = d; // (a melee hero walks around things; shots and spells need a clear line)
+  }
+  if (!best) return false;
+  p.target = best;
+  if (typeof PLAY !== 'undefined' && PLAY.on && best.nid) { const S = PLAY.sent; S.tg = best.nid; S.tgQ = PLAY.q + 1; PLAY.send(['tg', best.nid]); } // (the server learns the target before the ability)
+  return true;
+}
+{ const ua0 = useAbility; useAbility = function (i) { if (typeof PHONE !== 'undefined' && PHONE.on) phoneAutoTarget(i); return ua0.apply(this, arguments); }; }
+
+// ---------- buttons in the windows (made once the page is there) ----------
+function qolInit() {
+  if (qolInit.done) return; qolInit.done = true;
+  chatTabsInit();
+  // the stash: Deposit materials and the search box
+  const sort = $('sortStash');
+  if (sort && !$('depMats')) {
+    sort.insertAdjacentHTML('afterend', '<button class="btn small" id="depMats" title="Every material and gem in your bag goes to the stash (never gear, potions or locked items)">Deposit materials</button>');
+    $('depMats').onclick = () => depositMats();
+  }
+  const tabs = $('stashTabs');
+  if (tabs && !$('stashSearch')) {
+    tabs.insertAdjacentHTML('beforebegin', '<div class="ssearch"><input id="stashSearch" maxlength="30" placeholder="Search the stash (name or type: ring, herb, ore...)" autocomplete="off"><button id="stashSearchX" class="hidden" title="Clear">✕</button></div>');
+    const box = $('stashSearch');
+    box.addEventListener('input', () => UI.refreshStash()); box.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') { box.value = ''; UI.refreshStash(); box.blur(); } });
+    $('stashSearchX').onclick = () => { box.value = ''; UI.refreshStash(); };
+  }
+  // the map: Clear marker, and right-click sets the marker (for everyone; staff who teleport with a click use it)
+  const foot = document.querySelector('#p_map .mapfoot');
+  if (foot && !$('mapClear')) {
+    foot.insertAdjacentHTML('afterbegin', '<span class="maphint">Click the map to place your marker</span><button class="btn hidden" id="mapClear">Clear marker</button>');
+    $('mapClear').onclick = () => { clearMark(); if (P_) P_.mk = null; UI.markerUI(); };
+  }
+}
+{ const ui0 = UI.init; UI.init = function () { const r = ui0.apply(this, arguments); qolInit(); return r; }; }
 
 // ===== Input, title screen, main loop =====
 function initInput() {

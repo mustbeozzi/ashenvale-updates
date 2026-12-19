@@ -236,6 +236,7 @@ SRV.tradeCheck = function (T) {
   const freeA = A.p.bag.filter(x => !x).length + ia.length, freeB = B.p.bag.filter(x => !x).length + ib.length;
   if (ib.length > freeA || ia.length > freeB) { oa.ok = ob.ok = false; A.out.push(['log', 'Not enough bag space for the trade.', '#ff8060']); B.out.push(['log', 'Not enough bag space for the trade.', '#ff8060']); return; }
   for (const it of ia) A.p.bag[A.p.bag.indexOf(it)] = null; for (const it of ib) B.p.bag[B.p.bag.indexOf(it)] = null;
+  for (const it of ia.concat(ib)) delete it.lk; // (a lock is its owner's: it comes off in a trade)
   for (const it of ib) A.p.bag[A.p.bag.indexOf(null)] = it; for (const it of ia) B.p.bag[B.p.bag.indexOf(null)] = it;
   A.p.gold += ob.gold - oa.gold; B.p.gold += oa.gold - ob.gold;
   A.dirty = B.dirty = true;
@@ -2200,10 +2201,10 @@ SRV.tpSlotsFull = function (s) { return SRV.tpMine(SRV.tpCk(s)).length >= TP_SLO
     if (!(qty >= 1) || !(price >= 1)) { log('Choose an amount and a price of at least 1.', '#ff8060'); return; }
     if (qty * price > TP_MAX_TOTAL) { log('That order is worth too much gold at once.', '#ff8060'); return; }
     if (SRV.tpSlotsFull(s)) { log('You already have ' + TP_SLOTS + ' orders and listings on the Trading Post.', '#ff8060'); return; }
-    let have = 0; for (const it of p.bag) if (it && stackKey(it) === gk && !it.bound) have += it.qty;
+    let have = 0; for (const it of p.bag) if (it && stackKey(it) === gk && !it.bound && !it.lk) have += it.qty; // (locked items are never sold)
     if (have < qty) { log('You do not have that many in your bags.', '#ff8060'); SRV.tpSend(s, 'my'); return; }
     let need = qty;
-    for (let i = p.bag.length - 1; i >= 0 && need > 0; i--) { const it = p.bag[i]; if (!it || stackKey(it) !== gk || it.bound) continue; const n = Math.min(need, it.qty); it.qty -= n; need -= n; if (it.qty <= 0) p.bag[i] = null; }
+    for (let i = p.bag.length - 1; i >= 0 && need > 0; i--) { const it = p.bag[i]; if (!it || stackKey(it) !== gk || it.bound || it.lk) continue; const n = Math.min(need, it.qty); it.qty -= n; need -= n; if (it.qty <= 0) p.bag[i] = null; }
     const o = SRV.tpNew(s, 's', { gk, p: price, q: qty });
     SRV.tpMatch(o);
     const sold = o.f;
@@ -2230,6 +2231,7 @@ SRV.tpSlotsFull = function (s) { return SRV.tpMine(SRV.tpCk(s)).length >= TP_SLO
     const it = p.bag[i]; if (!it || it.uid !== uidMeant) { log('That item has moved: try again.', '#ff8060'); SRV.tpSend(s, 'my'); return; }
     if (it.kind !== 'gear') return;
     if (it.bound || it.trial) { log('That item cannot be traded.', '#ff8060'); return; }
+    if (it.lk) { log('This item is locked. Unlock it first to sell it.', '#ff8060'); return; }
     if (!(price >= 1) || price > TP_MAX_TOTAL) { log('Choose a price of at least 1.', '#ff8060'); return; }
     if (SRV.tpSlotsFull(s)) { log('You already have ' + TP_SLOTS + ' orders and listings on the Trading Post.', '#ff8060'); return; }
     p.bag[i] = null;
@@ -2370,4 +2372,7 @@ vdMap = function () { return SRV.vdInst().map; }; vdMons = function () { return 
   });
   return gg0.call(this, s, L);
 }; }
+
+// gear sets and the map marker (08zd_qol.js) are part of the character the browser is sent
+SRV.CHAR_KEYS.push('gsets', 'mk');
 `;

@@ -1,8 +1,8 @@
 {
-"version": 1797631604,
+"version": 1797662631,
 "files": {
 "shell.html": "e5514b0d8c8edf28217dc53b295a5812ae54bf2d00548c50a64783524f19a6d5",
-"index.html": "4da87624842dbd8400deb41af492ca7ae84d086879ca01cc35971460af40abd5",
+"index.html": "138d3b72c8e2bee153826ed04ba8a4036d0f4729db6fad03fdf4223d5ab81764",
 "manifest.json": "0a296c792da758967a072bdf2fe2210ccc93c01c9944e21a516f9ef054e9ba31",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
@@ -253,7 +253,7 @@
 "gs/core.js": "88d27c3e99e216aacfc3bc886b7ceab35cc9d050c37f2a5bd8f3b335a5d7b795",
 "gs/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
 "gs/worker.js": "ee3a06724c1d4dcdca7a6efaed96b7ce6ea1e3b3c45c7c1cc2a1e4e0b1bb2633",
-"gs/prelude.js": "887bc1ead121855657189e0021b6bff004f8bf99f2659bbb7b3a485337771d93",
+"gs/prelude.js": "43f0044f65c6702055b99577b5d6ac74c586442962e4c131634a9dcca1ea8f59",
 "srv/acme.js": "0a3dc66e9447e9f4d82377af6d3b53e59ccdb1a1d65ae983779f82f41166471d",
 "srv/server.js": "f20d2f9ad7f531ac18fbb779a97b5f81af3ddb9a07a3a9c0b24e37b043217668",
 "srv/node_modules/ws/browser.js": "010da44addea1d88b2b732540c3f1fd0cbcb28926b96623d4c64222e0ead2d0e",
@@ -280,7 +280,7 @@
 "srv/gserver/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
 "srv/gserver/gameserver.js": "591c91798d77f6754a1d50b568b519d1047b92e538ca5324c720cfa996488e78",
 "srv/gserver/worker.js": "ee3a06724c1d4dcdca7a6efaed96b7ce6ea1e3b3c45c7c1cc2a1e4e0b1bb2633",
-"srv/gserver/prelude.js": "887bc1ead121855657189e0021b6bff004f8bf99f2659bbb7b3a485337771d93",
+"srv/gserver/prelude.js": "43f0044f65c6702055b99577b5d6ac74c586442962e4c131634a9dcca1ea8f59",
 "srv/gserver/host.js": "410e7d8eb8a116a9761d1a03820542cfc0e0b7af90b4de40a48e34c305892cc0"
 },
 "server": {
