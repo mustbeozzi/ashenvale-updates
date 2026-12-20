@@ -1129,6 +1129,69 @@ body.phone .tpbody2.det .tpdet2{display:flex;position:absolute;inset:0;width:aut
 body.phone .tpback{display:block;align-self:flex-start;background:none;border:1px solid #4a3a28;color:#d8c8a0;padding:4px 10px;font:12px var(--sans)}
 body.phone .c-n{width:44px}body.phone .c-p{width:62px}
 body.phone .tptabs2 button{padding:6px 9px;font-size:12px}
+#lootList .lrow.lfilt{opacity:.45}#lootList .lrow.lfilt:hover{opacity:.8}
+/* the Collection Log (08zg_clog.js) */
+#p_clog{width:min(760px,calc(100vw - 24px));height:min(640px,calc(100vh - 120px));max-height:none}
+#p_clog .pb{display:flex;flex-direction:column;flex:1;min-height:0;padding:10px 12px;overflow:hidden}
+.clhead{display:flex;gap:14px;align-items:center;padding:4px 2px 10px;border-bottom:1px solid #3a2e22}
+.clpts{text-align:center;min-width:96px}.clpts b{display:block;font:700 28px var(--serif);color:#f0c860;line-height:1}.clpts small{color:#8a7a60;font-size:11px}
+.clsum{flex:1;display:flex;flex-direction:column;gap:4px}.clsum span:first-child{color:#d8c8a0;font-size:13px}.clsum small{color:#8a7a60;font-size:11px}
+.clbar{display:block;height:7px;background:#1a120a;border:1px solid #3a2e22}.clbar i{display:block;height:100%;background:linear-gradient(90deg,#8a6a2a,#f0c860)}
+.cltabs{display:flex;gap:4px;margin:8px 0}
+.cltabs button{flex:1;background:linear-gradient(180deg,#221a12,#120d09);border:1px solid #3a2e22;color:#c8b890;font:600 12px var(--serif);letter-spacing:1px;padding:7px 6px;cursor:pointer;text-transform:uppercase}
+.cltabs button em{display:block;font:500 10.5px var(--sans);font-style:normal;color:#8a7a60;letter-spacing:0;text-transform:none}
+.cltabs button.on{color:#ffe7a0;border-color:#a07a3a;background:linear-gradient(180deg,#3a2a16,#1a120a);box-shadow:inset 0 -2px 0 #d9a441}
+.clmain{flex:1;min-height:0;overflow-y:auto;padding-right:4px}
+.clmain h5{margin:8px 0 4px;font:600 11px var(--serif);color:#b8a070;letter-spacing:1px;text-transform:uppercase}
+.clgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:4px}
+.clcell{border:1px solid #2e2620;background:rgba(0,0,0,.3);padding:6px 8px;opacity:.55}.clcell.ok{opacity:1;border-color:#5a4628}
+.clcell b{display:block;font-size:12.5px;color:#d8c8a0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.clcell small{display:block;color:#8a7a60;font-size:10.5px}.clcell em{display:block;font-style:normal;color:#e8c470;font-size:11px}
+.clpets{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.clpet{border:1px solid #2e2620;background:rgba(0,0,0,.3);padding:6px;text-align:center}.clpet img{width:44px;height:44px;filter:grayscale(1) brightness(.35)}.clpet.ok img{filter:none}
+.clpet b{display:block;font-size:12px;color:#8a7a60}.clpet small{display:block;color:#7a6c58;font-size:10.5px}
+.clrow{display:flex;align-items:center;gap:10px;padding:7px 8px;border-bottom:1px solid #221c16}
+.clrow .clmark{width:22px;height:22px;flex:none;border:1px solid #3a2e22;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;color:#1a1208;font-size:12px}
+.clrow.ok .clmark{background:linear-gradient(135deg,#f0c860,#a07a3a);border-color:#f0c860}.clrow.ok .clmark{font-style:normal}
+.cltx{flex:1;min-width:0}.cltx b{display:block;font-size:13px;color:#a89878}.clrow.ok .cltx b{color:#f0dca0}.cltx small{display:block;color:#7a6c58;font-size:11.5px}
+.cltitle{display:inline-block;margin-top:3px;font-size:11px;color:var(--c);border:1px solid #3a2e22;padding:1px 6px;background:rgba(0,0,0,.3)}
+.clprog{display:flex;align-items:center;gap:8px;margin-top:4px}.cltrk{display:block;width:220px;max-width:50%;height:6px;background:#1a120a;border:1px solid #2e2620}.cltrk i{display:block;height:100%;background:linear-gradient(90deg,#6a5230,#c8a060)}.clprog em{font-style:normal;font-size:10.5px;color:#8a7a60}
+.clp{width:34px;flex:none;text-align:right;font:700 14px var(--serif);color:#6a5e4c}.clrow.ok .clp{color:#f0c860}
+body.phone #p_clog{width:calc(100vw - 12px)!important;height:auto}
+body.phone .clhead{padding-bottom:6px}body.phone .clpts b{font-size:22px}
+/* the Muster Board window (08zf_muster.js) */
+#p_muster{width:min(1040px,calc(100vw - 24px));height:min(620px,calc(100vh - 120px));max-height:none}
+#p_muster .pb{display:flex;flex-direction:column;flex:1;min-height:0;padding:10px 12px;overflow:hidden}
+.mbtop{display:flex;align-items:center;gap:14px;border-bottom:1px solid #3a2e22;padding-bottom:8px;margin-bottom:8px}
+.mbcount{flex:1;color:#c8b890;font-size:13px}.mbcount b{color:#f0c860;font:700 18px var(--serif);margin-right:2px}
+.mbme{color:#a89878;font-size:12px;border:1px solid #3a2e22;background:rgba(0,0,0,.3);padding:5px 10px}.mbme b{color:#e8d8b0}
+.mbpostbtn{display:none}
+.mbbody{flex:1;min-height:0;display:flex;gap:10px;position:relative}
+.mbside .tpcats button{align-items:flex-start}.mbside .tpcats button span:nth-child(2){flex:1;line-height:1.25}.mbside .tpcats small{display:block;color:#7a6c58;font-size:10.5px}
+.mbdot{width:8px;height:8px;margin-top:5px;flex:none;border:1px solid #5a4a38;transform:rotate(45deg)}.mbdot.on{background:#d9a441;border-color:#f0c860}
+.mbtable .c-ld{width:120px;flex:none}.mbtable .c-pl{flex:1;min-width:0}.mbtable .c-st{width:72px;flex:none;text-align:center}.mbtable .c-ac{width:104px;flex:none;text-align:right}
+.mbtr .c-pl b small.mblv{display:block;font-size:11px;font-weight:400;color:#8a7a60;margin:1px 0 0}.mbtr .c-pl b small.mblv.warn{color:#d88a60}
+.mbnote{display:block;font-size:12.5px;color:#d8c8a0;font-style:italic;margin:2px 0 1px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.mbtr{height:auto;min-height:50px;padding-top:6px;padding-bottom:6px;cursor:default}
+.mbtr b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mbtr .c-pl b{white-space:normal}.mbtr small{display:block;font-size:11px;color:#8a7a60}.mbtr small.warn{color:#d88a60}
+.mbtag{font-size:11px;color:#a89878;border:1px solid #3a2e22;padding:3px 7px;white-space:nowrap}
+.mbpips{display:flex;gap:4px;justify-content:center;margin-bottom:3px}.mbpips i{width:10px;height:10px;border:1px solid #6a5230;transform:rotate(45deg);background:#1a120a}.mbpips i.on{background:#d9a441;border-color:#f0c860}
+.mbdet{width:290px;gap:6px}.mbdet h4{margin:0 0 4px;font:600 13px var(--serif);letter-spacing:1px;text-transform:uppercase;color:#f0dca0}
+.mblab{font:600 11px var(--sans);color:#b8a070;text-transform:uppercase;letter-spacing:.5px;margin-top:4px;display:flex;justify-content:space-between}.mblab small{color:#7a6c58;text-transform:none;letter-spacing:0;font-weight:400}
+.mbsel{height:32px;background:rgba(0,0,0,.5);border:1px solid #4a3a28;color:#f0ead8;font:13px var(--sans);padding:0 8px;outline:none;width:100%;box-sizing:border-box}.mbsel:focus{border-color:#a07a3a}
+.mbsizes{display:flex;gap:4px}.mbsizes button{flex:1;height:32px;background:#1a120a;border:1px solid #4a3a28;color:#c8b890;font:12.5px var(--sans);cursor:pointer}.mbsizes button.on{border-color:#d9a441;color:#ffe7a0;background:#2e2010;box-shadow:inset 0 0 0 1px #d9a441}.mbsizes button:disabled{opacity:.35;cursor:default}
+#mbPost{margin-top:8px}.mbdet .warn{color:#ff9070;font-size:11.5px}
+.mbhow{margin-top:auto;border-top:1px solid #3a2e22;padding-top:8px;display:flex;flex-direction:column;gap:3px}.mbhow b{font:600 11px var(--serif);color:#b8a070;letter-spacing:1px;text-transform:uppercase}.mbhow span{font-size:11.5px;color:#8a7a60;padding-left:10px;position:relative}.mbhow span::before{content:'';position:absolute;left:0;top:6px;width:4px;height:4px;background:#8a6a3a;transform:rotate(45deg)}
+.mbcard{border:1px solid #6a5230;background:rgba(0,0,0,.3);padding:10px;display:flex;flex-direction:column;gap:6px}.mbcard>b{font:600 15px var(--serif);color:#f0dca0}.mbcard>small{color:#8a7a60;font-size:11px;margin-top:-4px}.mbcard p{margin:0;font-style:italic;color:#d8c8a0;font-size:12.5px}
+.mbline{display:flex;align-items:center;gap:8px;font-size:12px;color:#a89878}.mbline .mbpips{margin:0}.mbline b{color:#e8d8b0;margin-left:auto}
+.mbhint{color:#8a7a60;font-size:11.5px}
+body.phone #p_muster{width:calc(100vw - 12px)!important;height:auto}
+body.phone .mbpostbtn{display:block}body.phone .mbme{display:none}
+body.phone .mbbody{flex-direction:column}
+body.phone .mbdet{display:none}body.phone .mbbody.form .mbdet{display:flex;position:absolute;inset:0;width:auto;z-index:3;background:#120d09}
+body.phone .mbside{width:auto;flex-direction:row;align-items:center;flex:none}body.phone .mbside h5{display:none}
+body.phone .mbtable .c-ld{width:100px}body.phone .mbsel,body.phone .mbsizes button{height:28px}
+body.phone .mbdet h4,body.phone .mbdet .mbhow{display:none}body.phone .mbdet{gap:3px;padding:6px 10px}body.phone .mbdet .tpback{padding:2px 10px}body.phone .mblab{margin-top:1px}body.phone #mbPost{margin-top:4px}
+body.phone .mbtop{padding:4px 0 5px;margin-bottom:5px}
 #phAct{position:fixed;z-index:120;display:flex;gap:6px}
 #phAct.hidden{display:none}
 #phAct button{min-width:74px;height:38px;padding:0 12px;font:600 14px var(--serif);color:#f0e0b8;background:linear-gradient(180deg,#3a2a1a,#1a120a);border:1px solid #8a6a34;box-shadow:0 0 0 1px #000,0 3px 10px rgba(0,0,0,.8);letter-spacing:.5px}
@@ -1172,7 +1235,8 @@ body.phone .tptabs2 button{padding:6px 9px;font-size:12px}
       <button class="rbtn" data-panel="drops" data-ic="88" title="Drop rates (U)"></button>
       <button class="rbtn" data-panel="help" data-ic="0" title="Help (F1)"></button>
       <button class="rbtn" id="menuBtn" data-ic="10" title="Settings (Esc)"></button>
-      <button class="rbtn sbtn" data-panel="prof" title="Professions (P)"><svg viewBox="0 0 36 36"><path d="M9 27 L22 14" stroke="#a07848" stroke-width="3" stroke-linecap="round"/><path d="M15 8c5-2 11 0 14 5-4-2-8-2-11 0z" fill="#b8bcc4" stroke="#5a5a60" stroke-width="1"/><path d="M24 24c3-4 7-4 8-1-2 0-4 1-5 3-1-1-2-1-3-2z" fill="#6aa040"/><circle cx="27" cy="21" r="1.6" fill="#d8d040"/></svg></button><span></span>
+      <button class="rbtn sbtn" data-panel="prof" title="Professions (P)"><svg viewBox="0 0 36 36"><path d="M9 27 L22 14" stroke="#a07848" stroke-width="3" stroke-linecap="round"/><path d="M15 8c5-2 11 0 14 5-4-2-8-2-11 0z" fill="#b8bcc4" stroke="#5a5a60" stroke-width="1"/><path d="M24 24c3-4 7-4 8-1-2 0-4 1-5 3-1-1-2-1-3-2z" fill="#6aa040"/><circle cx="27" cy="21" r="1.6" fill="#d8d040"/></svg></button>
+      <button class="rbtn sbtn" data-panel="clog" title="Collection Log (J)"><svg viewBox="0 0 36 36"><path d="M9 7h15a3 3 0 0 1 3 3v19H12a3 3 0 0 1-3-3z" fill="#3a2414" stroke="#c8a060" stroke-width="1.5"/><path d="M12 29a3 3 0 0 1 0-6h15" fill="none" stroke="#c8a060" stroke-width="1.5"/><path d="M18 10.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="#f0c860"/></svg></button><span></span>
     </div>
   </div>
   <button class="btn small staffbtn hidden" id="staffBtn" title="Staff menu (F8)">Staff</button>
@@ -3355,6 +3419,11 @@ async function loadAssets(progress) {
       const [zw, zp] = await Promise.all([fetch('spr/zoo.json?v=1').then(r => r.json()), loadImg('spr/zoo.webp?v=1')]);
       WA.propImg12 = zp; for (const k in zw.props) WA.props[k] = zw.props[k];
     } catch (e) { console.warn('zoo art load failed', e); }
+    // the Muster Board in the Cinderhallow square (Blender): muster_board (08zf_muster.js)
+    try {
+      const [mw, mp] = await Promise.all([fetch('spr/social.json?v=1').then(r => r.json()), loadImg('spr/social.webp?v=1')]);
+      WA.propImg13 = mp; for (const k in mw.props) WA.props[k] = mw.props[k];
+    } catch (e) { console.warn('social art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
     try {
       const [wj, wi, fj, fi] = await Promise.all([fetch('spr/water.json?v=1').then(r => r.json()), loadImg('spr/water.webp?v=1'), fetch('spr/wfall.json?v=1').then(r => r.json()), loadImg('spr/wfall.webp?v=1')]);
@@ -3438,7 +3507,7 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : at === 9 ? WA.propImg10 : at === 10 ? WA.propImg11 : at === 11 ? WA.propImg12 : WA.propImg;
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : at === 9 ? WA.propImg10 : at === 10 ? WA.propImg11 : at === 11 ? WA.propImg12 : at === 12 ? WA.propImg13 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
@@ -4688,6 +4757,7 @@ function genOverworld() {
   buildTrialTower(map);
   buildFaireGate(map);
   buildGoalBoard(map);
+  buildMusterBoard(map); // the Muster Board (party finder, 08zf_muster.js)
   buildArenaQuarter(map, reserved);
   buildGuildQuarter(map, reserved);
   buildHollow(map, reserved); // Emberwright Hollow, the profession town east of the town
@@ -7602,7 +7672,7 @@ const KEY_ACTIONS = [
   ['Fourth action bar', Array.from({ length: 11 }, (_, i) => ['bar' + (i + 30), `Fourth bar slot ${i + 1}`, []])],
   ['Windows', [
     ['bag', 'Inventory', ['KeyI', 'KeyB']], ['char', 'Character', ['KeyC']], ['spells', 'Abilities', ['KeyK']],
-    ['quests', 'Quest log', ['KeyL']], ['map', 'World map', ['KeyM']], ['drops', 'Drop rates', ['KeyU']], ['social', 'Friends & party', ['KeyO']], ['guild', 'Guild', ['KeyG']], ['prof', 'Professions', ['KeyP']],
+    ['quests', 'Quest log', ['KeyL']], ['map', 'World map', ['KeyM']], ['drops', 'Drop rates', ['KeyU']], ['social', 'Friends & party', ['KeyO']], ['guild', 'Guild', ['KeyG']], ['prof', 'Professions', ['KeyP']], ['clog', 'Collection Log', ['KeyJ']],
     ['help', 'Help', ['F1', 'Shift+Slash']], ['chat', 'Chat', ['Enter', 'Slash']],
   ]],
   ['Camera', [['zoomIn', 'Zoom in', ['Equal', 'NumpadAdd']], ['zoomOut', 'Zoom out', ['Minus', 'NumpadSubtract']]]],
@@ -7729,7 +7799,7 @@ function makePlayer(c) {
   return p;
 }
 function playerToSave(p) {
-  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags', 'bagV', 'bagX', 'pk', 'gsets', 'mk'];
+  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags', 'bagV', 'bagX', 'pk', 'gsets', 'mk', 'lf', 'ach'];
   const o = {}; keys.forEach(k => o[k] = p[k]);
   // log out where you stand; inside a dungeon you return to its entrance in the world
   o.pos = G.map && G.map.vd ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER, m: 'vd' } : G.map && G.map.kind === 'world' ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER } : (G.returnPos ? Object.assign({ x: G.returnPos.x, y: G.returnPos.y, wv: WORLD_VER }, G.returnPos.m ? { m: G.returnPos.m } : {}) : null);
@@ -9198,7 +9268,7 @@ function interact(o) {
     case 'igate': useIllusionGate(o); break;
     case 'kitten': catRescue(o); break; // Save the Cat (08zb_zoo.js)
     case 'fgate': log('The Gallows Gala is held on the game server, every Friday 18:00 to Sunday 23:59 (Amsterdam time).', '#ffc860'); break;
-    case 'gboard': UI.openGoal(o); break; // the Community Goal board's window
+    case 'gboard': if (o.mb) UI.openMuster(o); else UI.openGoal(o); break; // the Community Goal board's window
     case 'ghgate': log('Guild Halls are kept on the game server: there this portal takes you to your guild\'s hall.', '#80c0ff'); break;
     case 'tdoor': UI.openTower(o); break; // the Trial Tower's door: its window (climb, rewards, the leaderboard)
     case 'wchest': startLockpick(o, openWorldChest); break;
@@ -11513,7 +11583,7 @@ function render() {
   }
   ctx.globalAlpha = 1;
   // glitter over corpses and chests that still hold loot (colour of the best item inside)
-  for (const m of G.monsters) if (m.dead && hasLoot(m)) drawLootGlitter(m, 1, t);
+  for (const m of G.monsters) if (m.dead && hasLoot(m) && !lootDimmed(m)) drawLootGlitter(m, 1, t);
   for (const o of map.objects) if ((o.type === 'chest' || o.type === 'wchest') && o.opened && hasLoot(o)) drawLootGlitter(o, o.kind === 'large' ? 1.8 : 1.3, t);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   // ---- the weather: cloud shadows, rain, snow, ash, embers, motes, blown sand, fog and mist (07y_weather.js)
@@ -11664,7 +11734,7 @@ function drawMonster(m) {
     if (d && d.c) ctx.drawImage(d.c, x - d.ax, y - d.ay); ctx.restore(); return;
   }
   if (m.banishT > 0 && !iced) { ctx.globalCompositeOperation = 'lighter'; isoEllipse(ctx, m.x, m.y, 0.8, 'rgba(180,110,255,0.18)', 'rgba(200,140,255,0.6)', 1.5); ctx.globalCompositeOperation = 'source-over'; }
-  if (m.dead && hasLoot(m)) { ctx.globalCompositeOperation = 'lighter'; const k = 0.18 + Math.sin(G.time * 3 + m.x) * 0.06; isoEllipse(ctx, m.x, m.y, 0.75 * Math.min(2, m.def.size), `rgba(255,200,80,${k})`, `rgba(255,220,120,${k * 2})`, 1.5); ctx.globalCompositeOperation = 'source-over'; }
+  if (m.dead && hasLoot(m) && !lootDimmed(m)) { ctx.globalCompositeOperation = 'lighter'; const k = 0.18 + Math.sin(G.time * 3 + m.x) * 0.06; isoEllipse(ctx, m.x, m.y, 0.75 * Math.min(2, m.def.size), `rgba(255,200,80,${k})`, `rgba(255,220,120,${k * 2})`, 1.5); ctx.globalCompositeOperation = 'source-over'; }
   if (m.boss && !m.dead) { ctx.globalCompositeOperation = 'lighter'; isoEllipse(ctx, m.x, m.y, 1.6 + Math.sin(G.time * 3) * 0.1, 'rgba(255,40,20,0.12)', null); ctx.globalCompositeOperation = 'source-over'; }
   else if (m.named && !m.dead) { isoEllipse(ctx, m.x, m.y, 0.7 * m.def.size * 1.45, null, 'rgba(255,224,64,0.85)', 2.5); isoEllipse(ctx, m.x, m.y, 0.7 * m.def.size * 1.6, null, 'rgba(255,224,64,0.3)', 4); }
   else if (m.elite && !m.dead) isoEllipse(ctx, m.x, m.y, 0.7 * m.def.size * 1.3, null, 'rgba(240,190,60,0.5)', 1.5);
@@ -12038,6 +12108,7 @@ function drawOverlay() {
     }
     if (o.type === 'gtop') { col = o.col; if (o.em) { const w = ctx.measureText(label).width; textOutlined(o.em, s.x - w / 2 - 9, s.y, o.ecol); } ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(o.sub || '', s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; }
     if (o.type === 'gboard' && o.gh) { col = '#e8c470'; const L = G.map.kind === 'ghall' ? G.map.ghall | 0 : 0; ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(L >= GH_MAX ? 'Guild Hall level ' + L : 'Building level ' + (L + 1) + ': ' + GH_LEVELS[L + 1].name, s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; }
+    else if (o.type === 'gboard' && o.mb) { col = '#e8c470'; ctx.font = '600 10.5px Inter, sans-serif'; textOutlined('Find a group', s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; }
     else if (o.type === 'gboard') { col = '#e8c470'; if (GOAL_NOW.id) { ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${goalById(GOAL_NOW.id).name} · ${Math.floor(GOAL_NOW.frac * 100)}%`, s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; } }
     if (o.type === 'tdoor') { col = '#d8b0ff'; ctx.font = '600 10.5px Inter, sans-serif'; textOutlined('Click the door to climb', s.x, s.y + 13, '#bfa8e0'); ctx.font = '600 12px Georgia, serif'; }
     if (o.type === 'npc') { col = '#62e062'; textOutlined(label, s.x, s.y - 14, col); if (o.title) textOutlined(`<${o.title}>`, s.x, s.y, col); }
@@ -14218,6 +14289,7 @@ const UI = {
     if (tab === 'general') {
       h += `<h4>Gameplay</h4>
         ${tog('autoLoot', S.autoLoot, 'Auto-loot', 'The loot window opens and takes the items into your bag one by one')}
+        ${choice('lootF', P_ ? lootMin() : 0, RARITY.map((r, i) => [i, i ? r.name + '+' : 'All']), 'Loot filter', 'The lowest gear quality Loot all and auto-loot pick up. Gear below it stays in the loot window, dimmed, to take by hand; a corpse holding only that stops glowing. Gold, materials, gems, keys, potions and pets are always taken. Kept per character')}
         ${tog('confirmDestroy', S.confirmDestroy !== false, 'Confirm before destroying items', 'Ask before an item dragged out of your bags is destroyed')}
         ${choice('moveMode', S.moveMode === 'wasd' ? 'wasd' : 'click', [['click', 'Left-click'], ['wasd', 'WASD / arrow keys']], 'Movement', 'Move by clicking the ground, or with the movement keys (rebind them under Controls). Only one works at a time. Left- or right-click still talks to NPCs and opens chests.')}
         ${choice('phone', S.phone || 'auto', [['auto', 'Auto'], ['on', 'On'], ['off', 'Off']], 'Phone controls', 'Touch controls and a layout for phones and tablets held sideways. Auto: on for touch screens')}
@@ -14286,6 +14358,7 @@ const UI = {
     B.querySelectorAll('[data-vol="sfx"]').forEach(el => el.onchange = () => sfx('loot', 1, undefined, undefined, true));
     B.querySelectorAll('[data-tog]').forEach(el => el.onclick = () => { const k = el.dataset.tog; const cur = k === 'shadows' || k === 'confirmDestroy' || k === 'tracker' || k === 'bars34' || k === 'weather' || k === 'daynight' || k === 'wildlife' ? SETTINGS[k] !== false : !!SETTINGS[k]; SETTINGS[k] = !cur; saveSettings(); UI.applyVisualSettings(); if (k === 'bagSplit') UI.refreshBag(); UI.refreshSettings(); });
     B.querySelectorAll('[data-set]').forEach(el => el.onclick = () => { const k = el.dataset.set; let v = el.dataset.v;
+      if (k === 'lootF') { setLootFilter(+v); if (P_) P_.lf = +v; UI.refreshSettings(); if (UI.open_.loot) UI.refreshLoot(); return; }
       if (k === 'renderer') { if ((SETTINGS.renderer || 'auto') === v) return; SETTINGS[k] = v; saveSettings(); saveGame(); location.reload(); return; }
       SETTINGS[k] = v; if (k === 'gfx') { SETTINGS.rscale = 'auto'; SETTINGS.particles = 'auto'; } if (k === 'moveMode') { G.move = {}; if (P_) P_.path = null; G.mouse.down = false; G.mouse.holdMove = false; } saveSettings(); UI.applyVisualSettings(); UI.refreshSettings(); });
     B.querySelectorAll('[data-cat]').forEach(el => el.onclick = () => { const k = 'cat:' + el.dataset.cat; if (SETTINGS.off[k]) delete SETTINGS.off[k]; else SETTINGS.off[k] = true; saveSettings(); UI.refreshSettings(); });
@@ -16286,7 +16359,9 @@ const NET = {
       case 'gc': if (P_.guild && d.gid === P_.guild.id) UI.chatLine('[Guild] ' + r.name, txt(d.t), GUILD_COL, GUILD_COL); break;
       case 'pinv':
         if (NET.party) { NET.send('pbusy', r.name); break; }
-        NET.popup(`<b>${esc(r.name)}</b> (level ${r.lvl} ${esc(CLASSES[r.cls].name)}) invites you to join their party.`, 'Join party', () => { if (NET.party) return; NET.party = { id: String(d.pid).slice(0, 40), ld: NET.key(r.name), mem: [], pending: Date.now() }; NET.send('pacc', r.name, { pid: d.pid }); log(`You accept ${r.name}'s party invitation.`, PARTY_COL); }, () => NET.send('pdec', r.name));
+        { const join = () => { if (NET.party) return; NET.party = { id: String(d.pid).slice(0, 40), ld: NET.key(r.name), mem: [], pending: Date.now() }; NET.send('pacc', r.name, { pid: d.pid }); log(`You accept ${r.name}'s party invitation.`, PARTY_COL); };
+          if (typeof mbTakesInvite === 'function' && mbTakesInvite(r.name)) { join(); break; } // (I asked to join them at the Muster Board)
+          NET.popup(`<b>${esc(r.name)}</b> (level ${r.lvl} ${esc(CLASSES[r.cls].name)}) invites you to join their party.`, 'Join party', join, () => NET.send('pdec', r.name)); }
         break;
       case 'pbusy': log(`${r.name} is already in a party.`, '#ff8060'); break;
       case 'pdec': log(`${r.name} declines your party invitation.`, '#a0a0a0'); break;
@@ -18111,6 +18186,16 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-20', date: '20 December 2026', title: 'The Muster Board, the Collection Log and a loot filter',
+    items: [
+      'The Muster Board now stands at the south-east corner of the Cinderhallow square. Post a notice for a group dungeon, a world boss, the Arena or anything at all, with how many players you want and a short note. Others ask to join, and you Accept or Decline; whoever you accept joins your party at once. A notice comes down when your group is full, when you log off, or after 30 minutes.',
+      'The Collection Log (J, or the book button at the bottom right): 59 achievements with points, across Bosses, Treasures, Fishing, Pets and Adventure, with your kill count for every boss, an angler\'s log and your pet collection. What your character has already done (level, professions, fish, pets, gear) counts from the start; boss kills count from today.',
+      'Fourteen achievements give a title to wear under your name, such as Slayer of the Eight, Angler of the Abyss and Crowned in Ash. Choose it in the Wardrobe. Titles are only for show.',
+      'Loot filter (Settings, General): choose the lowest gear quality you pick up. Loot all and auto-loot leave lower gear in the loot window, dimmed, so you can still take it by hand, and a corpse holding only that stops glowing. Gold, materials, gems, keys, potions and pets are always taken.',
+      'Trading Post: when your orders sell or fill while you play, a line in chat tells you how many went and for how much, with the sound of coins.'
+    ]
+  },
+  {
     id: '2026-12-19b', date: '19 December 2026', title: 'A new Trading Post',
     items: [
       'The Trading Post has a new, wide window with four tabs: Market, Gear, Sell and My orders. Your gold and your collection box are always at the top; the box lights up and shows a count when something waits for you.',
@@ -19196,6 +19281,7 @@ const PLAY = {
       m.slowT = f & 16384 ? 0.2 : 0; m.frozenT = f & 32768 ? 0.2 : 0;
       m.facing = fl ? -1 : 1;
       m.skinOk = !!(f & 262144); // (a looted beast that can still be skinned)
+      m.lootDim = !!(f & 524288); // (only gear below my loot filter on it: no glow)
       if (f & (65536 | 131072)) { if (!m.loot || !m.loot.length) m.loot = [{ gold: 0, wait: true }]; m.lootLocked = !(f & 65536); } else { m.lootLocked = false; if (G.lootSrc !== m) m.loot = []; } // loot on it: mine to take (the list comes when opened), or someone else's for now
       if (act && (!m.act || m.act.kind !== act)) setAct(m, act, act === 'swing' ? 0.4 : 0.45);
     }
@@ -19274,6 +19360,9 @@ const PLAY = {
     else if (e[0] === 'gh') { G.hall = e[1]; if (UI.open_.dialog && G.hallNpc && $('dlgTitle').textContent.startsWith(G.hallNpc.name)) UI.openHall(G.hallNpc, true); }
     else if (e[0] === 'tp') tpFromServer(e[1]); // the Trading Post
     else if (e[0] === 'tpp') tpPing();
+    else if (e[0] === 'mb') mbFromServer(e[1]); // the Muster Board
+    else if (e[0] === 'mba') mbAsked(e[1]);
+    else if (e[0] === 'tpn') { log(String(e[1]), '#e8c470'); sfx('coin', 0.6); } // one of my Trading Post orders filled
     else if (e[0] === 'gst') { G.ghStash = e[1]; if (UI.open_.dialog && $('dlgTitle').textContent === 'Guild Stash') UI.openGuildStash(true); }
     else if (e[0] === 'ab') { G.arenaBoard = e[1]; if (UI.open_.dialog && G.arenaNpc && $('dlgTitle').textContent.startsWith(G.arenaNpc.name)) UI.openArena(G.arenaNpc, true); }
     else if (e[0] === 'aq') { G.arenaQ = Array.isArray(e[1]) ? { mode: e[1][0], b: e[1][1], wait: e[1][2], at: performance.now() } : null; if (UI.open_.dialog && G.arenaNpc && $('dlgTitle').textContent.startsWith(G.arenaNpc.name)) UI.openArena(G.arenaNpc, true); }
@@ -19297,7 +19386,7 @@ const PLAY = {
     let d; try { d = JSON.parse(text); } catch (e) { return; }
     const p = P_, uidOf = it => it && it.uid;
     const gsU = G.gs && uidOf(G.gs.item), enU = G.ench && uidOf(G.ench.item), q0 = JSON.stringify(p.quests) + '|' + p.level;
-    for (const k of ['pk', 'arena', 'bb', 'bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags', 'gsets', 'mk']) if (d[k] !== undefined) p[k] = d[k];
+    for (const k of ['pk', 'arena', 'bb', 'bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags', 'gsets', 'mk', 'lf', 'ach']) if (d[k] !== undefined) p[k] = d[k];
     PLAY.faireMarkChests();
     if (typeof profMainsInit === 'function') { profMainsInit(p); if (p.mainsPick && !UI.chooseAsked) { UI.chooseAsked = true; setTimeout(() => { if (P_.mainsPick) UI.openChooseMains(); }, 1500); } } // (two main professions: an old character may have to choose)
     if (Array.isArray(d.stash)) G.save.stash = d.stash;
@@ -19313,6 +19402,7 @@ const PLAY = {
     if (UI.open_.prof) { const k = JSON.stringify([p.bag, G.save.stash, p.prof, p.profR, p.formulas]); if (k !== PLAY.profKey) { PLAY.profKey = k; UI.refreshProf(); } }
     // quests (accepted, progress, handed in): the objectives under the minimap and the quest-giver's window follow
     if (JSON.stringify(p.quests) + '|' + p.level !== q0) { UI.refreshTracker(); if (UI.open_.dialog && G.questNpc && $('dlgTitle').textContent === G.questNpc.name) UI.openNpc(G.questNpc); }
+    if (UI.open_.clog && typeof UI.refreshClog === 'function') UI.refreshClog(); // (the Collection Log, as the server keeps it)
     UI.updateHUD();
   },
 };
@@ -19773,7 +19863,7 @@ UI.openFaire = function (o, refresh) {
       for (const [id, T] of Object.entries(FAIRE_TRAILS)) if (!T.arena) h += row(`<span style="color:${T.col}">✦ ${T.name}</span>`, '', buy(id, T.price, F.own.includes(id)));
     } else if (G.faireTab === 'titles') {
       h += `<b>Titles</b><small>Shown under your name. Choose which title you show in the Wardrobe (Esc menu).</small>`;
-      for (const [id, T] of Object.entries(FAIRE_TITLES)) if (T.won !== 'wev' && T.won !== 'goal' && !T.arena) h += row(`<span style="color:${T.col}">${T.name}</span>`, T.won ? `Won by the top 3 of the ${FAIRE_GAMES[T.won]} each weekend` : '', T.won ? (F.own.includes(id) ? buy(id, 0, true) : `<span style="font:600 12px var(--serif);color:#8a7a60">Win it</span>`) : buy(id, T.price, F.own.includes(id)));
+      for (const [id, T] of Object.entries(FAIRE_TITLES)) if (T.won !== 'wev' && T.won !== 'goal' && T.won !== 'ach' && !T.arena) h += row(`<span style="color:${T.col}">${T.name}</span>`, T.won ? `Won by the top 3 of the ${FAIRE_GAMES[T.won]} each weekend` : '', T.won ? (F.own.includes(id) ? buy(id, 0, true) : `<span style="font:600 12px var(--serif);color:#8a7a60">Win it</span>`) : buy(id, T.price, F.own.includes(id)));
     } else {
       h += `<b>Goods</b>`;
       for (const g of FAIRE_GOODS) h += row(g.name, '', `<button class="btn small" data-fbuy="${g.id}" ${on && F.tok >= g.price ? '' : 'disabled'}>${g.price} tokens</button>`);
@@ -22195,7 +22285,7 @@ function phoneInitUI() {
 const PH_LEFT = ['char', 'stash', 'vendor', 'jeweler', 'enchant', 'gemsock', 'dialog', 'spells', 'quests', 'ways', 'social', 'guild'];
 const PH_WHOLE = new Set(['bag', 'char', 'stash', 'vendor', 'jeweler', 'enchant', 'gemsock', 'trade', 'map']); // (shrink to fit; the others scroll)
 const PH_OWN = new Set(['loot', 'escmenu', 'staff', 'map']); // (these keep their own fitting)
-const PH_FILL = new Set(['prof', 'tpost']); // (as tall as the room: its recipe list fills it)
+const PH_FILL = new Set(['prof', 'tpost', 'clog', 'muster']); // (as tall as the room: its recipe list fills it)
 Object.assign(PHONE, {
   order: [], fitQ: 0,
   opening(n) { this.order = this.order.filter(k => k !== n); this.order.push(n); },
@@ -22764,6 +22854,355 @@ document.addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation(); UI.tip(null); UI.splitAsk(from, i);
 }, true);
 
+// ===== Loot filter: the lowest gear quality you pick up (kept on the character: p.lf, 0 = everything) =====
+// Loot all and auto-loot leave gear below it in the loot window, dimmed (you can still take it by hand). Gold, materials,
+// gems, keys, potions and pets are always taken. A corpse that holds only filtered gear stops glowing, and the loot key
+// passes it by. On the game server the same code runs, so Loot all there follows your filter too.
+function lootMin(p) { p = p || P_; return p ? Math.max(0, Math.min(RARITY.length - 1, p.lf | 0)) : 0; }
+function lootKeep(e, p) { if (!e || e.gold || e.wait || !e.item) return true; const it = e.item; return it.kind !== 'gear' || (it.rarity | 0) >= lootMin(p); }
+function lootOnlyFiltered(list, p) { return !!(Array.isArray(list) && list.length && lootMin(p) > 0 && list.every(e => !e.wait && !lootKeep(e, p))); }
+function lootDimmed(m) { if (!m) return false; if (typeof PLAY !== 'undefined' && PLAY.on) return !!m.lootDim; return lootOnlyFiltered(m.loot); }
+ACT_ARGS.setLootFilter = ['int'];
+ACT.setLootFilter = function (n) { const p = P_; if (!p) return; p.lf = Math.max(0, Math.min(RARITY.length - 1, n | 0)); saveGame(); };
+const setLootFilter = makeRemote('setLootFilter');
+// Loot all: what passes the filter
+{ const la0 = ACT.lootAll; ACT.lootAll = function () {
+  if (!lootMin()) return la0.apply(this, arguments);
+  const src = G.lootSrc; if (!hasLoot(src)) return;
+  let left = 0;
+  for (let i = src.loot.length - 1; i >= 0; i--) { if (lootKeep(src.loot[i])) ACT.takeLoot(i); else left++; }
+  if (left && hasLoot(src) && src.loot.every(e => !lootKeep(e))) log(`Your loot filter left ${left === 1 ? 'one piece' : left + ' pieces'} of gear in the loot window.`, '#a0a0a0');
+  if (hasLoot(src) && UI.open_.loot) UI.refreshLoot();
+}; }
+// auto-loot (playing on your own): skips filtered gear
+updateAutoLoot = function (dt) {
+  const A = G.autoLoot; if (!A) return;
+  if (G.lootSrc !== A.src || !UI.open_.loot || !hasLoot(A.src)) { G.autoLoot = null; return; }
+  A.t -= dt; if (A.t > 0) return;
+  A.t = 0.22;
+  const src = A.src; let ok = false, any = false;
+  for (let i = 0; i < src.loot.length; i++) { const e = src.loot[i]; if (!lootKeep(e)) continue; any = true; if (e.gold || bagHasRoom(e.item)) { ok = takeLoot(i); break; } }
+  if (!ok) { G.autoLoot = null; if (any && hasLoot(src)) log('Your bags are full — the rest stays in the loot window.', '#ff8060'); }
+};
+// things lying on the ground (playing on your own): filtered gear is left lying
+{ const pd0 = pickupDrops; pickupDrops = function () {
+  if (!lootMin()) return pd0();
+  const keep = G.drops.filter(d => d.item && !lootKeep({ item: d.item }));
+  if (!keep.length) return pd0();
+  G.drops = G.drops.filter(d => !keep.includes(d));
+  try { pd0(); } finally { G.drops.push(...keep); }
+}; }
+// the loot key passes by corpses holding only filtered gear
+{ const nl0 = nearestLootable; nearestLootable = function (r = 2.4) {
+  if (!lootMin()) return nl0(r);
+  let best = null, bd = r * r;
+  for (const m of G.monsters) if (m.dead && hasLoot(m) && !m.lootLocked && !lootDimmed(m)) { const d = dist2(m.x, m.y, P_.x, P_.y); if (d < bd) { bd = d; best = m; } }
+  for (const o of G.map.objects) if ((o.type === 'chest' || o.type === 'wchest') && hasLoot(o)) { const d = dist2(o.x, o.y, P_.x, P_.y); if (d < bd) { bd = d; best = o; } }
+  return best;
+}; }
+// the loot window: filtered gear dimmed, with a word why
+{ const rl0 = UI.refreshLoot; UI.refreshLoot = function () {
+  const r = rl0.apply(this, arguments), src = G.lootSrc;
+  if (lootMin() && src && Array.isArray(src.loot)) $('lootList').querySelectorAll('.lrow').forEach(row => {
+    const e = src.loot[+row.dataset.li]; if (e && !lootKeep(e)) { row.classList.add('lfilt'); const sm = row.querySelector('small'); if (sm && !sm.dataset.lf) { sm.dataset.lf = 1; sm.textContent += ' · below your loot filter'; } }
+  });
+  return r;
+}; }
+
+// ===== The Muster Board: a party finder on the east side of the Cinderhallow square =====
+// Post what you are after (a group dungeon, a world boss, the Arena or anything) with how many players you want and a
+// short note; others ask to join, and you Accept or Decline. Accepting sends the normal party invite, which the asker
+// takes at once (they asked for it). The posts are kept by the game server (prelude.js: SRV.mb): a post goes when the
+// group is full, when its leader logs off or takes it down, or after 30 minutes.
+const MB_SITE = { dx: 12, dy: 5 };
+const MB_LIFE = 30 * 60; // seconds
+const MB_NOTE = 60;      // letters in a note
+function mbPlaces() { return GROUP_DUNGEONS.map(i => `${DUNGEONS[i].name} (level ${DUNGEONS[i].lvl})`).concat(['A world boss', 'The Arena', 'Anything']); }
+function buildMusterBoard(map) {
+  const bx = TOWN.x + MB_SITE.dx, by = TOWN.y + MB_SITE.dy;
+  for (let y = by - 1; y <= by + 1; y++) map.block[map.idx(bx, y)] = 1; // (the board is two tiles long)
+  map.addProp({ x: bx + 0.5, y: by + 0.5, kind: 'decor', spr: (WA.ready && propSprite('muster_board', 0)) || buildDecor('crate', 0), tall: true });
+  // its spot stands in front of its notices (the side facing the camera); the name is drawn over the board itself
+  map.objects.push({ type: 'gboard', mb: true, x: bx + 1.5, y: by + 0.5, lx: bx + 0.5, ly: by + 0.5, name: 'Muster Board', col: '#e8c470', r: 1.6 });
+}
+// the board's window
+const MB = { list: null, mine: null, asked: {}, ask: null, poll: 0 };
+ACT_ARGS.mbView = []; ACT_ARGS.mbPost = ['int', 'int', 'any']; ACT_ARGS.mbDrop = []; ACT_ARGS.mbAsk = ['id']; ACT_ARGS.mbAnswer = ['id', 'bool'];
+for (const k of ['mbView', 'mbPost', 'mbDrop', 'mbAsk', 'mbAnswer']) ACT[k] = function () { log('The Muster Board is on the game server (grimpyre.com).', '#a0a0a0'); };
+const mbView = makeRemote('mbView'), mbPost = makeRemote('mbPost'), mbDrop = makeRemote('mbDrop'), mbAsk = makeRemote('mbAsk'), mbAnswer = makeRemote('mbAnswer');
+function mbAgo(s) { s = Math.max(0, s | 0); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : Math.floor(s / 3600) + ' h ago'; }
+function mbLeft(age) { const s = Math.max(0, MB_LIFE - (age | 0)); return s < 60 ? 'under a minute' : Math.ceil(s / 60) + ' min'; }
+function mbIsOpen() { return !!UI.open_.muster; }
+// its own window (like the Trading Post): where (left), the groups (middle), your notice (right)
+UI.panels.push('muster');
+function mbMakePanel() {
+  if ($('p_muster') || !document.body) return;
+  const d = document.createElement('div'); d.id = 'p_muster'; d.className = 'panel frame hidden';
+  d.innerHTML = '<div class="ph"><h3>Muster Board</h3><span class="x" onclick="UI.close(\'muster\')">✕</span></div><div class="pb" id="mbBody"></div>';
+  document.body.appendChild(d);
+}
+{ const ui0 = UI.init; UI.init = function () { mbMakePanel(); return ui0.apply(this, arguments); }; }
+Object.assign(MB, { cat: -1, fit: false, form: false });
+function mbPlaceLvl(pl) { const i = GROUP_DUNGEONS[pl]; return i !== undefined ? DUNGEONS[i].lvl : 0; }
+UI.openMuster = function (o, refresh) {
+  const on = typeof PLAY !== 'undefined' && PLAY.on, p = P_, ph = typeof PHONE !== 'undefined' && PHONE.on;
+  G.mbNpc = o;
+  if (!refresh && on) mbView();
+  mbMakePanel(); const B = $('mbBody'); if (!B) return;
+  const keep = {}; B.querySelectorAll('[data-keep]').forEach(el => keep[el.dataset.keep] = el.scrollTop);
+  const places = mbPlaces();
+  let h;
+  if (!on) h = `<div class="tpmsg"><b>Online only</b><span>The Muster Board is on the game server (grimpyre.com): there you can find others to play with.</span></div>`;
+  else if (!MB.list) h = `<div class="tpmsg"><span>Loading…</span></div>`;
+  else {
+    const party = NET.party, me = NET.key(NET.myName()), lead = !party || party.ld === me, have = party ? party.mem.length : 1;
+    const others = MB.list.filter(r => !r[9]);
+    const cnt = c => others.filter(r => c < 0 || r[4] === c).length;
+    // the top: how many groups, where you stand
+    h = `<div class="mbtop"><span class="mbcount"><b>${others.length}</b> ${others.length === 1 ? 'group is' : 'groups are'} looking for players</span>
+      <span class="mbme">${party ? `Your party: <b>${have}/${PARTY_MAX}</b>${lead ? ' · you lead it' : ''}` : 'You are not in a party'}</span>
+      <button class="btn small mbpostbtn" id="mbFormBtn">${MB.mine ? 'Your notice' : 'Post a notice'}</button></div>`;
+    // left: where
+    h += `<div class="mbbody${MB.form ? ' form' : ''}"><aside class="tpside2 mbside"><h5>Where</h5>
+      <select id="mbCatSel" class="tpgrpsel">${[-1, ...places.map((_, i) => i)].map(c => `<option value="${c}" ${MB.cat === c ? 'selected' : ''}>${c < 0 ? 'Everywhere' : esc(places[c])} (${cnt(c)})</option>`).join('')}</select>
+      <div class="tpcats">${[-1, ...places.map((_, i) => i)].map(c => { const n = cnt(c), lv = c >= 0 ? mbPlaceLvl(c) : 0; return `<button class="${MB.cat === c ? 'on' : ''}" data-mbcat="${c}"><span class="mbdot${n ? ' on' : ''}"></span><span>${c < 0 ? 'Everywhere' : esc(c < GROUP_DUNGEONS.length ? DUNGEONS[GROUP_DUNGEONS[c]].name : places[c])}${lv ? `<small>Level ${lv}</small>` : ''}</span>${n ? `<em>${n}</em>` : ''}</button>`; }).join('')}</div>
+      <label class="tponly"><input type="checkbox" id="mbFit" ${MB.fit ? 'checked' : ''}> Only places at my level</label></aside>`;
+    // middle: the groups
+    const L = others.filter(r => (MB.cat < 0 || r[4] === MB.cat) && (!MB.fit || mbPlaceLvl(r[4]) <= p.level));
+    h += `<main class="tpmain2"><div class="tptable mbtable"><div class="tpthead"><span class="c-ld">Leader</span><span class="c-pl">Group</span><span class="c-st">Players</span><span class="c-ac"></span></div><div class="tptbody" data-keep="mbl">`;
+    if (!L.length) h += `<div class="tpempty">${others.length ? 'No groups here right now. Try “Everywhere”.' : 'No groups are looking for players right now.<br>Post a notice, and everyone who visits the board will see it.'}</div>`;
+    else h += L.map(r => {
+      const [id, n, cls, lvl, pl, size, hv, note, age] = r, C = CLASSES[cls] || { name: '', color: '#ccc' }, plv = mbPlaceLvl(pl);
+      const asked = MB.asked[id] && Date.now() - MB.asked[id] < 60000, inIt = party && party.mem.includes(NET.key(n));
+      const btn = inIt ? '<span class="mbtag">In your party</span>' : asked ? '<span class="mbtag">Asked · waiting</span>' : party ? '<button class="btn small" disabled title="Leave your party first">Ask to join</button>' : `<button class="btn small" data-mbask="${esc(id)}">Ask to join</button>`;
+      return `<div class="tptr mbtr"><span class="c-ld"><b style="color:${C.color || '#e8d8b0'}">${esc(n)}</b><small>Level ${lvl} ${esc(C.name)}</small></span>
+        <span class="c-pl"><b>${esc(pl < GROUP_DUNGEONS.length ? DUNGEONS[GROUP_DUNGEONS[pl]].name : places[pl] || '')}${plv ? ` <small class="mblv${p.level < plv ? ' warn' : ''}">Level ${plv}${p.level < plv ? ' · above you' : ''}</small>` : ''}</b>
+          ${note ? `<span class="mbnote">“${esc(note)}”</span>` : ''}<small>Posted ${mbAgo(age)}</small></span>
+        <span class="c-st"><span class="mbpips">${Array.from({ length: size }, (_, i) => `<i class="${i < hv ? 'on' : ''}"></i>`).join('')}</span><small>${hv} of ${size}</small></span>
+        <span class="c-ac">${btn}</span></div>`;
+    }).join('');
+    h += '</div></div></main>';
+    // right: your notice, or a new one
+    h += `<section class="tpdet2 mbdet"><button class="tpback" id="mbBack">‹ Back to the groups</button>`;
+    if (MB.mine) {
+      const m = MB.mine, lv = mbPlaceLvl(m[4]);
+      h += `<h4>Your notice</h4><div class="mbcard"><b>${esc(m[4] < GROUP_DUNGEONS.length ? DUNGEONS[GROUP_DUNGEONS[m[4]]].name : places[m[4]] || '')}</b>${lv ? `<small>Level ${lv}</small>` : ''}
+        <div class="mbline"><span class="mbpips">${Array.from({ length: m[5] }, (_, i) => `<i class="${i < m[6] ? 'on' : ''}"></i>`).join('')}</span><span>${m[6]} of ${m[5]} players</span></div>
+        ${m[7] ? `<p>“${esc(m[7])}”</p>` : ''}<div class="mbline"><span>Stays up for</span><b>${mbLeft(m[8])}</b></div>
+        <span class="tpbar"><i style="width:${Math.round(Math.max(0, MB_LIFE - m[8]) / MB_LIFE * 100)}%"></i></span></div>
+        <small class="mbhint">When someone asks to join, a window pops up to Accept or Decline. It comes down by itself once your group is full.</small>
+        <button class="btn small" id="mbDrop">Take it down</button>`;
+    } else {
+      const ok = lead && have < PARTY_MAX, sz = Math.max(have + 1, MB.fs || PARTY_MAX);
+      h += `<h4>Post a notice</h4>
+        <label class="mblab">Where</label><select id="mbPlace" class="mbsel">${places.map((n, i) => `<option value="${i}" ${(MB.fp | 0) === i ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        <label class="mblab">Group size</label><div class="mbsizes">${[2, 3, 4].map(n => `<button class="${sz === n ? 'on' : ''}" data-mbsz="${n}" ${n <= have ? 'disabled' : ''}>${n} players</button>`).join('')}</div>
+        <label class="mblab">Note <small id="mbNoteN">${(MB.fn || '').length}/${MB_NOTE}</small></label><input id="mbNote" class="mbsel" maxlength="${MB_NOTE}" placeholder="What you need, when… (optional)" value="${esc(MB.fn || '')}">
+        <button class="btn" id="mbPost" ${ok ? '' : 'disabled'}>Post notice</button>
+        ${!lead ? '<small class="warn">Only your party leader can post a notice.</small>' : have >= PARTY_MAX ? '<small class="warn">Your party is already full.</small>' : ''}
+        <div class="mbhow"><b>How it works</b><span>Your notice shows here for everyone for 30 minutes.</span><span>Players ask to join; you Accept or Decline.</span><span>It comes down by itself when your group is full or you log off.</span></div>`;
+    }
+    h += '</section></div>';
+  }
+  B.innerHTML = h;
+  B.querySelectorAll('[data-keep]').forEach(el => { if (keep[el.dataset.keep] !== undefined) el.scrollTop = keep[el.dataset.keep]; });
+  if (!refresh || !UI.open_.muster) { UI.open('muster'); if (!ph) { const el = $('p_muster'); Object.assign(el.style, { left: Math.round(Math.max(8, (innerWidth - el.offsetWidth) / 2)) + 'px', top: Math.round(Math.max(8, (innerHeight - el.offsetHeight) / 2 - 30)) + 'px', right: 'auto' }); } }
+  const re = () => UI.openMuster(o, true);
+  B.querySelectorAll('[data-mbcat]').forEach(el => el.onclick = () => { MB.cat = +el.dataset.mbcat; re(); });
+  if ($('mbCatSel')) $('mbCatSel').onchange = () => { MB.cat = +$('mbCatSel').value; re(); };
+  if ($('mbFit')) $('mbFit').onchange = () => { MB.fit = $('mbFit').checked; re(); };
+  if ($('mbFormBtn')) $('mbFormBtn').onclick = () => { MB.form = !MB.form; re(); };
+  if ($('mbBack')) $('mbBack').onclick = () => { MB.form = false; re(); };
+  B.querySelectorAll('[data-mbsz]').forEach(el => el.onclick = () => { MB.fs = +el.dataset.mbsz; re(); });
+  if ($('mbPlace')) $('mbPlace').onchange = () => { MB.fp = +$('mbPlace').value; };
+  if ($('mbNote')) { $('mbNote').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter' && $('mbPost')) $('mbPost').click(); }; $('mbNote').oninput = () => { MB.fn = $('mbNote').value; $('mbNoteN').textContent = MB.fn.length + '/' + MB_NOTE; }; }
+  if ($('mbPost')) $('mbPost').onclick = () => { const have = NET.party ? NET.party.mem.length : 1; MB.fp = +$('mbPlace').value; const sz = Math.max(have + 1, MB.fs || PARTY_MAX); const nt = $('mbNote').value.trim().slice(0, MB_NOTE); MB.fn = ''; MB.form = false; mbPost(MB.fp, Math.min(PARTY_MAX, sz), nt); };
+  if ($('mbDrop')) $('mbDrop').onclick = () => { MB.form = false; mbDrop(); };
+  B.querySelectorAll('[data-mbask]').forEach(el => el.onclick = () => { const id = el.dataset.mbask, r = MB.list.find(x => x[0] === id); MB.asked[id] = Date.now(); if (r) MB.ask = { n: r[1], at: Date.now() }; mbAsk(id); re(); });
+};
+// the server's answers
+function mbFromServer(d) {
+  if (!d || typeof d !== 'object') return;
+  MB.list = Array.isArray(d.list) ? d.list : []; MB.mine = MB.list.find(r => r[9]) || null;
+  if (mbIsOpen()) UI.openMuster(G.mbNpc, true);
+}
+function mbAsked(d) { // someone asks to join my group: Accept sends the party invite
+  if (!d || typeof d.n !== 'string') return;
+  const C = CLASSES[d.cls] || { name: '' }, places = mbPlaces();
+  sfx('click', 0.6);
+  NET.popup(`<b>${esc(d.n)}</b> (level ${d.lvl | 0} ${esc(C.name)}) asks to join your group for <b>${esc(places[d.pl] || '')}</b>.`, 'Accept',
+    () => { NET.invite(d.n); mbAnswer(d.n, true); }, () => mbAnswer(d.n, false));
+}
+// asked to join: their invite is taken at once
+function mbTakesInvite(name) { const A = MB.ask; if (!A || NET.key(A.n) !== NET.key(name) || Date.now() - A.at > 180000) return false; MB.ask = null; return true; }
+// while the window is open, look again every few seconds
+setInterval(() => { if (typeof PLAY !== 'undefined' && PLAY.on && mbIsOpen() && !document.hidden) mbView(); }, 5000);
+
+// ===== The Collection Log: achievements with points, and titles to show under your name (only for show) =====
+// p.ach = { v, b: { dungeon id / 'wb<i>': kills }, c: { counters }, d: { achievement id: when done }, pets: [pet ids] }.
+// Counted where quests already get their credit (every player in a group gets their own), or read from what the game
+// keeps anyway (level, professions, fish caught, pets, gear worn). The game server keeps the real record when playing
+// online; the titles join the Wardrobe's list (FAIRE_TITLES, won: 'ach': never sold anywhere).
+Object.assign(FAIRE_TITLES, {
+  ach_hollow: { name: 'Bane of the Hollow King', col: '#c8d8a8', won: 'ach' },
+  ach_rime: { name: 'Rimebreaker', col: '#a8d8ff', won: 'ach' },
+  ach_forge: { name: 'Forgebreaker', col: '#ff9a5a', won: 'ach' },
+  ach_void: { name: 'Breaker of the Unmaking', col: '#c09aff', won: 'ach' },
+  ach_crown: { name: 'Crownbreaker', col: '#7ad0c0', won: 'ach' },
+  ach_delver: { name: 'Delver of the Deep', col: '#d8b070', won: 'ach' },
+  ach_eight: { name: 'Slayer of the Eight', col: '#ff7050', won: 'ach' },
+  ach_reaper: { name: 'Reaper of Ten Thousand', col: '#d05050', won: 'ach' },
+  ach_godly: { name: 'Godtouched', col: '#e0a0ff', won: 'ach' },
+  ach_resplendent: { name: 'the Resplendent', col: '#ff8aa0', won: 'ach' },
+  ach_angler: { name: 'Angler of the Abyss', col: '#80b8ff', won: 'ach' },
+  ach_pets: { name: 'the Pet Keeper', col: '#ffc890', won: 'ach' },
+  ach_ash: { name: 'Crowned in Ash', col: '#f0c860', won: 'ach' },
+  ach_artisan: { name: 'Grandmaster Artisan', col: '#90e0a0', won: 'ach' },
+});
+const ACH_TABS = [['boss', 'Bosses'], ['treasure', 'Treasures'], ['fish', 'Fishing'], ['pets', 'Pets'], ['adv', 'Adventure']];
+const ACH_BTITLE = { crypt: 'ach_hollow', frost: 'ach_rime', forge: 'ach_forge', void: 'ach_void', palace: 'ach_crown' };
+function achOf(p) {
+  let A = p.ach; if (!A || typeof A !== 'object' || Array.isArray(A)) A = p.ach = {};
+  for (const k of ['b', 'c', 'd']) if (!A[k] || typeof A[k] !== 'object' || Array.isArray(A[k])) A[k] = {};
+  if (!Array.isArray(A.pets)) A.pets = []; A.pets = A.pets.filter(id => PET_DEF[id]);
+  return A;
+}
+const achN = (o, k) => Math.max(0, Math.floor(+(o && o[k]) || 0));
+function achFishTotal(p) { let n = 0; for (const k in (p.fish || {})) n += achN(p.fish[k], 0); return n; }
+function achFishKinds(p) { let n = 0; for (let z = 0; z < FISH.length; z++) if (achN((p.fish || {})['fish' + z], 0) > 0) n++; return n; }
+function achGiants(p) { let n = 0; for (const k in (p.fish || {})) n += achN(p.fish[k], 2); return n; }
+function achProfTop(p) { let v = 0; for (const k in (p.prof || {})) v = Math.max(v, +p.prof[k] || 0); return v; }
+function achGearAll(p, r) { return SLOTS.filter(s => p.equip && p.equip[s] && (p.equip[s].rarity | 0) >= r).length; }
+// the achievements: [id, tab, name, text, points, title or '', (p, A) => [have, need]]
+const ACH = (() => {
+  const L = [], add = (id, tab, name, text, pts, title, f) => L.push({ id, tab, name, text, pts, title, f });
+  const dung = DUNGEONS.map((d, i) => [d, i]);
+  for (const [d, i] of dung) add('b_' + d.id, 'boss', d.boss.name, `Defeat ${d.boss.name} in ${d.name}.`, d.solo ? 10 : 15, '', (p, A) => [achN(A.b, d.id), 1]);
+  for (const [d] of dung.filter(([d]) => ACH_BTITLE[d.id])) add('b25_' + d.id, 'boss', `${FAIRE_TITLES[ACH_BTITLE[d.id]].name}`, `Defeat ${d.boss.name} 25 times.`, 25, ACH_BTITLE[d.id], (p, A) => [achN(A.b, d.id), 25]);
+  add('b_alld', 'boss', 'Every Lord Below', 'Defeat the boss of every dungeon.', 25, 'ach_delver', (p, A) => [DUNGEONS.filter(d => achN(A.b, d.id) > 0).length, DUNGEONS.length]);
+  WORLD_BOSSES.forEach((w, i) => add('w_' + i, 'boss', w.name, `Help slay ${w.name}, out in the open world.`, 15, '', (p, A) => [achN(A.b, 'wb' + i), 1]));
+  add('w_all', 'boss', 'The Eight Are Fallen', 'Help slay every world boss.', 50, 'ach_eight', (p, A) => [WORLD_BOSSES.filter((w, i) => achN(A.b, 'wb' + i) > 0).length, WORLD_BOSSES.length]);
+  add('t_holy', 'treasure', 'Touched by Light', 'Loot a Holy item.', 10, '', (p, A) => [achN(A.c, 'holy'), 1]);
+  add('t_holy10', 'treasure', 'Reliquary', 'Loot 10 Holy items.', 25, '', (p, A) => [achN(A.c, 'holy'), 10]);
+  add('t_godly', 'treasure', 'Godtouched', 'Loot a Godly item.', 50, 'ach_godly', (p, A) => [achN(A.c, 'godly'), 1]);
+  add('t_bless', 'treasure', 'Well Kept', 'Wear Blessed gear or better in every slot.', 15, '', p => [achGearAll(p, 2), SLOTS.length]);
+  add('t_holyall', 'treasure', 'Resplendent', 'Wear Holy gear or better in every slot.', 25, 'ach_resplendent', p => [achGearAll(p, 3), SLOTS.length]);
+  add('f_1', 'fish', 'First Bite', 'Catch a fish.', 5, '', p => [achFishTotal(p), 1]);
+  add('f_100', 'fish', 'Patient Line', 'Catch 100 fish.', 10, '', p => [achFishTotal(p), 100]);
+  add('f_1000', 'fish', 'Net Full of Silver', 'Catch 1,000 fish.', 25, '', p => [achFishTotal(p), 1000]);
+  add('f_giant', 'fish', 'Something Big', 'Catch a giant fish.', 15, '', p => [achGiants(p), 1]);
+  add('f_all', 'fish', 'Angler of the Abyss', 'Catch every kind of fish, from the river to the abyss.', 25, 'ach_angler', p => [achFishKinds(p), FISH.length]);
+  const petN = Object.keys(PET_DEF).length;
+  add('p_1', 'pets', 'A Friend in the Dark', 'Own a pet.', 10, '', (p, A) => [A.pets.length, 1]);
+  add('p_3', 'pets', 'Small Menagerie', 'Own 3 different pets.', 15, '', (p, A) => [A.pets.length, 3]);
+  add('p_all', 'pets', 'The Pet Keeper', 'Own every pet.', 50, 'ach_pets', (p, A) => [A.pets.length, petN]);
+  for (const [n, pts] of [[10, 5], [25, 5], [50, 10], [75, 15], [100, 15]]) add('l_' + n, 'adv', `Level ${n}`, `Reach level ${n}.`, pts, '', p => [p.level | 0, n]);
+  add('l_max', 'adv', 'Crowned in Ash', `Reach level ${MAX_LEVEL}.`, 25, 'ach_ash', p => [p.level | 0, MAX_LEVEL]);
+  for (const [n, nm, pts] of [[75, 'Journeyman', 5], [150, 'Expert', 10], [300, 'Master', 15]]) add('pr_' + n, 'adv', `${nm} Hands`, `Reach ${n} in a profession.`, pts, '', p => [achProfTop(p), n]);
+  add('pr_max', 'adv', 'Grandmaster Artisan', `Reach ${PROF_MAX} in a profession.`, 25, 'ach_artisan', p => [achProfTop(p), PROF_MAX]);
+  for (const [n, nm, pts, t] of [[100, 'Blooded', 5, ''], [1000, 'Hardened', 10, ''], [10000, 'Reaper of Ten Thousand', 25, 'ach_reaper']]) add('k_' + n, 'adv', nm, `Slay ${fmt(n)} monsters.`, pts, t, (p, A) => [achN(A.c, 'kills'), n]);
+  add('k_elite', 'adv', 'Elite Hunter', 'Slay 50 elite monsters.', 10, '', (p, A) => [achN(A.c, 'elite'), 50]);
+  add('k_named', 'adv', 'They Had Names', 'Slay 25 named monsters.', 10, '', (p, A) => [achN(A.c, 'named'), 25]);
+  add('q_50', 'adv', 'At Your Service', 'Complete 50 quests.', 10, '', p => [((p.quests && p.quests.done) || []).length, 50]);
+  add('o_tower', 'adv', 'Into the Tower', 'Earn a Trial Tower title.', 10, '', p => [typeof towerRank === 'function' && towerRank(p.tower) ? 1 : 0, 1]);
+  add('o_arena', 'adv', 'Blood on the Sand', 'Earn an Arena rating.', 10, '', p => [(p.arena | 0) > 0 ? 1 : 0, 1]);
+  add('o_gala', 'adv', 'A Night at the Gala', 'Own something from the Gallows Gala: a lantern, a trail or a title.', 10, '', p => [p.cos && Array.isArray(p.cos.own) && p.cos.own.some(id => FAIRE_LANTERNS[id] || FAIRE_TRAILS[id] || (FAIRE_TITLES[id] && FAIRE_TITLES[id].won !== 'ach')) ? 1 : 0, 1]);
+  add('o_guild', 'adv', 'Under One Banner', 'Join a guild.', 5, '', p => [p.guild ? 1 : 0, 1]);
+  add('o_tp', 'adv', 'Merchant Blood', 'Place an order or a listing on the Trading Post.', 5, '', (p, A) => [achN(A.c, 'tp'), 1]);
+  add('o_mb', 'adv', 'Answering the Call', 'Join a group from the Muster Board.', 5, '', (p, A) => [achN(A.c, 'mb'), 1]);
+  return L;
+})();
+const ACH_BY_ID = {}; for (const a of ACH) ACH_BY_ID[a.id] = a;
+function achPoints(p) { const A = achOf(p); let n = 0; for (const a of ACH) if (A.d[a.id]) n += a.pts; return n; }
+function achMax() { return ACH.reduce((n, a) => n + a.pts, 0); }
+function achProg(p, a) { const A = achOf(p); try { const [h, n] = a.f(p, A); return [Math.max(0, h | 0), n]; } catch (e) { return [0, 1]; } }
+// look over a character: what is done now (the first look at an older character marks its past quietly, in one line)
+function achScan(p) {
+  if (!p) return 0;
+  const A = achOf(p), F = faireOf(p), first = !A.v; let n = 0;
+  // the pets they have (in the bags, the stash and the pet slot) stay counted
+  const seen = it => { if (it && PET_DEF[it.id] && it.kind === 'prof' && !A.pets.includes(it.id)) A.pets.push(it.id); };
+  for (const it of p.bag || []) seen(it); seen(F.petIt); if (G.save && G.save.stash && P_ === p) for (const it of G.save.stash) seen(it);
+  for (const a of ACH) {
+    if (A.d[a.id]) continue;
+    const [h, need] = achProg(p, a); if (h < need) continue;
+    A.d[a.id] = Date.now(); n++;
+    if (a.title && FAIRE_TITLES[a.title] && !F.own.includes(a.title)) F.own.push(a.title);
+    if (!first) {
+      log(`Achievement: ${a.name} (+${a.pts} points)${a.title ? ` — new title: ${FAIRE_TITLES[a.title].name} (choose it in the Wardrobe)` : ''}`, '#f0c860');
+      banner('Achievement', a.name, '#f0c860'); sfx('levelup', 0.5);
+    }
+  }
+  if (first) { A.v = 1; if (n) log(`Collection Log: ${n} achievement${n === 1 ? '' : 's'} already earned by your past deeds (J to open).`, '#f0c860'); n = n || 1; }
+  if (n) { saveGame(); if (UI.open_ && UI.open_.clog) UI.refreshClog(); }
+  return n;
+}
+// what happens: kills and boss clears (where quests get their credit: each player in a group their own)
+{ const qe0 = questEvent; questEvent = function (kind, x) {
+  const r = qe0.apply(this, arguments);
+  try {
+    const p = P_; if (p && G.mode === 'play') {
+      const A = achOf(p);
+      if (kind === 'kill' && x && x.def) {
+        if (!x.add) A.c.kills = achN(A.c, 'kills') + 1;
+        if (x.elite) A.c.elite = achN(A.c, 'elite') + 1;
+        if (x.named !== undefined && x.named !== null && x.named !== false) A.c.named = achN(A.c, 'named') + 1;
+        const B = x.sp && x.sp.boss; if (x.boss && B && B.world && !B.wev) { const i = WORLD_BOSSES.findIndex(w => w.name === B.name || w.name === x.name); if (i >= 0) A.b['wb' + i] = achN(A.b, 'wb' + i) + 1; }
+      } else if (kind === 'dungeon' && typeof x === 'string' && DUNGEONS.some(d => d.id === x)) A.b[x] = achN(A.b, x) + 1;
+      if (kind === 'dungeon' || (kind === 'kill' && x && x.boss)) achScan(p);
+    }
+  } catch (e) { }
+  return r;
+}; }
+// rare finds: Holy and Godly gear taken from loot
+{ const tl0 = ACT.takeLoot; ACT.takeLoot = function (i) {
+  const src = G.lootSrc, e = src && Array.isArray(src.loot) ? src.loot[i] : null, it = e && e.item;
+  const r = tl0.apply(this, arguments);
+  if (r && it && it.kind === 'gear' && (it.rarity | 0) >= 3 && P_) { const A = achOf(P_); A.c.holy = achN(A.c, 'holy') + 1; if ((it.rarity | 0) >= 4) A.c.godly = achN(A.c, 'godly') + 1; achScan(P_); }
+  return r;
+}; }
+// playing on your own: a look every few seconds (online, the game server looks)
+setInterval(() => { if (typeof PLAY !== 'undefined' && PLAY.on) return; if (typeof window === 'undefined' || G.mode !== 'play' || !P_) return; achScan(P_); }, 4000);
+// ---------- the window ----------
+UI.panels.push('clog');
+function clogMakePanel() {
+  if ($('p_clog') || !document.body) return;
+  const d = document.createElement('div'); d.id = 'p_clog'; d.className = 'panel frame hidden';
+  d.innerHTML = '<div class="ph"><h3>Collection Log</h3><span class="x" onclick="UI.close(\'clog\')">✕</span></div><div class="pb" id="clogBody"></div>';
+  document.body.appendChild(d);
+}
+{ const ui0 = UI.init; UI.init = function () { clogMakePanel(); return ui0.apply(this, arguments); }; }
+{ const op0 = UI.open; UI.open = function (n) { if (n === 'clog') clogMakePanel(); const r = op0.apply(this, arguments); if (n === 'clog') { UI.refreshClog(); if (!(typeof PHONE !== 'undefined' && PHONE.on)) clogPlace(); } return r; }; }
+function clogPlace() { const el = $('p_clog'); if (!el) return; Object.assign(el.style, { left: Math.round(Math.max(8, (innerWidth - el.offsetWidth) / 2)) + 'px', top: Math.round(Math.max(8, (innerHeight - el.offsetHeight) / 2 - 30)) + 'px', right: 'auto' }); }
+const CLOG = { tab: 'boss' };
+UI.refreshClog = function () {
+  const B = $('clogBody'); if (!B || !UI.open_.clog || !P_) return;
+  const p = P_, A = achOf(p), pts = achPoints(p), done = ACH.filter(a => A.d[a.id]).length, sc = B.querySelector('.clmain') ? B.querySelector('.clmain').scrollTop : 0;
+  const titles = ACH.filter(a => a.title), tOwn = titles.filter(a => A.d[a.id]).length;
+  let h = `<div class="clhead"><div class="clpts"><b>${fmt(pts)}</b><small>of ${fmt(achMax())} points</small></div>
+    <div class="clsum"><span>${done} / ${ACH.length} achievements</span><span class="clbar"><i style="width:${Math.round(done / ACH.length * 100)}%"></i></span><small>${tOwn} of ${titles.length} titles earned · wear one from the Wardrobe (Esc menu)</small></div></div>`;
+  h += `<div class="cltabs">${ACH_TABS.map(([k, n]) => { const L = ACH.filter(a => a.tab === k), d = L.filter(a => A.d[a.id]).length; return `<button class="${CLOG.tab === k ? 'on' : ''}" data-cltab="${k}">${n}<em>${d}/${L.length}</em></button>`; }).join('')}</div>`;
+  h += '<div class="clmain">';
+  const row = a => {
+    const ok = !!A.d[a.id], [hv, need] = achProg(p, a), f = Math.min(1, hv / need), T = a.title && FAIRE_TITLES[a.title];
+    return `<div class="clrow${ok ? ' ok' : ''}"><span class="clmark"></span><div class="cltx"><b>${esc(a.name)}</b><small>${esc(a.text)}</small>${T ? `<span class="cltitle" style="--c:${T.col}">Title: ${esc(T.name)}</span>` : ''}${!ok && need > 1 ? `<span class="clprog"><span class="cltrk"><i style="width:${Math.round(f * 100)}%"></i></span><em>${fmt(Math.min(hv, need))} / ${fmt(need)}</em></span>` : ''}</div><span class="clp">${a.pts}</span></div>`;
+  };
+  const tab = CLOG.tab;
+  if (tab === 'boss') {
+    h += `<h5>Dungeons</h5><div class="clgrid">${DUNGEONS.map(d => { const n = achN(A.b, d.id); return `<div class="clcell${n ? ' ok' : ''}"><b>${esc(d.boss.name)}</b><small>${esc(d.name)} · level ${d.lvl}</small><em>${n ? '× ' + fmt(n) : 'Not yet'}</em></div>`; }).join('')}</div>`;
+    h += `<h5>World bosses</h5><div class="clgrid">${WORLD_BOSSES.map((w, i) => { const n = achN(A.b, 'wb' + i); return `<div class="clcell${n ? ' ok' : ''}"><b>${esc(w.name)}</b><em>${n ? '× ' + fmt(n) : 'Not yet'}</em></div>`; }).join('')}</div>`;
+  } else if (tab === 'fish') {
+    h += `<h5>Angler's log</h5><div class="clgrid">${FISH.map((F, z) => { const e = (p.fish || {})['fish' + z], n = achN(e, 0); return `<div class="clcell${n ? ' ok' : ''}"><b style="color:${n ? F[1] : ''}">${n ? esc(F[0]) : '???'}</b><em>${n ? `× ${fmt(n)} · best ${(+e[1] || 0).toFixed(1)} lb${achN(e, 2) ? ` · ${achN(e, 2)} giant` : ''}` : 'Not caught yet'}</em></div>`; }).join('')}</div>`;
+  } else if (tab === 'pets') {
+    h += `<h5>Pets</h5><div class="clpets">${Object.keys(PET_DEF).map(id => { const D = PET_DEF[id], own = A.pets.includes(id); return `<div class="clpet${own ? ' ok' : ''}"><img src="${itemIcon(petItem(id))}" alt=""><b style="color:${own ? D.col : ''}">${own ? esc(D.name) : '???'}</b><small>${own ? 'Yours' : 'Still out there'}</small></div>`; }).join('')}</div>`;
+  }
+  const L = ACH.filter(a => a.tab === tab).sort((a, b) => (!!A.d[b.id] - !!A.d[a.id]) || 0);
+  h += `<h5>Achievements</h5>` + L.map(row).join('') + '</div>';
+  B.innerHTML = h;
+  const M = B.querySelector('.clmain'); if (M) M.scrollTop = sc;
+  B.querySelectorAll('[data-cltab]').forEach(el => el.onclick = () => { CLOG.tab = el.dataset.cltab; UI.refreshClog(); const M2 = B.querySelector('.clmain'); if (M2) M2.scrollTop = 0; });
+};
+
 // ===== Input, title screen, main loop =====
 function initInput() {
   const c = cv;
@@ -22824,7 +23263,7 @@ function initInput() {
         case 'target': tabTarget(); P_.attacking = false; break;
         case 'chat': { const ci = $('chatInput'); ci.classList.add('on'); ci.focus(); if (e.code === 'Slash') ci.value = '/'; G.move = {}; break; }
         case 'potHp': usePotion('hp'); break; case 'potMp': usePotion('mp'); break; case 'recall': startRecall(); break;
-        case 'bag': case 'char': case 'spells': case 'quests': case 'map': case 'drops': case 'help': case 'social': case 'guild': case 'prof': UI.toggle(a); break;
+        case 'bag': case 'char': case 'spells': case 'quests': case 'map': case 'drops': case 'help': case 'social': case 'guild': case 'prof': case 'clog': UI.toggle(a); break;
         case 'loot': if (UI.open_.loot) lootAll(); else { const n = nearestLootable(); if (n) openLoot(n); else log('Nothing to loot nearby.', '#a0a0a0'); } break;
         case 'zoomIn': G.zoom = clamp(G.zoom * 1.08, 0.6, 1.6); break;
         case 'zoomOut': G.zoom = clamp(G.zoom * 0.92, 0.6, 1.6); break;

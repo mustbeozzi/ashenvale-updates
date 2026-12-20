@@ -2375,4 +2375,125 @@ vdMap = function () { return SRV.vdInst().map; }; vdMons = function () { return 
 
 // gear sets and the map marker (08zd_qol.js) are part of the character the browser is sent
 SRV.CHAR_KEYS.push('gsets', 'mk');
+
+// ===== Trading Post: a word when your orders fill while you play (one line per order per moment, with a coin sound) =====
+// Lines made in the same moment are gathered: twelve sellers filling one buy order give one line, not twelve.
+SRV.tpNotes = new Map();
+SRV.tpQ = function (ck) { let q = SRV.tpNotes.get(ck); if (!q) SRV.tpNotes.set(ck, q = { o: new Map(), l: [], skip: SRV.ses }); return q; };
+SRV.tpTell = function (ck, msg) { const q = SRV.tpQ(ck); if (q.l.length < 20 && !q.l.includes(msg)) q.l.push(msg); };
+SRV.tpFill = function (B, S, n, price) {
+  B.f += n; S.f += n;
+  const total = n * price, tax = tpTax(total), name = tpGoodName(B.gk);
+  const sb = SRV.tpBox(S.ck, S.n); sb.g += total - tax;
+  const bb = SRV.tpBox(B.ck, B.n); SRV.tpBoxAdd(bb, tpMakeItem(B.gk, n)); if (B.p > price) bb.g += n * (B.p - price);
+  const H = SRV.tpOwn(SRV.tp.hist, B.gk) || (SRV.tp.hist[B.gk] = []); H.push([Date.now(), price, n]); if (H.length > 60) H.splice(0, H.length - 60);
+  SRV.tp.log.push([Date.now(), B.n, S.n, name, n, price]); if (SRV.tp.log.length > 3000) SRV.tp.log.splice(0, SRV.tp.log.length - 3000);
+  console.log('[tradepost] ' + S.n + ' sold ' + n + ' ' + name + ' to ' + B.n + ' at ' + price + 'g each (' + tax + 'g tax)');
+  for (const [O, sell] of [[S, true], [B, false]]) {
+    const q = SRV.tpQ(O.ck); let e = q.o.get(O.id); if (!e) q.o.set(O.id, e = { sell, name, n: 0, g: 0, O });
+    e.n += n; e.g += sell ? total - tax : total;
+  }
+  SRV.tpDirty = true;
+};
+SRV.tpNoteFlush = function () {
+  if (!SRV.tpNotes.size) return;
+  const N = SRV.tpNotes; SRV.tpNotes = new Map();
+  for (const [ck, q] of N) {
+    const lines = [];
+    for (const e of q.o.values()) {
+      const O = e.O, done = (O.f | 0) >= (O.q | 0), of = O.q > e.n ? fmt(e.n) + ' of your ' + fmt(O.q) : 'your ' + fmt(e.n);
+      lines.push(e.sell ? 'Trading Post: ' + of + ' ' + e.name + ' sold for ' + fmt(e.g) + ' gold' + (done && O.q > e.n ? ', and that order is done' : '') + '. It waits in your collection box.'
+        : 'Trading Post: your buy order got ' + (O.q > e.n ? fmt(e.n) + ' of ' + fmt(O.q) : fmt(e.n)) + ' ' + e.name + (done && O.q > e.n ? ', and it is done' : '') + '. They wait in your collection box.');
+    }
+    for (const l of q.l) lines.push(l.replace('Collect it at the Trade Clerk.', 'It waits in your collection box.'));
+    for (const s of SRV.sessions.values()) if (s.p && s !== q.skip && SRV.gk(s.p.name) === ck) { for (const l of lines.slice(0, 8)) s.out.push(['tpn', l]); s.out.push(['tpp']); }
+  }
+};
+{ const tk0 = SRV.tick; SRV.tick = function (dt) { tk0(dt); if (SRV.hasTp) SRV.tpNoteFlush(); }; }
+
+// ===== Loot filter (08ze_lootf.js): a corpse holding only gear below your filter is marked, so it does not glow for you =====
+SRV.CHAR_KEYS.push('lf', 'ach');
+{ const lf0 = SRV.lootFlags; SRV.lootFlags = function (m, p) {
+  const f = lf0(m, p);
+  if (f === 65536 && typeof lootOnlyFiltered === 'function' && (p.lf | 0) > 0) { const src = SRV.lootSrcFor(m, p); if (src && lootOnlyFiltered(src.loot, p)) return f | 524288; }
+  return f;
+}; }
+
+// ===== The Muster Board (08zf_muster.js): notices of groups looking for players, kept while their leader is online =====
+SRV.hasMb = typeof mbPlaces === 'function';
+SRV.mb = new Map(); SRV.mbSeq = 0; SRV.mbAsks = new Map(); // mbAsks: leader's session key -> Map(asker name -> when)
+SRV.mbHave = function (s) { return s && s.party && Array.isArray(s.party.mem) ? s.party.mem.length : 1; };
+SRV.mbLive = function (P) { const L = SRV.sessions.get(P.key); return L && L.p && L.p.name === P.n ? L : null; };
+SRV.mbList = function (s) {
+  const now = Date.now(), out = [];
+  for (const P of SRV.mb.values()) { const L = SRV.mbLive(P); if (!L) continue; out.push([P.id, P.n, P.cls, L.p.level, P.pl, P.size, Math.min(P.size, SRV.mbHave(L)), P.note, Math.floor((now - P.at) / 1000), P.key === s.key ? 1 : 0]); }
+  return out.sort((a, b) => a[8] - b[8]);
+};
+SRV.mbSend = function (s) { s.out.push(['mb', { list: SRV.mbList(s) }]); };
+SRV.mbAll = function () { const now = Date.now(); for (const s of SRV.sessions.values()) if (s.p && s.mbOpenT && now - s.mbOpenT < 15000) SRV.mbSend(s); };
+SRV.mbClean = function () {
+  const now = Date.now(); let ch = false;
+  for (const [id, P] of SRV.mb) {
+    const L = SRV.mbLive(P), old = now - P.at > MB_LIFE * 1000, full = L && SRV.mbHave(L) >= P.size;
+    if (L && !old && !full) continue;
+    SRV.mb.delete(id); ch = true;
+    if (L && full) L.out.push(['log', 'Muster Board: your group is full, so your notice was taken down.', '#e8c470']);
+    else if (L && old) L.out.push(['log', 'Muster Board: your notice was up for 30 minutes and has been taken down.', '#a0a0a0']);
+  }
+  for (const [k, M] of SRV.mbAsks) { for (const [n, t] of M) if (now - t > 300000) M.delete(n); if (!M.size || !SRV.sessions.get(k)) SRV.mbAsks.delete(k); }
+  if (ch) SRV.mbAll();
+};
+SRV.mbNote = function (t) { return typeof t === 'string' ? t.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, MB_NOTE) : ''; };
+if (SRV.hasMb) {
+  ACT.mbView = function () { const s = SRV.ses; s.mbOpenT = Date.now(); SRV.mbSend(s); };
+  ACT.mbPost = function (pl, size, note) {
+    const s = SRV.ses, p = P_;
+    if (!Number.isInteger(pl) || pl < 0 || pl >= mbPlaces().length || !Number.isInteger(size) || size < 2 || size > PARTY_MAX) return;
+    if (SRV.mbHave(s) >= size) { log('Your group already has that many players.', '#ff8060'); return; }
+    const last = s.mbPostT || 0; if (Date.now() - last < 10000) { log('Wait a few seconds before posting again.', '#ff8060'); return; }
+    s.mbPostT = Date.now();
+    for (const [id, P] of SRV.mb) if (P.key === s.key) SRV.mb.delete(id);
+    const id = 'm' + (++SRV.mbSeq).toString(36) + Math.random().toString(36).slice(2, 6);
+    SRV.mb.set(id, { id, key: s.key, n: p.name, cls: p.cls, pl, size, note: SRV.mbNote(note), at: Date.now() });
+    log('Your notice is up on the Muster Board.', '#e8c470'); s.mbOpenT = Date.now(); SRV.mbAll();
+  };
+  ACT.mbDrop = function () { const s = SRV.ses; let n = 0; for (const [id, P] of SRV.mb) if (P.key === s.key) { SRV.mb.delete(id); n++; } if (n) log('You took your notice down.', '#a0a0a0'); s.mbOpenT = Date.now(); SRV.mbAll(); };
+  ACT.mbAsk = function (id) {
+    const s = SRV.ses, p = P_, P = SRV.mb.get(id), L = P && SRV.mbLive(P);
+    if (!P || !L) { log('That notice has been taken down.', '#ff8060'); SRV.mbSend(s); return; }
+    if (P.key === s.key) return;
+    if (s.party) { log('Leave your party first to join another group.', '#ff8060'); return; }
+    if (SRV.mbHave(L) >= P.size) { log('That group is already full.', '#ff8060'); return; }
+    const M = SRV.mbAsks.get(P.key) || new Map(); SRV.mbAsks.set(P.key, M);
+    const t = M.get(p.name.toLowerCase()) || 0; if (Date.now() - t < 60000) { log('You have asked already: wait for their answer.', '#a0a0a0'); return; }
+    M.set(p.name.toLowerCase(), Date.now());
+    L.out.push(['mba', { n: p.name, cls: p.cls, lvl: p.level, pl: P.pl }]);
+    log('You asked ' + P.n + ' to join their group. You join as soon as they accept.', '#e8c470');
+  };
+  ACT.mbAnswer = function (name, yes) {
+    const s = SRV.ses, M = SRV.mbAsks.get(s.key), k = String(name || '').toLowerCase();
+    if (!M || !M.has(k)) return; // (only an answer to someone who asked)
+    M.delete(k); const A = SRV.sesByName(k); if (!A) return;
+    A.out.push(['log', yes ? P_.name + ' accepted: you are joining their party.' : P_.name + ' declined your request to join.', yes ? '#e8c470' : '#a0a0a0']);
+  };
+  { const tk0 = SRV.tick; SRV.tick = function (dt) { tk0(dt); if (SRV.tk % 20 === 7) SRV.mbClean(); }; }
+}
+
+// ===== The Collection Log (08zg_clog.js): each player's achievements are looked over every few seconds here =====
+if (typeof achScan === 'function') {
+  SRV.achScanAll = function () {
+    for (const s of [...SRV.sessions.values()]) {
+      if (!s.p || !s.inst || s.sessionGone) continue;
+      const I = SRV.inst, was = SRV.ses;
+      try { SRV.enterInst(s.inst); SRV.enterSes(s); if (achScan(s.p)) s.dirty = true; }
+      catch (e) { console.log('[ach] ' + e.message); }
+      finally { SRV.enterSes(was); if (I) SRV.enterInst(I); }
+    }
+  };
+  { const tk0 = SRV.tick; SRV.tick = function (dt) { tk0(dt); if (SRV.tk % 80 === 40) SRV.achScanAll(); }; }
+  // the Trading Post: a first order or listing
+  if (SRV.hasTp) { const tn0 = SRV.tpNew; SRV.tpNew = function (s) { const o = tn0.apply(this, arguments); try { if (s && s.p) { const A = achOf(s.p); A.c.tp = (A.c.tp | 0) + 1; } } catch (e) { } return o; }; }
+  // the Muster Board: joining a group
+  if (SRV.hasMb) { const ma0 = ACT.mbAnswer; ACT.mbAnswer = function (name, yes) { const M = SRV.mbAsks.get(SRV.ses.key), k = String(name || '').toLowerCase(), asked = !!(M && M.has(k)); const r = ma0.apply(this, arguments); if (asked && yes) { const A = SRV.sesByName(k); if (A) { const R = achOf(A.p); R.c.mb = (R.c.mb | 0) + 1; A.dirty = true; } } return r; }; }
+}
 `;
