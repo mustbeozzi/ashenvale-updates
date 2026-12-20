@@ -2124,8 +2124,11 @@ SRV.tpMy = function (s) {
 };
 SRV.tpGearFits = function (o, f, ak) {
   const it = o.it; if (!it) return false;
-  if (f.sl && it.slot !== f.sl) return false;
-  if (f.r && !((it.rarity | 0) >= f.r)) return false;
+  const pet = tpIsPet(it);
+  if (f.sl === 'pet') { if (!pet) return false; } else if (f.sl && (pet || it.slot !== f.sl)) return false; // (pets: their own choice)
+  if (f.r && (pet || (it.rarity | 0) !== f.r)) return false; // (the quality picked, only that one; pets have none)
+  if (f.ln && (pet || tpGearLine(it) !== f.ln)) return false; // (an armour line: plate, mail or cloth)
+  if (f.kd) { if (pet) return false; if (f.kd === 'armor' ? !TP_ARMOR_SLOTS.includes(it.slot) : f.kd === 'jewel' ? !(it.slot === 'neck' || it.slot === 'ring') : tpGearKind(it) !== f.kd) return false; }
   if (f.lo && it.req < f.lo) return false;
   if (f.hi && it.req > f.hi) return false;
   if (f.c && CLASSES[f.c]) {
@@ -2139,10 +2142,11 @@ SRV.tpGearFits = function (o, f, ak) {
 };
 SRV.tpGear = function (s, f) {
   f = f && typeof f === 'object' ? f : {};
-  const F = { sl: typeof f.sl === 'string' && SLOT_VALUE[f.sl] ? f.sl : '', r: Math.max(0, Math.min(4, f.r | 0)), lo: Math.max(0, Math.min(MAX_LEVEL, f.lo | 0)), hi: Math.max(0, Math.min(MAX_LEVEL, f.hi | 0)),
+  const F = { sl: typeof f.sl === 'string' && (SLOT_VALUE[f.sl] || f.sl === 'pet') ? f.sl : '', r: Math.max(0, Math.min(4, f.r | 0)), lo: Math.max(0, Math.min(MAX_LEVEL, f.lo | 0)), hi: Math.max(0, Math.min(MAX_LEVEL, f.hi | 0)),
+    ln: typeof f.ln === 'string' && GEAR_LINES[f.ln] ? f.ln : '', kd: typeof f.kd === 'string' && /^[a-z]{1,12}$/.test(f.kd) ? f.kd : '',
     c: typeof f.c === 'string' && CLASSES[f.c] ? f.c : '', q: typeof f.q === 'string' ? f.q.trim().toLowerCase().slice(0, 30) : '', so: ['p', 'pd', 'n', 'l'].includes(f.so) ? f.so : 'p', pg: Math.max(0, Math.min(999, f.pg | 0)) };
   const L = Object.values(SRV.tp.o).filter(o => o.t === 'g' && SRV.tpGearFits(o, F, s.key));
-  const so = F.so; L.sort((a, b) => so === 'pd' ? b.p - a.p : so === 'n' ? b.at - a.at : so === 'l' ? (b.it.req - a.it.req) || (a.p - b.p) : (a.p - b.p) || (a.at - b.at));
+  const so = F.so; L.sort((a, b) => so === 'pd' ? b.p - a.p : so === 'n' ? b.at - a.at : so === 'l' ? ((b.it.req | 0) - (a.it.req | 0)) || (a.p - b.p) : (a.p - b.p) || (a.at - b.at));
   const per = 12, pages = Math.max(1, Math.ceil(L.length / per)), pg = Math.min(F.pg, pages - 1);
   return { f: F, pg, pages, n: L.length, list: L.slice(pg * per, pg * per + per).map(o => [o.id, o.it, o.p, o.n, o.ak === s.key ? 1 : 0, o.ex]) };
 };
@@ -2229,7 +2233,7 @@ SRV.tpSlotsFull = function (s) { return SRV.tpMine(SRV.tpCk(s)).length >= TP_SLO
   ACT.tpList = function (i, uidMeant, price) {
     const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
     const it = p.bag[i]; if (!it || it.uid !== uidMeant) { log('That item has moved: try again.', '#ff8060'); SRV.tpSend(s, 'my'); return; }
-    if (it.kind !== 'gear') return;
+    if (it.kind !== 'gear' && !tpIsPet(it)) return; // (gear and pets: each one listed on its own)
     if (it.bound || it.trial) { log('That item cannot be traded.', '#ff8060'); return; }
     if (it.lk) { log('This item is locked. Unlock it first to sell it.', '#ff8060'); return; }
     if (!(price >= 1) || price > TP_MAX_TOTAL) { log('Choose a price of at least 1.', '#ff8060'); return; }
@@ -2419,52 +2423,62 @@ SRV.CHAR_KEYS.push('lf', 'ach');
   return f;
 }; }
 
-// ===== The Muster Board (08zf_muster.js): notices of groups looking for players, kept while their leader is online =====
+// ===== The Party Finder (08zf_muster.js): notices of groups looking for players =====
+// A notice stays until its group is full or its leader takes it down, also while the leader is offline and across
+// restarts (SRV.mb is saved by the worker, next to the Trading Post's file). Every change goes to everyone online at once.
 SRV.hasMb = typeof mbPlaces === 'function';
-SRV.mb = new Map(); SRV.mbSeq = 0; SRV.mbAsks = new Map(); // mbAsks: leader's session key -> Map(asker name -> when)
+SRV.mb = { p: {}, seq: 0 }; SRV.mbDirty = false; SRV.mbAsks = new Map(); SRV.mbSig = ''; // mbAsks: leader's account -> Map(asker name -> when)
+SRV.mbLoad = function (d) {
+  if (!d || typeof d !== 'object' || !d.p || typeof d.p !== 'object') return;
+  const p = {};
+  for (const id in d.p) { const P = d.p[id]; if (P && typeof P.ak === 'string' && typeof P.n === 'string' && Number.isInteger(P.pl) && Number.isInteger(P.size)) p[id] = { id, ak: P.ak, n: P.n, cls: String(P.cls || ''), lvl: P.lvl | 0, pl: P.pl, size: P.size, have: Math.max(1, P.have | 0), note: String(P.note || '').slice(0, 80), at: +P.at || Date.now() }; }
+  SRV.mb = { p, seq: d.seq | 0 }; SRV.mbSig = '';
+};
 SRV.mbHave = function (s) { return s && s.party && Array.isArray(s.party.mem) ? s.party.mem.length : 1; };
-SRV.mbLive = function (P) { const L = SRV.sessions.get(P.key); return L && L.p && L.p.name === P.n ? L : null; };
+SRV.mbLive = function (P) { const L = SRV.sessions.get(P.ak); return L && L.p && L.p.name === P.n ? L : null; };
+SRV.mbSync = function () { // what the leaders online show now (level, party size); a full group's notice comes down
+  for (const id in SRV.mb.p) {
+    const P = SRV.mb.p[id], L = SRV.mbLive(P); if (!L) continue;
+    const h = SRV.mbHave(L); if (h !== P.have || L.p.level !== P.lvl) { P.have = h; P.lvl = L.p.level; SRV.mbDirty = true; }
+    if (h >= P.size) { delete SRV.mb.p[id]; SRV.mbDirty = true; L.out.push(['log', 'Party Finder: your group is full, so your notice was taken down.', '#e8c470']); }
+  }
+};
 SRV.mbList = function (s) {
   const now = Date.now(), out = [];
-  for (const P of SRV.mb.values()) { const L = SRV.mbLive(P); if (!L) continue; out.push([P.id, P.n, P.cls, L.p.level, P.pl, P.size, Math.min(P.size, SRV.mbHave(L)), P.note, Math.floor((now - P.at) / 1000), P.key === s.key ? 1 : 0]); }
-  return out.sort((a, b) => a[8] - b[8]);
+  for (const id in SRV.mb.p) { const P = SRV.mb.p[id], L = SRV.mbLive(P); out.push([P.id, P.n, P.cls, P.lvl, P.pl, P.size, Math.min(P.size, P.have), P.note, Math.floor((now - P.at) / 1000), P.ak === s.key ? 1 : 0, L ? 1 : 0]); }
+  return out.sort((a, b) => (b[10] - a[10]) || (a[8] - b[8]));
 };
 SRV.mbSend = function (s) { s.out.push(['mb', { list: SRV.mbList(s) }]); };
-SRV.mbAll = function () { const now = Date.now(); for (const s of SRV.sessions.values()) if (s.p && s.mbOpenT && now - s.mbOpenT < 15000) SRV.mbSend(s); };
-SRV.mbClean = function () {
-  const now = Date.now(); let ch = false;
-  for (const [id, P] of SRV.mb) {
-    const L = SRV.mbLive(P), old = now - P.at > MB_LIFE * 1000, full = L && SRV.mbHave(L) >= P.size;
-    if (L && !old && !full) continue;
-    SRV.mb.delete(id); ch = true;
-    if (L && full) L.out.push(['log', 'Muster Board: your group is full, so your notice was taken down.', '#e8c470']);
-    else if (L && old) L.out.push(['log', 'Muster Board: your notice was up for 30 minutes and has been taken down.', '#a0a0a0']);
-  }
-  for (const [k, M] of SRV.mbAsks) { for (const [n, t] of M) if (now - t > 300000) M.delete(n); if (!M.size || !SRV.sessions.get(k)) SRV.mbAsks.delete(k); }
-  if (ch) SRV.mbAll();
+SRV.mbAll = function () { SRV.mbSync(); for (const s of SRV.sessions.values()) if (s.p) SRV.mbSend(s); SRV.mbSig = SRV.mbSigNow(); };
+SRV.mbSigNow = function () { const a = []; for (const id in SRV.mb.p) { const P = SRV.mb.p[id]; a.push(id + ':' + P.have + ':' + P.lvl + ':' + (SRV.mbLive(P) ? 1 : 0)); } return a.join('|'); };
+SRV.mbTick = function () {
+  SRV.mbSync(); const sig = SRV.mbSigNow(); if (sig !== SRV.mbSig) SRV.mbAll(); // (someone came online or left, a party grew...)
+  const now = Date.now();
+  for (const [k, M] of SRV.mbAsks) { for (const [n, t] of M) if (now - t > 300000) M.delete(n); if (!M.size) SRV.mbAsks.delete(k); }
 };
 SRV.mbNote = function (t) { return typeof t === 'string' ? t.replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, MB_NOTE) : ''; };
 if (SRV.hasMb) {
-  ACT.mbView = function () { const s = SRV.ses; s.mbOpenT = Date.now(); SRV.mbSend(s); };
+  ACT.mbView = function () { SRV.mbSync(); SRV.mbSend(SRV.ses); };
   ACT.mbPost = function (pl, size, note) {
     const s = SRV.ses, p = P_;
     if (!Number.isInteger(pl) || pl < 0 || pl >= mbPlaces().length || !Number.isInteger(size) || size < 2 || size > PARTY_MAX) return;
-    if (SRV.mbHave(s) >= size) { log('Your group already has that many players.', '#ff8060'); return; }
-    const last = s.mbPostT || 0; if (Date.now() - last < 10000) { log('Wait a few seconds before posting again.', '#ff8060'); return; }
+    const have = SRV.mbHave(s); if (have >= size) { log('Your group already has that many players.', '#ff8060'); return; }
+    if (Date.now() - (s.mbPostT || 0) < 10000) { log('Wait a few seconds before posting again.', '#ff8060'); return; }
     s.mbPostT = Date.now();
-    for (const [id, P] of SRV.mb) if (P.key === s.key) SRV.mb.delete(id);
-    const id = 'm' + (++SRV.mbSeq).toString(36) + Math.random().toString(36).slice(2, 6);
-    SRV.mb.set(id, { id, key: s.key, n: p.name, cls: p.cls, pl, size, note: SRV.mbNote(note), at: Date.now() });
-    log('Your notice is up on the Muster Board.', '#e8c470'); s.mbOpenT = Date.now(); SRV.mbAll();
+    for (const id in SRV.mb.p) if (SRV.mb.p[id].ak === s.key) delete SRV.mb.p[id];
+    const id = 'm' + (++SRV.mb.seq).toString(36) + Math.random().toString(36).slice(2, 6);
+    SRV.mb.p[id] = { id, ak: s.key, n: p.name, cls: p.cls, lvl: p.level, pl, size, have, note: SRV.mbNote(note), at: Date.now() };
+    SRV.mbDirty = true; log('Your notice is up on the Party Finder. It stays until your group is full.', '#e8c470'); SRV.mbAll();
   };
-  ACT.mbDrop = function () { const s = SRV.ses; let n = 0; for (const [id, P] of SRV.mb) if (P.key === s.key) { SRV.mb.delete(id); n++; } if (n) log('You took your notice down.', '#a0a0a0'); s.mbOpenT = Date.now(); SRV.mbAll(); };
+  ACT.mbDrop = function () { const s = SRV.ses; let n = 0; for (const id in SRV.mb.p) if (SRV.mb.p[id].ak === s.key) { delete SRV.mb.p[id]; n++; } if (n) { SRV.mbDirty = true; log('You took your notice down.', '#a0a0a0'); } SRV.mbAll(); };
   ACT.mbAsk = function (id) {
-    const s = SRV.ses, p = P_, P = SRV.mb.get(id), L = P && SRV.mbLive(P);
-    if (!P || !L) { log('That notice has been taken down.', '#ff8060'); SRV.mbSend(s); return; }
-    if (P.key === s.key) return;
+    const s = SRV.ses, p = P_, P = typeof id === 'string' && Object.prototype.hasOwnProperty.call(SRV.mb.p, id) ? SRV.mb.p[id] : null, L = P && SRV.mbLive(P);
+    if (!P) { log('That notice has been taken down.', '#ff8060'); SRV.mbSend(s); return; }
+    if (P.ak === s.key) return;
+    if (!L) { log(P.n + ' is not online right now. Ask again when they are back.', '#ff8060'); return; }
     if (s.party) { log('Leave your party first to join another group.', '#ff8060'); return; }
     if (SRV.mbHave(L) >= P.size) { log('That group is already full.', '#ff8060'); return; }
-    const M = SRV.mbAsks.get(P.key) || new Map(); SRV.mbAsks.set(P.key, M);
+    const M = SRV.mbAsks.get(P.ak) || new Map(); SRV.mbAsks.set(P.ak, M);
     const t = M.get(p.name.toLowerCase()) || 0; if (Date.now() - t < 60000) { log('You have asked already: wait for their answer.', '#a0a0a0'); return; }
     M.set(p.name.toLowerCase(), Date.now());
     L.out.push(['mba', { n: p.name, cls: p.cls, lvl: p.level, pl: P.pl }]);
@@ -2476,9 +2490,8 @@ if (SRV.hasMb) {
     M.delete(k); const A = SRV.sesByName(k); if (!A) return;
     A.out.push(['log', yes ? P_.name + ' accepted: you are joining their party.' : P_.name + ' declined your request to join.', yes ? '#e8c470' : '#a0a0a0']);
   };
-  { const tk0 = SRV.tick; SRV.tick = function (dt) { tk0(dt); if (SRV.tk % 20 === 7) SRV.mbClean(); }; }
+  { const tk0 = SRV.tick; SRV.tick = function (dt) { tk0(dt); if (SRV.tk % 20 === 7) SRV.mbTick(); }; }
 }
-
 // ===== The Collection Log (08zg_clog.js): each player's achievements are looked over every few seconds here =====
 if (typeof achScan === 'function') {
   SRV.achScanAll = function () {
@@ -2496,4 +2509,47 @@ if (typeof achScan === 'function') {
   // the Muster Board: joining a group
   if (SRV.hasMb) { const ma0 = ACT.mbAnswer; ACT.mbAnswer = function (name, yes) { const M = SRV.mbAsks.get(SRV.ses.key), k = String(name || '').toLowerCase(), asked = !!(M && M.has(k)); const r = ma0.apply(this, arguments); if (asked && yes) { const A = SRV.sesByName(k); if (A) { const R = achOf(A.p); R.c.mb = (R.c.mb | 0) + 1; A.dirty = true; } } return r; }; }
 }
+
+// ===== Trading Post: Buy now and Sell now. They trade at once with the cheapest sellers or the best buyers, up to the
+// price the player saw, and leave no order behind: what cannot be traded at that moment is not (its gold or goods come
+// straight back). What was bought, and the gold from a sale, go straight into the bags (the collection box if full).
+if (SRV.hasTp) {
+  ACT.tpBuyNow = function (gk, qty, maxEach) {
+    const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
+    if (!tpGood(gk) || !(qty >= 1) || !(maxEach >= 1)) return;
+    const total = qty * maxEach, name = tpGoodName(gk);
+    if (total > TP_MAX_TOTAL) { log('That is worth too much gold at once.', '#ff8060'); return; }
+    if (!(p.gold >= total)) { log('You do not have enough gold for that (' + fmt(total) + ').', '#ff8060'); return; }
+    p.gold -= total;
+    const o = SRV.tpNew(s, 'b', { gk, p: maxEach, q: qty }); SRV.tpMatch(o);
+    const got = o.f; if (SRV.tpOwn(SRV.tp.o, o.id) === o) delete SRV.tp.o[o.id];
+    p.gold += (qty - got) * maxEach; SRV.tpDirty = true; // (what was not bought: its gold back at once)
+    if (!got) { SRV.tpDone(s, 'Nothing is for sale at that price any more: look again.', '#ff8060'); SRV.tpSend(s, 'gd', { k: gk }); return; }
+    const quiet = SRV.tpDone; SRV.tpDone = function () {}; try { ACT.tpCollect(); } finally { SRV.tpDone = quiet; }
+    const box = SRV.tpOwn(SRV.tp.box, SRV.tpCk(s)), left = !!(box && box.it.length);
+    SRV.tpDone(s, 'Bought ' + fmt(got) + ' ' + name + (got < qty ? ' (only ' + fmt(got) + ' were for sale at that price)' : '') + (left ? '. Your bags are full: the rest waits in your collection box.' : '.'));
+    SRV.tpSend(s, 'gd', { k: gk }); sfx('coin');
+  };
+  ACT.tpSellNow = function (gk, qty, minEach) {
+    const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
+    if (!tpGood(gk) || !(qty >= 1) || !(minEach >= 1)) return;
+    const name = tpGoodName(gk);
+    if (qty * minEach > TP_MAX_TOTAL) { log('That is worth too much gold at once.', '#ff8060'); return; }
+    let have = 0; for (const it of p.bag) if (it && stackKey(it) === gk && !it.bound && !it.lk) have += it.qty; // (locked items are never sold)
+    if (have < qty) { log('You do not have that many in your bags.', '#ff8060'); SRV.tpSend(s, 'my'); return; }
+    let need = qty;
+    for (let i = p.bag.length - 1; i >= 0 && need > 0; i--) { const it = p.bag[i]; if (!it || stackKey(it) !== gk || it.bound || it.lk) continue; const n = Math.min(need, it.qty); it.qty -= n; need -= n; if (it.qty <= 0) p.bag[i] = null; }
+    const bx0 = SRV.tpOwn(SRV.tp.box, SRV.tpCk(s)), g0 = bx0 ? bx0.g : 0;
+    const o = SRV.tpNew(s, 's', { gk, p: minEach, q: qty }); SRV.tpMatch(o);
+    const sold = o.f, back = qty - sold; if (SRV.tpOwn(SRV.tp.o, o.id) === o) delete SRV.tp.o[o.id];
+    if (back > 0 && !addToContainer(p.bag, tpMakeItem(gk, back))) SRV.tpBoxAdd(SRV.tpBox(SRV.tpCk(s), p.name), tpMakeItem(gk, back)); // (what was not sold comes back)
+    SRV.tpDirty = true;
+    if (!sold) { SRV.tpDone(s, 'Nobody buys at that price any more: look again. Your goods are back in your bags.', '#ff8060'); SRV.tpSend(s, 'gd', { k: gk }); return; }
+    const box = SRV.tpOwn(SRV.tp.box, SRV.tpCk(s)), g = Math.floor((box ? box.g : 0) - g0); // (this sale's gold, after the fee)
+    const quiet = SRV.tpDone; SRV.tpDone = function () {}; try { ACT.tpCollect(); } finally { SRV.tpDone = quiet; }
+    SRV.tpDone(s, 'Sold ' + fmt(sold) + ' ' + name + ' for ' + fmt(g) + ' gold' + (back ? ' (only ' + fmt(sold) + ' were wanted at that price: the rest is back in your bags)' : '') + '.');
+    SRV.tpSend(s, 'gd', { k: gk }); sfx('coin');
+  };
+}
+
 `;

@@ -27,7 +27,10 @@ const BOARDS = [
   ['arenaFile', 'arena', 'arenaLoad', 'arenaDirty', 'Arena ladders'],
   ['guildFile', 'gdb', 'gLoad', 'gdbDirty', 'guilds and their halls'],
   ['tradeFile', 'tp', 'tpLoad', 'tpDirty', 'Trading Post'],
+  ['musterFile', 'mb', 'mbLoad', 'mbDirty', 'Party Finder notices'],
 ];
+// (the Party Finder's notices are kept in the same folder as the Trading Post's file)
+if (W.tradeFile && !W.musterFile) W.musterFile = require('path').join(require('path').dirname(W.tradeFile), 'partyfinder.json');
 let boardsOn = true;
 function loadBoards() {
   for (const [f, k, load, , name] of BOARDS) {

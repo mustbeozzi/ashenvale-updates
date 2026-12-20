@@ -496,7 +496,7 @@ body.dragging .ench-slot{border-color:#d9a441}
 .bar span{left:auto;right:6px;text-align:right;font:500 10px var(--sans);line-height:15px;color:rgba(255,255,255,.78)}
 #buffs{margin-top:5px}
 .buff{width:26px;height:26px;border:1px solid #000;box-shadow:0 0 0 1px #5a4630}
-#tframe{left:auto;right:224px;top:46px;transform:none;flex-direction:row-reverse;align-items:flex-start} /* (top right, under the fps counter: clear of the event bar in the middle) */
+#tframe{left:auto;right:382px;top:10px;transform:none;flex-direction:row-reverse;align-items:flex-start} /* (top right, beside the fps counter, level with it: clear of the event bar in the middle) */
 #tframe .tinfo{width:270px;margin:14px 12px 0 0}
 #tframe .uname{text-align:right;color:#e03a2a;font:700 13px var(--serif);letter-spacing:2px}
 #tframe .portrait{width:74px;height:74px;box-shadow:0 0 0 1px #000,0 0 0 3px #7a5a24,0 0 0 4px #1a120a,0 0 0 7px #d0a848,0 0 0 8px #000,0 0 18px rgba(210,160,60,.35)}
@@ -1049,6 +1049,10 @@ body.phone.phwin:not(.chatting) #chat{visibility:hidden}
 .tpcats button img{width:22px;height:22px}.tpcats .tpall{width:22px;text-align:center;color:#a07a3a}
 .tpcats button span:nth-child(2){flex:1}.tpcats button em{font-style:normal;font-size:11px;color:#1a1208;background:#a08050;border-radius:8px;padding:0 6px}
 .tpcats button:hover{background:rgba(200,160,80,.08)}.tpcats button.on{background:rgba(200,160,80,.16);border-color:#6a5230;color:#ffe7a0}
+.tptree .tpnode{align-items:center;padding:5px 6px}.tptree .tpnode>span{flex:1;text-align:left}.tptree .tpnode>span.tpall{flex:none;width:22px;text-align:center}.tptree .tpnode>img{flex:none}.tptree .tpnode .tparr{width:12px;flex:none;font-style:normal;color:#8a6a3a;font-size:10px}
+.tptree .tpnode.d1{padding-left:20px;font-size:12.5px}.tptree .tpnode.d2{padding-left:36px;font-size:12px}.tptree .tpnode.d1 img{width:18px;height:18px}
+.tptree .tpnode.open:not(.on){color:#e8d8b0}.tptree .tpnode.d0{font-weight:600}.tptree .tpnode.d1,.tptree .tpnode.d2{font-weight:400}
+.tpside2.gear .tptree{flex:1;min-height:110px}.tpside2.gear h5{margin-top:4px}
 .tponly{font-size:12px;color:#a89878;display:flex;align-items:center;gap:6px}
 .tpmain2{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
 .tptable{flex:1;display:flex;flex-direction:column;min-height:0;border:1px solid #2e2620;background:rgba(0,0,0,.25)}
@@ -1079,6 +1083,8 @@ body.phone.phwin:not(.chatting) #chat{visibility:hidden}
 .tpline{display:flex;align-items:center;gap:4px}.tpline input{width:64px;text-align:center}.tpline input.wide{width:140px}.tpline span{color:#8a7a60}
 .tpstep{width:26px;height:30px;background:#1a120a;border:1px solid #4a3a28;color:#e8d8a8;cursor:pointer;font:700 14px var(--sans)}
 .tpchips{display:flex;gap:4px;flex-wrap:wrap}
+.tpnow{width:100%;height:32px;font-size:13px}.tpnowt{font-size:12px;color:#c8b890;margin-left:6px}.tpnowt b{color:#f0d060}.tpnowt em{font-style:normal;color:#8a7a60}.tpnowt .warn{color:#ff9070}
+.tporline{display:block;font-size:11px;color:#7a6c58;text-align:center;margin:4px 0 0;border-top:1px dashed #2e2620;padding-top:5px;width:auto;height:auto;background:none;border-radius:0}
 .tpchip{background:rgba(200,160,80,.1);border:1px solid #4a3a28;color:#d8c8a0;font:11.5px var(--sans);padding:3px 7px;cursor:pointer}.tpchip:hover{border-color:#a07a3a;color:#ffe7a0}.tpchip.mx{height:30px}
 .tpqual{display:flex;flex-wrap:wrap;gap:3px}.tpqual button{background:rgba(0,0,0,.4);border:1px solid #3a2e22;color:var(--c);font:12px var(--sans);padding:3px 7px;cursor:pointer}.tpqual button.on{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
 .tplv{display:flex;align-items:center;gap:4px}.tplv span{color:#8a7a60}
@@ -1158,7 +1164,7 @@ body.phone .tptabs2 button{padding:6px 9px;font-size:12px}
 .clp{width:34px;flex:none;text-align:right;font:700 14px var(--serif);color:#6a5e4c}.clrow.ok .clp{color:#f0c860}
 body.phone #p_clog{width:calc(100vw - 12px)!important;height:auto}
 body.phone .clhead{padding-bottom:6px}body.phone .clpts b{font-size:22px}
-/* the Muster Board window (08zf_muster.js) */
+/* the Party Finder window (08zf_muster.js) */
 #p_muster{width:min(1040px,calc(100vw - 24px));height:min(620px,calc(100vh - 120px));max-height:none}
 #p_muster .pb{display:flex;flex-direction:column;flex:1;min-height:0;padding:10px 12px;overflow:hidden}
 .mbtop{display:flex;align-items:center;gap:14px;border-bottom:1px solid #3a2e22;padding-bottom:8px;margin-bottom:8px}
@@ -1173,7 +1179,9 @@ body.phone .clhead{padding-bottom:6px}body.phone .clpts b{font-size:22px}
 .mbnote{display:block;font-size:12.5px;color:#d8c8a0;font-style:italic;margin:2px 0 1px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .mbtr{height:auto;min-height:50px;padding-top:6px;padding-bottom:6px;cursor:default}
 .mbtr b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mbtr .c-pl b{white-space:normal}.mbtr small{display:block;font-size:11px;color:#8a7a60}.mbtr small.warn{color:#d88a60}
+.mbfind{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid #3a2e22}.mbfind .btn{width:100%}.mbfind .btn small{opacity:.7;font-size:11px}.mbfind span{font-size:11.5px;color:#8a7a60;text-align:center}
 .mbtag{font-size:11px;color:#a89878;border:1px solid #3a2e22;padding:3px 7px;white-space:nowrap}
+.mbtag.mine{color:#ffe7a0;border-color:#a07a3a}.mbtr.mine{background:rgba(200,160,80,.1);box-shadow:inset 3px 0 0 #d9a441}.mbtr.off{opacity:.6}
 .mbpips{display:flex;gap:4px;justify-content:center;margin-bottom:3px}.mbpips i{width:10px;height:10px;border:1px solid #6a5230;transform:rotate(45deg);background:#1a120a}.mbpips i.on{background:#d9a441;border-color:#f0c860}
 .mbdet{width:290px;gap:6px}.mbdet h4{margin:0 0 4px;font:600 13px var(--serif);letter-spacing:1px;text-transform:uppercase;color:#f0dca0}
 .mblab{font:600 11px var(--sans);color:#b8a070;text-transform:uppercase;letter-spacing:.5px;margin-top:4px;display:flex;justify-content:space-between}.mblab small{color:#7a6c58;text-transform:none;letter-spacing:0;font-weight:400}
@@ -3086,15 +3094,22 @@ function rigState(e, rig) {
   // the run's 8 frames are tied to the ground covered: one frame per FL_RUN_TILE tiles, so a planted foot moves with the
   // ground (measured from the FLARE run frames: ~14.5 px of foot per frame = 0.32 of a tile across the screen)
   if (moving) return { anim: 'run', st: { run: (e.anim || G.time * 3.1) * FL_RUN_K } };
-  // townsfolk standing still stand upright (FLARE's stance is a fighting crouch: they take the run's upright passing frame)
-  if (e.type === 'npc' || e.type === 'villager') return { anim: 'run', st: { run: 4, upright: 1 } };
+  // townsfolk standing still stand upright, facing the way they always did (FLARE's stance is a fighting crouch; see FL_STAND)
+  if (e.type === 'npc' || e.type === 'villager') return { anim: 'shoot', st: { p: 0, stand: 1 } };
   return { anim: 'stance', st: { t: G.time + (e.sx || e.x || 0) * 0.37 } };
 }
+// standing upright, per direction (2 = seen from behind, 6 = from the front): FLARE has no plain standing pose, so each
+// direction takes the frame that stands straightest (measured: feet closest together); the diagonals that have none of
+// their own show their mirror twin's (1<->3, 5<->7) flipped. A pure side view never stands with its feet together, so
+// those two (0, 4) turn an eighth toward the viewer (7, 5). [anim, frame state, draw dir, flip]
+const FL_STAND = [['shoot', { p: 0 }, 7, 0], ['shoot', { p: 0 }, 3, 1], ['run', { run: 1 }, 2, 0], ['shoot', { p: 0 }, 3, 0],
+  ['shoot', { p: 0 }, 7, 1], ['shoot', { p: 0 }, 7, 1], ['run', { run: 6 }, 6, 0], ['shoot', { p: 0 }, 7, 0]];
 // draws an entity with its rig. opts: {alpha, comp, dir, anim, st}
 function drawRig(e, rig, x, y, size, opts = {}) {
   if (!rigReady(rig)) return false;
   let { anim, st } = opts.anim ? opts : rigState(e, rig);
-  const dir = st && st.upright ? 6 : opts.dir !== undefined ? opts.dir : (e.dir !== undefined ? e.dir : 6); // (standing townsfolk face you: FLARE's only upright standing pose is the run's passing frame seen from the front)
+  let dir = opts.dir !== undefined ? opts.dir : (e.dir !== undefined ? e.dir : 6), flip = 0;
+  if (st && st.stand) { const S = FL_STAND[((dir | 0) % 8 + 8) % 8]; anim = S[0]; st = Object.assign({}, S[1]); dir = S[2]; flip = S[3]; }
   const sc = (rig.k || 1) * (size || 1);
   if (anim === 'die') {
     const A0 = flAnim(rig.sheet || (rig.outfit.g + '_' + rig.outfit.chest), 'die');
@@ -3102,11 +3117,13 @@ function drawRig(e, rig, x, y, size, opts = {}) {
   }
   if (opts.alpha !== undefined && opts.alpha < 1) ctx.globalAlpha = Math.max(0, opts.alpha);
   if (opts.comp) ctx.globalCompositeOperation = opts.comp;
+  if (flip) { ctx.save(); ctx.scale(-1, 1); x = -x; } // (drawn mirrored: see FL_STAND)
   if (rig.sheet) flDraw(rig.sheet, rig.tint, anim, dir, st, x, y, sc);
   else if (!flDrawComposite(rig, anim, dir, st, x, y, sc)) {
     const o = rig.outfit;
     for (const t of FL_ORDER[dir]) if (o[t]) flDraw(o.g + '_' + o[t], rig.tint, anim, dir, st, x, y, sc);
   }
+  if (flip) ctx.restore();
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   return true;
 }
@@ -3419,11 +3436,6 @@ async function loadAssets(progress) {
       const [zw, zp] = await Promise.all([fetch('spr/zoo.json?v=1').then(r => r.json()), loadImg('spr/zoo.webp?v=1')]);
       WA.propImg12 = zp; for (const k in zw.props) WA.props[k] = zw.props[k];
     } catch (e) { console.warn('zoo art load failed', e); }
-    // the Muster Board in the Cinderhallow square (Blender): muster_board (08zf_muster.js)
-    try {
-      const [mw, mp] = await Promise.all([fetch('spr/social.json?v=1').then(r => r.json()), loadImg('spr/social.webp?v=1')]);
-      WA.propImg13 = mp; for (const k in mw.props) WA.props[k] = mw.props[k];
-    } catch (e) { console.warn('social art load failed', e); }
     // the water surface frames and Cinderhallow's waterfall (rendered in Blender: their own files)
     try {
       const [wj, wi, fj, fi] = await Promise.all([fetch('spr/water.json?v=1').then(r => r.json()), loadImg('spr/water.webp?v=1'), fetch('spr/wfall.json?v=1').then(r => r.json()), loadImg('spr/wfall.webp?v=1')]);
@@ -3507,7 +3519,7 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : at === 9 ? WA.propImg10 : at === 10 ? WA.propImg11 : at === 11 ? WA.propImg12 : at === 12 ? WA.propImg13 : WA.propImg;
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : at === 9 ? WA.propImg10 : at === 10 ? WA.propImg11 : at === 11 ? WA.propImg12 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
@@ -4757,7 +4769,6 @@ function genOverworld() {
   buildTrialTower(map);
   buildFaireGate(map);
   buildGoalBoard(map);
-  buildMusterBoard(map); // the Muster Board (party finder, 08zf_muster.js)
   buildArenaQuarter(map, reserved);
   buildGuildQuarter(map, reserved);
   buildHollow(map, reserved); // Emberwright Hollow, the profession town east of the town
@@ -7672,7 +7683,7 @@ const KEY_ACTIONS = [
   ['Fourth action bar', Array.from({ length: 11 }, (_, i) => ['bar' + (i + 30), `Fourth bar slot ${i + 1}`, []])],
   ['Windows', [
     ['bag', 'Inventory', ['KeyI', 'KeyB']], ['char', 'Character', ['KeyC']], ['spells', 'Abilities', ['KeyK']],
-    ['quests', 'Quest log', ['KeyL']], ['map', 'World map', ['KeyM']], ['drops', 'Drop rates', ['KeyU']], ['social', 'Friends & party', ['KeyO']], ['guild', 'Guild', ['KeyG']], ['prof', 'Professions', ['KeyP']], ['clog', 'Collection Log', ['KeyJ']],
+    ['quests', 'Quest log', ['KeyL']], ['map', 'World map', ['KeyM']], ['drops', 'Drop rates', ['KeyU']], ['social', 'Friends & party', ['KeyO']], ['pfind', 'Party Finder', ['KeyY']], ['guild', 'Guild', ['KeyG']], ['prof', 'Professions', ['KeyP']], ['clog', 'Collection Log', ['KeyJ']],
     ['help', 'Help', ['F1', 'Shift+Slash']], ['chat', 'Chat', ['Enter', 'Slash']],
   ]],
   ['Camera', [['zoomIn', 'Zoom in', ['Equal', 'NumpadAdd']], ['zoomOut', 'Zoom out', ['Minus', 'NumpadSubtract']]]],
@@ -9268,7 +9279,7 @@ function interact(o) {
     case 'igate': useIllusionGate(o); break;
     case 'kitten': catRescue(o); break; // Save the Cat (08zb_zoo.js)
     case 'fgate': log('The Gallows Gala is held on the game server, every Friday 18:00 to Sunday 23:59 (Amsterdam time).', '#ffc860'); break;
-    case 'gboard': if (o.mb) UI.openMuster(o); else UI.openGoal(o); break; // the Community Goal board's window
+    case 'gboard': UI.openGoal(o); break; // the Community Goal board's window
     case 'ghgate': log('Guild Halls are kept on the game server: there this portal takes you to your guild\'s hall.', '#80c0ff'); break;
     case 'tdoor': UI.openTower(o); break; // the Trial Tower's door: its window (climb, rewards, the leaderboard)
     case 'wchest': startLockpick(o, openWorldChest); break;
@@ -10558,7 +10569,13 @@ function tpGood(k) { tpCatalog(); return TP_CATK.get(k) || null; }
 function tpGoodName(k) { const e = tpGood(k); return e ? itemName(e.it) : '?'; }
 function tpMakeItem(k, qty) { const e = tpGood(k); return e ? Object.assign({ uid: uid() }, e.it, { qty }) : null; }
 // may this item be put on the Trading Post?
-function tpCanSell(it) { return !!it && !it.bound && !it.trial && (it.kind === 'gear' || (stackKey(it) !== null && !!tpGood(stackKey(it)))); }
+// what a piece of gear is, for the Trading Post's categories: its armour line (plate, mail, cloth) and its kind
+// (a weapon's or off-hand's own kind: sword ... quiver; armour and jewellery: the slot)
+const TP_ARMOR_SLOTS = ['head', 'chest', 'hands', 'feet', 'belt'];
+function tpGearLine(it) { const d = it && it.gid && GEAR[it.gid]; return d ? (d.line || (TP_ARMOR_SLOTS.includes(it.slot) ? LINE_OF_STAT[d.stat] : '') || '') : ''; }
+function tpGearKind(it) { const d = it && it.gid && GEAR[it.gid], b = (d && d.base) || it.base; if (d && d.wk) return d.wk; if (b === 'mace' && d && d.stat === 'int') return 'sceptre'; if (b === 'shield' && d && d.stat === 'int') return 'ward'; if (b === 'orb') return 'tome'; return b || ''; }
+function tpIsPet(it) { return !!it && it.kind === 'prof' && typeof PET_DEF !== 'undefined' && !!PET_DEF[it.id]; } // (pets never stack: listed one by one, like gear)
+function tpCanSell(it) { return !!it && !it.bound && !it.trial && (it.kind === 'gear' || tpIsPet(it) || (stackKey(it) !== null && !!tpGood(stackKey(it)))); }
 // ----- the Trade Clerk's stall in Cinderhallow (built after the rest of the town) -----
 function buildTradePost(map) {
   const sx = TOWN.x + TP_SITE.dx, sy = TOWN.y + TP_SITE.dy;
@@ -12108,7 +12125,6 @@ function drawOverlay() {
     }
     if (o.type === 'gtop') { col = o.col; if (o.em) { const w = ctx.measureText(label).width; textOutlined(o.em, s.x - w / 2 - 9, s.y, o.ecol); } ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(o.sub || '', s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; }
     if (o.type === 'gboard' && o.gh) { col = '#e8c470'; const L = G.map.kind === 'ghall' ? G.map.ghall | 0 : 0; ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(L >= GH_MAX ? 'Guild Hall level ' + L : 'Building level ' + (L + 1) + ': ' + GH_LEVELS[L + 1].name, s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; }
-    else if (o.type === 'gboard' && o.mb) { col = '#e8c470'; ctx.font = '600 10.5px Inter, sans-serif'; textOutlined('Find a group', s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; }
     else if (o.type === 'gboard') { col = '#e8c470'; if (GOAL_NOW.id) { ctx.font = '600 10.5px Inter, sans-serif'; textOutlined(`${goalById(GOAL_NOW.id).name} · ${Math.floor(GOAL_NOW.frac * 100)}%`, s.x, s.y + 13, '#d8c8a0'); ctx.font = '600 12px Georgia, serif'; } }
     if (o.type === 'tdoor') { col = '#d8b0ff'; ctx.font = '600 10.5px Inter, sans-serif'; textOutlined('Click the door to climb', s.x, s.y + 13, '#bfa8e0'); ctx.font = '600 12px Georgia, serif'; }
     if (o.type === 'npc') { col = '#62e062'; textOutlined(label, s.x, s.y - 14, col); if (o.title) textOutlined(`<${o.title}>`, s.x, s.y, col); }
@@ -15202,16 +15218,20 @@ function askConfirm(html, onYes, yesLabel) {
 
 // gear in shops costs 3 times the rest (a full set of your tier is a real goal, about 250–370 kills of gold)
 function buyPrice(it) { return Math.round(itemValue(it) * (it && it.kind === 'gear' ? 15 : 5) * (1 - barterDiscount(P_))); }
-// the town merchants sell the tier gear: your own tier and the two below it, as many as you like (never boss items)
+// the town merchants sell the tier gear: your own tier and the two below it, as many as you like (never boss items), in
+// mixed qualities: your own tier Normal, the tier below Radiant, two below Blessed. So a shop piece is always weaker than
+// one of the same quality found at your level (a shop Blessed piece is even below a Radiant one found at your level).
+// (Rings and amulets have no Normal: at your own tier they are Radiant, as before.)
 const SHOP_LINES = { Karl: ['plate'], Robin: ['mail', 'cloth'] };
+function shopQ(t, k) { return t - k >= 2 ? 2 : t - k === 1 ? 1 : 0; }
 function refreshStock(v) {
   const p = P_, t = gearTierFor(p.level);
   if (v.stock && v.stockTier === t) return;
   v.stockTier = t; v.stockT = G.time; v.stock = []; v.page = 0;
   for (let k = t; k >= Math.max(0, t - 2); k--) for (const id of GEAR_BY_TIER[k]) {
-    const d = GEAR[id]; if (!(v.bases || []).includes(d.base)) continue; // (shops sell Normal; Vikram's rings and amulets, which have no Normal, Radiant)
+    const d = GEAR[id]; if (!(v.bases || []).includes(d.base)) continue;
     const L = SHOP_LINES[v.name]; if (L && !d.wk && !L.includes(d.line)) continue;
-    v.stock.push(makeGear(id, null, gearMinQ(d)));
+    v.stock.push(makeGear(id, null, Math.max(gearMinQ(d), shopQ(t, k))));
   }
 }
 const SHOP_PAGES = 5, SHOP_PER_PAGE = 6; // (6 a page: the window fits on screen without scrolling)
@@ -16360,7 +16380,7 @@ const NET = {
       case 'pinv':
         if (NET.party) { NET.send('pbusy', r.name); break; }
         { const join = () => { if (NET.party) return; NET.party = { id: String(d.pid).slice(0, 40), ld: NET.key(r.name), mem: [], pending: Date.now() }; NET.send('pacc', r.name, { pid: d.pid }); log(`You accept ${r.name}'s party invitation.`, PARTY_COL); };
-          if (typeof mbTakesInvite === 'function' && mbTakesInvite(r.name)) { join(); break; } // (I asked to join them at the Muster Board)
+          if (typeof mbTakesInvite === 'function' && mbTakesInvite(r.name)) { join(); break; } // (I asked to join them at the Party Finder)
           NET.popup(`<b>${esc(r.name)}</b> (level ${r.lvl} ${esc(CLASSES[r.cls].name)}) invites you to join their party.`, 'Join party', join, () => NET.send('pdec', r.name)); }
         break;
       case 'pbusy': log(`${r.name} is already in a party.`, '#ff8060'); break;
@@ -18186,6 +18206,21 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-20-2', date: '20 December 2026', title: 'The Party Finder and a better Trading Post',
+    items: [
+      'The Muster Board is now the Party Finder, and it works anywhere: press Y, or Find a group at the top of Friends & Party. The board in Cinderhallow is gone.',
+      'You can post a notice without being in a party, and your own notice shows in the list. Notices stay up until the group is full or you take them down, also while you are offline (others see that you are away). New notices appear for everyone at once.',
+      'Trading Post: goods and gear are sorted in folders you open and close. Materials hold Ore, Herbs, Gems, Fish, Monster materials, and Leather and cloth; Armor opens into Plate, Mail and Cloth, and each into Helm, Shoulders, Chest and the rest; Weapons are sorted by kind.',
+      'Trading Post: Buy now and Sell now trade at once at the best prices on offer, with no order left waiting. Buy and sell orders at your own price still work as before.',
+      'Trading Post: choosing a quality (Radiant, Blessed, Holy, Godly) now shows only that quality.',
+      'Pets can now be sold on the Trading Post, one by one like gear.',
+      'Merchants now sell a mix of qualities, up to Blessed. Shop gear is always weaker than gear of the same quality found in the world or in dungeons.',
+      'Townsfolk face the way they used to again and stand straight, turning to you when you talk to them.',
+      'The target frame now sits at the top of the screen by default, left of the frame-rate counter.',
+      'A map marker clears itself when you reach it.'
+    ]
+  },
+  {
     id: '2026-12-20', date: '20 December 2026', title: 'The Muster Board, the Collection Log and a loot filter',
     items: [
       'The Muster Board now stands at the south-east corner of the Cinderhallow square. Post a notice for a group dungeon, a world boss, the Arena or anything at all, with how many players you want and a short note. Others ask to join, and you Accept or Decline; whoever you accept joins your party at once. A notice comes down when your group is full, when you log off, or after 30 minutes.',
@@ -19360,7 +19395,7 @@ const PLAY = {
     else if (e[0] === 'gh') { G.hall = e[1]; if (UI.open_.dialog && G.hallNpc && $('dlgTitle').textContent.startsWith(G.hallNpc.name)) UI.openHall(G.hallNpc, true); }
     else if (e[0] === 'tp') tpFromServer(e[1]); // the Trading Post
     else if (e[0] === 'tpp') tpPing();
-    else if (e[0] === 'mb') mbFromServer(e[1]); // the Muster Board
+    else if (e[0] === 'mb') mbFromServer(e[1]); // the Party Finder
     else if (e[0] === 'mba') mbAsked(e[1]);
     else if (e[0] === 'tpn') { log(String(e[1]), '#e8c470'); sfx('coin', 0.6); } // one of my Trading Post orders filled
     else if (e[0] === 'gst') { G.ghStash = e[1]; if (UI.open_.dialog && $('dlgTitle').textContent === 'Guild Stash') UI.openGuildStash(true); }
@@ -20341,9 +20376,9 @@ UI.openGuildStash = function (refresh) {
 // The game server keeps the orders, listings and collection boxes (gserver/prelude.js); this page shows them and
 // asks for changes. Without the server (the game in the browser only) the Trade Clerk explains it is for online play.
 for (const n of ['tpView', 'tpSell', 'tpBuy', 'tpList', 'tpBuyGear', 'tpCancel', 'tpCollect']) ACT[n] = function () { };
-Object.assign(ACT_ARGS, { tpView: ['id', 'obj'], tpSell: ['id', 'int9', 'int9'], tpBuy: ['id', 'int9', 'int9'], tpList: ['bag', 'uid', 'int9'], tpBuyGear: ['id', 'int9'], tpCancel: ['id'], tpCollect: [] });
+Object.assign(ACT_ARGS, { tpView: ['id', 'obj'], tpSell: ['id', 'int9', 'int9'], tpBuy: ['id', 'int9', 'int9'], tpList: ['bag', 'uid', 'int9'], tpBuyGear: ['id', 'int9'], tpCancel: ['id'], tpCollect: [], tpBuyNow: ['id', 'int9', 'int9'], tpSellNow: ['id', 'int9', 'int9'] });
 const TR = {};
-for (const n of ['tpView', 'tpSell', 'tpBuy', 'tpList', 'tpBuyGear', 'tpCancel', 'tpCollect']) TR[n] = makeRemote(n);
+for (const n of ['tpView', 'tpSell', 'tpBuy', 'tpList', 'tpBuyGear', 'tpCancel', 'tpCollect', 'tpBuyNow', 'tpSellNow']) TR[n] = makeRemote(n);
 G.tpD = { mk: null, my: null, gd: null, gear: null };
 G.tpS = { tab: 'mk', grp: -1, q: '', onlyOrders: true, k: '', bq: '', bp: '', sq: '', sp: '', gearF: { sl: '', r: 0, lo: 0, hi: 0, c: '', q: '', so: 'p', pg: 0 }, sel: -1, lp: '' };
 function tpWinOpen() { return !!UI.open_.tpost; } // (its own window: 08pb_tpwin.js)
@@ -20434,7 +20469,7 @@ function tpGoodHtml(k) {
   return h;
 }
 // ----- Buy gear: listed pieces, with filters -----
-const TP_SLOT_NAMES = { weapon: 'Weapon', offhand: 'Off-hand', head: 'Head', chest: 'Chest', hands: 'Hands', feet: 'Feet', belt: 'Belt', neck: 'Amulet', ring: 'Ring' };
+const TP_SLOT_NAMES = { weapon: 'Weapon', offhand: 'Off-hand', head: 'Head', chest: 'Chest', hands: 'Hands', feet: 'Feet', belt: 'Belt', neck: 'Amulet', ring: 'Ring', pet: 'Pets' };
 function tpGearHtml() {
   const F = G.tpS.gearF, D = G.tpD.gear;
   let h = `<div class="qrow tpf" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -20551,7 +20586,7 @@ function tpMakePanel() {
   document.body.appendChild(d);
 }
 { const ui0 = UI.init; UI.init = function () { tpMakePanel(); return ui0.apply(this, arguments); }; }
-Object.assign(G.tpS, { cat: -1, sort: 'n', sdir: 1, ssel: null, stPg: 0, det: false });
+Object.assign(G.tpS, { cat: '', sort: 'n', sdir: 1, ssel: null, stPg: 0, det: false });
 // the middle of the screen, below the player frame
 UI.tpPlace = function () {
   const el = $('p_tpost'); if (!el || (typeof PHONE !== 'undefined' && PHONE.on)) return;
@@ -20589,7 +20624,7 @@ UI.openTradePost = function (o, refresh) {
   else if (D.no) h = `<div class="tpmsg"><span>${esc(D.no)}</span></div>`;
   else {
     const my = D.my, used = my ? my.my.length : 0, boxN = my ? (my.box.g > 0 ? 1 : 0) + my.box.it.length : 0;
-    const tabs = [['mk', 'Market'], ['gear', 'Gear'], ['sell', 'Sell'], ['my', `My orders <em>${used}/${TP_SLOTS}</em>`]];
+    const tabs = [['mk', 'Market'], ['gear', 'Gear & pets'], ['sell', 'Sell'], ['my', `My orders <em>${used}/${TP_SLOTS}</em>`]];
     h = `<div class="tph"><div class="tptabs2">${tabs.map(([k, n]) => `<button class="${S.tab === k ? 'on' : ''}" data-tptab="${k}">${n}</button>`).join('')}</div>
       <div class="tphr"><span class="tpgold2"><span class="coin"></span>${fmt(p.gold)}</span><button class="tpboxbtn${boxN ? ' has' : ''}" id="tpBoxBtn" title="What you sold and bought waits here">Collection box${boxN ? `<i>${boxN}</i>` : ''}</button></div></div>`;
     h += `<div class="tpbody2 tp-${S.tab}${S.det ? ' det' : ''}">` + (S.tab === 'mk' ? tpMkHtml2() : S.tab === 'gear' ? tpGearHtml2() : S.tab === 'sell' ? tpSellHtml2() : tpMyHtml2()) + '</div>';
@@ -20602,16 +20637,53 @@ UI.openTradePost = function (o, refresh) {
   tpWire2(B);
 };
 // ---------- Market ----------
+// ---------- the category trees (like a big auction house: few sections first, more specific as you open them) ----------
+// a node: { k: path ('mat.ore'), n: name, kids, f: test (goods) or filter (gear) }; open: the chosen node and the ones above it
+const TP_MK_TREE = [
+  { k: 'mat', n: 'Materials', kids: [{ k: 'mat.ore', n: 'Ore', f: e => e.grp === 0 && /^ore\d$/.test(e.it.id) }, { k: 'mat.herb', n: 'Herbs', f: e => e.grp === 0 && /^herb\d$/.test(e.it.id) },
+    { k: 'mat.gem', n: 'Gems', f: e => e.grp === 3 }, { k: 'mat.fish', n: 'Fish', f: e => e.grp === 7 }, { k: 'mat.mon', n: 'Monster materials', f: e => e.grp === 2 }, { k: 'mat.hide', n: 'Leather & cloth', f: e => e.grp === 8 }] },
+  { k: 'craft', n: 'Crafted goods', f: e => e.grp === 1 },
+  { k: 'ench', n: 'Enchanting', f: e => e.grp === 4 },
+  { k: 'cons', n: 'Consumables', kids: [{ k: 'cons.pot', n: 'Potions', f: e => e.grp === 5 }, { k: 'cons.draft', n: "Master's Drafts", f: e => e.grp === 9 }] },
+  { k: 'key', n: 'Keys', f: e => e.grp === 6 },
+  { k: 'bag', n: 'Bags', f: e => e.grp === 10 },
+];
+for (const N of TP_MK_TREE) if (N.kids) N.f = e => N.kids.some(c => c.f(e));
+const TP_PLURAL = { sword: 'Swords', axe: 'Axes', mace: 'Maces', sceptre: 'Sceptres', staff: 'Staves', wand: 'Wands', bow: 'Bows', dagger: 'Daggers', shield: 'Shields', ward: 'Warding Shields', tome: 'Tomes', quiver: 'Quivers' };
+let TP_GEAR_TREE = null; const TP_NODE_ICON = {};
+function tpGearTree() {
+  if (TP_GEAR_TREE) return TP_GEAR_TREE;
+  return TP_GEAR_TREE = [
+    { k: 'armor', n: 'Armor', f: { kd: 'armor' }, kids: Object.keys(GEAR_LINES).map(ln => ({ k: 'armor.' + ln, n: GEAR_LINES[ln].word, f: { kd: 'armor', ln },
+      kids: TP_ARMOR_SLOTS.map(sl => ({ k: 'armor.' + ln + '.' + sl, n: GEAR_LINES[ln].pieces[sl], f: { sl, ln } })) })) },
+    { k: 'weapon', n: 'Weapons', f: { sl: 'weapon' }, kids: GEAR_WEAPONS.map(w => ({ k: 'weapon.' + w.k, n: TP_PLURAL[w.k] || w.k, f: { sl: 'weapon', kd: w.k } })) },
+    { k: 'offhand', n: 'Off-hands', f: { sl: 'offhand' }, kids: GEAR_OFFHANDS.map(w => ({ k: 'offhand.' + w.k, n: TP_PLURAL[w.k] || w.k, f: { sl: 'offhand', kd: w.k } })) },
+    { k: 'jewel', n: 'Jewellery', f: { kd: 'jewel' }, kids: [{ k: 'jewel.neck', n: 'Amulets', f: { sl: 'neck' } }, { k: 'jewel.ring', n: 'Rings', f: { sl: 'ring' } }] },
+    { k: 'pet', n: 'Pets', f: { sl: 'pet' } },
+  ];
+}
+function tpTreeFind(T, k) { for (const N of T) { if (N.k === k) return N; if (N.kids) { const c = tpTreeFind(N.kids, k); if (c) return c; } } return null; }
+// the tree as rows (only the open branches); cnt(node) gives a number to show, or 0
+function tpTreeHtml(T, sel, allName, attr, cnt, icon) {
+  const open = N => sel === N.k || sel.startsWith(N.k + '.');
+  const row = (N, d) => { const c = cnt ? cnt(N) : 0, ic = icon ? icon(N) : ''; return `<button class="tpnode d${d}${sel === N.k ? ' on' : ''}${open(N) && N.kids ? ' open' : ''}" ${attr}="${N.k}">${N.kids ? `<i class="tparr">${open(N) ? '▾' : '▸'}</i>` : '<i class="tparr"></i>'}${ic}<span>${esc(N.n)}</span>${c ? `<em>${c}</em>` : ''}</button>`; };
+  const walk = (L, d) => L.map(N => row(N, d) + (N.kids && open(N) ? walk(N.kids, d + 1) : '')).join('');
+  const all = cnt ? cnt(null) : 0;
+  return `<div class="tpcats tptree"><button class="tpnode d0${sel ? '' : ' on'}" ${attr}=""><i class="tparr"></i>${icon ? '<span class="tpall">◆</span>' : ''}<span>${allName}</span>${all ? `<em>${all}</em>` : ''}</button>${walk(T, 0)}</div>`;
+}
+// (the same, flattened, for the phone's drop-down)
+function tpTreeOptions(T, sel, allName) { const out = [`<option value="" ${sel ? '' : 'selected'}>${allName}</option>`]; const walk = (L, d) => { for (const N of L) { out.push(`<option value="${N.k}" ${sel === N.k ? 'selected' : ''}>${'\u00a0\u00a0'.repeat(d)}${esc(N.n)}</option>`); if (N.kids) walk(N.kids, d + 1); } }; walk(T, 0); return out.join(''); }
 function tpMkHtml2() {
   const S = G.tpS, M = G.tpD.mk || {}, cat = tpCatalog(), q = S.q.trim().toLowerCase();
   const has = e => M[e.k] && (M[e.k][1] || M[e.k][3]);
-  const cnt = g => cat.filter(e => (g < 0 || e.grp === g) && has(e)).length;
-  const groups = [[-1, 'All goods']].concat(TP_GROUPS.map((n, i) => [i, n]).filter(x => x[1]));
+  if (typeof S.cat !== 'string') S.cat = ''; const node = S.cat && tpTreeFind(TP_MK_TREE, S.cat); if (S.cat && !node) S.cat = '';
+  const cnt = N => cat.filter(e => (!N || N.f(e)) && has(e)).length;
+  const iconOf = N => { if (!(N.k in TP_NODE_ICON)) { const e = cat.find(N.f); TP_NODE_ICON[N.k] = e ? itemIcon(Object.assign({ qty: 1 }, e.it)) : ''; } return TP_NODE_ICON[N.k] ? `<img src="${TP_NODE_ICON[N.k]}" alt="">` : ''; };
   let side = `<aside class="tpside2"><input id="tpQ" class="tpsearch" placeholder="Search goods" value="${esc(S.q)}" autocomplete="off">
-    <select id="tpGrpSel" class="tpgrpsel">${groups.map(([g, n]) => `<option value="${g}" ${S.cat === g ? 'selected' : ''}>${n}</option>`).join('')}</select>
-    <div class="tpcats">${groups.map(([g, n]) => { const c = cnt(g); return `<button class="${S.cat === g ? 'on' : ''}" data-tpcat="${g}">${g >= 0 ? `<img src="${tpGroupIcon(g)}" alt="">` : '<span class="tpall">◆</span>'}<span>${n}</span>${c ? `<em>${c}</em>` : ''}</button>`; }).join('')}</div>
+    <select id="tpGrpSel" class="tpgrpsel">${tpTreeOptions(TP_MK_TREE, S.cat, 'All goods')}</select>
+    ${tpTreeHtml(TP_MK_TREE, S.cat, 'All goods', 'data-tpcat', cnt, iconOf)}
     <label class="tponly"><input type="checkbox" id="tpOnly" ${S.onlyOrders ? 'checked' : ''}> Only goods with orders</label></aside>`;
-  let L = cat.filter(e => (S.cat < 0 || e.grp === S.cat) && (!q || itemName(e.it).toLowerCase().includes(q)) && (!S.onlyOrders || has(e)));
+  let L = cat.filter(e => (!node || node.f(e)) && (!q || itemName(e.it).toLowerCase().includes(q)) && (!S.onlyOrders || has(e)));
   const m = e => M[e.k] || [0, 0, 0, 0, 0], key = { n: e => itemName(e.it), fs: e => m(e)[1], lo: e => m(e)[1] ? m(e)[0] : Infinity, w: e => m(e)[3], bo: e => m(e)[2], u: e => m(e)[4] }[S.sort] || (e => itemName(e.it));
   L.sort((a, b) => { const x = key(a), y = key(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * S.sdir; });
   const th = (c, n, cls) => `<span class="${cls || ''}${S.sort === c ? ' on' : ''}" data-tpsort="${c}">${n}${S.sort === c ? (S.sdir > 0 ? ' ▴' : ' ▾') : ''}</span>`;
@@ -20638,24 +20710,45 @@ function tpGoodPanel() {
     ${D ? tpSpark(D.h) : '<div class="tpspark none">Loading…</div>'}
     <div class="tpbook"><div><h4 class="gs">For sale</h4>${D ? book(D.s, '#9fe09f', 'Nobody is selling.') : ''}</div><div><h4 class="gb">Wanted</h4>${D ? book(D.b, '#9fd0ff', 'Nobody is buying.') : ''}</div></div></div>
     <div class="tpdB"><div class="tpbox2 buy"><h4>Buy</h4>
-      <div class="tpline"><button class="tpstep" data-tpstep="tpBq" data-d="-1">−</button><input id="tpBq" type="number" min="1" value="${esc(bq)}"><button class="tpstep" data-tpstep="tpBq" data-d="1">+</button><span>×</span><input id="tpBp" type="number" min="1" value="${esc(bp)}"><span>g</span></div>
+      <div class="tpline"><button class="tpstep" data-tpstep="tpBq" data-d="-1">−</button><input id="tpBq" type="number" min="1" value="${esc(bq)}"><button class="tpstep" data-tpstep="tpBq" data-d="1">+</button><span class="tpnowt" id="tpBnowT"></span></div>
+      <button class="btn small tpnow" id="tpBuyNow" disabled>Buy now</button>
+      <div class="tporline">or place a buy order at your own price</div>
+      <div class="tpline"><span>Price</span><input id="tpBp" type="number" min="1" value="${esc(bp)}"><span>g each</span></div>
       <div class="tpchips">${chip('tpBp', 'Lowest', low)}${chip('tpBp', 'Usual', usual)}</div>
       <small>Up to <b id="tpBtot">${tpG(bTot)}</b>, held until bought. You pay less if a seller asks less.</small>
       <button class="btn small" id="tpBuyBtn" ${bTot > 0 && bTot <= p.gold ? '' : 'disabled'}>Place buy order</button></div>
     <div class="tpbox2 sell"><h4>Sell</h4>
-      <div class="tpline"><button class="tpstep" data-tpstep="tpSq" data-d="-1">−</button><input id="tpSq" type="number" min="1" max="${hb}" value="${esc(sq)}"><button class="tpstep" data-tpstep="tpSq" data-d="1">+</button><button class="tpchip mx" data-tpset="tpSq" data-v="${hb}">Max</button><span>×</span><input id="tpSp" type="number" min="1" value="${esc(sp)}"><span>g</span></div>
+      <div class="tpline"><button class="tpstep" data-tpstep="tpSq" data-d="-1">−</button><input id="tpSq" type="number" min="1" max="${hb}" value="${esc(sq)}"><button class="tpstep" data-tpstep="tpSq" data-d="1">+</button><button class="tpchip mx" data-tpset="tpSq" data-v="${hb}">Max</button><span class="tpnowt" id="tpSnowT"></span></div>
+      <button class="btn small tpnow" id="tpSellNow" data-have="${hb}" disabled>Sell now</button>
+      <div class="tporline">or place a sell order at your own price</div>
+      <div class="tpline"><span>Price</span><input id="tpSp" type="number" min="1" value="${esc(sp)}"><span>g each</span></div>
       <div class="tpchips">${chip('tpSp', 'Best offer', best)}${low > 1 ? chip('tpSp', '1g under', low - 1) : ''}${chip('tpSp', 'Usual', usual)}</div>
       <small>You get <b id="tpStot">${tpG(sTot - tpTax(sTot))}</b> after the ${Math.round(TP_TAX * 100)}% fee${v ? ` · a merchant pays ${tpG(v)} each` : ''}.${hs && !hb ? ' Take them out of your stash first (Sell tab).' : ''}</small>
       <button class="btn small" id="tpSellBtn" data-have="${hb}" ${hb > 0 && (+sq | 0) >= 1 && (+sq | 0) <= hb && (+sp | 0) >= 1 ? '' : 'disabled'}>Place sell order</button></div></div>
   </section>`;
 }
+// Buy now / Sell now: from the cheapest sellers (or the best buyers) shown, as many as there are at those prices
+function tpLadder(rows, q) { let need = Math.max(0, q | 0), cost = 0, last = 0; for (const [pr, n] of rows || []) { if (!need) break; const t = Math.min(need, n); cost += t * pr; need -= t; last = pr; } return { got: (q | 0) - need, cost, last }; }
+function tpNowCalc() {
+  const S = G.tpS, D = G.tpD.gd && G.tpD.gd.k === S.k ? G.tpD.gd : null, p = P_; if (!D) return;
+  const bq = Math.floor(+(($('tpBq') || {}).value) || 0), sq = Math.floor(+(($('tpSq') || {}).value) || 0);
+  if ($('tpBuyNow')) { const L = tpLadder(D.s, bq), ok = L.got > 0 && L.cost <= p.gold;
+    $('tpBnowT').innerHTML = !D.s.length ? 'Nobody is selling' : L.got ? `${fmt(L.got)} for <b>${tpG(L.cost)}</b>${L.got < bq ? ` <em>(only ${fmt(L.got)} for sale)</em>` : ''}` : '';
+    $('tpBuyNow').disabled = !ok; $('tpBuyNow').textContent = L.got ? `Buy now · ${tpG(L.cost)}` : 'Buy now'; $('tpBuyNow').dataset.q = L.got; $('tpBuyNow').dataset.max = L.last; $('tpBuyNow').dataset.c = L.cost;
+    if (L.got && L.cost > p.gold) $('tpBnowT').innerHTML += ' <em class="warn">not enough gold</em>'; }
+  if ($('tpSellNow')) { const hb = +($('tpSellNow').dataset.have || 0), L = tpLadder(D.b, Math.min(sq, hb)), get = L.cost - tpTax(L.cost);
+    $('tpSnowT').innerHTML = !D.b.length ? 'Nobody is buying' : L.got ? `${fmt(L.got)} for <b>${tpG(get)}</b>${L.got < Math.min(sq, hb) ? ` <em>(only ${fmt(L.got)} wanted)</em>` : ''}` : '';
+    $('tpSellNow').disabled = !(L.got > 0); $('tpSellNow').textContent = L.got ? `Sell now · ${tpG(get)}` : 'Sell now'; $('tpSellNow').dataset.q = L.got; $('tpSellNow').dataset.min = L.last; }
+}
+{ const c0 = tpCalc; tpCalc = function () { const r = c0.apply(this, arguments); try { tpNowCalc(); } catch (e) { } return r; }; }
 // ---------- Gear ----------
 function tpGearHtml2() {
   const F = G.tpS.gearF, D = G.tpD.gear;
   let side = `<aside class="tpside2 gear"><input id="tpFq" class="tpsearch" placeholder="Search by name" value="${esc(F.q)}" autocomplete="off">
-    <h5>Slot</h5><select id="tpFsl"><option value="">Any slot</option>${Object.entries(TP_SLOT_NAMES).map(([k, n]) => `<option value="${k}" ${F.sl === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
-    <h5>Quality</h5><div class="tpqual">${RARITY.map((r, i) => `<button class="${F.r === i ? 'on' : ''}" data-tpq="${i}" style="--c:${r.color}">${i ? r.name + '+' : 'Any'}</button>`).join('')}</div>
-    <select id="tpFr" class="tpfr">${RARITY.map((r, i) => `<option value="${i}" ${F.r === i ? 'selected' : ''}>${i ? r.name + ' and better' : 'Any quality'}</option>`).join('')}</select>
+    <select id="tpFtree" class="tpgrpsel">${tpTreeOptions(tpGearTree(), F.tr || '', 'All gear and pets')}</select>
+    ${tpTreeHtml(tpGearTree(), F.tr || '', 'All gear and pets', 'data-tpgt', null, null)}
+    <h5>Quality</h5><div class="tpqual">${RARITY.map((r, i) => `<button class="${F.r === i ? 'on' : ''}" data-tpq="${i}" style="--c:${r.color}">${i ? r.name : 'Any'}</button>`).join('')}</div>
+    <select id="tpFr" class="tpfr">${RARITY.map((r, i) => `<option value="${i}" ${F.r === i ? 'selected' : ''}>${i ? r.name + ' only' : 'Any quality'}</option>`).join('')}</select>
     <h5>Class</h5><select id="tpFc"><option value="">Any class</option>${CLASS_IDS.map(c => `<option value="${c}" ${F.c === c ? 'selected' : ''}>${CLASSES[c].name}</option>`).join('')}</select>
     <h5>Level</h5><div class="tplv"><input id="tpFlo" type="number" min="0" value="${F.lo || ''}" placeholder="from"><span>–</span><input id="tpFhi" type="number" min="0" value="${F.hi || ''}" placeholder="to"></div>
     <h5>Sort</h5><select id="tpFso"><option value="p" ${F.so === 'p' ? 'selected' : ''}>Cheapest first</option><option value="pd" ${F.so === 'pd' ? 'selected' : ''}>Dearest first</option><option value="l" ${F.so === 'l' ? 'selected' : ''}>Highest level</option><option value="n" ${F.so === 'n' ? 'selected' : ''}>Newest</option></select>
@@ -20664,7 +20757,7 @@ function tpGearHtml2() {
   if (!D) main += '<div class="tpempty">Loading…</div>';
   else if (!D.list.length) main += '<div class="tpempty">No gear listed that fits. Try fewer filters.</div>';
   else main += D.list.map(([id, it, pr, seller, mine, ex], i) => `<div class="tpcard" style="--c:${itemColor(it)}"><span class="tpci" data-tpgi="${i}">${tpIcon(it, 44)}</span>
-      <div class="tpcn"><b style="color:${itemColor(it)}">${esc(itemName(it))}</b><small>Level ${it.req} · ${TP_SLOT_NAMES[it.slot] || ''} · ${(RARITY[it.rarity] || {}).name || ''}</small><small class="dim">${mine ? 'Yours' : 'by ' + esc(seller)} · ${tpLeftTime(ex)} left</small></div>
+      <div class="tpcn"><b style="color:${itemColor(it)}">${esc(itemName(it))}</b><small>${tpIsPet(it) ? 'Pet' : `Level ${it.req} · ${TP_SLOT_NAMES[it.slot] || ''} · ${(RARITY[it.rarity] || {}).name || ''}`}</small><small class="dim">${mine ? 'Yours' : 'by ' + esc(seller)} · ${tpLeftTime(ex)} left</small></div>
       <div class="tpcp"><b>${tpG(pr)}</b>${mine ? '<button class="btn small" disabled>Yours</button>' : `<button class="btn small" data-tpbuy="${i}" ${P_.gold >= pr ? '' : 'disabled'}>Buy</button>`}</div></div>`).join('');
   main += '</div>';
   if (D && D.list.length) main += `<div class="tppg"><button class="btn small" id="tpPgPrev" ${D.pg > 0 ? '' : 'disabled'}>‹ Previous</button><span>Page ${D.pg + 1} of ${D.pages} · ${fmt(D.n)} listed</span><button class="btn small" id="tpPgNext" ${D.pg + 1 < D.pages ? '' : 'disabled'}>Next ›</button></div>`;
@@ -20682,13 +20775,13 @@ function tpSellHtml2() {
 }
 function tpSellPanel() {
   const S = G.tpS, sel = S.ssel, p = P_, A = sel ? (sel.from === 'bag' ? p.bag : G.save.stash) : null, it = A && A[sel.i];
-  if (!it) return `<section class="tpdet2 empty"><div class="tpempty">Pick gear or goods from your bag to sell them on the Trading Post.</div></section>`;
+  if (!it) return `<section class="tpdet2 empty"><div class="tpempty">Pick gear, a pet or goods from your bag to sell them on the Trading Post.</div></section>`;
   const top = `<button class="tpback" id="tpBack">‹ Back</button><div class="tpdh"><span data-tpsell="1">${tpIcon(it, 44)}</span><div><b style="color:${itemColor(it)}">${esc(itemName(it))}</b><small>${it.qty > 1 ? fmt(it.qty) + ' · ' : ''}in your ${sel.from === 'bag' ? 'bag' : 'stash'}</small></div><span class="x tpdx" id="tpSelX">✕</span></div>`;
   if (it.lk) return `<section class="tpdet2">${top}<div class="tpempty">This item is locked. Unlock it first (Alt+click it) to sell it.</div></section>`;
   if (!tpCanSell(it)) return `<section class="tpdet2">${top}<div class="tpempty">This cannot be traded.</div></section>`;
   if (sel.from === 'stash') return `<section class="tpdet2">${top}<div class="tpempty">It is in your stash. Take it to your bag to sell it.</div><button class="btn" id="tpTake" ${p.bag.indexOf(null) >= 0 ? '' : 'disabled'}>Take to my bag</button>${p.bag.indexOf(null) < 0 ? '<small class="warn">Your bag is full.</small>' : ''}</section>`;
   const v = tpVendorEach(it);
-  if (it.kind === 'gear') {
+  if (it.kind === 'gear' || tpIsPet(it)) {
     const pr = +S.lp | 0, full = G.tpD.my && G.tpD.my.my.length >= TP_SLOTS;
     return `<section class="tpdet2">${top}<div class="tpbox2 sell"><h4>List it for</h4><div class="tpline"><input id="tpLp" type="number" min="1" value="${esc(S.lp)}" class="wide"><span>g</span></div>
       <div class="tpchips">${v ? `<button class="tpchip" data-tpset="tpLp" data-v="${v * 2}">2× merchant ${tpG(v * 2)}</button><button class="tpchip" data-tpset="tpLp" data-v="${v * 5}">5× merchant ${tpG(v * 5)}</button>` : ''}</div>
@@ -20729,8 +20822,8 @@ function tpWire2(B) {
   if ($('tpBoxBtn')) $('tpBoxBtn').onclick = () => { S.tab = 'my'; S.det = false; TR.tpView('my', {}); re(); };
   if ($('tpCollect')) $('tpCollect').onclick = () => TR.tpCollect();
   // market
-  B.querySelectorAll('[data-tpcat]').forEach(el => el.onclick = () => { S.cat = +el.dataset.tpcat; re(); });
-  if ($('tpGrpSel')) $('tpGrpSel').onchange = () => { S.cat = +val('tpGrpSel'); re(); };
+  B.querySelectorAll('[data-tpcat]').forEach(el => el.onclick = () => { const k = el.dataset.tpcat; S.cat = S.cat === k && k ? k.split('.').slice(0, -1).join('.') : k; re(); }); // (clicking an open branch again closes it)
+  if ($('tpGrpSel')) $('tpGrpSel').onchange = () => { S.cat = val('tpGrpSel'); re(); };
   if ($('tpQ')) $('tpQ').oninput = () => { S.q = val('tpQ'); re(); };
   if ($('tpOnly')) $('tpOnly').onchange = () => { S.onlyOrders = $('tpOnly').checked; re(); };
   B.querySelectorAll('[data-tpsort]').forEach(el => el.onclick = () => { const c = el.dataset.tpsort; if (S.sort === c) S.sdir = -S.sdir; else { S.sort = c; S.sdir = c === 'n' ? 1 : (c === 'lo' ? 1 : -1); } re(); });
@@ -20741,6 +20834,12 @@ function tpWire2(B) {
   B.querySelectorAll('[data-tpstep]').forEach(el => el.onclick = () => { const i = $(el.dataset.tpstep); if (!i) return; const mx = i.max ? +i.max : Infinity; i.value = Math.max(1, Math.min(mx > 0 ? mx : Infinity, (Math.floor(+i.value) || 0) + (+el.dataset.d))); i.oninput && i.oninput(); });
   B.querySelectorAll('[data-tpset]').forEach(el => el.onclick = () => { const i = $(el.dataset.tpset); if (!i) return; i.value = el.dataset.v; i.oninput && i.oninput(); });
   for (const [id, key] of [['tpBq', 'bq'], ['tpBp', 'bp'], ['tpSq', 'sq'], ['tpSp', 'sp'], ['tpLp', 'lp']]) if ($(id)) $(id).oninput = () => { S[key] = val(id); tpCalc(); };
+  tpNowCalc();
+  if ($('tpBuyNow')) $('tpBuyNow').onclick = () => { const b = $('tpBuyNow'), q = +b.dataset.q, mx = +b.dataset.max, c = +b.dataset.c; if (!(q >= 1 && mx >= 1)) return;
+    askConfirm(`Buy <b>${fmt(q)} ${esc(tpGoodName(S.k))}</b> now for <b>${tpG(c)}</b>${q > 1 ? ` (up to ${tpG(mx)} each)` : ''}? ${q === 1 ? 'It goes' : 'They go'} straight into your bags.`, () => { TR.tpBuyNow(S.k, q, mx); S.bq = ''; }, 'Buy now'); };
+  if ($('tpSellNow')) $('tpSellNow').onclick = () => { const b = $('tpSellNow'), q = +b.dataset.q, mn = +b.dataset.min; if (!(q >= 1 && mn >= 1)) return;
+    const D = G.tpD.gd, L = tpLadder(D && D.b, q), get = L.cost - tpTax(L.cost), e = tpGood(S.k), v = e ? tpVendorEach(e.it) : 0;
+    askConfirm(`${v && get < v * q ? `<span style="color:#ff9070">A merchant would pay you ${tpG(v * q)} for them.</span><br>` : ''}Sell <b>${fmt(q)} ${esc(tpGoodName(S.k))}</b> now for <b>${tpG(get)}</b> after the fee? The gold goes straight to you.`, () => { TR.tpSellNow(S.k, q, mn); S.sq = ''; }, 'Sell now'); };
   if ($('tpBuyBtn')) $('tpBuyBtn').onclick = () => {
     const k = S.k, q = Math.floor(+val('tpBq')), pr = Math.floor(+val('tpBp')), D = G.tpD.gd, g = D && D.k === k ? D.g : 0; if (!(q >= 1 && pr >= 1)) return;
     const warn = g && pr > g * 2 ? `That is more than twice the usual price (about ${tpG(g)} each).` : '';
@@ -20754,9 +20853,12 @@ function tpWire2(B) {
     askConfirm(`${w.length ? `<span style="color:#ff9070">${w.join(' ')}</span><br>` : ''}Sell <b>${fmt(q)} ${esc(tpGoodName(k))}</b> at <b>${tpG(pr)}</b> each? They are taken from your bags now.`, () => { TR.tpSell(k, q, pr); S.sq = ''; S.sp = ''; if (S.tab === 'sell') S.ssel = null; }, 'Place order');
   };
   // gear
-  const gf = () => { const F = S.gearF; F.sl = val('tpFsl'); F.c = val('tpFc'); F.lo = Math.max(0, +val('tpFlo') | 0); F.hi = Math.max(0, +val('tpFhi') | 0); F.q = val('tpFq').slice(0, 30); F.so = val('tpFso') || 'p'; };
+  const pickNode = k => { const F = S.gearF, N = k && tpTreeFind(tpGearTree(), k), f = (N && N.f) || {}; F.tr = N ? k : ''; F.sl = f.sl || ''; F.ln = f.ln || ''; F.kd = f.kd || ''; };
+  const gf = () => { const F = S.gearF; F.c = val('tpFc'); F.lo = Math.max(0, +val('tpFlo') | 0); F.hi = Math.max(0, +val('tpFhi') | 0); F.q = val('tpFq').slice(0, 30); F.so = val('tpFso') || 'p'; };
   const go = () => { gf(); S.gearF.pg = 0; G.tpD.gear = null; TR.tpView('gear', S.gearF); re(); };
-  if ($('tpFgo')) { $('tpFgo').onclick = go; for (const id of ['tpFsl', 'tpFc', 'tpFso']) $(id).onchange = go; for (const id of ['tpFq', 'tpFlo', 'tpFhi']) $(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); }; }
+  B.querySelectorAll('[data-tpgt]').forEach(el => el.onclick = () => { const k = el.dataset.tpgt, F = S.gearF; pickNode(F.tr === k && k ? k.split('.').slice(0, -1).join('.') : k); go(); });
+  if ($('tpFtree')) $('tpFtree').onchange = () => { pickNode(val('tpFtree')); go(); };
+  if ($('tpFgo')) { $('tpFgo').onclick = go; for (const id of ['tpFc', 'tpFso']) $(id).onchange = go; for (const id of ['tpFq', 'tpFlo', 'tpFhi']) $(id).onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') go(); }; }
   if ($('tpFr')) $('tpFr').onchange = () => { S.gearF.r = +val('tpFr'); go(); };
   B.querySelectorAll('[data-tpq]').forEach(el => el.onclick = () => { S.gearF.r = +el.dataset.tpq; go(); });
   if ($('tpPgPrev')) $('tpPgPrev').onclick = () => { S.gearF.pg = Math.max(0, S.gearF.pg - 1); TR.tpView('gear', S.gearF); };
@@ -20767,7 +20869,7 @@ function tpWire2(B) {
   // selling
   B.querySelectorAll('[data-tpsc]').forEach(el => {
     const [from, i] = el.dataset.tpsc.split(':'), A = from === 'bag' ? P_.bag : G.save.stash, it = A[+i]; tip(el, it, from === 'bag' ? 'bag' : 'stash');
-    el.onclick = () => { UI.tip(null); S.ssel = { from, i: +i }; S.det = true; S.sq = ''; S.sp = ''; if (it && it.kind === 'gear') S.lp = String(Math.max(1, tpVendorEach(it) * 2)); else if (it && stackKey(it)) { G.tpD.gd = null; TR.tpView('gd', { k: stackKey(it) }); } re(); };
+    el.onclick = () => { UI.tip(null); S.ssel = { from, i: +i }; S.det = true; S.sq = ''; S.sp = ''; if (it && it.kind === 'gear') S.lp = String(Math.max(1, tpVendorEach(it) * 2)); else if (tpIsPet(it)) S.lp = ''; else if (it && stackKey(it)) { G.tpD.gd = null; TR.tpView('gd', { k: stackKey(it) }); } re(); };
   });
   B.querySelectorAll('[data-tpstpg]').forEach(el => el.onclick = () => { S.stPg = +el.dataset.tpstpg; re(); });
   if ($('tpSelX')) $('tpSelX').onclick = () => { S.ssel = null; S.det = false; re(); };
@@ -22853,6 +22955,13 @@ document.addEventListener('click', e => {
   const i = +el.dataset.i, A = from === 'bag' ? P_.bag : G.save.stash, it = A[i]; if (!it || !stackKey(it) || (it.qty || 1) < 2) return;
   e.preventDefault(); e.stopPropagation(); UI.tip(null); UI.splitAsk(from, i);
 }, true);
+// the map marker goes by itself once you reach it (within 3 tiles, out in the world)
+setInterval(() => {
+  const p = P_; if (!p || !p.mk || typeof G === 'undefined' || G.mode !== 'play' || !G.world || G.map !== G.world) return;
+  if (Math.hypot(p.x - p.mk[0] - 0.5, p.y - p.mk[1] - 0.5) > 3) return;
+  clearMark(); p.mk = null; log('You reached your map marker.', '#e8c470'); sfx('click', 0.5);
+  if (typeof UI.markerUI === 'function' && UI.open_ && UI.open_.map) UI.markerUI();
+}, 500);
 
 // ===== Loot filter: the lowest gear quality you pick up (kept on the character: p.lf, 0 = everything) =====
 // Loot all and auto-loot leave gear below it in the loot window, dimmed (you can still take it by hand). Gold, materials,
@@ -22909,36 +23018,26 @@ updateAutoLoot = function (dt) {
   return r;
 }; }
 
-// ===== The Muster Board: a party finder on the east side of the Cinderhallow square =====
+// ===== The Party Finder: find a group from anywhere (the Y key, or "Find a group" in the Friends & Party window) =====
 // Post what you are after (a group dungeon, a world boss, the Arena or anything) with how many players you want and a
-// short note; others ask to join, and you Accept or Decline. Accepting sends the normal party invite, which the asker
-// takes at once (they asked for it). The posts are kept by the game server (prelude.js: SRV.mb): a post goes when the
-// group is full, when its leader logs off or takes it down, or after 30 minutes.
-const MB_SITE = { dx: 12, dy: 5 };
-const MB_LIFE = 30 * 60; // seconds
+// short note; you need no party for it. Others ask to join, and you Accept or Decline. Accepting sends the normal party
+// invite, which the asker takes at once (they asked for it). The game server keeps the notices (prelude.js: SRV.mb, saved
+// to disk): a notice stays until its group is full or its leader takes it down, also while the leader is offline (then
+// nobody can ask until they are back). Every change is sent to everyone online at once.
 const MB_NOTE = 60;      // letters in a note
 function mbPlaces() { return GROUP_DUNGEONS.map(i => `${DUNGEONS[i].name} (level ${DUNGEONS[i].lvl})`).concat(['A world boss', 'The Arena', 'Anything']); }
-function buildMusterBoard(map) {
-  const bx = TOWN.x + MB_SITE.dx, by = TOWN.y + MB_SITE.dy;
-  for (let y = by - 1; y <= by + 1; y++) map.block[map.idx(bx, y)] = 1; // (the board is two tiles long)
-  map.addProp({ x: bx + 0.5, y: by + 0.5, kind: 'decor', spr: (WA.ready && propSprite('muster_board', 0)) || buildDecor('crate', 0), tall: true });
-  // its spot stands in front of its notices (the side facing the camera); the name is drawn over the board itself
-  map.objects.push({ type: 'gboard', mb: true, x: bx + 1.5, y: by + 0.5, lx: bx + 0.5, ly: by + 0.5, name: 'Muster Board', col: '#e8c470', r: 1.6 });
-}
-// the board's window
 const MB = { list: null, mine: null, asked: {}, ask: null, poll: 0 };
 ACT_ARGS.mbView = []; ACT_ARGS.mbPost = ['int', 'int', 'any']; ACT_ARGS.mbDrop = []; ACT_ARGS.mbAsk = ['id']; ACT_ARGS.mbAnswer = ['id', 'bool'];
-for (const k of ['mbView', 'mbPost', 'mbDrop', 'mbAsk', 'mbAnswer']) ACT[k] = function () { log('The Muster Board is on the game server (grimpyre.com).', '#a0a0a0'); };
+for (const k of ['mbView', 'mbPost', 'mbDrop', 'mbAsk', 'mbAnswer']) ACT[k] = function () { log('The Party Finder is on the game server (grimpyre.com).', '#a0a0a0'); };
 const mbView = makeRemote('mbView'), mbPost = makeRemote('mbPost'), mbDrop = makeRemote('mbDrop'), mbAsk = makeRemote('mbAsk'), mbAnswer = makeRemote('mbAnswer');
 function mbAgo(s) { s = Math.max(0, s | 0); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : Math.floor(s / 3600) + ' h ago'; }
-function mbLeft(age) { const s = Math.max(0, MB_LIFE - (age | 0)); return s < 60 ? 'under a minute' : Math.ceil(s / 60) + ' min'; }
 function mbIsOpen() { return !!UI.open_.muster; }
 // its own window (like the Trading Post): where (left), the groups (middle), your notice (right)
 UI.panels.push('muster');
 function mbMakePanel() {
   if ($('p_muster') || !document.body) return;
   const d = document.createElement('div'); d.id = 'p_muster'; d.className = 'panel frame hidden';
-  d.innerHTML = '<div class="ph"><h3>Muster Board</h3><span class="x" onclick="UI.close(\'muster\')">✕</span></div><div class="pb" id="mbBody"></div>';
+  d.innerHTML = '<div class="ph"><h3>Party Finder</h3><span class="x" onclick="UI.close(\'muster\')">✕</span></div><div class="pb" id="mbBody"></div>';
   document.body.appendChild(d);
 }
 { const ui0 = UI.init; UI.init = function () { mbMakePanel(); return ui0.apply(this, arguments); }; }
@@ -22952,11 +23051,11 @@ UI.openMuster = function (o, refresh) {
   const keep = {}; B.querySelectorAll('[data-keep]').forEach(el => keep[el.dataset.keep] = el.scrollTop);
   const places = mbPlaces();
   let h;
-  if (!on) h = `<div class="tpmsg"><b>Online only</b><span>The Muster Board is on the game server (grimpyre.com): there you can find others to play with.</span></div>`;
+  if (!on) h = `<div class="tpmsg"><b>Online only</b><span>The Party Finder is on the game server (grimpyre.com): there you can find others to play with.</span></div>`;
   else if (!MB.list) h = `<div class="tpmsg"><span>Loading…</span></div>`;
   else {
     const party = NET.party, me = NET.key(NET.myName()), lead = !party || party.ld === me, have = party ? party.mem.length : 1;
-    const others = MB.list.filter(r => !r[9]);
+    const others = MB.list; // (all notices, yours too: it is marked)
     const cnt = c => others.filter(r => c < 0 || r[4] === c).length;
     // the top: how many groups, where you stand
     h = `<div class="mbtop"><span class="mbcount"><b>${others.length}</b> ${others.length === 1 ? 'group is' : 'groups are'} looking for players</span>
@@ -22972,10 +23071,10 @@ UI.openMuster = function (o, refresh) {
     h += `<main class="tpmain2"><div class="tptable mbtable"><div class="tpthead"><span class="c-ld">Leader</span><span class="c-pl">Group</span><span class="c-st">Players</span><span class="c-ac"></span></div><div class="tptbody" data-keep="mbl">`;
     if (!L.length) h += `<div class="tpempty">${others.length ? 'No groups here right now. Try “Everywhere”.' : 'No groups are looking for players right now.<br>Post a notice, and everyone who visits the board will see it.'}</div>`;
     else h += L.map(r => {
-      const [id, n, cls, lvl, pl, size, hv, note, age] = r, C = CLASSES[cls] || { name: '', color: '#ccc' }, plv = mbPlaceLvl(pl);
+      const [id, n, cls, lvl, pl, size, hv, note, age, mine, online] = r, C = CLASSES[cls] || { name: '', color: '#ccc' }, plv = mbPlaceLvl(pl);
       const asked = MB.asked[id] && Date.now() - MB.asked[id] < 60000, inIt = party && party.mem.includes(NET.key(n));
-      const btn = inIt ? '<span class="mbtag">In your party</span>' : asked ? '<span class="mbtag">Asked · waiting</span>' : party ? '<button class="btn small" disabled title="Leave your party first">Ask to join</button>' : `<button class="btn small" data-mbask="${esc(id)}">Ask to join</button>`;
-      return `<div class="tptr mbtr"><span class="c-ld"><b style="color:${C.color || '#e8d8b0'}">${esc(n)}</b><small>Level ${lvl} ${esc(C.name)}</small></span>
+      const btn = mine ? '<span class="mbtag mine">Your notice</span>' : inIt ? '<span class="mbtag">In your party</span>' : !online ? '<span class="mbtag">Leader offline</span>' : asked ? '<span class="mbtag">Asked · waiting</span>' : party ? '<button class="btn small" disabled title="Leave your party first">Ask to join</button>' : `<button class="btn small" data-mbask="${esc(id)}">Ask to join</button>`;
+      return `<div class="tptr mbtr${mine ? ' mine' : ''}${online ? '' : ' off'}"><span class="c-ld"><b style="color:${C.color || '#e8d8b0'}">${esc(n)}</b><small>Level ${lvl} ${esc(C.name)}${online ? '' : ' · offline'}</small></span>
         <span class="c-pl"><b>${esc(pl < GROUP_DUNGEONS.length ? DUNGEONS[GROUP_DUNGEONS[pl]].name : places[pl] || '')}${plv ? ` <small class="mblv${p.level < plv ? ' warn' : ''}">Level ${plv}${p.level < plv ? ' · above you' : ''}</small>` : ''}</b>
           ${note ? `<span class="mbnote">“${esc(note)}”</span>` : ''}<small>Posted ${mbAgo(age)}</small></span>
         <span class="c-st"><span class="mbpips">${Array.from({ length: size }, (_, i) => `<i class="${i < hv ? 'on' : ''}"></i>`).join('')}</span><small>${hv} of ${size}</small></span>
@@ -22988,9 +23087,8 @@ UI.openMuster = function (o, refresh) {
       const m = MB.mine, lv = mbPlaceLvl(m[4]);
       h += `<h4>Your notice</h4><div class="mbcard"><b>${esc(m[4] < GROUP_DUNGEONS.length ? DUNGEONS[GROUP_DUNGEONS[m[4]]].name : places[m[4]] || '')}</b>${lv ? `<small>Level ${lv}</small>` : ''}
         <div class="mbline"><span class="mbpips">${Array.from({ length: m[5] }, (_, i) => `<i class="${i < m[6] ? 'on' : ''}"></i>`).join('')}</span><span>${m[6]} of ${m[5]} players</span></div>
-        ${m[7] ? `<p>“${esc(m[7])}”</p>` : ''}<div class="mbline"><span>Stays up for</span><b>${mbLeft(m[8])}</b></div>
-        <span class="tpbar"><i style="width:${Math.round(Math.max(0, MB_LIFE - m[8]) / MB_LIFE * 100)}%"></i></span></div>
-        <small class="mbhint">When someone asks to join, a window pops up to Accept or Decline. It comes down by itself once your group is full.</small>
+        ${m[7] ? `<p>“${esc(m[7])}”</p>` : ''}<div class="mbline"><span>Posted</span><b>${mbAgo(m[8])}</b></div></div>
+        <small class="mbhint">It stays up until your group is full, also while you are offline. When someone asks to join, a window pops up to Accept or Decline.</small>
         <button class="btn small" id="mbDrop">Take it down</button>`;
     } else {
       const ok = lead && have < PARTY_MAX, sz = Math.max(have + 1, MB.fs || PARTY_MAX);
@@ -23000,7 +23098,7 @@ UI.openMuster = function (o, refresh) {
         <label class="mblab">Note <small id="mbNoteN">${(MB.fn || '').length}/${MB_NOTE}</small></label><input id="mbNote" class="mbsel" maxlength="${MB_NOTE}" placeholder="What you need, when… (optional)" value="${esc(MB.fn || '')}">
         <button class="btn" id="mbPost" ${ok ? '' : 'disabled'}>Post notice</button>
         ${!lead ? '<small class="warn">Only your party leader can post a notice.</small>' : have >= PARTY_MAX ? '<small class="warn">Your party is already full.</small>' : ''}
-        <div class="mbhow"><b>How it works</b><span>Your notice shows here for everyone for 30 minutes.</span><span>Players ask to join; you Accept or Decline.</span><span>It comes down by itself when your group is full or you log off.</span></div>`;
+        <div class="mbhow"><b>How it works</b><span>You need no party: post alone or with your group.</span><span>Everyone sees your notice at once; they ask to join, you Accept or Decline.</span><span>It stays up until your group is full, or until you take it down.</span></div>`;
     }
     h += '</section></div>';
   }
@@ -23035,8 +23133,16 @@ function mbAsked(d) { // someone asks to join my group: Accept sends the party i
 }
 // asked to join: their invite is taken at once
 function mbTakesInvite(name) { const A = MB.ask; if (!A || NET.key(A.n) !== NET.key(name) || Date.now() - A.at > 180000) return false; MB.ask = null; return true; }
-// while the window is open, look again every few seconds
-setInterval(() => { if (typeof PLAY !== 'undefined' && PLAY.on && mbIsOpen() && !document.hidden) mbView(); }, 5000);
+// (no looking again every few seconds: the game server sends every change to everyone at once)
+// opened from anywhere: the Y key, and the "Find a group" button at the top of the Friends & Party window
+UI.toggleMuster = function () { if (UI.open_.muster) UI.close('muster'); else UI.openMuster(null); };
+{ const rs0 = UI.refreshSocial; UI.refreshSocial = function () {
+  const r = rs0.apply(this, arguments), B = $('socialBody');
+  if (B && !B.querySelector('.mbfind')) { const d = document.createElement('div'); d.className = 'mbfind';
+    d.innerHTML = `<button class="btn" id="mbFindBtn">Find a group <small>(${(binds().pfind || [])[0] ? keyLabel(binds().pfind[0], true) : 'Y'})</small></button><span>Post what you are after, or join others: dungeons, world bosses, the Arena.</span>`;
+    B.prepend(d); $('mbFindBtn').onclick = () => UI.openMuster(null); }
+  return r;
+}; }
 
 // ===== The Collection Log: achievements with points, and titles to show under your name (only for show) =====
 // p.ach = { v, b: { dungeon id / 'wb<i>': kills }, c: { counters }, d: { achievement id: when done }, pets: [pet ids] }.
@@ -23109,7 +23215,7 @@ const ACH = (() => {
   add('o_gala', 'adv', 'A Night at the Gala', 'Own something from the Gallows Gala: a lantern, a trail or a title.', 10, '', p => [p.cos && Array.isArray(p.cos.own) && p.cos.own.some(id => FAIRE_LANTERNS[id] || FAIRE_TRAILS[id] || (FAIRE_TITLES[id] && FAIRE_TITLES[id].won !== 'ach')) ? 1 : 0, 1]);
   add('o_guild', 'adv', 'Under One Banner', 'Join a guild.', 5, '', p => [p.guild ? 1 : 0, 1]);
   add('o_tp', 'adv', 'Merchant Blood', 'Place an order or a listing on the Trading Post.', 5, '', (p, A) => [achN(A.c, 'tp'), 1]);
-  add('o_mb', 'adv', 'Answering the Call', 'Join a group from the Muster Board.', 5, '', (p, A) => [achN(A.c, 'mb'), 1]);
+  add('o_mb', 'adv', 'Answering the Call', 'Join a group from the Party Finder.', 5, '', (p, A) => [achN(A.c, 'mb'), 1]);
   return L;
 })();
 const ACH_BY_ID = {}; for (const a of ACH) ACH_BY_ID[a.id] = a;
@@ -23264,6 +23370,7 @@ function initInput() {
         case 'chat': { const ci = $('chatInput'); ci.classList.add('on'); ci.focus(); if (e.code === 'Slash') ci.value = '/'; G.move = {}; break; }
         case 'potHp': usePotion('hp'); break; case 'potMp': usePotion('mp'); break; case 'recall': startRecall(); break;
         case 'bag': case 'char': case 'spells': case 'quests': case 'map': case 'drops': case 'help': case 'social': case 'guild': case 'prof': case 'clog': UI.toggle(a); break;
+      case 'pfind': UI.toggleMuster(); break;
         case 'loot': if (UI.open_.loot) lootAll(); else { const n = nearestLootable(); if (n) openLoot(n); else log('Nothing to loot nearby.', '#a0a0a0'); } break;
         case 'zoomIn': G.zoom = clamp(G.zoom * 1.08, 0.6, 1.6); break;
         case 'zoomOut': G.zoom = clamp(G.zoom * 0.92, 0.6, 1.6); break;
