@@ -1542,7 +1542,7 @@ for (const id in KITS) for (const ab of KITS[id]) if (KIT_ICONS[ab.id]) ab.iconI
 // Every class has three paths. The first is earned with the Ascendant's quest line in Cinderhallow; the other two with
 // a Rite each. A path brings a passive and six abilities (at levels 100, 102, 104, 106, 108 and 110). Paths are
 // swapped out of combat at any time, and each keeps its own action bar.
-// Stage 1: the Ranger's paths. (The Paladin, Mage and Cleric follow in later updates.)
+// Stage 1: the Ranger's paths. Stage 2: the Mage's. (The Paladin and Cleric follow in later updates.)
 const ASC_LVL = 100;
 const ASC_LEVELS = [100, 102, 104, 106, 108, 110];
 const ASC_PATHS = {
@@ -1605,6 +1605,67 @@ const ASC_PATHS = {
         desc: '0.6 sec cast · 15 sec cooldown. 240% ranged damage that ignores armor; against an enemy below 25% health, 480%.' },
       { id: 'ss_ruin', name: 'Rain of Ruin', lvl: 110, school: 'Physical', type: 'ground', delay: 1.2, radius: 4, mult: 3.0, range: 16, cd: 30, cost: 0.10, color: '#ffb060', icon: ['rain', '#ff9040'],
         desc: 'Instant · 30 sec cooldown. Marks a spot up to 16 tiles away; 1.2 sec later a storm of arrows strikes everything within 4 tiles of it for 300% ranged damage.' },
+    ],
+  },
+  // ---------- Mage ----------
+  emberwright: {
+    cls: 'arcanist', name: 'Emberwright', role: 'Fire, burst', col: '#ff8a3a',
+    desc: 'Every flame you throw leaves Smoulder on the enemy, and you gather it to tear them apart. The most damage of the three; the least health.',
+    passive: { name: 'Kindled Soul', mods: { fireDmg: 0.10, spellCrit: 0.04, maxHpPct: -0.10 }, icon: ['flame', '#ff8a3a'],
+      desc: 'Passive. +10% fire damage and +4% spell critical chance, but 10% less maximum health. Your fire hits leave Smoulder on the enemy (up to 5 stacks): each stack burns for 6% fire damage every second for 8 sec. Fireball, Scorch and Ignite add one stack each.' },
+    abilities: [
+      { id: 'em_kindle', name: 'Kindle', lvl: 100, school: 'Fire', type: 'bolt', fire: true, mult: 0.9, smoulder: 2, range: 16, cd: 4, cost: 0.04, color: '#ff9a40', icon: ['flame', '#ff9a40'],
+        desc: 'Instant · 4 sec cooldown. A spark for 90% fire damage that leaves 2 stacks of Smoulder.' },
+      { id: 'em_trail', name: 'Cinder Trail', lvl: 102, school: 'Fire', type: 'buff', dur: 6, mods: { speed: 0.2, emTrail: 1 }, mult: 0.4, cd: 25, cost: 0.05, color: '#ff7020', icon: ['wing', '#ff7020'],
+        desc: 'Instant · 25 sec cooldown. For 6 sec you move 20% faster and leave burning ground behind you: 40% fire damage every second to enemies on it.' },
+      { id: 'em_flash', name: 'Flashfire', lvl: 104, school: 'Fire', type: 'bolt', fire: true, cast: 0.8, mult: 1.8, ascSplash: { r: 3, k: 0.25 }, range: 16, cd: 12, cost: 0.07, color: '#ffc060', icon: ['burst', '#ffc060'],
+        desc: '0.8 sec cast · 12 sec cooldown. 180% fire damage to the target and 45% to every enemy within 3 tiles of it. Every enemy hit gains Smoulder.' },
+      { id: 'em_slag', name: 'Slag Burst', lvl: 106, school: 'Fire', type: 'asc', fire: true, mult: 0.6, perStack: 0.4, splashK: 0.15, range: 16, cd: 10, cost: 0.06, color: '#ff5a20', icon: ['burst', '#ff5a20'],
+        desc: 'Instant · 10 sec cooldown. Burns up all Smoulder on the target: 60% fire damage, plus 40% for each stack (260% at 5 stacks), and 15% of that to enemies within 3 tiles.' },
+      { id: 'em_pyre', name: 'Pyre Ring', lvl: 108, school: 'Fire', type: 'asc', radius: 4, dur: 8, tick: 1, mult: 0.15, slow: 0.4, range: 16, cd: 24, cost: 0.08, color: '#ff6a20', icon: ['circle', '#ff6a20'],
+        desc: 'Instant · 24 sec cooldown. A ring of fire at the cursor for 8 sec: 15% fire damage every second to enemies inside, and they move 40% slower.' },
+      { id: 'em_ash', name: 'Ashfall', lvl: 110, school: 'Fire', type: 'asc', fire: true, cast: 2.0, radius: 5, stones: 8, over: 4, hitR: 1.8, mult: 0.5, range: 16, cd: 45, cost: 0.14, color: '#ff4a10', icon: ['rain', '#ff4a10'],
+        desc: '2 sec cast · 45 sec cooldown. 8 burning stones fall around the cursor over 4 sec: 50% fire damage each to enemies within 2 tiles of where it lands, and 2 stacks of Smoulder.' },
+    ],
+  },
+  stormcaller: {
+    cls: 'arcanist', name: 'Stormcaller', role: 'Lightning, groups', col: '#9fd0ff',
+    desc: 'Lightning that forks from enemy to enemy, an iron spike that calls the storm, and a sky that tears open. The best of the three against groups.',
+    passive: { name: 'Charged Blood', mods: { castSpd: 0.08, speed: 0.06 }, icon: ['bolt', '#9fd0ff'],
+      desc: 'Passive. You cast 8% faster and move 6% faster.' },
+    abilities: [
+      { id: 'sc_fork', name: 'Forked Bolt', lvl: 100, school: 'Lightning', type: 'asc', cast: 1.2, mult: 1.0, forks: 2, forkMult: 1.8, forkR: 5, range: 16, cd: 0, cost: 0.04, color: '#cfe6ff', icon: ['bolt', '#cfe6ff'],
+        desc: '1.2 sec cast. Lightning for 100% damage that forks to 2 more enemies within 5 tiles, growing as it jumps: 180% each.' },
+      { id: 'sc_spike', name: 'Stormspike', lvl: 102, school: 'Lightning', type: 'asc', dur: 8, tick: 1, reach: 5, mult: 0.5, range: 16, cd: 20, cost: 0.07, color: '#b0d8ff', icon: ['shard', '#b0d8ff'],
+        desc: 'Instant · 20 sec cooldown. Plant an iron spike at the cursor for 8 sec. Every second, lightning leaps from it to an enemy within 5 tiles for 50% damage.' },
+      { id: 'sc_cloud', name: 'Thunderhead', lvl: 104, school: 'Lightning', type: 'asc', dur: 6, tick: 1, mult: 0.4, stunChance: 0.15, stun: 1, range: 16, cd: 16, cost: 0.06, color: '#a0b8e0', icon: ['rain', '#a0b8e0'],
+        desc: 'Instant · 16 sec cooldown. A storm cloud follows the target for 6 sec, striking it for 40% every second, with a 15% chance each strike to stun it for 1 sec.' },
+      { id: 'sc_galv', name: 'Galvanize', lvl: 106, school: 'Lightning', type: 'buff', dur: 10, mods: { galv: 0.25 }, cd: 45, cost: 0.06, icon: ['star', '#dff0ff'],
+        desc: 'Instant · 45 sec cooldown. For 10 sec your lightning deals 25% more damage, and Forked Bolt forks to one more enemy.' },
+      { id: 'sc_front', name: 'Stormfront', lvl: 108, school: 'Lightning', type: 'asc', radius: 4, mult: 4.2, knock: 3, cd: 18, cost: 0.08, color: '#cfe6ff', icon: ['burst', '#cfe6ff'],
+        desc: 'Instant · 18 sec cooldown. A thunderclap around you: 420% damage to enemies within 4 tiles, and they are thrown back 3 tiles.' },
+      { id: 'sc_sky', name: 'Skyrend', lvl: 110, school: 'Lightning', type: 'asc', cast: 1.5, radius: 4, strikes: 10, over: 3, mult: 0.45, range: 16, cd: 40, cost: 0.14, color: '#e8f4ff', icon: ['bolt', '#e8f4ff'],
+        desc: '1.5 sec cast · 40 sec cooldown. The sky tears open at the cursor: 10 lightning strikes over 3 sec on enemies within 4 tiles, 45% damage each.' },
+    ],
+  },
+  voidbinder: {
+    cls: 'arcanist', name: 'Voidbinder', role: 'Control, toughness', col: '#b090ff',
+    desc: 'The Void bends to you: wells that drag enemies in, chains that hold them, a ward that throws their blows back. The toughest of the three; the least damage.',
+    passive: { name: 'Hollowed', mods: { dr: 0.10, maxHpPct: 0.06, dmgMul: -0.10 }, icon: ['swirl', '#b090ff'],
+      desc: 'Passive. You take 10% less damage and have 6% more maximum health, but deal 10% less damage.' },
+    abilities: [
+      { id: 'vb_well', name: 'Gravity Well', lvl: 100, school: 'Void', type: 'asc', radius: 4, dur: 6, tick: 1, mult: 0.4, pull: 1.2, range: 16, cd: 20, cost: 0.07, color: '#9070e0', icon: ['swirl', '#9070e0'],
+        desc: 'Instant · 20 sec cooldown. A well at the cursor for 6 sec drags enemies within 4 tiles slowly toward its centre, and hits them for 40% every second. Bosses are not dragged: they are slowed 30%.' },
+      { id: 'vb_shackle', name: 'Null Shackles', lvl: 102, school: 'Void', type: 'asc', mult: 1.2, root: 4, range: 16, cd: 16, cost: 0.06, color: '#a080ff', icon: ['shield', '#a080ff'],
+        desc: 'Instant · 16 sec cooldown. 120% damage, and the target is held where it stands for 4 sec (it can still attack); when the shackles break it takes 120% again. Bosses are slowed 30% instead.' },
+      { id: 'vb_unravel', name: 'Unravel', lvl: 104, school: 'Void', type: 'asc', mult: 0.9, vulnPct: 0.12, dur: 10, slowAtk: 0.2, range: 16, cd: 20, cost: 0.06, color: '#c0a0ff', icon: ['eye', '#c0a0ff'],
+        desc: 'Instant · 20 sec cooldown. 90% damage. For 10 sec the target takes 12% more damage from everyone and attacks 20% slower.' },
+      { id: 'vb_ward', name: 'Hollow Ward', lvl: 106, school: 'Void', type: 'buff', dur: 8, mods: { absorbPct: 0.4, hollow: 0.5 }, cd: 45, cost: 0.08, icon: ['bubble', '#9a80ff'],
+        desc: 'Instant · 45 sec cooldown. For 8 sec a ward absorbs damage equal to 40% of your health. Half of what it absorbs is thrown back at the attacker.' },
+      { id: 'vb_horizon', name: 'Event Horizon', lvl: 108, school: 'Void', type: 'asc', radius: 3.5, dur: 5, slow: 0.6, weak: 0.3, cd: 35, cost: 0.08, color: '#7050c0', icon: ['circle', '#7050c0'],
+        desc: 'Instant · 35 sec cooldown. A field around you for 5 sec: enemies inside move 60% slower and deal 30% less damage.' },
+      { id: 'vb_collapse', name: 'Collapse', lvl: 110, school: 'Void', type: 'asc', cast: 1.0, radius: 6, mult: 3.2, stun: 1.5, range: 16, cd: 40, cost: 0.14, color: '#c090ff', icon: ['swirl', '#c090ff'],
+        desc: '1 sec cast · 40 sec cooldown. Every enemy within 6 tiles of the cursor is pulled into one point, then the Void implodes: 320% damage and a 1.5 sec stun. Bosses are not pulled.' },
     ],
   },
 };
@@ -18351,6 +18412,16 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
   {
+    id: '2026-12-21-3', date: '21 December 2026', title: 'Ascension: the Mage\'s three paths',
+    items: [
+      'Mages of level 100 can now take up Ascension with the Ascendant in Cinderhallow, as Rangers can: three paths, each with a passive and six abilities from level 100 to 110. Swap paths out of combat; each keeps its own action bar.',
+      'Emberwright: your fire leaves Smoulder on the enemy, up to five stacks that burn on, and Slag Burst gathers it for one great blast. Also Kindle, Cinder Trail, Flashfire, Pyre Ring and Ashfall. The most damage of the three; the least health.',
+      'Stormcaller: Forked Bolt grows stronger as it jumps, an iron Stormspike calls the storm, a Thunderhead follows its target, Stormfront throws enemies back and Skyrend tears the sky open. The best against groups.',
+      'Voidbinder: Gravity Well drags enemies in, Null Shackles hold them, Unravel leaves them open and slow, Hollow Ward throws blows back, Event Horizon slows all near you and Collapse pulls them together and implodes. The toughest of the three.',
+      'New icons and spell effects for every Mage ability, made in Blender.',
+    ],
+  },
+  {
     id: '2026-12-21-2', date: '21 December 2026', title: 'Townsfolk stand as they used to',
     items: [
       'The people of Cinderhallow and the villages stand the way they did before, ready on their feet and facing the way they always faced.',
@@ -23993,7 +24064,7 @@ const ASCFX = { J: null, img: null };
 function ascFxFrames(key) { return ASCFX.J && ASCFX.J[key] ? ASCFX.J[key].length : 0; }
 function ascFxDraw(key, f, sx, sy, alpha = 1, add = false, sc = 1) {
   const L = ASCFX.J && ASCFX.J[key]; if (!L || !ASCFX.img) return false; const F = L[Math.max(0, Math.min(L.length - 1, f | 0))]; if (!F) return false;
-  const [x, y, w, h, ax, ay] = F; ctx.save(); ctx.globalAlpha = alpha; if (add) ctx.globalCompositeOperation = 'lighter';
+  const [x, y, w, h, ax, ay] = F; sc *= (ASCFX.J._scale && ASCFX.J._scale[key]) || 1; ctx.save(); ctx.globalAlpha = alpha; if (add) ctx.globalCompositeOperation = 'lighter';
   ctx.drawImage(ASCFX.img, x, y, w, h, Math.round(sx - ax * sc), Math.round(sy - ay * sc), w * sc, h * sc); ctx.restore(); return true;
 }
 { const de0 = drawEffect; drawEffect = function (e, t) {
@@ -24160,6 +24231,304 @@ UI.openAscend = function (o, refresh) {
     el.onmouseenter = e => UI.tip(`<div class="tt-name">${ab.name}</div><div class="tt-desc">${ab.desc}</div>`, e); el.onmouseleave = () => UI.tip(null);
   });
   return r;
+}; }
+
+// ===== Ascension, stage 2: the Mage's paths (data: 01c_ascend.js; the Ranger's and the common parts: 08zh_ascend.js) =====
+// Emberwright (fire: Smoulder stacks), Stormcaller (lightning), Voidbinder (the Void: control and a ward).
+// Runs the same in the browser and on the game server: what lasts (rings, spikes, clouds, wells, fields) is a ground
+// zone (G.zonesFx, sent to the players near like every zone) that the caster's own update runs (ascMageTick).
+
+for (const id of ['em_kindle', 'em_trail', 'em_flash', 'em_slag', 'em_pyre', 'em_ash']) FIRE_IDS.add(id);
+const ASC_LIGHT = new Set(['sc_fork', 'sc_spike', 'sc_cloud', 'sc_front', 'sc_sky']);
+for (const id of ['em_slag', 'sc_fork', 'sc_cloud', 'vb_shackle', 'vb_unravel']) ABIL_BY_ID[id].needT = true;
+// how they look and sound when cast (the bolts fly like a Fireball)
+Object.assign(ABFX, {
+  em_kindle: { pose: 'cast', snd: 'fire', hit: 'explosion', proj: 'fireball' }, em_flash: { pose: 'cast', snd: 'fire', hit: 'explosion', proj: 'fireball' },
+  em_trail: { pose: 'cast', snd: 'fire' }, sc_galv: { pose: 'cast', snd: 'lightning' }, vb_ward: { pose: 'cast', snd: 'arcane' },
+});
+for (const id of ['em_kindle', 'em_flash', 'em_trail', 'sc_galv', 'vb_ward']) ABFX_SELF.add(id);
+
+// ---------- helpers ----------
+function ascCursor(ab) {
+  const p = P_; let gx = G.mouse.wx, gy = G.mouse.wy; const d = Math.hypot(gx - p.x, gy - p.y);
+  if (d > ab.range) { gx = p.x + (gx - p.x) / d * ab.range; gy = p.y + (gy - p.y) / d * ab.range; }
+  return [gx, gy];
+}
+// a lasting zone of a Mage path: drawn like every zone; it never ticks by itself (ascMageTick runs it for its caster)
+function ascZone(o) { const z = Object.assign({ t: 0, acc: 0, ticks: 1, interval: 1e9, mult: 0, asc: true, owner: P_, ak: 0 }, o); G.zonesFx.push(z); return z; }
+function ascGalv(p) { let k = 0; for (const b of p.buffs) if (b.mods && b.mods.galv) k += b.mods.galv; return k; }
+// a hit of a path spell: fire gets the fire bonuses (Ignite, Warmth, Kindled Soul), lightning gets Galvanize
+function ascHit(m, mult, ab, o = {}) {
+  if (!m || m.dead) return null;
+  let k = mult;
+  if (ab && (ab.fire || FIRE_IDS.has(ab.id))) k *= fireMul(m, { fire: true });
+  if (ab && ASC_LIGHT.has(ab.id)) k *= 1 + ascGalv(P_);
+  P_.critCat = 'spell';
+  return hitMonster(m, k, Object.assign({ cat: 'spell' }, o));
+}
+function ascH(m) { return (m.sprite ? m.sprite.h : 40) + 22; }
+function ascPush(m, dx, dy, dist) { const d = Math.hypot(dx, dy) || 1, n = Math.max(1, Math.ceil(dist / 0.3)); for (let i = 0; i < n; i++) moveEnt(m, dx / d * dist / n, dy / d * dist / n, G.map); }
+
+// ---------- Smoulder (Emberwright): fire hits leave stacks that burn ----------
+const ASC_SM = { rate: 0.06, max: 5, dur: 8 };   // per stack, every second (of the caster's spell damage)
+function smAdd(m, n) {
+  const p = P_; if (!m || m.dead || !n || ascActive(p) !== 'emberwright') return;
+  const mine = m.smT > 0 && m.smOwner === p;
+  m.smN = Math.min(ASC_SM.max, (mine ? m.smN || 0 : 0) + n); m.smT = ASC_SM.dur; m.smOwner = p; if (!mine) m.smAcc = 0;
+  ftext(m.x, m.y, 'Smoulder ×' + m.smN, '#ff9040', 11, ascH(m) + 6);
+}
+{ const ah0 = applyHitFx; applyHitFx = function (t, ab) {
+  const r = ah0.apply(this, arguments);
+  try {
+    const p = P_;
+    if (t && ab && p && ascActive(p) === 'emberwright' && (ab.fire || FIRE_IDS.has(ab.id))) smAdd(t, ab.smoulder || 1);
+    // Flashfire: the blast reaches the enemies round the target
+    if (t && ab && ab.ascSplash) {
+      for (const o of enemiesNear(t.x, t.y, ab.ascSplash.r)) if (o !== t && !o.dead) { ascHit(o, ab.mult * ab.ascSplash.k, ab); smAdd(o, 1); }
+      fx('impact', t.x, t.y, { dur: 0.45, col: '#ffb040', r: ab.ascSplash.r * 0.8 }); G.effects.push({ kind: 'ascfx', fx: 'fx_flash', x: t.x, y: t.y, t: 0, dur: 0.6, add: true });
+    }
+  } catch (e) { console.warn('ascension', e); }
+  return r;
+}; }
+
+// ---------- casting ----------
+Object.assign(ASC_CAST, {
+  em_slag(ab) {
+    const p = P_, t = p.target; if (!t || t.dead) return;
+    const n = t.smT > 0 && t.smOwner === p ? t.smN || 0 : 0, mult = ab.mult + ab.perStack * n;
+    t.smN = 0; t.smT = 0;
+    G.effects.push({ kind: 'beam', x: p.x, y: p.y, x2: t.x, y2: t.y, t: 0, dur: 0.2, col: '#ff7030' });
+    G.effects.push({ kind: 'ascfx', fx: 'fx_slag', x: t.x, y: t.y, t: 0, dur: 0.7, add: true });
+    if (n) ftext(t.x, t.y, 'Slag Burst ×' + n, '#ff7030', 14, ascH(t) + 14);
+    const near = enemiesNear(t.x, t.y, 3).filter(o => o !== t);
+    ascHit(t, mult, ab, { snd: 'explosion' in SOUNDS ? 'explosion' : 'hit' });
+    for (const o of near) ascHit(o, mult * (ab.splashK || 0.5), ab);
+    parts(t.x, t.y, '#ff8030', 26, { spd: 2.5, z0: 10, z1: 40, vz0: 40, vz1: 140 });
+  },
+  em_pyre(ab) {
+    const [x, y] = ascCursor(ab); ascZone({ kind: 'em_pyre', x, y, r: ab.radius, col: ab.color, dur: ab.dur, ab: ab.id });
+    sfx('burn' in SOUNDS ? 'burn' : 'fire', 0.6); face(P_, x - P_.x, y - P_.y);
+  },
+  em_ash(ab) {
+    const [x, y] = ascCursor(ab), st = [];
+    for (let k = 0; k < ab.stones; k++) { const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * ab.radius * 0.8; st.push({ at: 0.35 + k * ab.over / ab.stones, x: x + Math.cos(a) * d, y: y + Math.sin(a) * d }); }
+    ascZone({ kind: 'em_ash', x, y, r: ab.radius, col: ab.color, dur: ab.over + 1, ab: ab.id, stones: st });
+    face(P_, x - P_.x, y - P_.y);
+  },
+  sc_fork(ab) {
+    const p = P_, t = p.target; if (!t || t.dead) return;
+    fx('zap', p.x, p.y, { x2: t.x, y2: t.y, dur: 0.3, col: ab.color });
+    const n = ab.forks + (ascGalv(p) > 0 ? 1 : 0), near = G.monsters.filter(m => !m.dead && m !== t && !(m.banishT > 0) && dist2(m.x, m.y, t.x, t.y) <= ab.forkR * ab.forkR).sort((a, b) => dist2(a.x, a.y, t.x, t.y) - dist2(b.x, b.y, t.x, t.y)).slice(0, n);
+    ascHit(t, ab.mult, ab, { snd: 'lightning' }); parts(t.x, t.y, ab.color, 10, { spd: 2 });
+    near.forEach((m, k) => { fx('zap', t.x, t.y, { x2: m.x, y2: m.y, dur: 0.3, col: ab.color, delay: 0.06 * (k + 1) }); ascHit(m, ab.forkMult, ab); parts(m.x, m.y, ab.color, 6, { spd: 2 }); });
+    p.attacking = true;
+  },
+  sc_spike(ab) {
+    const [x, y] = ascCursor(ab); ascZone({ kind: 'sc_spike', x, y, r: ab.reach, col: ab.color, dur: ab.dur, ab: ab.id, acc2: 0.6 });
+    fx('zap', x, y, { x2: x, y2: y, dur: 0.3, col: ab.color }); sfx('lightning', 0.5); face(P_, x - P_.x, y - P_.y);
+  },
+  sc_cloud(ab) {
+    const p = P_, t = p.target; if (!t || t.dead) return;
+    for (let i = G.zonesFx.length - 1; i >= 0; i--) { const z = G.zonesFx[i]; if (z.kind === 'sc_cloud' && z.follow === t && z.owner === p) G.zonesFx.splice(i, 1); } // (a fresh cloud replaces the old)
+    ascZone({ kind: 'sc_cloud', x: t.x, y: t.y, r: 1.1, col: ab.color, dur: ab.dur, ab: ab.id, follow: t, tgt: t, acc2: 0.5 });
+    sfx('wind' in SOUNDS ? 'wind' : 'lightning', 0.4);
+  },
+  sc_front(ab) {
+    const p = P_;
+    G.effects.push({ kind: 'ring', x: p.x, y: p.y, r: ab.radius, t: 0, dur: 0.45, col: ab.color }); G.effects.push({ kind: 'ascfx', fx: 'fx_front', x: p.x, y: p.y, t: 0, dur: 0.6, add: true });
+    sfx('thunder' in SOUNDS ? 'thunder' : 'lightning', 0.7);
+    for (const m of enemiesNear(p.x, p.y, ab.radius)) {
+      ascHit(m, ab.mult, ab);
+      if (!m.dead && !m.boss) ascPush(m, m.x - p.x, m.y - p.y, ab.knock);
+      fx('zap', p.x, p.y, { x2: m.x, y2: m.y, dur: 0.25, col: ab.color });
+    }
+  },
+  sc_sky(ab) {
+    const [x, y] = ascCursor(ab); ascZone({ kind: 'sc_sky', x, y, r: ab.radius, col: ab.color, dur: ab.over + 0.4, ab: ab.id, left: ab.strikes });
+    sfx('thunder' in SOUNDS ? 'thunder' : 'lightning', 0.6); face(P_, x - P_.x, y - P_.y);
+  },
+  vb_well(ab) {
+    const [x, y] = ascCursor(ab); ascZone({ kind: 'vb_well', x, y, r: ab.radius, col: ab.color, dur: ab.dur, ab: ab.id, acc2: 0.5 });
+    sfx('arcanehit', 0.6); face(P_, x - P_.x, y - P_.y);
+  },
+  vb_shackle(ab) {
+    const p = P_, t = p.target; if (!t || t.dead) return;
+    G.effects.push({ kind: 'beam', x: p.x, y: p.y, x2: t.x, y2: t.y, t: 0, dur: 0.3, col: ab.color });
+    ascHit(t, ab.mult, ab, { snd: 'arcanehit' }); if (t.dead) return;
+    if (t.boss) applySlow(t, 0.3, ab.root); else { applySlow(t, 0.97, ab.root); ftext(t.x, t.y, 'Shackled', '#b090ff', 13, ascH(t)); }
+    t.vbRootT = ab.root; t.vbOwner = p;
+  },
+  vb_unravel(ab) {
+    const p = P_, t = p.target; if (!t || t.dead) return;
+    G.effects.push({ kind: 'ascfx', fx: 'fx_unravel', x: t.x, y: t.y, t: 0, dur: 0.8, add: true });
+    ascHit(t, ab.mult, ab, { snd: 'arcanehit' }); if (t.dead) return;
+    t.vulnPct = t.vulnT > 0 ? Math.max(t.vulnPct || 0, ab.vulnPct) : ab.vulnPct; t.vulnT = Math.max(t.vulnT || 0, ab.dur);
+    t.vbSlowT = ab.dur; t.vbOwner = p; ftext(t.x, t.y, 'Unravelled', '#c0a0ff', 13, ascH(t));
+  },
+  vb_horizon(ab) {
+    const p = P_;
+    for (let i = G.zonesFx.length - 1; i >= 0; i--) { const z = G.zonesFx[i]; if (z.kind === 'vb_horizon' && z.owner === p) G.zonesFx.splice(i, 1); }
+    ascZone({ kind: 'vb_horizon', x: p.x, y: p.y, r: ab.radius, col: ab.color, dur: ab.dur, ab: ab.id, follow: p });
+    sfx('arcanehit', 0.6);
+  },
+  vb_collapse(ab) {
+    const [x, y] = ascCursor(ab), who = enemiesNear(x, y, ab.radius);
+    ascZone({ kind: 'vb_collapse', x, y, r: ab.radius, col: ab.color, dur: 0.9, ab: ab.id, who });
+    sfx('arcanehit', 0.8); face(P_, x - P_.x, y - P_.y);
+  },
+});
+for (const id of ['em_slag', 'em_pyre', 'em_ash', 'sc_fork', 'sc_spike', 'sc_cloud', 'sc_front', 'sc_sky', 'vb_well', 'vb_shackle', 'vb_unravel', 'vb_horizon', 'vb_collapse']) if (!ASC_CAST[id]) console.warn('no cast for', id);
+
+// Charged Blood: faster casts
+{ const sc0 = startCast; startCast = function (ab, cost) {
+  const r = sc0.apply(this, arguments); const p = P_; let k = 0;
+  for (const b of p.buffs) if (b.mods && b.mods.castSpd) k += b.mods.castSpd;
+  if (k && p.casting) p.casting.dur /= 1 + k;
+  return r;
+}; }
+// Hollow Ward: half of what the ward absorbs goes back at the attacker
+{ const hp0 = hurtPlayer; hurtPlayer = function (amt, src) {
+  const p = P_, hw = p && !p.dead && p.buffs.find(b => b.mods && b.mods.hollow), a0 = p ? p.absorb || 0 : 0;
+  const r = hp0.apply(this, arguments);
+  if (hw && src && !src.dead && G.monsters.includes(src)) {
+    const took = a0 - (p.absorb || 0);
+    if (took > 0) { hurtMonster(src, took * hw.mods.hollow, { true: true, col: '#b090ff', small: true }); G.effects.push({ kind: 'beam', x: p.x, y: p.y, x2: src.x, y2: src.y, t: 0, dur: 0.2, col: '#b090ff' }); }
+  }
+  return r;
+}; }
+
+// ---------- every frame, for each Mage on a path: Smoulder, the lasting zones, the shackles, the trail ----------
+function ascMageTick(p, dt) {
+  // Smoulder burning
+  for (const m of G.monsters) {
+    if (m.smOwner !== p || !(m.smT > 0)) continue;
+    if (m.dead) { m.smT = 0; continue; }
+    m.smT -= dt; m.smAcc = (m.smAcc || 0) + dt;
+    if (m.smAcc >= 1) { m.smAcc -= 1; const h = playerHit(ASC_SM.rate * (m.smN || 0) * fireMul(m, { fire: true }), { cat: 'spell', nocrit: true, tl: m.lvl }); hurtMonster(m, h.dmg, { dot: true, col: '#ff9040', small: true }); }
+    if (m.smT <= 0) { m.smN = 0; m.smAcc = 0; }
+  }
+  // Null Shackles (the second hit when they break) and Unravel (slower attacks)
+  for (const m of G.monsters) {
+    if (m.vbOwner !== p) continue;
+    if (m.vbSlowT > 0) { m.vbSlowT -= dt; if (!m.dead && m.atkT > 0) m.atkT += dt * 0.25; }
+    if (m.vbRootT > 0) { m.vbRootT -= dt; if (m.vbRootT <= 0 && !m.dead) { const ab = ABIL_BY_ID.vb_shackle; G.effects.push({ kind: 'ascfx', fx: 'fx_shackle', x: m.x, y: m.y, t: 0, dur: 0.5, add: true }); ascHit(m, ab.mult, ab); } }
+  }
+  // Cinder Trail: burning ground where you walk
+  const tr = p.buffs.find(b => b.mods && b.mods.emTrail);
+  if (tr) {
+    if (!p._emTr) p._emTr = { x: p.x, y: p.y };
+    if (Math.hypot(p.x - p._emTr.x, p.y - p._emTr.y) >= 0.9) { ascZone({ kind: 'em_trail', x: p._emTr.x, y: p._emTr.y, r: 0.9, col: '#ff7020', dur: 3, ab: 'em_trail', acc2: 0.7 }); p._emTr = { x: p.x, y: p.y }; }
+  } else p._emTr = null;
+  // the zones
+  for (let i = G.zonesFx.length - 1; i >= 0; i--) {
+    const z = G.zonesFx[i]; if (!z.asc) continue;
+    if (z.owner !== p) { if (z.t > (z.dur || 0) + 2) G.zonesFx.splice(i, 1); continue; } // (its caster has gone)
+    const ab = ABIL_BY_ID[z.ab]; z.acc2 = (z.acc2 || 0) + dt;
+    try { ASC_ZTICK[z.kind] && ASC_ZTICK[z.kind](z, ab, dt, p); } catch (e) { console.warn('ascension zone', e); }
+    if (z.t >= z.dur || z.gone) G.zonesFx.splice(i, 1);
+  }
+}
+const ASC_ZTICK = {
+  em_trail(z) {
+    if (z.acc2 < 1) return; z.acc2 -= 1;
+    const ab = ABIL_BY_ID.em_trail;
+    for (const m of enemiesNear(z.x, z.y, z.r)) { if (m._trT > G.time) continue; m._trT = G.time + 0.95; ascHit(m, ab.mult, ab, { small: true }); }
+  },
+  em_pyre(z, ab) {
+    if (z.acc2 < ab.tick) return; z.acc2 -= ab.tick;
+    for (const m of enemiesNear(z.x, z.y, z.r)) { ascHit(m, ab.mult, ab); if (!m.dead) applySlow(m, ab.slow, ab.tick + 0.3); }
+    sfx('burn' in SOUNDS ? 'burn' : 'fire', 0.3);
+  },
+  em_ash(z, ab) {
+    for (const s of z.stones) {
+      if (s.done) continue;
+      if (!s.warn && z.t >= s.at - 0.35) { s.warn = 1; G.effects.push({ kind: 'ascfx', fx: 'fx_ashstone', x: s.x, y: s.y, t: 0, dur: 0.9, add: true }); }
+      if (z.t < s.at) continue; s.done = 1;
+      fx('impact', s.x, s.y, { dur: 0.4, col: '#ff6020', r: ab.hitR }); parts(s.x, s.y, '#ff7020', 16, { spd: 2.5, z0: 0, z1: 20, vz0: 60, vz1: 160 }); sfx('explosion' in SOUNDS ? 'explosion' : 'hit', 0.45);
+      for (const m of enemiesNear(s.x, s.y, ab.hitR)) { ascHit(m, ab.mult, ab); smAdd(m, 2); }
+    }
+  },
+  sc_spike(z, ab) {
+    if (z.acc2 < ab.tick) return; z.acc2 -= ab.tick;
+    let best = null, bd = z.r * z.r;
+    for (const m of G.monsters) { if (m.dead || m.banishT > 0) continue; const d = dist2(m.x, m.y, z.x, z.y); if (d <= bd) { bd = d; best = m; } }
+    if (!best) return;
+    fx('zap', z.x, z.y, { x2: best.x, y2: best.y, dur: 0.3, col: ab.color, z1: 46 }); ascHit(best, ab.mult, ab, { snd: 'lightning' }); parts(best.x, best.y, ab.color, 8, { spd: 2 });
+  },
+  sc_cloud(z, ab) {
+    const t = z.tgt; if (!t || t.dead) { z.gone = 1; return; }
+    if (z.acc2 < ab.tick) return; z.acc2 -= ab.tick;
+    G.effects.push({ kind: 'ascfx', fx: 'fx_strike', x: t.x, y: t.y, t: 0, dur: 0.35, add: true });
+    ascHit(t, ab.mult, ab, { snd: 'lightning' });
+    if (!t.dead && !t.boss && Math.random() < ab.stunChance) { t.stun = Math.max(t.stun || 0, ab.stun); ftext(t.x, t.y, 'Stunned', '#e0f0ff', 12, ascH(t)); }
+  },
+  sc_sky(z, ab) {
+    const every = ab.over / ab.strikes;
+    while (z.left > 0 && z.acc2 >= every) {
+      z.acc2 -= every; z.left--;
+      const near = enemiesNear(z.x, z.y, z.r), m = near.length ? near[Math.floor(Math.random() * near.length)] : null;
+      const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * z.r * 0.8, x = m ? m.x : z.x + Math.cos(a) * d, y = m ? m.y : z.y + Math.sin(a) * d;
+      G.effects.push({ kind: 'ascfx', fx: 'fx_strike', x, y, t: 0, dur: 0.35, add: true }); sfx('lightning', 0.35);
+      if (m) ascHit(m, ab.mult, ab);
+    }
+  },
+  vb_well(z, ab, dt) {
+    for (const m of enemiesNear(z.x, z.y, z.r)) {
+      if (m.boss) { applySlow(m, 0.3, 0.5); continue; }
+      const dx = z.x - m.x, dy = z.y - m.y, d = Math.hypot(dx, dy); if (d > 0.5) moveEnt(m, dx / d * Math.min(d - 0.4, ab.pull * dt), dy / d * Math.min(d - 0.4, ab.pull * dt), G.map);
+    }
+    if (z.acc2 < ab.tick) return; z.acc2 -= ab.tick;
+    for (const m of enemiesNear(z.x, z.y, z.r)) ascHit(m, ab.mult, ab);
+  },
+  vb_horizon(z, ab) {
+    if (z.acc2 < 0.25) return; z.acc2 -= 0.25;
+    for (const m of enemiesNear(z.x, z.y, z.r)) { applySlow(m, ab.slow, 0.5); m.weakPct = m.weakT > 0 ? Math.max(m.weakPct || 0, ab.weak) : ab.weak; m.weakT = Math.max(m.weakT || 0, 0.5); }
+  },
+  vb_collapse(z, ab, dt) {
+    if (z.t < 0.4) { for (const m of z.who) if (!m.dead && !m.boss) { const dx = z.x - m.x, dy = z.y - m.y, d = Math.hypot(dx, dy); if (d > 0.4) moveEnt(m, dx / d * Math.min(d - 0.3, 16 * dt), dy / d * Math.min(d - 0.3, 16 * dt), G.map); } return; }
+    if (z.done) return; z.done = 1;
+    G.effects.push({ kind: 'ascfx', fx: 'fx_collapse', x: z.x, y: z.y, t: 0, dur: 0.7, add: true }); G.effects.push({ kind: 'ring', x: z.x, y: z.y, r: 2.2, t: 0, dur: 0.4, col: ab.color });
+    sfx('explosion' in SOUNDS ? 'explosion' : 'arcanehit', 0.7);
+    for (const m of enemiesNear(z.x, z.y, ab.radius)) { ascHit(m, ab.mult, ab); if (!m.dead && !m.boss) { m.stun = Math.max(m.stun || 0, ab.stun); ftext(m.x, m.y, 'Stunned', '#d0b0ff', 12, ascH(m)); } }
+  },
+};
+{ const up0 = updatePlayer; updatePlayer = function (dt) {
+  const r = up0.apply(this, arguments); const p = P_;
+  if (p && p.cls === 'arcanist') { try { ascMageTick(p, dt); } catch (e) { console.warn('ascension mage', e); } }
+  return r;
+}; }
+
+// ---------- drawing the lasting zones (flipbooks made in Blender: art/bear/asc_fx.py; a plain glow until they load) ----------
+const ASC_ZDRAW = {
+  em_pyre: { fx: 'fx_pyre', loop: 12, ring: 10, dur: 8, add: true }, em_trail: { fx: 'fx_cinder', loop: 12, dur: 3, sc: 0.7, add: true },
+  em_ash: { dur: 5 }, sc_spike: { fx: 'fx_spike', still: true, dur: 8 }, sc_cloud: { fx: 'fx_cloud', loop: 10, z: 72, sc: 1.4, dur: 6, late: true },
+  sc_sky: { fx: 'fx_skyrift', loop: 12, dur: 3.4, add: true }, vb_well: { fx: 'fx_well', loop: 14, dur: 6, fit: true }, vb_horizon: { fx: 'fx_horizon', loop: 12, dur: 5, fit: true },
+  vb_collapse: { dur: 0.9 },
+};
+{ const dz0 = drawZone; drawZone = function (z, t) {
+  const D = ASC_ZDRAW[z.kind]; if (!D) return dz0.apply(this, arguments);
+  if (D.late) { ASC_LATE.push(z); if (!G.effects.some(e => e.kind === 'ascLate')) G.effects.push({ kind: 'ascLate', x: z.x, y: z.y, t: 0, dur: 1e9 }); return; }   // (drawn in the effects pass: see below)
+  const col = hex2rgb(z.col || '#ffffff'), k = Math.min(1, z.t / 0.25) * Math.min(1, Math.max(0, (D.dur - z.t) / 0.4)), s = toScreen(z.x, z.y);
+  if (k <= 0) return;
+  // the ground under it
+  if (z.kind !== 'sc_cloud' && z.kind !== 'sc_spike') isoEllipse(ctx, z.x, z.y, z.r, rgb(col, 1, 0.07 * k), rgb(col, 1, 0.28 * k), 1.2);
+  const n = D.fx ? ascFxFrames(D.fx) : 0;
+  if (!n) { ctx.globalCompositeOperation = 'lighter'; const R = 18 + z.r * 8; ctx.globalAlpha = 0.5 * k; ctx.drawImage(lightSprite(z.col || '#ffffff'), s.x - R, s.y - R * 0.6 - (D.z || 0), R * 2, R * 1.2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; return; }
+  const f = D.still ? 0 : Math.floor(z.t * D.loop) % n;
+  if (D.ring) { for (let i = 0; i < D.ring; i++) { const a = i / D.ring * Math.PI * 2 + 0.3, q = toScreen(z.x + Math.cos(a) * z.r * 0.92, z.y + Math.sin(a) * z.r * 0.92); ascFxDraw(D.fx, (f + i * 3) % n, q.x, q.y, k, true, 0.55); } return; }
+  ascFxDraw(D.fx, f, s.x, s.y - (D.z || 0), k, !!D.add, D.fit ? z.r / 4 : D.sc || 1);   // (added as light only where it is light: fire, lightning)
+}; }
+// the storm cloud hangs above the enemy it follows: drawn in the effects pass (after the monsters and scenery), not
+// with the ground zones under them. drawZone collects it; a marker effect in G.effects draws what was collected.
+const ASC_LATE = [];
+{ const de0 = drawEffect; drawEffect = function (e, t) {
+  if (e.kind !== 'ascLate') return de0.apply(this, arguments);
+  for (const z of ASC_LATE) {
+    const D = ASC_ZDRAW[z.kind], n = ascFxFrames(D.fx); if (!n) continue;
+    const k = Math.min(1, z.t / 0.25) * Math.min(1, Math.max(0, (D.dur - z.t) / 0.4)); if (k <= 0) continue;
+    const s = toScreen(z.x, z.y), f = Math.floor(z.t * D.loop) % n; ctx.save(); ctx.globalCompositeOperation = 'source-over'; for (let j = 0; j < 2; j++) ascFxDraw(D.fx, f, s.x, s.y - D.z, k, false, D.sc || 1); ctx.restore();   // (twice: a dense, dark cloud; plain blending, the effects pass adds light)
+  }
+  ASC_LATE.length = 0;
 }; }
 
 // ===== Input, title screen, main loop =====
