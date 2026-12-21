@@ -2377,6 +2377,42 @@ vdMap = function () { return SRV.vdInst().map; }; vdMons = function () { return 
   return gg0.call(this, s, L);
 }; }
 
+// ===== staff, per character (from the account server's inbox): a rank given or taken while the character plays, and
+// every Ascension path of the character's class unlocked by an Owner =====
+{ const gg1 = SRV.giveGifts; SRV.giveGifts = function (s, list) {
+  const rest = [];
+  for (const e of list || []) {
+    if (e && (e.rankSet || e.ascAll)) {
+      const was = SRV.ses; SRV.enterSes(s);
+      try {
+        const p = s.p, by = e.by ? ' by ' + e.by : '';
+        if (e.rankSet) {
+          const r = ['owner', 'coowner', 'admin', 'mod'].indexOf(e.rank) >= 0 ? e.rank : null;
+          if (r) p.rank = r; else { delete p.rank; p.god = false; p.ohk = false; }
+        }
+        if (e.ascAll) {
+          const paths = ASC_OF_CLASS[p.cls] || [];
+          if (!paths.length) log('Ascension was unlocked for you' + by + ', but your class has no Ascension paths yet.', '#ffd060');
+          else {
+            const a = ascOf(p);
+            for (const k of paths) if (a.un.indexOf(k) < 0) a.un.push(k);
+            a.q.step = ASC_STEPS.length; if (!a.q.pick) a.q.pick = a.un[0];
+            a.rite = { path: '', rel: {} };
+            if (!a.on) a.on = a.un[0];
+            if (p.level >= ASC_LVL) { ascSetBar(p, a.on); a.bars[a.on] = p.bar.slice(); }
+            ascPassiveSync(p); calcStats(p);
+            log('Every Ascension path of your class has been unlocked' + by + '.' + (p.level >= ASC_LVL ? ' Open the Ascension window to choose your path.' : ' Its abilities open from level ' + ASC_LVL + '.'), '#ffd060');
+          }
+        }
+        s.dirty = true;
+      } finally { SRV.enterSes(was); }
+      continue;
+    }
+    rest.push(e);
+  }
+  return rest.length ? gg1.call(this, s, rest) : undefined;
+}; }
+
 // gear sets and the map marker (08zd_qol.js) are part of the character the browser is sent
 SRV.CHAR_KEYS.push('gsets', 'mk');
 

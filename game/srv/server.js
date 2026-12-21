@@ -121,21 +121,37 @@ function Accounts(dir, log) {
   // the Owner is the account mustbeozzi, always (fixed here, so a changed or broken config.json can never make anyone else Owner)
   const OWNER_ACCOUNT = 'mustbeozzi';
   const isOwner = key => key === OWNER_ACCOUNT;
-  // staff ranks are kept by the server (data/staff.json), per account: nobody can give themselves one
+  // staff ranks are kept by the server (data/staff.json), per character ("account/character": rank): nobody can give
+  // themselves one. The character Mustbeozzi of the owner's account is always Owner: nobody can take it, mute, kick or
+  // ban that account, and only Mustbeozzi gives the Owner rank or takes it away. (The file of before, ranks per
+  // account, is not carried over: those ranks are given again, per character.)
   const staffFile = path.join(dir, 'staff.json');
   let staffC = null;
-  const staffMap = () => { if (staffC) return staffC; try { staffC = JSON.parse(fs.readFileSync(staffFile, 'utf8')) || {}; } catch (e) { staffC = {}; } return staffC; };
-  // the Owner rank belongs to the owner's own character(s) only (config "ownerCharacters", default Mustbeozzi); the
-  // owner's other characters are normal players. Admin and Moderator ranks are for the whole account.
-  const ownerChars = () => ['mustbeozzi']; // the Owner rank is on the character Mustbeozzi of that account only
-  const acctRank = key => key && !isOwner(key) ? ({ admin: 'admin', mod: 'mod' })[staffMap()[key]] || null : null;
-  const rankFor = (key, charName) => !key ? null : isOwner(key) ? (ownerChars().includes(String(charName || '').toLowerCase()) ? 'owner' : null) : acctRank(key);
-  const LV = { owner: 3, admin: 2, mod: 1 };
+  const staffMap = () => {
+    if (staffC) return staffC;
+    try { staffC = JSON.parse(fs.readFileSync(staffFile, 'utf8')) || {}; } catch (e) { staffC = {}; }
+    if (staffC.v !== 2 || !staffC.chars || typeof staffC.chars !== 'object') staffC = { v: 2, chars: {} };
+    return staffC;
+  };
+  const SUPER_CHAR = 'mustbeozzi';
+  const ownerChars = () => [SUPER_CHAR];
+  const lc = n => String(n || '').trim().toLowerCase();
+  const isSuper = (key, charName) => isOwner(key) && lc(charName) === SUPER_CHAR;
+  const rankFor = (key, charName) => { if (!key) return null; if (isSuper(key, charName)) return 'owner'; const r = staffMap().chars[key + '/' + lc(charName)]; return r === 'owner' || r === 'coowner' || r === 'admin' || r === 'mod' ? r : null; };
+  const acctRank = key => null; // (ranks are per character now)
+  // power (what a rank may do: a Co-Owner may do all an Owner may) and standing (who is above whom: nobody punishes
+  // someone above them; Mustbeozzi is above everyone)
+  const LV = { owner: 3, coowner: 3, admin: 2, mod: 1 };
+  const TIER = { owner: 4, coowner: 3, admin: 2, mod: 1 };
   // what someone may do right now: the character they play must really be one of theirs
   const hasChar = (key, charName) => { const a = read(key); if (!a || !a.save) return false; try { return (JSON.parse(a.save).chars || []).some(c => c && String(c.name || '').toLowerCase() === String(charName || '').toLowerCase()); } catch (e) { return false; } };
-  const levelFor = (key, charName) => LV[rankFor(key, charName)] && (!isOwner(key) || hasChar(key, charName)) ? LV[rankFor(key, charName)] : 0;
-  // how protected an account is as a target: the owner's account always is
-  const targetLevel = key => isOwner(key) ? 3 : LV[acctRank(key)] || 0;
+  const levelFor = (key, charName) => LV[rankFor(key, charName)] && hasChar(key, charName) ? LV[rankFor(key, charName)] : 0;
+  // how protected an account is as a target of mute, kick and ban (they are for the whole account): its highest rank on
+  // any character. The owner's account is above every rank (4): nobody acts on it.
+  const targetLevel = key => { if (isOwner(key)) return 5; let lv = 0; const pre = key + '/'; for (const [k, r] of Object.entries(staffMap().chars)) if (k.startsWith(pre)) lv = Math.max(lv, TIER[r] || 0); return lv; };
+  const tierFor = (key, charName) => isSuper(key, charName) ? 5 : (levelFor(key, charName) ? TIER[rankFor(key, charName)] || 0 : 0);
+  // every character's rank on an account (sent at login: the browser shows each character's own)
+  const charRanks = key => { const out = {}, a = read(key); if (!a || !a.save) return out; try { for (const c of JSON.parse(a.save).chars || []) { const r = c && rankFor(key, c.name); if (r) out[lc(c.name)] = r; } } catch (e) { } return out; };
   // a mute or ban lasts until a moment (…Until, ms) or for good (0)
   const untilOf = (a, f) => +(a && a[f + 'Until']) || 0;
   const flagOn = (a, f) => !!(a && a[f] && (!untilOf(a, f) || untilOf(a, f) > Date.now()));
@@ -168,7 +184,7 @@ function Accounts(dir, log) {
       if (flagOn(a, 'banned')) return { ok: false, err: untilOf(a, 'banned') ? `This account is banned for ${leftText(untilOf(a, 'banned') - Date.now())} more.` : 'This account has been banned.' };
       if (a.save) { try { const was = a.save; a.save = cleanSave(key, a.save); if (JSON.parse(was).chars.length !== JSON.parse(a.save).chars.length) { write(key, a); log(`Account ${a.name}: repeated characters removed (${JSON.parse(was).chars.length} -> ${JSON.parse(a.save).chars.length})`); } } catch (e) { } } // rank / mute changed while away (and copies of a character removed)
       const token = crypto.randomBytes(24).toString('hex'); sessions.set(token, key);
-      return { ok: true, isNew, name: a.name, created: a.created, token, save: a.save, owner: isOwner(key), acctRank: acctRank(key), ownerChars: isOwner(key) ? ownerChars() : [], muted: flagOn(a, 'muted'), muteUntil: flagOn(a, 'muted') ? untilOf(a, 'muted') : 0, updMin: isOwner(key) ? Math.round((+cfg().updateCountdown || 300) / 60) || 1 : undefined };
+      return { ok: true, isNew, name: a.name, created: a.created, token, save: a.save, owner: isOwner(key), acctRank: acctRank(key), ownerChars: isOwner(key) ? ownerChars() : [], charRanks: charRanks(key), muted: flagOn(a, 'muted'), muteUntil: flagOn(a, 'muted') ? untilOf(a, 'muted') : 0, updMin: isOwner(key) ? Math.round((+cfg().updateCountdown || 300) / 60) || 1 : undefined };
     },
     save(token, text) {
       const key = sessions.get(token); if (!key) return { ok: false, auth: true };
@@ -193,7 +209,7 @@ function Accounts(dir, log) {
       a.save = cleanSave(key, JSON.stringify(sv)); a.savedAt = Date.now(); write(key, a); return true;
     },
     whoIs(token) { return sessions.get(token) || null; },
-    rankFor, levelFor, targetLevel, acctRank, cfgReload() { cfgC = null; },
+    rankFor, levelFor, targetLevel, tierFor, acctRank, isSuper, cfgReload() { cfgC = null; },
     isMuted(key) { const a = key && read(key); return flagOn(a, 'muted'); },
     leftText,
     // the character a name points at on that account (lower case), or null when it is the account name itself
@@ -217,8 +233,10 @@ function Accounts(dir, log) {
       }
       return null;
     },
-    setRank(key, rank) {
-      const m = Object.assign({}, staffMap()); if (rank === 'admin' || rank === 'mod') m[key] = rank; else delete m[key];
+    setRank(key, charName, rank) {
+      if (isSuper(key, charName)) return false; // (Mustbeozzi is always Owner)
+      const m = { v: 2, chars: Object.assign({}, staffMap().chars) }, k = key + '/' + lc(charName);
+      if (rank === 'owner' || rank === 'coowner' || rank === 'admin' || rank === 'mod') m.chars[k] = rank; else delete m.chars[k];
       writeAtomic(staffFile, JSON.stringify(m, null, 2)); staffC = m;
       const a = read(key); if (a && a.save) { try { a.save = cleanSave(key, a.save); write(key, a); } catch (e) { } }
     },
@@ -230,7 +248,8 @@ function Accounts(dir, log) {
     },
     staffList() {
       const out = ownerChars().map(n => ({ key: null, name: n, rank: 'owner' }));
-      for (const [k, r] of Object.entries(staffMap())) if (!isOwner(k)) out.push({ key: k, rank: r });
+      for (const [k, r] of Object.entries(staffMap().chars)) { const i = k.indexOf('/'); out.push({ key: null, name: k.slice(i + 1), rank: r }); }
+      out.sort((a, b) => (TIER[b.rank] || 0) - (TIER[a.rank] || 0));
       const banned = [], muted = [];
       for (const f of fs.readdirSync(UDIR)) { if (!f.startsWith('u_') || !f.endsWith('.json')) continue; const k = f.slice(2, -5), a = read(k); if (!a) continue;
         if (flagOn(a, 'banned')) banned.push({ key: k, name: a.name, until: untilOf(a, 'banned') });
@@ -427,7 +446,9 @@ function start(port, log = console.log, gameDir, opts = {}) {
             const act = String(b.act || ''), tk = acc.find(b.target);
             if (!tk) return send(res, 404, { ok: false, err: `No account or character called "${String(b.target || '').slice(0, 30)}".` });
             const their = acc.targetLevel(tk), tname = acc.nameOf(tk), by = String(b.char || acc.nameOf(me)).slice(0, 20);
-            const need = { mute: 1, unmute: 1, kick: 1, ban: 2, unban: 2, rank: 2, give: 3 }[act]; // sending gold and items: the Owner only
+            const need = { mute: 1, unmute: 1, kick: 1, ban: 2, unban: 2, rank: 2, give: 3, ascend: 3 }[act]; // gold, items and Ascension: Owners only
+            const sup = acc.isSuper(me, b.char) && my >= 3; // Mustbeozzi himself
+            const myT = acc.tierFor(me, b.char); // where I stand: nobody punishes someone above them
             if (!need) return send(res, 400, { ok: false, err: 'Unknown action.' });
             if (my < need) return send(res, 403, { ok: false, err: act === 'give' ? 'Only the Owner can send gold and items.' : 'Moderators can only mute and kick. Ask an Admin.' });
             if (act === 'give') { // gold and/or an item for any player, online or offline (it waits until they play that character)
@@ -445,17 +466,42 @@ function start(port, log = console.log, gameDir, opts = {}) {
               log(`Staff: ${by} — give ${gold ? gold + ' gold ' : ''}${item ? 'item ' + (item.kind) : ''} to ${shown}`);
               return send(res, 200, { ok: true, msg: `${gold ? Number(gold).toLocaleString('en-US') + ' gold' : ''}${gold && item ? ' and ' : ''}${item ? 'the item' : ''} sent to ${shown}${on ? '.' : ' — they get it the next time they play' + (ch ? ' that character.' : '.')}` });
             }
+            // ranks and Ascension are per character: they need a character's name
+            const ch = acc.charOn(tk, b.target), cname = ch ? String(b.target).trim() : tname;
+            if ((act === 'rank' || act === 'ascend') && !ch) return send(res, 400, { ok: false, err: `Type a character's name: ${act === 'rank' ? 'staff ranks are given' : 'Ascension is unlocked'} per character.` });
+            const tell = (o) => { const j = JSON.stringify(o); let on = false; for (const [, pr] of peers) if (pr.key === tk && pr.ws.readyState === 1) { pr.ws.send(j); on = true; } return on; };
+            if (act === 'ascend') { // every Ascension path of the character's class (the game server unlocks them when that character plays)
+              acc.addInbox(tk, { id: crypto.randomBytes(8).toString('hex'), char: ch, gold: 0, item: null, ascAll: true, by, at: Date.now() });
+              const on = tell({ t: 'inbox' });
+              log(`Staff: ${by} — unlock Ascension for ${cname}`);
+              return send(res, 200, { ok: true, msg: `Every Ascension path of ${cname}'s class is unlocked${on ? ' (within half a minute if they are playing that character).' : ' — they get it the next time they play that character.'}` });
+            }
+            if (act === 'rank') {
+              const rank = ['owner', 'coowner', 'admin', 'mod'].includes(b.rank) ? b.rank : null, cur = acc.rankFor(tk, ch), TIER = { owner: 4, coowner: 3, admin: 2, mod: 1 };
+              if (acc.isSuper(tk, ch)) return send(res, 403, { ok: false, err: 'Mustbeozzi is always the Owner.' });
+              if (acc.isOwner(tk) && !sup) return send(res, 403, { ok: false, err: 'Only Mustbeozzi can change the ranks of his own characters.' });
+              if (tk === me && !sup) return send(res, 400, { ok: false, err: 'You cannot do that to yourself.' });
+              if ((rank === 'owner' || cur === 'owner' || rank === 'coowner' || cur === 'coowner') && !sup) return send(res, 403, { ok: false, err: 'Only Mustbeozzi can give or take the Owner and Co-Owner ranks.' });
+              if (rank === 'admin' && my < 3) return send(res, 403, { ok: false, err: 'Only an Owner or Co-Owner can make Admins.' });
+              if (!sup && (TIER[cur] || 0) >= myT) return send(res, 403, { ok: false, err: `${cname} has the same or a higher staff rank than you.` });
+              acc.setRank(tk, ch, rank);
+              // the player, if online: the page (that character only) and the game server (through the account's inbox)
+              acc.addInbox(tk, { id: crypto.randomBytes(8).toString('hex'), char: ch, gold: 0, item: null, rankSet: true, rank, by, at: Date.now() });
+              tell({ t: 'staff', act: 'rank', by, rank, char: ch }); tell({ t: 'inbox' });
+              log(`Staff: ${by} — rank ${rank || 'none'} ${cname}`);
+              const nm = { owner: 'an Owner', coowner: 'a Co-Owner', admin: 'an Admin', mod: 'a Moderator' };
+              return send(res, 200, { ok: true, msg: rank ? `${cname} is now ${nm[rank]}.` : `${cname} is no longer staff.` });
+            }
+            // mute, kick, ban: for the whole account. Never the owner's account; Owners may act on other Owners.
             if (tk === me) return send(res, 400, { ok: false, err: 'You cannot do that to yourself.' });
-            if (their >= my) return send(res, 403, { ok: false, err: `${tname} has the same or a higher staff rank than you.` });
+            if (their >= 5) return send(res, 403, { ok: false, err: 'Mustbeozzi cannot be muted, kicked or banned.' });
+            // never someone above you; the same rank only between Owners
+            if (their > myT || (their === myT && myT !== 4)) return send(res, 403, { ok: false, err: `${tname} has the same or a higher staff rank than you.` });
             // mutes and bans: minutes (0 or nothing = permanent, at most a year)
             const mins = Math.max(0, Math.min(525600, Math.round(+b.minutes || 0))), until = mins ? Date.now() + mins * 60e3 : 0;
             const forTxt = mins ? ` for ${acc.leftText(mins * 60e3)}` : ' permanently';
             let rank = null, msg;
-            if (act === 'rank') {
-              rank = ['admin', 'mod'].includes(b.rank) ? b.rank : null;
-              if (rank === 'admin' && my < 3) return send(res, 403, { ok: false, err: 'Only the Owner can make Admins.' });
-              acc.setRank(tk, rank); msg = rank ? `${tname} is now ${rank === 'admin' ? 'an Admin' : 'a Moderator'}.` : `${tname} is no longer staff.`;
-            } else if (act === 'mute' || act === 'unmute') { acc.setFlag(tk, 'muted', act === 'mute', until); msg = act === 'mute' ? `${tname} has been muted${forTxt}.` : `${tname} has been unmuted.`; }
+            if (act === 'mute' || act === 'unmute') { acc.setFlag(tk, 'muted', act === 'mute', until); msg = act === 'mute' ? `${tname} has been muted${forTxt}.` : `${tname} has been unmuted.`; }
             else if (act === 'ban' || act === 'unban') { acc.setFlag(tk, 'banned', act === 'ban', until); msg = act === 'ban' ? `${tname} has been banned${forTxt}.` : `${tname} has been unbanned.`; }
             else { let on = false; for (const [, pr] of peers) if (pr.key === tk) on = true; if (!on) return send(res, 400, { ok: false, err: `${tname} is not online.` }); msg = `${tname} has been kicked.`; }
             // tell the player (every tab they have open)

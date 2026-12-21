@@ -12631,12 +12631,12 @@ function updateCastBar(p) {
     }
   }
 }
-// staff badge in front of a name: crown for the Owner, a shield for Admins (orange) and Moderators (blue)
+// staff badge in front of a name: crown for the Owner, a shield for Co-Owners (gold), Admins (orange) and Moderators (blue)
 function drawRankBadge(rk, x, y) {
   if (rk === 'owner') return drawCrown(x, y);
   ctx.save(); ctx.translate(x, y - 1);
   ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(6, -5); ctx.lineTo(6, -0.5); ctx.quadraticCurveTo(6, 5, 0, 8); ctx.quadraticCurveTo(-6, 5, -6, -0.5); ctx.lineTo(-6, -5); ctx.closePath();
-  ctx.fillStyle = rk === 'admin' ? '#ff7040' : '#60c0ff'; ctx.strokeStyle = '#1a0e06'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fill();
+  ctx.fillStyle = rk === 'coowner' ? '#e8b048' : rk === 'admin' ? '#ff7040' : '#60c0ff'; ctx.strokeStyle = '#1a0e06'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fill();
   ctx.fillStyle = '#fff4e0'; ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? 1.3 : 3; ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr + 0.3); } ctx.closePath(); ctx.fill();
   ctx.restore();
 }
@@ -15757,7 +15757,7 @@ function importSaves() {
 
 // ===== Staff ranks, chat, moderation and the Staff panel =====
 const OWNER_NAMES = ['mustbeozzi'];
-const RANKS = { owner: { name: 'Owner', color: '#f0c040' }, admin: { name: 'Admin', color: '#ff7040' }, mod: { name: 'Moderator', color: '#60c0ff' } };
+const RANKS = { owner: { name: 'Owner', color: '#f0c040' }, coowner: { name: 'Co-Owner', color: '#e8b048' }, admin: { name: 'Admin', color: '#ff7040' }, mod: { name: 'Moderator', color: '#60c0ff' } };
 const CROWN_SVG = '<svg class="crown" viewBox="0 0 18 13" aria-hidden="true"><path d="M1 12h16l1.2-9-4.6 3.4L9 1 4.4 6.4-.2 3z" fill="#f2c443" stroke="#7a5410" stroke-width="1"/><circle cx="9" cy="1.6" r="1.2" fill="#fff3b0"/></svg>';
 // staff rank comes only from the character's own save (never from its name): a new character called Mustbeozzi is a
 // normal player. Other players' ranks are only what they report (shown as a crown/tag, gives them nothing here).
@@ -15765,10 +15765,17 @@ function rankOf(c) { return c && RANKS[c.rank] ? c.rank : null; }
 function isStaff(c) { return !!rankOf(c); }
 // power: Owner 3 > Admin 2 > Moderator 1. Moderators mute and kick; Admins also ban, spawn, edit and promote Moderators;
 // only the Owner makes Admins. On the game server these ranks come from the server and are checked there too.
-const RANK_LV = { owner: 3, admin: 2, mod: 1 };
+const RANK_LV = { owner: 3, coowner: 3, admin: 2, mod: 1 };
+// standing: who may punish whom (nobody a rank above their own or the same; Owners may act on other Owners)
+const RANK_TIER = { owner: 4, coowner: 3, admin: 2, mod: 1 };
+function rankTier(c) { return c && String(c.name || '').toLowerCase() === 'mustbeozzi' && rankOf(c) === 'owner' ? 5 : RANK_TIER[rankOf(c)] || 0; }
 function staffLevel(c) { return RANK_LV[rankOf(c)] || 0; }
+// Mustbeozzi himself (the owner's account, that character): the only one who gives or takes the Owner rank, and whom
+// nobody can demote, mute, kick or ban (the server decides; this only shows the right buttons)
+function isSuperOwner(c) { c = c || P_; return !!c && rankOf(c) === 'owner' && String(c.name || '').toLowerCase() === 'mustbeozzi' && (G.srvOwnerChars || []).includes('mustbeozzi'); }
+function isMustbeozzi(r) { return !!r && r.rank === 'owner' && String(r.name || '').toLowerCase() === 'mustbeozzi'; }
 const SHIELD_SVG = col => `<svg class="crown rbadge" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 1l6 2.2v4.6c0 3.6-2.6 6.3-6 7.2C3.6 14.1 1 11.4 1 7.8V3.2z" fill="${col}" stroke="#1a0e06" stroke-width="1.2"/><path d="M7 4.3l.95 2 2.2.3-1.6 1.55.38 2.2L7 9.3l-1.95 1.05.38-2.2-1.6-1.55 2.2-.3z" fill="#fff4e0"/></svg>`;
-const RANK_BADGE = { owner: CROWN_SVG, admin: SHIELD_SVG('#ff7040'), mod: SHIELD_SVG('#60c0ff') };
+const RANK_BADGE = { owner: CROWN_SVG, coowner: SHIELD_SVG('#e8b048'), admin: SHIELD_SVG('#ff7040'), mod: SHIELD_SVG('#60c0ff') };
 function rankBadge(r) { return RANK_BADGE[r] || ''; }
 function charLabel(c) { return rankBadge(rankOf(c)) + esc(c.name); }
 
@@ -15793,18 +15800,19 @@ function chatCommand(text) {
   if (netCommand((cmd || '').toLowerCase(), args, text)) return;
   const need = (min = 2) => { if (lv < min) { log(lv ? 'Your staff rank cannot use that command.' : 'You do not have permission to use that command.', '#ff6040'); return false; } return true; };
   const srv = window.SRV && window.SRV.token && window.SRV.token(), c0 = (cmd || '').toLowerCase();
-  if (srv && ['kick', 'ban', 'unban', 'mute', 'unmute', 'mod', 'admin', 'demote'].includes(c0)) {
-    const lvl = { kick: 1, mute: 1, unmute: 1, ban: 2, unban: 2, mod: 2, demote: 2, admin: 3 }[c0];
+  if (srv && ['kick', 'ban', 'unban', 'mute', 'unmute', 'mod', 'admin', 'coowner', 'owner', 'demote', 'ascend'].includes(c0)) {
+    const lvl = { kick: 1, mute: 1, unmute: 1, ban: 2, unban: 2, mod: 2, demote: 2, admin: 3, coowner: 3, owner: 3, ascend: 3 }[c0];
+    if ((c0 === 'owner' || c0 === 'coowner') && !isSuperOwner()) { log('Only Mustbeozzi can give the Owner and Co-Owner ranks.', '#ff6040'); return; }
     // /mute and /ban take an optional length at the end: 30m, 2h, 3d, 1w or perm (no length = permanent)
     let a2 = args.slice(), extra;
     if ((c0 === 'mute' || c0 === 'ban') && a2.length > 1) { const mt = /^(\d+)([mhdw])$|^(perm|permanent)$/i.exec(a2[a2.length - 1]); if (mt) { a2.pop(); extra = { minutes: mt[3] ? 0 : +mt[1] * { m: 1, h: 60, d: 1440, w: 10080 }[mt[2].toLowerCase()] }; } }
     const name = a2.join(' ');
-    if (need(lvl)) { if (!name) log(`Usage: /${c0} <character or account name>${c0 === 'mute' || c0 === 'ban' ? ' [30m / 2h / 3d / 1w / perm]' : ''}`, '#ff8060'); else staffNet(c0 === 'mod' || c0 === 'admin' || c0 === 'demote' ? 'rank' : c0, name, c0 === 'mod' ? 'mod' : c0 === 'admin' ? 'admin' : null, extra || ((c0 === 'mute' || c0 === 'ban') ? { minutes: 0 } : undefined)); }
+    if (need(lvl)) { if (!name) log(`Usage: /${c0} <character or account name>${c0 === 'mute' || c0 === 'ban' ? ' [30m / 2h / 3d / 1w / perm]' : ''}`, '#ff8060'); else staffNet(c0 === 'mod' || c0 === 'admin' || c0 === 'coowner' || c0 === 'owner' || c0 === 'demote' ? 'rank' : c0, name, ['mod', 'admin', 'coowner', 'owner'].includes(c0) ? c0 : null, extra || ((c0 === 'mute' || c0 === 'ban') ? { minutes: 0 } : undefined)); }
     return;
   }
   switch ((cmd || '').toLowerCase()) {
     case 'help': log('Commands: /w <name> <msg> (whisper) · /r <msg> (reply) · /p <msg> (party) · /g <msg> (guild) · /invite <name> · /pkick <name> · /leave · /friend <name> · /unfriend <name> · /trade <name> · /gcreate <guild name> · /ginvite <name> · /gkick <name> · /gleave · /players', '#a8c8e8');
-      if (lv) log('Staff: /staff · /kick <name> · /mute <name> [30m/2h/3d/1w] · /unmute <name>' + (lv >= 2 ? ' · /ban <name> [30m/2h/3d/1w] · /unban <name> · /mod <name> · /demote <name>' : '') + (lv >= 3 ? ' · /admin <name> · /announce <message> · /gold <amount> [name] · /level <1-100> [name] · /god · /exp <amount>' : ''), '#a8c8e8'); break;
+      if (lv) log('Staff: /staff · /kick <name> · /mute <name> [30m/2h/3d/1w] · /unmute <name>' + (lv >= 2 ? ' · /ban <name> [30m/2h/3d/1w] · /unban <name> · /mod <name> · /demote <name>' : '') + (lv >= 3 ? ' · /admin <name>' + (isSuperOwner() ? ' · /coowner <name> · /owner <name>' : '') + ' · /ascend <name> (unlock all Ascension) · /announce <message> · /gold <amount> [name] · /level <1-100> [name] · /god · /exp <amount>' : ''), '#a8c8e8'); break;
     case 'staff': if (need(1)) UI.open('staff'); break;
     case 'announce': case 'ann': if (need(3)) { const t = text.replace(/^\/\S+\s*/, ''); if (!t) log('Usage: /announce <message>', '#ff8060'); else sendAnnouncement(t, 20); } break;
     case 'gold': if (need(3)) { const amt = parseInt(args[0], 10); const i = args[1] ? findChar(args[1]) : G.charIdx; if (!(amt > 0) || i < 0) log('Usage: /gold <amount> [character name]', '#ff8060'); else staffGold(i, amt); } break;
@@ -16215,7 +16223,7 @@ function staffOnlineHTML(lv, srvOn) {
   if (!srvOn) return `<div class="hint" style="margin-top:10px">Moderating other players (mute, kick, ban) and giving staff ranks works on the game server — play on grimpyre.com.</div>`;
   const list = [...NET.peers.values()].filter(r => r && r.name && !r.bot).sort((a, b) => (RANK_LV[b.rank] || 0) - (RANK_LV[a.rank] || 0) || a.name.localeCompare(b.name));
   const rankSel = r => {
-    const opts = [['', 'Player'], ['mod', 'Moderator']].concat(lv >= 3 ? [['admin', 'Admin']] : []);
+    const opts = [['', 'Player'], ['mod', 'Moderator']].concat(lv >= 3 ? [['admin', 'Admin']] : []).concat(isSuperOwner() ? [['coowner', 'Co-Owner'], ['owner', 'Owner']] : []);
     return `<select data-rk="${esc(r.name)}">${opts.map(([v, l]) => `<option value="${v}" ${(r.rank || '') === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   };
   // how long Mute and Ban last (the buttons below and the By name box use this)
@@ -16224,26 +16232,29 @@ function staffOnlineHTML(lv, srvOn) {
   h += `<table class="ptable" style="margin-top:8px"><tr><th>Player online</th><th>Level</th><th>Rank</th><th></th></tr>`;
   if (!list.length) h += `<tr><td colspan="4" style="color:#8a8070">Nobody else is online right now.</td></tr>`;
   for (const r of list) {
-    const their = RANK_LV[r.rank] || 0, can = their < lv;
+    // mute, kick, ban: lower ranks, and Owners on other Owners; never Mustbeozzi. Ranks: lower ranks; Mustbeozzi: all but himself.
+    const their = RANK_TIER[r.rank] || 0, mine = rankTier(P_), me = isMustbeozzi(r), can = !me && (their < mine || (mine === 4 && their === 4)), canRank = !me && (isSuperOwner() || (lv >= 2 && their < mine && r.rank !== 'owner' && r.rank !== 'coowner'));
     h += `<tr><td>${rankBadge(r.rank)}${esc(r.name)}</td><td>${r.lvl || '?'} ${CLASSES[r.cls] ? CLASSES[r.cls].name : ''}</td>
-      <td>${can && lv >= 2 ? rankSel(r) : `<span style="color:${r.rank ? RANKS[r.rank].color : '#a89880'}">${r.rank ? RANKS[r.rank].name : 'Player'}</span>`}</td>
+      <td>${canRank ? rankSel(r) : `<span style="color:${r.rank ? RANKS[r.rank].color : '#a89880'}">${r.rank ? RANKS[r.rank].name : 'Player'}</span>`}</td>
       <td class="pact">${can ? `<button class="btn small" data-na="mute" data-n="${esc(r.name)}">Mute</button><button class="btn small" data-na="unmute" data-n="${esc(r.name)}">Unmute</button><button class="btn small" data-na="kick" data-n="${esc(r.name)}">Kick</button>${lv >= 2 ? `<button class="btn small danger" data-na="ban" data-n="${esc(r.name)}">Ban</button>` : ''}` : '<small style="color:#8a8070">protected</small>'}</td></tr>`;
   }
   h += `</table>`;
-  const acts = [['mute', 'Mute'], ['unmute', 'Unmute'], ['kick', 'Kick']].concat(lv >= 2 ? [['ban', 'Ban'], ['unban', 'Unban'], ['rank:mod', 'Make Moderator'], ['rank:', 'Remove staff rank']] : []).concat(lv >= 3 ? [['rank:admin', 'Make Admin']] : []);
+  const acts = [['mute', 'Mute'], ['unmute', 'Unmute'], ['kick', 'Kick']].concat(lv >= 2 ? [['ban', 'Ban'], ['unban', 'Unban'], ['rank:mod', 'Make Moderator'], ['rank:', 'Remove staff rank']] : []).concat(lv >= 3 ? [['rank:admin', 'Make Admin']] : []).concat(isSuperOwner() ? [['rank:coowner', 'Make Co-Owner'], ['rank:owner', 'Make Owner']] : []).concat(lv >= 3 ? [['ascend', 'Unlock all Ascension']] : []);
   h += `<div class="lvbox"><b>By name (also when they are offline)</b><div class="sform"><label>Character or account</label><input id="naName" maxlength="20" placeholder="Name"><label>Action</label><select id="naAct">${acts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div><button class="btn" id="naGo">Do it</button></div>`;
   h += `<div class="lvbox"><b>Staff team, bans and mutes</b><div id="staffTeam" class="hint">Loading…</div></div>`;
-  h += `<div class="hint">${lv >= 3 ? 'As the Owner you can make Admins and Moderators.' : lv >= 2 ? 'Admins can mute, kick, ban and make Moderators. Only the Owner makes Admins.' : 'Moderators can mute and kick players. Ask an Admin to ban.'} You can only act on players with a lower rank than yours.</div>`;
+  h += `<div class="hint">Staff ranks and Ascension are per character: type a character's name. ${isSuperOwner() ? 'As Mustbeozzi you can make Owners, Co-Owners, Admins and Moderators, also of your own other characters; only you give or take the Owner and Co-Owner ranks.' : lv >= 3 ? 'You can make Admins and Moderators. Only Mustbeozzi gives or takes the Owner and Co-Owner ranks.' : lv >= 2 ? 'Admins can mute, kick, ban and make Moderators. Only the Owner makes Admins.' : 'Moderators can mute and kick players. Ask an Admin to ban.'} Nobody can punish a rank above their own or the same: Moderators not Admins, Admins not Co-Owners, Co-Owners not Owners${rankTier(P_) === 4 ? ' (Owners can act on other Owners)' : ''}; nobody can act on Mustbeozzi.</div>`;
   return h;
 }
 function staffOnlineWire(B) {
   if (!$('naGo')) return;
   if ($('durU')) { const keep = () => { UI.staffDur = { n: Math.max(1, Math.min(999, Math.round(+$('durN').value || 1))), u: +$('durU').value }; $('durN').disabled = !UI.staffDur.u; }; $('durU').onchange = keep; $('durN').onchange = keep; $('durN').oninput = keep; }
   B.querySelectorAll('[data-na]').forEach(b => b.onclick = () => { const act = b.dataset.na, n = b.dataset.n; if (act === 'ban') askConfirm(`Ban <b>${esc(n)}</b> ${staffDurLabel()}? They are logged out and cannot log in until the ban ends or is lifted.`, () => staffNet('ban', n), 'Ban'); else if (act === 'mute') askConfirm(`Mute <b>${esc(n)}</b> ${staffDurLabel()}?`, () => staffNet('mute', n), 'Mute'); else staffNet(act, n); });
-  B.querySelectorAll('[data-rk]').forEach(sl => sl.onchange = () => { const n = sl.dataset.rk, v = sl.value; askConfirm(v ? `Make <b>${esc(n)}</b> ${v === 'admin' ? 'an <b>Admin</b>' : 'a <b>Moderator</b>'}?` : `Remove the staff rank of <b>${esc(n)}</b>?`, () => staffNet('rank', n, v || null), 'Confirm'); });
+  B.querySelectorAll('[data-rk]').forEach(sl => sl.onchange = () => { const n = sl.dataset.rk, v = sl.value; askConfirm(v ? `Make <b>${esc(n)}</b> ${v === 'owner' || v === 'coowner' ? (v === 'owner' ? 'an <b>Owner</b>' : 'a <b>Co-Owner</b>') + ' (every Owner power: gold and items, god mode, bans, server settings)' : v === 'admin' ? 'an <b>Admin</b>' : 'a <b>Moderator</b>'}?` : `Remove the staff rank of <b>${esc(n)}</b>?`, () => staffNet('rank', n, v || null), 'Confirm'); });
   $('naGo').onclick = () => {
     const n = $('naName').value.trim(), a = $('naAct').value; if (!n) { log('Type a character or account name.', '#ff8060'); return; }
-    if (a.startsWith('rank:')) staffNet('rank', n, a.slice(5) || null); else if (a === 'ban') askConfirm(`Ban <b>${esc(n)}</b> ${staffDurLabel()}?`, () => staffNet('ban', n), 'Ban'); else if (a === 'mute') askConfirm(`Mute <b>${esc(n)}</b> ${staffDurLabel()}?`, () => staffNet('mute', n), 'Mute'); else staffNet(a, n);
+    if (a === 'rank:owner' || a === 'rank:coowner') { const co = a === 'rank:coowner'; askConfirm(`Make <b>${esc(n)}</b> ${co ? 'a <b>Co-Owner</b>' : 'an <b>Owner</b>'}? They get every Owner power: gold and items, god mode, bans, server settings.`, () => staffNet('rank', n, co ? 'coowner' : 'owner'), co ? 'Make Co-Owner' : 'Make Owner'); }
+    else if (a === 'ascend') askConfirm(`Unlock every Ascension path of <b>${esc(n)}</b>'s class?`, () => staffNet('ascend', n), 'Unlock');
+    else if (a.startsWith('rank:')) staffNet('rank', n, a.slice(5) || null); else if (a === 'ban') askConfirm(`Ban <b>${esc(n)}</b> ${staffDurLabel()}?`, () => staffNet('ban', n), 'Ban'); else if (a === 'mute') askConfirm(`Mute <b>${esc(n)}</b> ${staffDurLabel()}?`, () => staffNet('mute', n), 'Mute'); else staffNet(a, n);
   };
   window.SRV.staffList().then(r => {
     const el = $('staffTeam'); if (!el) return;
@@ -16261,10 +16272,14 @@ function staffOnlineWire(B) {
 window.onStaffEvent = function (m) {
   const by = esc(m.by || 'Staff');
   if (m.act === 'rank') {
+    // (ranks are per character: the note names the character; a note without one is for the whole account, as before)
+    const forC = c => !m.char || String(c && c.name || '').toLowerCase() === m.char;
+    if (m.char) { G.srvCharRanks = G.srvCharRanks || {}; if (m.rank) G.srvCharRanks[m.char] = m.rank; else delete G.srvCharRanks[m.char]; }
+    for (const c of (G.save && G.save.chars) || []) { if (!forC(c)) continue; if (m.rank) c.rank = m.rank; else delete c.rank; }
+    if (P_ && !forC(P_)) { log(`${by} ${m.rank ? 'made your character ' + esc(m.char.charAt(0).toUpperCase() + m.char.slice(1)) + ' ' + (m.rank === 'owner' ? 'an Owner' : m.rank === 'coowner' ? 'a Co-Owner' : m.rank === 'admin' ? 'an Admin' : 'a Moderator') : 'removed the staff rank of your character ' + esc(m.char.charAt(0).toUpperCase() + m.char.slice(1))}.`, '#f0c040'); return; }
     G.srvRank = m.rank || null;
-    for (const c of (G.save && G.save.chars) || []) { if (m.rank) c.rank = m.rank; else delete c.rank; }
     if (P_) { if (m.rank) P_.rank = m.rank; else { delete P_.rank; P_.god = false; P_.ohk = false; updateStaffTags(); } $('pname').innerHTML = charLabel(P_); }
-    if (m.rank) { banner(RANKS[m.rank].name, 'Given by ' + (m.by || 'staff'), RANKS[m.rank].color); log(`${by} made you ${m.rank === 'admin' ? 'an Admin' : 'a Moderator'}. Type /staff or open the Staff panel.`, RANKS[m.rank].color); }
+    if (m.rank) { banner(RANKS[m.rank].name, 'Given by ' + (m.by || 'staff'), RANKS[m.rank].color); log(`${by} made you ${m.rank === 'owner' ? 'an Owner' : m.rank === 'coowner' ? 'a Co-Owner' : m.rank === 'admin' ? 'an Admin' : 'a Moderator'}. Type /staff or open the Staff panel.`, RANKS[m.rank].color); }
     else { log(`${by} removed your staff rank.`, '#ff9040'); if (UI.open_.staff) UI.close('staff'); }
     if (P_ && G.mode === 'play') saveGame();
     if (UI.open_.staff) UI.refreshStaff();
@@ -24668,7 +24683,7 @@ async function doLogin() {
     const r = await window.SRV.login(name, h);
     $('lgBtn').disabled = false;
     if (!r.ok) { msg(r.err || 'Could not reach the server. Try again in a moment.'); if (r.wrong) { P.value = ''; P.dataset.rem = ''; P.focus(); sfx('upfail', 0.4); } return; }
-    created = !!r.isNew; G.srvAcctRank = r.acctRank || null; G.srvOwnerChars = r.ownerChars || []; G.srvMuted = !!r.muted; G.srvMuteUntil = +r.muteUntil || 0;
+    created = !!r.isNew; G.srvAcctRank = r.acctRank || null; G.srvOwnerChars = r.ownerChars || []; G.srvCharRanks = r.charRanks || null; G.srvMuted = !!r.muted; G.srvMuteUntil = +r.muteUntil || 0;
     accs[key] = { name: r.name, h, created: r.created || Date.now() }; lsSet(ACC_KEY, accs);
     if (r.save) window.SRV.setLocal(SAVE_KEY, r.save);
     else if (localOk && localStorage.getItem(SAVE_KEY)) { window.SRV.setLocal(SAVE_KEY, localStorage.getItem(SAVE_KEY)); window.SRV.upload(); } // first time on this server: bring this browser's characters along
@@ -24689,7 +24704,7 @@ async function doLogin() {
   if ($('lgRemember').checked) lsSet(REM_KEY, { u: accs[key].name, h }); else { try { localStorage.removeItem(REM_KEY); } catch (e) { } }
   G.save = loadSave(); G.save.stash.forEach(migrateItem3); markMadeClasses(G.save);
   if (srv) for (const c of G.save.chars) { const rk = srvRankFor(c.name); if (rk) c.rank = rk; else delete c.rank; c.muted = G.srvMuted; } // the server decides rank and mute
-  else { G.srvAcctRank = null; G.srvOwnerChars = []; G.srvMuted = false; }
+  else { G.srvAcctRank = null; G.srvOwnerChars = []; G.srvCharRanks = null; G.srvMuted = false; }
   G.account = accs[key].name; G.titleSel = undefined; G.charIdx = 0;
   sfx('click', 0.5);
   $('login').classList.add('hidden');
@@ -24706,7 +24721,7 @@ window.grBgPrep = async function (cr) {
   if (!cr || !cr.user || !cr.hash || !window.SRV) return { ok: false };
   const r = await window.SRV.login(cr.user, cr.hash); if (!r || !r.ok) return { ok: false };
   const key = String(cr.user).toLowerCase(); SAVE_KEY = 'ashenveil_save_v1@' + key;
-  G.srvAcctRank = r.acctRank || null; G.srvOwnerChars = r.ownerChars || []; G.srvMuted = !!r.muted; G.srvMuteUntil = +r.muteUntil || 0;
+  G.srvAcctRank = r.acctRank || null; G.srvOwnerChars = r.ownerChars || []; G.srvCharRanks = r.charRanks || null; G.srvMuted = !!r.muted; G.srvMuteUntil = +r.muteUntil || 0;
   if (r.save) window.SRV.setLocal(SAVE_KEY, r.save);
   G.save = loadSave(); G.save.stash.forEach(migrateItem3); markMadeClasses(G.save);
   for (const c of G.save.chars) { const rk = srvRankFor(c.name); if (rk) c.rank = rk; else delete c.rank; c.muted = G.srvMuted; }
@@ -24783,7 +24798,8 @@ setInterval(fitBanners, 250); addEventListener('resize', fitBanners);
 // banners (System update, announcements) sit under the game's windows while playing, and on top of the title / login screens
 setInterval(() => { const on = G.mode === 'play'; if (document.body.classList.contains('playing') !== on) document.body.classList.toggle('playing', on); }, 200);
 // rank of one of my characters on the game server: Owner only for the owner's own character(s), staff ranks per account
-function srvRankFor(name) { return (G.srvOwnerChars || []).includes(String(name || '').toLowerCase()) ? 'owner' : G.srvAcctRank || null; }
+// (ranks are per character: the server sends each character's own; the older account-wide fields are the fallback)
+function srvRankFor(name) { const n = String(name || '').toLowerCase(); if ((G.srvOwnerChars || []).includes(n)) return 'owner'; if (G.srvCharRanks) return G.srvCharRanks[n] || null; return G.srvAcctRank || null; }
 function logout() { PLAY.stop(); saveGame(); try { NET.party = null; NET.trade = null; } catch (e) { } if (window.SRV) window.SRV.logout(); showLogin('You have been logged out.'); }
 // back to the character list (still logged in): leave the world, save, and pick or create a character there
 function toCharacterScreen() {

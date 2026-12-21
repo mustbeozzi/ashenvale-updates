@@ -1,8 +1,8 @@
 {
-"version": 1797879880,
+"version": 1797886477,
 "files": {
 "shell.html": "e5514b0d8c8edf28217dc53b295a5812ae54bf2d00548c50a64783524f19a6d5",
-"index.html": "653c4cf4b77aa40f71387a70f774cd38bce2200429e677e4915fbd3a8215adc1",
+"index.html": "60714be169cd834c1ab0a8cae76f404ddfae958d286d27e8348770c3c367f743",
 "manifest.json": "0a296c792da758967a072bdf2fe2210ccc93c01c9944e21a516f9ef054e9ba31",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
@@ -261,9 +261,9 @@
 "gs/core.js": "88d27c3e99e216aacfc3bc886b7ceab35cc9d050c37f2a5bd8f3b335a5d7b795",
 "gs/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
 "gs/worker.js": "cd64cbfe5e8ba2d18f1dd4545bea0781220653c7abc10f9e13d6413c2f0235bb",
-"gs/prelude.js": "7fb169ec3f7d03130016123fba390f22c98c3685b7a2fec3b680a013a19b4b7e",
+"gs/prelude.js": "3fa4e808370f749522bef96c3b18892bb9594cdc96556fc3d70a1674d22ec40b",
 "srv/acme.js": "0a3dc66e9447e9f4d82377af6d3b53e59ccdb1a1d65ae983779f82f41166471d",
-"srv/server.js": "f20d2f9ad7f531ac18fbb779a97b5f81af3ddb9a07a3a9c0b24e37b043217668",
+"srv/server.js": "6f6521ec7fab8169758648e4dc85937f00c63f87bbbec5d05dd85a0bda723f2a",
 "srv/node_modules/ws/browser.js": "010da44addea1d88b2b732540c3f1fd0cbcb28926b96623d4c64222e0ead2d0e",
 "srv/node_modules/ws/README.md": "9fee727f0a8c7fbebca126ba23e7449ffaf6b7cfb871b7bf80a19018fe8218f4",
 "srv/node_modules/ws/LICENSE": "2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef",
@@ -288,7 +288,7 @@
 "srv/gserver/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
 "srv/gserver/gameserver.js": "591c91798d77f6754a1d50b568b519d1047b92e538ca5324c720cfa996488e78",
 "srv/gserver/worker.js": "cd64cbfe5e8ba2d18f1dd4545bea0781220653c7abc10f9e13d6413c2f0235bb",
-"srv/gserver/prelude.js": "7fb169ec3f7d03130016123fba390f22c98c3685b7a2fec3b680a013a19b4b7e",
+"srv/gserver/prelude.js": "3fa4e808370f749522bef96c3b18892bb9594cdc96556fc3d70a1674d22ec40b",
 "srv/gserver/host.js": "410e7d8eb8a116a9761d1a03820542cfc0e0b7af90b4de40a48e34c305892cc0"
 },
 "server": {
