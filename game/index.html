@@ -3244,22 +3244,13 @@ function rigState(e, rig) {
   // the run's 8 frames are tied to the ground covered: one frame per FL_RUN_TILE tiles, so a planted foot moves with the
   // ground (measured from the FLARE run frames: ~14.5 px of foot per frame = 0.32 of a tile across the screen)
   if (moving) return { anim: 'run', st: { run: (e.anim || G.time * 3.1) * FL_RUN_K } };
-  // townsfolk standing still stand upright, facing the way they always did (FLARE's stance is a fighting crouch; see FL_STAND)
-  if (e.type === 'npc' || e.type === 'villager') return { anim: 'shoot', st: { p: 0, stand: 1 } };
   return { anim: 'stance', st: { t: G.time + (e.sx || e.x || 0) * 0.37 } };
 }
-// standing upright, per direction (2 = seen from behind, 6 = from the front): FLARE has no plain standing pose, so each
-// direction takes the frame that stands straightest (measured: feet closest together); the diagonals that have none of
-// their own show their mirror twin's (1<->3, 5<->7) flipped. A pure side view never stands with its feet together, so
-// those two (0, 4) turn an eighth toward the viewer (7, 5). [anim, frame state, draw dir, flip]
-const FL_STAND = [['shoot', { p: 0 }, 7, 0], ['shoot', { p: 0 }, 3, 1], ['run', { run: 1 }, 2, 0], ['shoot', { p: 0 }, 3, 0],
-  ['shoot', { p: 0 }, 7, 1], ['shoot', { p: 0 }, 7, 1], ['run', { run: 6 }, 6, 0], ['shoot', { p: 0 }, 7, 0]];
 // draws an entity with its rig. opts: {alpha, comp, dir, anim, st}
 function drawRig(e, rig, x, y, size, opts = {}) {
   if (!rigReady(rig)) return false;
   let { anim, st } = opts.anim ? opts : rigState(e, rig);
-  let dir = opts.dir !== undefined ? opts.dir : (e.dir !== undefined ? e.dir : 6), flip = 0;
-  if (st && st.stand) { const S = FL_STAND[((dir | 0) % 8 + 8) % 8]; anim = S[0]; st = Object.assign({}, S[1]); dir = S[2]; flip = S[3]; }
+  const dir = opts.dir !== undefined ? opts.dir : (e.dir !== undefined ? e.dir : 6);
   const sc = (rig.k || 1) * (size || 1);
   if (anim === 'die') {
     const A0 = flAnim(rig.sheet || (rig.outfit.g + '_' + rig.outfit.chest), 'die');
@@ -3267,13 +3258,11 @@ function drawRig(e, rig, x, y, size, opts = {}) {
   }
   if (opts.alpha !== undefined && opts.alpha < 1) ctx.globalAlpha = Math.max(0, opts.alpha);
   if (opts.comp) ctx.globalCompositeOperation = opts.comp;
-  if (flip) { ctx.save(); ctx.scale(-1, 1); x = -x; } // (drawn mirrored: see FL_STAND)
   if (rig.sheet) flDraw(rig.sheet, rig.tint, anim, dir, st, x, y, sc);
   else if (!flDrawComposite(rig, anim, dir, st, x, y, sc)) {
     const o = rig.outfit;
     for (const t of FL_ORDER[dir]) if (o[t]) flDraw(o.g + '_' + o[t], rig.tint, anim, dir, st, x, y, sc);
   }
-  if (flip) ctx.restore();
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   return true;
 }
@@ -18361,6 +18350,12 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-21-2', date: '21 December 2026', title: 'Townsfolk stand as they used to',
+    items: [
+      'The people of Cinderhallow and the villages stand the way they did before, ready on their feet and facing the way they always faced.',
+    ],
+  },
   {
     id: '2026-12-21', date: '21 December 2026', title: 'Ascension: the Ranger\'s three paths',
     items: [
