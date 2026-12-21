@@ -1193,6 +1193,44 @@ body.phone .clhead{padding-bottom:6px}body.phone .clpts b{font-size:22px}
 .mbline{display:flex;align-items:center;gap:8px;font-size:12px;color:#a89878}.mbline .mbpips{margin:0}.mbline b{color:#e8d8b0;margin-left:auto}
 .mbhint{color:#8a7a60;font-size:11.5px}
 body.phone #p_muster{width:calc(100vw - 12px)!important;height:auto}
+/* Ascension (08zi_ascui.js) */
+#p_ascend{width:min(1060px,calc(100vw - 24px));height:min(640px,calc(100vh - 110px));max-height:none}
+#p_ascend .pb{display:flex;flex-direction:column;flex:1;min-height:0;padding:10px 12px;overflow:hidden}
+.aschead{border-bottom:1px solid #3a2e22;padding-bottom:8px;margin-bottom:8px}.aschead b{font:600 15px var(--serif);color:#f0dca0;letter-spacing:.5px}.aschead p{margin:3px 0 0;color:#a89878;font-size:12.5px}
+.ascwrap{flex:1;min-height:0;display:flex;gap:10px}
+.asccol{width:210px;flex:none;display:flex;flex-direction:column;gap:6px}
+.ascpath{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid #3a2e22;background:rgba(0,0,0,.3);cursor:pointer;position:relative}
+.ascpath:hover{border-color:#6a5230}.ascpath.sel{border-color:var(--pc);background:rgba(0,0,0,.45);box-shadow:inset 3px 0 0 var(--pc)}
+.ascpath img{width:36px;height:36px;flex:none;border:1px solid #2a2018}.ascpath:not(.un) img{filter:grayscale(.6) brightness(.8)}
+.ascpath b{display:block;font:600 13.5px var(--serif);color:#f0e4c0}.ascpath small{display:block;color:#8a7a60;font-size:11px}
+.asctag{position:absolute;right:6px;top:5px;font-size:10px;color:#a89878;border:1px solid #3a2e22;padding:1px 5px}.ascpath.un .asctag{color:#c8e090;border-color:#4a5a30}
+.ascmain{flex:1;min-width:0;overflow-y:auto;padding-right:4px;display:flex;flex-direction:column;gap:5px}
+.ascdesc{border:1px solid #3a2e22;border-left:3px solid var(--pc);padding:8px 10px;background:rgba(0,0,0,.25)}.ascdesc b{font:600 16px var(--serif);color:var(--pc)}.ascdesc small{color:#8a7a60;font-size:11.5px;margin-left:4px}.ascdesc p{margin:4px 0 0;color:#c8b890;font-size:12.5px;line-height:1.4}
+.ascab{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border:1px solid #2e2418;background:rgba(0,0,0,.2)}.ascab img{width:36px;height:36px;flex:none;border:1px solid #2a2018}
+.ascab b{font:600 13px var(--serif);color:#f0e4c0}.ascab i{font-style:normal;font-size:10.5px;color:#a89878;border:1px solid #3a2e22;padding:0 4px;margin-left:4px}.ascab small{display:block;color:#a89878;font-size:11.5px;line-height:1.35;margin-top:2px}
+.ascab.passive{border-color:#5a4a30;background:rgba(80,60,20,.15)}.ascab.lk{opacity:.6}.ascab.small img{width:28px;height:28px}
+.ascsub{font:600 11px var(--serif);color:#b8a070;letter-spacing:1px;text-transform:uppercase;margin-top:6px}
+.ascbear{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.asccoats{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.asccoats small{color:#8a7a60;font-size:11px;width:100%}.asccoats .btn.on{border-color:#d9a441;color:#ffe7a0}
+.ascside{width:300px;flex:none;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.ascbox{border:1px solid #6a5230;background:rgba(0,0,0,.3);padding:9px 10px;display:flex;flex-direction:column;gap:5px}.ascbox>b{font:600 14px var(--serif);color:#f0dca0}.ascbox p{margin:0;color:#a89878;font-size:12px;line-height:1.4}.ascbox p.dim{color:#7a6c58}.ascbox p.ok{color:#a0e080}.ascbox .btn{margin-top:4px}
+.ascstep{border-top:1px solid #2e2418;padding-top:5px}.ascstep:first-of-type{border-top:0}.asn{display:flex;align-items:center;gap:6px}.asn i{font-style:normal;width:18px;height:18px;line-height:17px;text-align:center;border:1px solid #4a3a28;font-size:11px;color:#a89878}
+.asn b{font:600 12.5px var(--serif);color:#c8b890}.ascstep.done .asn i{background:#3a5a20;border-color:#6a9a40;color:#d8f0b0}.ascstep.done .asn b{color:#8a9a70}.ascstep.cur .asn i{border-color:#d9a441;color:#ffe7a0}.ascstep.cur .asn b{color:#f0dca0}
+.ascstep p{margin:4px 0;font-style:italic;color:#c8b890}.ascstep small{display:block;color:#7a6c58;font-size:11px;margin-top:2px}
+.ascneed{font-size:12px;color:#c8b890;display:flex;gap:6px;align-items:baseline}.ascneed i{font-style:normal;width:12px;color:#7a6c58}.ascneed.ok i{color:#90d060}.ascneed b{color:#e8d8b0;margin-left:auto;font-weight:600}.ascneed small{display:inline;color:#7a6c58}
+.ascsb{margin-top:10px;border-top:1px solid #3a2e22;padding-top:8px}.ascsbh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.ascsbh b{font:600 13px var(--serif);color:#f0dca0}
+body.phone #p_ascend{width:calc(100vw - 12px)!important;height:auto}
+body.phone .ascwrap{flex-direction:column;overflow-y:auto}body.phone .asccol{width:auto;flex-direction:row;flex-wrap:wrap}body.phone .ascpath{flex:1;min-width:150px}body.phone .ascside{width:auto}body.phone .ascbear{grid-template-columns:1fr}
+/* the bear's command bar */
+#bearbar{position:fixed;z-index:4;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto}
+#bearbar.hidden{display:none}
+.bbhp{display:flex;align-items:center;gap:6px;font:600 11px var(--serif);color:#d8c8a0;text-shadow:0 1px 2px #000}.bbbar{width:130px;height:6px;background:rgba(0,0,0,.7);border:1px solid #3a2e22}.bbbar i{display:block;height:100%;background:linear-gradient(#78d060,#3a8a28);width:100%}
+.bbbtns{display:flex;gap:4px;padding:4px 6px;background:linear-gradient(180deg,rgba(26,24,24,.93),rgba(10,9,10,.95));border:1px solid #2e2620;border-top-color:#4a3c2c}
+.bbb{width:34px;height:34px;position:relative;cursor:pointer;border:1px solid #3a2e22}.bbb img{width:100%;height:100%;display:block}.bbb:hover{border-color:#a07a3a}
+.bbb.on{border-color:#d9a441;box-shadow:0 0 0 1px #d9a441}.bbb.cool img{filter:brightness(.45)}.bbb.dim img{filter:grayscale(1) brightness(.5)}
+.bbk{position:absolute;left:2px;top:0;font:700 10px var(--sans);color:#f0e4c0;text-shadow:0 0 2px #000,0 0 2px #000}.bbcd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 14px var(--sans);color:#fff;text-shadow:0 0 3px #000}
+body.phone #bearbar{zoom:.8}
+
 body.phone .mbpostbtn{display:block}body.phone .mbme{display:none}
 body.phone .mbbody{flex-direction:column}
 body.phone .mbdet{display:none}body.phone .mbbody.form .mbdet{display:flex;position:absolute;inset:0;width:auto;z-index:3;background:#120d09}
@@ -1272,7 +1310,7 @@ body.phone .mbtop{padding:4px 0 5px;margin-bottom:5px}
 <b>Tab</b><span>Cycle nearest target</span><b>Q / E</b><span>Healing / Mana draught</span>
 <b>H</b><span>Recall to town</span><b>C · I · K · L · M</b><span>Character · Inventory · Abilities · Quests · Map</span>
 <b>U</b><span>Drop rates for monsters, chests and dungeons</span><b>Mouse wheel</b><span>Zoom</span><b>Esc</b><span>Close windows · clear your target · then open the menu (Resume / Settings / Quit)</span></div>
-<p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Cinderhallow open at levels 40, 60, 80 and 100, and Crownfall Palace (110) lies in Verdrath, past the sunken gate at the far edge of the Voidscar Rift. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt). Verdrath: the Mossjaw orcs rendered from "Orc FLARE 3D" by johndh (CC-BY-SA 3.0), the demon rendered from the FLARE demon by ryan.dansie and umask007 (CC0), and the ruins from FLARE's Empyrean Campaign (CC-BY-SA 3.0). Pets and the Zoo Park's animals: rendered from models by <a href="https://sketchfab.com/animalanimator" target="_blank" rel="noopener">AnimalAnimator.com</a> (Siberian Tiger, Gray Wolf, Fennec Fox, Sphynx Cat), licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY 4.0</a>; resized, recoloured and given fur and coats for Grimpyre.</div></div></div>
+<p class="hint">Ground-targeted abilities (Meteor, Rain of Arrows…) land at your cursor. Red circles on the ground are boss attacks — step out of them! Dungeon portals in Cinderhallow open at levels 40, 60, 80 and 100, and Crownfall Palace (110) lies in Verdrath, past the sunken gate at the far edge of the Voidscar Rift. Waystones let you travel instantly once discovered.</p><div class="credits"><b>Credits</b><br>Characters, monsters, townsfolk, terrain, trees, props, item icons and spell glyphs from <a href="https://github.com/flareteam/flare-game" target="_blank" rel="noopener">FLARE</a> by Clint Bellanger, Justin Nichol, Blarumyrran, Brandon Morris, Justin Jacobs and the FLARE contributors, licensed <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC-BY-SA 3.0</a>. Resized, re-packed and recolored for Grimpyre; the modified sprites are shared under the same license (see spr/CREDITS-FLARE.txt). Verdrath: the Mossjaw orcs rendered from "Orc FLARE 3D" by johndh (CC-BY-SA 3.0), the demon rendered from the FLARE demon by ryan.dansie and umask007 (CC0), and the ruins from FLARE's Empyrean Campaign (CC-BY-SA 3.0). Pets and the Zoo Park's animals: rendered from models by <a href="https://sketchfab.com/animalanimator" target="_blank" rel="noopener">AnimalAnimator.com</a> (Siberian Tiger, Gray Wolf, Fennec Fox, Sphynx Cat), licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY 4.0</a>; resized, recoloured and given fur and coats for Grimpyre. The Wildwarden's bear: rendered from "Brown Bear (animated)" by Andrey (@andrey. on Sketchfab), licensed <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC-BY 4.0</a>; new moves (idle, gallop, swipe, pounce, roar, lying down) and the Infernal coat made for Grimpyre.</div></div></div>
 
 <div id="p_escmenu" class="panel hidden escmenu"><button class="brushbtn" id="escOptions">Options</button><button class="brushbtn" id="escNotes">Update Log</button><button class="brushbtn" id="escWardrobe">Wardrobe</button><button class="brushbtn" id="escGear">Gear Guide</button><button class="brushbtn" id="escLogout">Logout</button><button class="brushbtn" id="escExit">Character Screen</button><button class="brushbtn" id="escResume">Resume Game</button></div>
 <div id="p_settings" class="panel frame hidden" style="left:50%;top:60px;transform:translateX(-50%);width:640px;max-height:calc(100vh - 90px)"><div class="ph"><h3>Settings</h3><span class="x" onclick="UI.close('settings')">✕</span></div><div class="pb" id="settingsBody"></div></div>
@@ -1499,6 +1537,117 @@ const KIT_ICONS = {
   mighty: 'cleave', holywrath: 'hfire', radiance: 'renew', hammer: 'bash', champions: 'vim', dstrike: 'judgement', cleanse: 'removecurse', vengeance: 'consec', bdefense: 'ironskin', salvation: 'dlight', salvaura: 'ward', retribution: 'quake', rstorm: 'shout', fortaura: 'ibarrier', wings: 'fblink', aegis: 'protection', redemption: 'resurg', shieldblock: 'ironskin', divprot: 'wrath',
 };
 for (const id in KITS) for (const ab of KITS[id]) if (KIT_ICONS[ab.id]) ab.iconId = KIT_ICONS[ab.id];
+
+// ===== Ascension: a second calling from level 100 (06o_ascend.js runs it, 08zh_ascend_ui.js shows it) =====
+// Every class has three paths. The first is earned with the Ascendant's quest line in Cinderhallow; the other two with
+// a Rite each. A path brings a passive and six abilities (at levels 100, 102, 104, 106, 108 and 110). Paths are
+// swapped out of combat at any time, and each keeps its own action bar.
+// Stage 1: the Ranger's paths. (The Paladin, Mage and Cleric follow in later updates.)
+const ASC_LVL = 100;
+const ASC_LEVELS = [100, 102, 104, 106, 108, 110];
+const ASC_PATHS = {
+  // ---------- Ranger ----------
+  wildwarden: {
+    cls: 'hunter', name: 'Wildwarden', role: 'Beast companion', col: '#a8c870',
+    desc: 'A great brown bear fights at your side. You command it: send it in, hold it back, make it maul or roar. Your own arrows hit a little softer; the bear makes up for it, and takes blows meant for you.',
+    passive: { name: 'Bond of the Wild', mods: { maxHpPct: 0.08, dmgMul: -0.12 }, icon: ['circle', '#a8c870'],
+      desc: 'Your bear fights beside you and grows with your level. +8% maximum health; your own damage is 12% lower.' },
+    abilities: [
+      { id: 'ww_call', name: 'Answer the Wild', lvl: 100, school: 'Nature', type: 'asc', cd: 60, cost: 0.05, icon: ['circle', '#c8e090'],
+        desc: 'Instant · 1 min cooldown. Calls your bear to your side. A fallen bear rises with 60% health; a living one is healed for 25% and comes to you at once.' },
+      { id: 'ww_mend', name: 'Mossmend', lvl: 102, school: 'Nature', type: 'asc', cd: 20, cost: 0.06, hot: 0.40, dur: 8, icon: ['drop', '#80e080'],
+        desc: 'Instant · 20 sec cooldown. Heals your bear for 40% of its health over 8 sec.' },
+      { id: 'ww_rend', name: 'Rending Command', lvl: 104, school: 'Physical', type: 'asc', bow: true, arrow: true, mult: 1.1, bearMult: 1.6, bleed: { mult: 0.6, dur: 6, every: 2 }, range: 16, cd: 12, cost: 0.06, color: '#e05040', icon: ['blade', '#e05040'],
+        desc: 'Instant · 12 sec cooldown. Fires at your target for 110% ranged damage and sends your bear at it: the bear leaps in and rends it for 160% of its damage, and the wound bleeds for 60% more over 6 sec.' },
+      { id: 'ww_roar', name: 'Thunderhide Roar', lvl: 106, school: 'Nature', type: 'asc', dur: 10, mods: { dmgMul: 0.15 }, taunt: 6, cd: 45, cost: 0.05, icon: ['burst', '#d8a050'],
+        desc: 'Instant · 45 sec cooldown. You and your bear deal 15% more damage for 10 sec, and your bear roars: every enemy within 6 tiles turns on it.' },
+      { id: 'ww_bond', name: 'Shared Hide', lvl: 108, school: 'Nature', type: 'asc', dur: 8, share: 0.4, cd: 60, cost: 0.05, icon: ['drop', '#c08060'],
+        desc: 'Instant · 1 min cooldown. For 8 sec, 40% of the damage you take goes to your bear instead (while it lives).' },
+      { id: 'ww_fury', name: 'Ursine Frenzy', lvl: 110, school: 'Nature', type: 'asc', dur: 12, cd: 90, cost: 0.08, icon: ['flame', '#ff7040'],
+        desc: 'Instant · 90 sec cooldown. Your bear flies into a fury for 12 sec: it attacks 40% faster, hits 25% harder, and its claws strike every enemy around it.' },
+    ],
+  },
+  pathstalker: {
+    cls: 'hunter', name: 'Pathstalker', role: 'Utility and escape', col: '#8fb8c8',
+    desc: 'Smoke, traps and quick feet. Hard to pin down, harder to kill: the Pathstalker controls the fight and slips out of what would end it. The least damage of the three, the most staying power.',
+    passive: { name: 'Trailwise', mods: { speed: 0.12, dr: 0.08, dmgMul: -0.06 }, icon: ['wing', '#8fb8c8'],
+      desc: 'You move 12% faster and take 8% less damage; your damage is 6% lower.' },
+    abilities: [
+      { id: 'ps_smoke', name: 'Ashcloud', lvl: 100, school: 'Physical', type: 'asc', radius: 3.5, weak: 0.5, weakDur: 6, stealth: 4, cd: 40, cost: 0.05, icon: ['swirl', '#a0a8b0'],
+        desc: 'Instant · 40 sec cooldown. A cloud of smoke at your feet: enemies within 3.5 tiles are blinded for 6 sec (their attacks deal 50% less), and you slip from sight for 4 sec (enemies lose you).' },
+      { id: 'ps_grapple', name: 'Hookline', lvl: 102, school: 'Physical', type: 'dash', toMouse: true, range: 10, breakCC: true, buff: { id: 'ps_grapple', name: 'Hookline', dur: 3, mods: { speed: 0.3 } }, cd: 18, cost: 0.04, icon: ['arrow', '#c0d0e0'],
+        desc: 'Instant · 18 sec cooldown. Shoots a line where you aim and pulls you up to 10 tiles along it. Breaks roots, slows and stuns, and you move 30% faster for 3 sec.' },
+      { id: 'ps_caltrops', name: 'Ironthorn Scatter', lvl: 104, school: 'Physical', type: 'asc', radius: 4, dur: 8, tick: 1, mult: 0.40, slow: 0.5, range: 14, cd: 22, cost: 0.05, color: '#b0b8c0', icon: ['shard', '#b0b8c0'],
+        desc: 'Instant · 22 sec cooldown. Scatters iron thorns where you aim (4 tiles across) for 8 sec: enemies on them are slowed by 50% and take 40% of your ranged damage every second.' },
+      { id: 'ps_wind', name: 'Rally Breath', lvl: 106, school: 'Nature', type: 'heal', hot: 0.30, dur: 6, cleanse: true, cd: 60, cost: 0.04, icon: ['drop', '#a0f0a0'],
+        desc: 'Instant · 1 min cooldown. Heals you for 30% of your health over 6 sec, frees you from slows and stuns, and keeps you free of them for 6 sec.' },
+      { id: 'ps_volley', name: 'Backstep Volley', lvl: 108, school: 'Physical', type: 'asc', back: 6, shots: 3, mult: 1.2, range: 16, cd: 18, cost: 0.06, color: '#f0e0b0', icon: ['arrow', '#ffd070'],
+        desc: 'Instant · 18 sec cooldown. Leaps 6 tiles back from your target and looses 3 arrows at it in the air (120% ranged damage each).' },
+      { id: 'ps_ghost', name: 'Mistwalk', lvl: 110, school: 'Shadow', type: 'buff', dur: 6, mods: { speed: 0.4, dr: 0.5, ccImmune: 1 }, cleanse: true, cd: 75, cost: 0.06, icon: ['wing', '#c0c8ff'],
+        desc: 'Instant · 75 sec cooldown. For 6 sec you take 50% less damage, move 40% faster and cannot be slowed or stunned.' },
+    ],
+  },
+  sharpshooter: {
+    cls: 'hunter', name: 'Sharpshooter', role: 'Ranged damage', col: '#e8c070',
+    desc: 'No beast, no tricks: the arrow, perfected. The Sharpshooter does the most damage of the three, from far away, and has the least to save itself with when something reaches it.',
+    passive: { name: 'Deadeye', mods: { physMul: 0.08, crit: 0.04, maxHpPct: -0.10 }, icon: ['eye', '#e8c070'],
+      desc: 'Your physical damage is 8% higher and your critical strike chance 4% higher; your maximum health is 10% lower.' },
+    abilities: [
+      { id: 'ss_snipe', name: 'Longshot', lvl: 100, school: 'Physical', type: 'bolt', bow: true, arrow: true, cast: 2.0, multRange: [3.6, 4.2], true: true, range: 20, cd: 20, cost: 0.08, color: '#ffffff', icon: ['arrow', '#ffffff'],
+        desc: '2 sec cast · 20 sec cooldown. A perfect shot from up to 20 tiles: 360–420% ranged damage that ignores armor.' },
+      { id: 'ss_called', name: 'Weakpoint Mark', lvl: 102, school: 'Physical', type: 'curse', bow: true, mult: 1.2, vuln: { pct: 0.10, dur: [10, 10] }, range: 16, cd: 20, cost: 0.05, color: '#ff6040', icon: ['eye', '#ff6040'],
+        desc: 'Instant · 20 sec cooldown. Deals 120% ranged damage and marks the target: it takes 10% more damage for 10 sec.' },
+      { id: 'ss_barrage', name: 'Arrowstorm', lvl: 104, school: 'Physical', type: 'multi', bow: true, volley: 6, spread: 1, cast: 0.3, mult: 0.5, cd: 15, cost: 0.07, color: '#f0e0b0', icon: ['rain', '#ffd070'],
+        desc: '0.3 sec cast · 15 sec cooldown. Six arrows in a heartbeat at your target, 50% ranged damage each.' },
+      { id: 'ss_steady', name: 'Stillheart', lvl: 106, school: 'Physical', type: 'buff', dur: 10, mods: { physMul: 0.18, crit: 0.10 }, cd: 60, cost: 0.05, icon: ['star', '#ffe090'],
+        desc: 'Instant · 1 min cooldown. For 10 sec your physical damage is 18% higher and your critical strike chance 10% higher.' },
+      { id: 'ss_headshot', name: 'Headshot', lvl: 108, school: 'Physical', type: 'asc', bow: true, arrow: true, cast: 0.6, mult: 2.4, exec: 0.25, execMult: 4.8, range: 16, cd: 15, cost: 0.07, color: '#ffffff', icon: ['eye', '#ffffff'],
+        desc: '0.6 sec cast · 15 sec cooldown. 240% ranged damage that ignores armor; against an enemy below 25% health, 480%.' },
+      { id: 'ss_ruin', name: 'Rain of Ruin', lvl: 110, school: 'Physical', type: 'ground', delay: 1.2, radius: 4, mult: 3.0, range: 16, cd: 30, cost: 0.10, color: '#ffb060', icon: ['rain', '#ff9040'],
+        desc: 'Instant · 30 sec cooldown. Marks a spot up to 16 tiles away; 1.2 sec later a storm of arrows strikes everything within 4 tiles of it for 300% ranged damage.' },
+    ],
+  },
+};
+for (const k in ASC_PATHS) for (const ab of ASC_PATHS[k].abilities) { ab.asc = k; if (ab.mult === undefined && !ab.multRange) ab.mult = 0; }
+const ASC_OF_CLASS = {}; for (const k in ASC_PATHS) (ASC_OF_CLASS[ASC_PATHS[k].cls] = ASC_OF_CLASS[ASC_PATHS[k].cls] || []).push(k);
+
+// ---------- the Wildwarden's bear ----------
+// Its own command bar (keys R T V X Z N by default). Raking Claw is its basic attack (it claws on its own; the
+// button claws at once when ready). Health, damage and armour follow your level and gear.
+const BEAR = { hp: 0.85, armor: 0.35, spd: 4.6, reach: 1.7, swipe: { mult: 0.5, every: 2.0 }, revive: 30 };
+const BEAR_CMDS = [
+  { id: 'attack', key: 'bearAttack', name: 'Attack', icon: ['blade', '#e06050'], desc: 'Sends your bear at your target.' },
+  { id: 'follow', key: 'bearFollow', name: 'Follow / Stay', icon: ['circle', '#c8e090'], desc: 'Your bear follows you, or stays where it stands (and fights there only when attacked).' },
+  { id: 'swipe', key: 'bearSwipe', name: 'Raking Claw', cd: 2.0, mult: 0.5, icon: ['blade', '#d8c0a0'], desc: "The bear's own attack: a raking swipe for 50% of its damage. It claws on its own every 2 sec while fighting; press it to claw now." },
+  { id: 'maul', key: 'bearMaul', name: 'Crushing Pounce', cd: 16, mult: 1.8, stun: 2, icon: ['blade', '#ff5040'], desc: '16 sec cooldown. Rears up and crashes down on its target: 180% of its damage, and a stun for 2 sec (not bosses).' },
+  { id: 'roar', key: 'bearRoar', name: 'Bellow', cd: 20, radius: 6, icon: ['burst', '#d8a050'], desc: '20 sec cooldown. Every enemy within 6 tiles turns on the bear.' },
+  { id: 'hib', key: 'bearHib', name: 'Hunker Down', cd: 45, dur: 6, icon: ['shield', '#a0b0c0'], desc: '45 sec cooldown. The bear lies down for 6 sec: it takes 70% less damage and heals 20% of its health, but does not attack.' },
+];
+// cosmetic coats for the bear (the Wardrobe): the Infernal coat is the Trial Tower's reward for a Ranger who clears floor 100
+const BEAR_COATS = { brown: { name: 'Brown Bear', tag: 'bear' }, infernal: { name: 'Infernal Bear', tag: 'bearinf', how: 'Clear floor 100 of the Trial Tower as a Ranger.' } };
+
+// ---------- the Ascendant's quest line (the first path) and the Rites (the others) ----------
+// Quest items are kept on the character (not in the bag). Drops are shared: everyone who fought the monster (and
+// party members near) rolls on their own, so nobody takes anybody's drop.
+const ASC_RELICS = {
+  frost: { name: 'Rimeveil\'s Heartshard', boss: 'Queen Rimeveil', where: 'Frostbound Halls', col: '#a8d8ff' },
+  forge: { name: 'Forgemaster\'s Brand', boss: 'Gorgath the Forgemaster', where: 'The Infernal Forge', col: '#ff9a5a' },
+  void: { name: 'Core of the Unmaking', boss: "Xal'Zeroth the Unmaking", where: 'Sanctum of the Unmaking', col: '#c09aff' },
+  palace: { name: 'Shard of the Drowned Crown', boss: "Vael'Kozhar, the Drowned Crown", where: 'Crownfall Palace', col: '#7ad0c0' },
+};
+const ASC_STEPS = [
+  { id: 'spark', name: 'Rift-touched', kind: 'drops', item: 'Riftspark', n: 12, chance: 0.22, zone: 7, col: '#c09aff',
+    text: 'The Veil is thinnest in the Voidscar Rift. Its creatures carry Riftsparks: bring me twelve.', how: 'Monsters of the Voidscar Rift (shared drop: each player who fought rolls on their own).' },
+  { id: 'relics', name: 'Proof of the Fallen', kind: 'relics', relics: ['frost', 'forge', 'void', 'palace'], col: '#ffd070',
+    text: 'Four powers have fallen to mortal hands before. Bring me a relic of each, and I will know you are ready.', how: 'Every boss drops its relic for everyone who fought it.' },
+  { id: 'wboss', name: 'Where the World Ends', kind: 'wboss', zone: 7, col: '#ff7050',
+    text: 'One more. The thing that stalks the Rift\'s edge. Stand against it.', how: 'Help defeat the Voidscar Rift\'s world boss.' },
+  { id: 'offer', name: 'The Offering', kind: 'offer', col: '#e8c070',
+    text: 'Now the price. Ascension is not given: it is bought, with the rarest the land has.', how: 'Hand in the materials and gold.',
+    need: [['ore5', 40], ['herb5', 40], ['xcrystal', 6], ['dust5', 30]], gold: 50000 },
+];
+// a Rite: the second and third paths (the relics again, some materials and gold)
+const ASC_RITE = { relics: ['frost', 'forge', 'void', 'palace'], need: [['ore5', 25], ['herb5', 25], ['xcrystal', 4], ['dust5', 20]], gold: 40000 };
 
 // ===== Game data: classes, abilities, zones, monsters, items, quests, dungeons =====
 const MAX_LEVEL = 110;
@@ -1910,6 +2059,7 @@ function classAbilities(cls) { return CLASSES[cls].abilities; }
 function mainAbility(cls) { const L = CLASSES[cls].abilities; return L.find(a => a.basic) || L.find(a => a.id === 'fireball') || L[0]; }
 const ABIL_BY_ID = {};
 for (const c of CLASS_IDS) for (const ab of classAbilities(c)) ABIL_BY_ID[ab.id] = ab;
+for (const k in ASC_PATHS) for (const ab of ASC_PATHS[k].abilities) ABIL_BY_ID[ab.id] = ab; // (Ascension: 01c_ascend.js)
 const BAR_SIZE = 41; // bar 1: 8 slots · bars 2, 3 and 4: 11 slots each
 function barAb(p, i) { const id = p.bar && p.bar[i]; return id ? ABIL_BY_ID[id] || null : null; }
 // the bar a character starts with: only the abilities already learned at that level (new ones are dragged from Abilities, K)
@@ -3295,6 +3445,7 @@ const NPC_ART = {
   'Aedis': { g: 'f', chest: 'cloth_shirt', legs: 'cloth_pants', hands: 'default_hands', feet: 'cloth_sandals', head: 'head_long' },
   'Cragen': { g: 'm', chest: 'leather_chest', legs: 'cloth_pants', hands: 'default_hands', feet: 'leather_boots', head: 'head_short' },
   // the Trial Tower's Keeper, the Gallows Gala's people and the Quartermaster (without an outfit here an NPC is not drawn)
+  'Ascendant Maelis': { g: 'f', chest: 'mage_vest', legs: 'mage_skirt', hands: 'mage_sleeves', feet: 'mage_boots', head: 'mage_hood', main: 'greatstaff' }, // Ascension (08zi_ascui.js)
   'Keeper of the Trial': { g: 'm', chest: 'mage_vest_alt2', legs: 'mage_skirt_alt2', hands: 'mage_sleeves_alt2', feet: 'mage_boots_alt2', head: 'mage_hood_alt2', main: 'greatstaff' },
   'Pell': { g: 'f', chest: 'leather_chest', legs: 'cloth_pants', hands: 'default_hands', feet: 'leather_boots', head: 'head_long' },
   'Barnaby': { g: 'm', chest: 'cloth_shirt', legs: 'leather_pants', hands: 'leather_gloves', feet: 'leather_boots', head: 'leather_hood' },
@@ -3431,6 +3582,7 @@ async function loadAssets(progress) {
       const [pw, pp] = await Promise.all([fetch('spr/pets.json?v=2').then(r => r.json()), loadImg('spr/pets.webp?v=2')]);
       WA.propImg11 = pp; for (const k in pw.props) WA.props[k] = pw.props[k];
     } catch (e) { console.warn('pet art load failed', e); }
+    // (the Wildwarden's bear loads when one is first seen: 08zi_ascui.js)
     // the Zoo Park (Blender): zoo_* (06n_zoo.js)
     try {
       const [zw, zp] = await Promise.all([fetch('spr/zoo.json?v=1').then(r => r.json()), loadImg('spr/zoo.webp?v=1')]);
@@ -3519,7 +3671,7 @@ function propSprite(type, variant) {
   const list = WA.props[type]; if (!list || !list.length) return null;
   const key = 'fp_' + type + '_' + (variant % list.length);
   if (ART.decor[key]) return ART.decor[key];
-  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : at === 9 ? WA.propImg10 : at === 10 ? WA.propImg11 : at === 11 ? WA.propImg12 : WA.propImg;
+  const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : at === 9 ? WA.propImg10 : at === 10 ? WA.propImg11 : at === 11 ? WA.propImg12 : at === 13 ? WA.propImg14 : at === 14 ? WA.propImg15 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
@@ -4849,6 +5001,8 @@ function buildTown(map, reserved) {
     block(Math.floor(dx), Math.floor(dy));
     if (stallV !== undefined || role === 'provisioner' || role === 'jeweler') P0(Math.floor(dx), Math.floor(dy) - 2, 'stall', stallV !== undefined ? stallV : role === 'jeweler' ? 4 : 1);
   }
+  // the Ascendant (Ascension, from level 100: 08zh_ascend.js), where the old notice board stood
+  { const ax = TX + 12, ay = TY + 5; if (!map.block[map.idx(ax, ay)]) { O.push({ type: 'npc', role: 'ascend', x: ax + 0.5, y: ay + 0.5, name: 'Ascendant Maelis', title: 'Ascension', look: look('#3a2a5a', '#2a2048', { helm: 'hood', robe: true, weapon: 'staff', female: true }), r: 2 }); map.block[map.idx(ax, ay)] = 1; } }
   for (const [x0_, y0_, t, v] of [[-7, -9, 'barrel', 0], [-6, -9, 'crate', 0], [8, -8, 'crate', 0], [-13, 2, 'barrel', 0], [12, 2, 'crate', 0], [-5, 5, 'cart', 0], [7, 6, 'cart', 0], [13, -2, 'haystack', 0], [-14, -5, 'barrel', 0], [-3, 13, 'crate', 0], [15, 16, 'oak', 1], [-15, 16, 'oak', 2], [-2, -15, 'oak', 4], [16, -4, 'oak', 3], [-12, 11, 'flowers', 0], [12, -12, 'flowers', 1], [6, 15, 'flowers', 2], [-6, -14, 'bush', 1]]) {
     const x = Math.round(x0_ * TS_), y = Math.round(y0_ * TS_);
     if (map.block[T(x, y)]) continue;
@@ -7683,9 +7837,10 @@ const KEY_ACTIONS = [
   ['Fourth action bar', Array.from({ length: 11 }, (_, i) => ['bar' + (i + 30), `Fourth bar slot ${i + 1}`, []])],
   ['Windows', [
     ['bag', 'Inventory', ['KeyI', 'KeyB']], ['char', 'Character', ['KeyC']], ['spells', 'Abilities', ['KeyK']],
-    ['quests', 'Quest log', ['KeyL']], ['map', 'World map', ['KeyM']], ['drops', 'Drop rates', ['KeyU']], ['social', 'Friends & party', ['KeyO']], ['pfind', 'Party Finder', ['KeyY']], ['guild', 'Guild', ['KeyG']], ['prof', 'Professions', ['KeyP']], ['clog', 'Collection Log', ['KeyJ']],
+    ['quests', 'Quest log', ['KeyL']], ['map', 'World map', ['KeyM']], ['drops', 'Drop rates', ['KeyU']], ['social', 'Friends & party', ['KeyO']], ['pfind', 'Party Finder', ['KeyY']], ['ascend', 'Ascension', ['KeyN']], ['guild', 'Guild', ['KeyG']], ['prof', 'Professions', ['KeyP']], ['clog', 'Collection Log', ['KeyJ']],
     ['help', 'Help', ['F1', 'Shift+Slash']], ['chat', 'Chat', ['Enter', 'Slash']],
   ]],
+  ['Bear (Wildwarden)', [['bearAttack', 'Bear: Attack', ['KeyR']], ['bearFollow', 'Bear: Follow / Stay', ['KeyT']], ['bearSwipe', 'Bear: Raking Claw', []], ['bearMaul', 'Bear: Crushing Pounce', ['KeyX']], ['bearRoar', 'Bear: Bellow', ['KeyZ']], ['bearHib', 'Bear: Hunker Down', ['KeyV']]]],
   ['Camera', [['zoomIn', 'Zoom in', ['Equal', 'NumpadAdd']], ['zoomOut', 'Zoom out', ['Minus', 'NumpadSubtract']]]],
 ];
 const KEY_DEFAULTS = {}; const KEY_NAMES = {};
@@ -7810,7 +7965,7 @@ function makePlayer(c) {
   return p;
 }
 function playerToSave(p) {
-  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags', 'bagV', 'bagX', 'pk', 'gsets', 'mk', 'lf', 'ach'];
+  const keys = ['name', 'rank', 'banned', 'muted', 'cls', 'gender', 'spec', 'bar', 'level', 'xp', 'alloc', 'statPts', 'gold', 'equip', 'bag', 'quests', 'ws', 'created', 'skills', 'expBank', 'bought', 'friends', 'fnames', 'guild', 'guildApp', 'prof', 'fish', 'tmog', 'trainV', 'barV', 'expFix', 'tower', 'cos', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags', 'bagV', 'bagX', 'pk', 'gsets', 'mk', 'lf', 'ach', 'asc'];
   const o = {}; keys.forEach(k => o[k] = p[k]);
   // log out where you stand; inside a dungeon you return to its entrance in the world
   o.pos = G.map && G.map.vd ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER, m: 'vd' } : G.map && G.map.kind === 'world' ? { x: +p.x.toFixed(2), y: +p.y.toFixed(2), wv: WORLD_VER } : (G.returnPos ? Object.assign({ x: G.returnPos.x, y: G.returnPos.y, wv: WORLD_VER }, G.returnPos.m ? { m: G.returnPos.m } : {}) : null);
@@ -8115,7 +8270,7 @@ function hurtMonster(m, amt, o = {}) {
   if (m.mirror) { COOP.mirrorHit(m, amt, o); return; } // co-op: the host owns this monster, my hit goes to them
   if (P_.ohk && staffLevel(P_) >= 3 && !o.bot) amt = Math.max(amt, Math.ceil(m.hp)); // staff: one-hit kill
   m.hp -= amt; m.hitT = 0.12;
-  { const who = o.bot || o.remote || P_; m.threat = m.threat || new Map(); m.threat.set(who, (m.threat.get(who) || 0) + amt * (o.bot && o.bot.role === 'tank' ? 3 : 1)); m.lastHit = who; }
+  { const who = o.pet || o.bot || o.remote || P_; m.threat = m.threat || new Map(); m.threat.set(who, (m.threat.get(who) || 0) + amt * (o.bot && o.bot.role === 'tank' ? 3 : o.pet ? 1.5 : 1)); m.lastHit = o.pet ? (o.remote || P_) : who; } // (a Wildwarden's bear: its threat is its own, the kill its owner's)
   if (m.sleepT > 0) { m.sleepT = 0; ftext(m.x, m.y, 'Awake!', '#ffd080', 12, m.sprite.h + 24); }
   // a stun or freeze also ends on the next direct hit (damage over time does not break it); an ability that both hits and
   // stuns applies its stun after its own hit, so it still lands
@@ -9448,7 +9603,7 @@ function stepProj(pr, i, dt, players) {
   if (pr.ab && pr.ab.id === 'parrow' && Math.random() < 0.7) G.parts.push({ x: pr.x, y: pr.y, z: pr.z, vx: 0, vy: 0, vz: 5, life: 0.4, t: 0, col: '#7fe060', size: 2.5, add: true, float: true , trail: true });
   if (d <= s + 0.2) {
     G.projs.splice(i, 1);
-    if (pr.enemy) { if (t.coopP) COOP.hitPeer(t, pr.dmg, pr.src); else if (t.bot) botHurt(t, pr.dmg, pr.src); else withPlayer(t, () => hurtPlayer(pr.dmg, pr.src)); burst(t.x, t.y, pr.col, 6, 1, 30); return; }
+    if (pr.enemy) { if (t.coopP) COOP.hitPeer(t, pr.dmg, pr.src); else if (t.bot || t.isBear) botHurt(t, pr.dmg, pr.src); else withPlayer(t, () => hurtPlayer(pr.dmg, pr.src)); burst(t.x, t.y, pr.col, 6, 1, 30); return; }
     if (pr.botDmg) { if (!t.dead) hurtMonster(t, pr.botDmg, { bot: pr.src }); burst(t.x, t.y, pr.col, 6, 1, 30); return; } // a bot's arrow / spell
     void 0;
     const ab = pr.ab || { mult: 1 };
@@ -14178,6 +14333,7 @@ const UI = {
     if (o.role === 'arena') { UI.openArena(o); return; }
     if (o.role === 'steward') { UI.openHall(o); return; }
     if (o.role === 'tradepost') { UI.openTradePost(o); return; }
+    if (o.role === 'ascend') { UI.openAscend(o); return; } // the Ascendant (08zi_ascui.js)
     if (o.role === 'zookeeper' || o.role === 'catgirl') { UI.openZoo(o); return; }
     if (FAIRE_ROLES.includes(o.role)) { UI.openFaire(o); return; }
     G.towerNpc = null; G.questNpc = o.role === 'quest' || o.role === 'dquest' || o.role === 'vquest' ? o : null; $('p_dialog').style.width = '360px'; $('dlgBody').style.maxHeight = ''; $('dlgBody').style.overflowY = '';
@@ -14563,7 +14719,7 @@ const UI = {
       const el = $('as_' + id); el.querySelector('.cd').style.height = (cd > 0 ? cd / mx * 100 : 0) + '%'; el.querySelector('.cdt').textContent = cd > 1 ? fmtDur(cd, true) : '';
     }
     const bspans = $('buffs').querySelectorAll('.buff span');
-    p.buffs.forEach((b, i) => { if (bspans[i]) bspans[i].textContent = fmtDur(b.t, true); });
+    p.buffs.forEach((b, i) => { if (bspans[i]) bspans[i].textContent = !(b.t < 1e6) ? '' : fmtDur(b.t, true); }); // (an Ascension passive has no end)
     if (UI.open_.loot && (!hasLoot(G.lootSrc) || dist(p, G.lootSrc) > 3.5)) UI.close('loot');
     if (UI.open_.stash && G.map.kind === 'world') { let d = 1e9; for (const o of G.map.objects) if (o.type === 'stash') d = Math.min(d, dist(p, o)); if (d > 5) UI.close('stash'); } // (the nearest stash: Cinderhallow or Emberwright Hollow)
     if ((UI.open_.vendor || UI.open_.jeweler || UI.open_.enchanter) && (!G.vendor || !onOpenMap() || dist(p, G.vendor) > 5)) { UI.close('vendor'); UI.close('jeweler'); UI.close('enchanter'); }
@@ -17103,7 +17259,7 @@ function monTarget(m) {
   const mk = NET.mapKey();
   let best = p.dead ? null : p, bv = p.dead ? -1 : (m.threat.get(p) || 0);
   for (const [who, v] of m.threat) {
-    if (who === p || !(who.bot || who.coopP) || who.dead || who.m !== mk || who.x === undefined) continue; // bots, and party members in co-op
+    if (who === p || !(who.bot || who.coopP || who.isBear) || who.dead || who.m !== mk || who.x === undefined) continue; // bots, and party members in co-op
     if (Math.hypot(who.x - m.x, who.y - m.y) > 25) continue;
     if (v > bv) { best = who; bv = v; }
   }
@@ -18205,6 +18361,20 @@ const LAYOUT = {
 // ===== Update log: what changed in the game, for players. Newest first. Opened from the Esc menu (Update Log), and shown
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 const PATCH_NOTES = [
+  {
+    id: '2026-12-21', date: '21 December 2026', title: 'Ascension: the Ranger\'s three paths',
+    items: [
+      'Ascension: from level 100, Ascendant Maelis in Cinderhallow opens a second calling. Every class will have three paths; the Ranger\'s come first, and the Paladin, Mage and Cleric follow in later updates.',
+      'Each path has a passive and six new abilities, at levels 100, 102, 104, 106, 108 and 110. Open the Ascension window with N, or from the spellbook (K).',
+      'Wildwarden: a great brown bear fights at your side and grows with your level. Give it orders from its own bar: Attack (R), Follow or Stay (T), Raking Claw, Crushing Pounce (X), Bellow (Z) and Hunker Down (V). Your abilities heal it, call it back, send it leaping in, and let it take blows meant for you.',
+      'Pathstalker: smoke, iron thorns, a hookline and quick feet. The least damage of the three, but the hardest to pin down.',
+      'Sharpshooter: no beast and no tricks, only the arrow. The most damage of the three, from far away, with less health.',
+      'Your first path comes from the Ascendant\'s trial: Riftsparks from the Voidscar Rift, a relic from each of four great bosses, the Rift\'s world boss, and an offering of rare materials and gold.',
+      'Quest drops for the trial are shared: everyone who fought the monster, and party members close by, gets their own. Nobody takes anybody else\'s.',
+      'The other two paths are earned with a Rite at the Ascendant. Once you have more than one, swap between them out of combat. Each path keeps its own action bar.',
+      'Clear floor 100 of the Trial Tower as a Ranger, and your bear may wear the Infernal coat: black, red-striped, with burning eyes and paws.'
+    ]
+  },
   {
     id: '2026-12-20-2', date: '20 December 2026', title: 'The Party Finder and a better Trading Post',
     items: [
@@ -19421,7 +19591,7 @@ const PLAY = {
     let d; try { d = JSON.parse(text); } catch (e) { return; }
     const p = P_, uidOf = it => it && it.uid;
     const gsU = G.gs && uidOf(G.gs.item), enU = G.ench && uidOf(G.ench.item), q0 = JSON.stringify(p.quests) + '|' + p.level;
-    for (const k of ['pk', 'arena', 'bb', 'bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags', 'gsets', 'mk', 'lf', 'ach']) if (d[k] !== undefined) p[k] = d[k];
+    for (const k of ['pk', 'arena', 'bb', 'bag', 'equip', 'gold', 'quests', 'ws', 'skills', 'alloc', 'bought', 'expBank', 'level', 'xp', 'prof', 'tower', 'cos', 'fish', 'tmog', 'gearV', 'profR', 'formulas', 'profV', 'mains', 'bags', 'gsets', 'mk', 'lf', 'ach', 'asc']) if (d[k] !== undefined) p[k] = d[k];
     PLAY.faireMarkChests();
     if (typeof profMainsInit === 'function') { profMainsInit(p); if (p.mainsPick && !UI.chooseAsked) { UI.chooseAsked = true; setTimeout(() => { if (P_.mainsPick) UI.openChooseMains(); }, 1500); } } // (two main professions: an old character may have to choose)
     if (Array.isArray(d.stash)) G.save.stash = d.stash;
@@ -22387,7 +22557,7 @@ function phoneInitUI() {
 const PH_LEFT = ['char', 'stash', 'vendor', 'jeweler', 'enchant', 'gemsock', 'dialog', 'spells', 'quests', 'ways', 'social', 'guild'];
 const PH_WHOLE = new Set(['bag', 'char', 'stash', 'vendor', 'jeweler', 'enchant', 'gemsock', 'trade', 'map']); // (shrink to fit; the others scroll)
 const PH_OWN = new Set(['loot', 'escmenu', 'staff', 'map']); // (these keep their own fitting)
-const PH_FILL = new Set(['prof', 'tpost', 'clog', 'muster']); // (as tall as the room: its recipe list fills it)
+const PH_FILL = new Set(['prof', 'tpost', 'clog', 'muster', 'ascend']); // (as tall as the room: its recipe list fills it)
 Object.assign(PHONE, {
   order: [], fitQ: 0,
   opening(n) { this.order = this.order.filter(k => k !== n); this.order.push(n); },
@@ -23309,6 +23479,694 @@ UI.refreshClog = function () {
   B.querySelectorAll('[data-cltab]').forEach(el => el.onclick = () => { CLOG.tab = el.dataset.cltab; UI.refreshClog(); const M2 = B.querySelector('.clmain'); if (M2) M2.scrollTop = 0; });
 };
 
+// ===== Ascension (data: 01c_ascend.js; windows: 08zi_ascui.js) =====
+// The paths a character has (p.asc), swapping them, their passives and abilities, the Wildwarden's bear, and the
+// Ascendant's quest line. Everything here runs the same in the browser and on the game server (the server keeps the
+// character and the bear; the browser only draws what it is sent).
+
+// ---------- the character's Ascension (kept with the character: key 'asc') ----------
+function ascOf(p) {
+  if (!p.asc || typeof p.asc !== 'object' || Array.isArray(p.asc)) p.asc = {};
+  const a = p.asc;
+  if (!Array.isArray(a.un)) a.un = [];
+  a.un = a.un.filter(k => ASC_PATHS[k] && ASC_PATHS[k].cls === p.cls);
+  if (typeof a.on !== 'string' || !a.un.includes(a.on)) a.on = a.un[0] || '';
+  if (!a.bars || typeof a.bars !== 'object' || Array.isArray(a.bars)) a.bars = {};
+  if (!a.q || typeof a.q !== 'object') a.q = { step: -1, pick: '', n: 0, rel: {}, wb: 0 };
+  if (!a.q.rel || typeof a.q.rel !== 'object') a.q.rel = {};
+  if (!a.rite || typeof a.rite !== 'object') a.rite = { path: '', rel: {} };
+  if (!a.rite.rel || typeof a.rite.rel !== 'object') a.rite.rel = {};
+  if (!BEAR_COATS[a.coat]) a.coat = 'brown';
+  return a;
+}
+function ascPathsFor(p) { return ASC_OF_CLASS[p.cls] || []; }
+function ascActive(p) { const a = p && p.asc; return a && a.on && ASC_PATHS[a.on] && ASC_PATHS[a.on].cls === p.cls && p.level >= ASC_LVL ? a.on : ''; }
+// may this ability be used now? (an Ascension ability: only on its own path, once it is active, at its level)
+function ascAbWhy(p, ab) {
+  if (!ab || !ab.asc) return '';
+  if (ab.type === 'passive') return `${ab.name} is a passive: it is always on while ${ASC_PATHS[ab.asc].name} is your active path.`;
+  if (ascActive(p) !== ab.asc) return `${ab.name} belongs to the ${ASC_PATHS[ab.asc].name} path. Make it your active path first (Ascension window, ${keyHint('ascend', 'N')}).`;
+  if (p.level < ab.lvl) return `${ab.name} unlocks at level ${ab.lvl}.`;
+  return '';
+}
+function keyHint(id, def) { try { const k = (binds()[id] || [])[0]; return k ? keyLabel(k, true) : def; } catch (e) { return def; } }
+// the passives as abilities too (their icon and text show in the buff bar, also in server play)
+for (const k in ASC_PATHS) { const P = ASC_PATHS[k], ps = P.passive; ABIL_BY_ID['asc_' + k] = Object.assign({ id: 'asc_' + k, type: 'passive', asc: k, lvl: ASC_LVL, school: 'Nature' }, ps); }
+// the passive is a buff that never runs out while its path is active (and goes when it is not)
+function ascPassiveSync(p) {
+  const on = ascActive(p), want = on ? 'asc_' + on : '';
+  let changed = false;
+  for (let i = p.buffs.length - 1; i >= 0; i--) { const b = p.buffs[i]; if (b.id.startsWith('asc_') && ASC_PATHS[b.id.slice(4)] && b.id !== want) { p.buffs.splice(i, 1); changed = true; } }
+  if (want) { const ex = p.buffs.find(b => b.id === want); if (ex) ex.t = ex.dur = 1e9; else { const ab = ABIL_BY_ID[want]; p.buffs.push({ id: want, name: ab.name, t: 1e9, dur: 1e9, mods: ab.mods, icon: ab, passive: true }); changed = true; } }
+  if (changed) { calcStats(p); UI.refreshBuffs(); }
+}
+// a path's bar: what it had last time, or the bar you have now with the path's abilities put in free slots
+function ascDefaultBar(p, path) {
+  const bar = p.bar.map(id => id && ABIL_BY_ID[id] && ABIL_BY_ID[id].asc ? null : id);
+  for (const ab of ASC_PATHS[path].abilities) if (p.level >= ab.lvl && !bar.includes(ab.id)) { const e = bar.slice(0, 19).indexOf(null); if (e >= 0) bar[e] = ab.id; }
+  return bar;
+}
+function ascSetBar(p, path) {
+  const a = ascOf(p), saved = a.bars[path];
+  p.bar = Array.isArray(saved) && saved.length === BAR_SIZE ? saved.map(id => id && ABIL_BY_ID[id] && (!ABIL_BY_ID[id].asc || ABIL_BY_ID[id].asc === path) ? id : null) : ascDefaultBar(p, path);
+  // abilities of this path that were not there yet (levelled up since): into free slots
+  for (const ab of ASC_PATHS[path].abilities) if (p.level >= ab.lvl && !p.bar.includes(ab.id) && !(a.seen && a.seen[ab.id])) { const e = p.bar.slice(0, 19).indexOf(null); if (e >= 0) p.bar[e] = ab.id; }
+  a.seen = a.seen || {}; for (const ab of ASC_PATHS[path].abilities) if (p.level >= ab.lvl) a.seen[ab.id] = 1;
+}
+
+// ---------- actions (run here in single play; checked and run by the game server in server play) ----------
+Object.assign(ACT_ARGS, { ascSwap: ['id'], ascStart: ['id'], ascPick: ['id'], ascTurnIn: [], ascRite: ['id'], ascRiteDone: [], ascCoat: ['id'], bearCmd: ['int'] });
+function ascNpcNear(p) { const map = G.map; if (!map || map.kind !== 'world') return null; for (const o of map.objects) if (o.type === 'npc' && o.role === 'ascend' && dist2(o.x, o.y, p.x, p.y) < 49) return o; return null; }
+function ascInCombat(p) { return (p.combatT || 0) < 5 || !!(p.bear && !p.bear.dead && p.bear.tgt && !p.bear.tgt.dead); }
+ACT.ascSwap = function (path) {
+  const p = P_, a = ascOf(p);
+  if (!ASC_PATHS[path] || !a.un.includes(path) || a.on === path) return;
+  if (p.level < ASC_LVL) return;
+  if (ascInCombat(p)) { log('You cannot change your path in combat.', '#ff9070'); ftext(p.x, p.y, 'In combat', '#ff8080', 13, 70); return; }
+  if (p.casting) p.casting = null;
+  if (a.on) a.bars[a.on] = p.bar.slice();
+  a.on = path; ascSetBar(p, path); a.bars[path] = p.bar.slice();
+  ascPassiveSync(p); bearSync(p);
+  log(`Your path is now ${ASC_PATHS[path].name}.`, ASC_PATHS[path].col); fx('puff', p.x, p.y, { dur: 0.6, col: ASC_PATHS[path].col }); sfx('levelup', 0.4);
+  UI.refreshSpells(); UI.refreshAbilityIcons && UI.refreshAbilityIcons(); if (UI.refreshAscend) UI.refreshAscend(); saveGame();
+};
+ACT.ascStart = function (path) {
+  const p = P_, a = ascOf(p);
+  if (!ascNpcNear(p) || p.level < ASC_LVL || !ASC_PATHS[path] || ASC_PATHS[path].cls !== p.cls || a.un.length || a.q.step >= 0) return;
+  a.q = { step: 0, pick: path, n: 0, rel: {}, wb: 0 };
+  log(`The Ascendant's trial begins: ${ASC_STEPS[0].name}.`, '#e8c070'); banner('Ascension', ASC_STEPS[0].name, '#e8c070');
+  if (UI.refreshAscend) UI.refreshAscend(); saveGame();
+};
+ACT.ascPick = function (path) { const p = P_, a = ascOf(p); if (a.un.length || a.q.step < 0 || !ASC_PATHS[path] || ASC_PATHS[path].cls !== p.cls) return; a.q.pick = path; if (UI.refreshAscend) UI.refreshAscend(); saveGame(); };
+// is a quest step done?
+function ascStepDone(p, i) {
+  const a = ascOf(p), S = ASC_STEPS[i], q = a.q; if (!S) return false;
+  if (S.kind === 'drops') return (q.n | 0) >= S.n;
+  if (S.kind === 'relics') return S.relics.every(r => q.rel[r]);
+  if (S.kind === 'wboss') return !!q.wb;
+  if (S.kind === 'offer') return haveFor(p, { needs: S.need }) && p.gold >= S.gold;
+  return false;
+}
+ACT.ascTurnIn = function () {
+  const p = P_, a = ascOf(p), q = a.q, i = q.step, S = ASC_STEPS[i];
+  if (!ascNpcNear(p) || !S || !ascStepDone(p, i)) return;
+  if (S.kind === 'offer') {
+    takeFor(p, { needs: S.need }); p.gold -= S.gold;
+    const path = q.pick; a.un.push(path); q.step = ASC_STEPS.length;
+    if (a.on) a.bars[a.on] = p.bar.slice();
+    a.on = path; ascSetBar(p, path); a.bars[path] = p.bar.slice(); ascPassiveSync(p); bearSync(p);
+    log(`You have ascended: ${ASC_PATHS[path].name}! Its abilities are on your bar and in your spellbook (${keyHint('spells', 'K')}).`, ASC_PATHS[path].col);
+    banner('Ascended', ASC_PATHS[path].name, ASC_PATHS[path].col); sfx('levelup', 0.9);
+    parts(p.x, p.y, ASC_PATHS[path].col, 60, { spd: 2.5, z0: 0, z1: 60, vz0: 80, vz1: 220, life: 1.4 });
+    if (typeof NET !== 'undefined' && NET.on && NET.sendChat) { /* (no announcement: the log and the banner say it) */ }
+    UI.refreshBag(); UI.refreshSpells(); UI.refreshAbilityIcons && UI.refreshAbilityIcons();
+  } else {
+    q.step = i + 1; const N = ASC_STEPS[q.step];
+    log(`${S.name}: done. Next: ${N.name}.`, '#e8c070'); banner('Ascension', N.name, '#e8c070'); sfx('questdone' in SOUNDS ? 'questdone' : 'levelup', 0.6);
+  }
+  if (UI.refreshAscend) UI.refreshAscend(); saveGame();
+};
+// the Rites: a further path
+ACT.ascRite = function (path) {
+  const p = P_, a = ascOf(p);
+  if (!ascNpcNear(p) || !a.un.length || !ASC_PATHS[path] || ASC_PATHS[path].cls !== p.cls || a.un.includes(path)) return;
+  if (a.rite.path === path) return;
+  a.rite = { path, rel: a.rite.path ? a.rite.rel : {} }; // (changing which path: the relics already found are kept)
+  log(`The Rite of the ${ASC_PATHS[path].name} begins: bring the four relics, the materials and the gold.`, ASC_PATHS[path].col);
+  if (UI.refreshAscend) UI.refreshAscend(); saveGame();
+};
+function ascRiteReady(p) { const a = ascOf(p), R = a.rite; return !!R.path && ASC_RITE.relics.every(r => R.rel[r]) && haveFor(p, { needs: ASC_RITE.need }) && p.gold >= ASC_RITE.gold; }
+ACT.ascRiteDone = function () {
+  const p = P_, a = ascOf(p), path = a.rite.path;
+  if (!ascNpcNear(p) || !path || a.un.includes(path) || !ascRiteReady(p)) return;
+  takeFor(p, { needs: ASC_RITE.need }); p.gold -= ASC_RITE.gold;
+  a.un.push(path); a.rite = { path: '', rel: {} };
+  log(`The Rite is complete: ${ASC_PATHS[path].name} is yours. Swap paths in the Ascension window (${keyHint('ascend', 'N')}), out of combat.`, ASC_PATHS[path].col);
+  banner('Ascended', ASC_PATHS[path].name, ASC_PATHS[path].col); sfx('levelup', 0.9);
+  UI.refreshBag(); if (UI.refreshAscend) UI.refreshAscend(); saveGame();
+};
+ACT.ascCoat = function (id) { const p = P_, a = ascOf(p); if (!BEAR_COATS[id] || !bearCoatOwned(p, id)) return; a.coat = id; if (p.bear) p.bear.coat = id; if (UI.refreshAscend) UI.refreshAscend(); saveGame(); };
+function bearCoatOwned(p, id) { if (id === 'brown') return true; if (id === 'infernal') return p.cls === 'hunter' && !!(p.tower && p.tower.best >= TOWER_FLOORS); return false; }
+const ascSwap = makeRemote('ascSwap'), ascStart = makeRemote('ascStart'), ascPick = makeRemote('ascPick'), ascTurnIn = makeRemote('ascTurnIn'), ascRite = makeRemote('ascRite'), ascRiteDone = makeRemote('ascRiteDone'), ascCoat = makeRemote('ascCoat'), bearCmd = makeRemote('bearCmd');
+
+// ---------- quest items: shared drops ----------
+// Everyone who fought the monster rolls on their own (and party members close by), so nobody takes anybody's drop.
+function ascFighters(m) {
+  const out = new Set();
+  if (m.threat) for (const who of m.threat.keys()) { const q = who && who.isBear ? who.owner : who; if (q && (q === P_ || q.isPlayer || q.coopP) && !q.bot && q.cls) out.add(q); }
+  if (P_ && !(typeof SRV !== 'undefined' && SRV.inst)) out.add(P_); // (single play: you)
+  if (typeof SRV !== 'undefined' && SRV.inst && SRV.partyMatesNear) for (const q of [...out]) for (const r of SRV.partyMatesNear(q, m)) out.add(r);
+  return [...out];
+}
+function ascQuestKill(m) {
+  const p = P_; if (!p || p.level < ASC_LVL || !ASC_OF_CLASS[p.cls]) return;
+  const a = ascOf(p), q = a.q, S = ASC_STEPS[q.step], bossName = m.sp && m.sp.boss && m.sp.boss.name;
+  if (S && S.kind === 'drops' && (q.n | 0) < S.n && (m.zone === S.zone || (G.map && G.map.kind === 'world' && G.curZone === S.zone)) && !m.add && Math.random() < S.chance * (m.boss || m.named ? 4 : 1)) {
+    q.n = (q.n | 0) + 1; log(`You receive a ${S.item} (${q.n}/${S.n}).`, S.col); ftext(p.x, p.y, `${S.item} ${q.n}/${S.n}`, S.col, 13, 80); sfx('pickup' in SOUNDS ? 'pickup' : 'coin', 0.5);
+    if (q.n >= S.n) log(`You have all ${S.n} ${S.item}s. Return to the Ascendant in Cinderhallow.`, '#ffd060');
+  }
+  if (bossName) for (const [rk, R] of Object.entries(ASC_RELICS)) {
+    if (R.boss !== bossName) continue;
+    const forQuest = S && S.kind === 'relics' && S.relics.includes(rk) && !q.rel[rk], forRite = a.rite.path && !a.rite.rel[rk];
+    if (!forQuest && !forRite) continue;
+    if (forQuest) q.rel[rk] = 1; if (forRite) a.rite.rel[rk] = 1;
+    log(`You receive ${R.name}.`, R.col); banner('Relic', R.name, R.col); sfx('rareloot' in SOUNDS ? 'rareloot' : 'levelup', 0.6);
+  }
+  if (S && S.kind === 'wboss' && !q.wb && m.sp && m.sp.boss && m.sp.boss.world && (m.zone === S.zone || (WORLD_BOSSES[S.zone] && WORLD_BOSSES[S.zone].name === bossName))) {
+    q.wb = 1; log(`${bossName} has fallen. Return to the Ascendant in Cinderhallow.`, '#ffd060');
+  }
+  if (UI.refreshAscend) UI.refreshAscend();
+}
+{ const k0 = killMonster; killMonster = function (m) {
+  const who = m && !m.dead ? ascFighters(m) : [];
+  try { return k0.apply(this, arguments); }
+  finally { for (const q of who) { try { withPlayer(q, () => ascQuestKill(m)); } catch (e) { } } }
+}; }
+
+// ---------- using the abilities ----------
+{ const ua0 = useAbility; useAbility = function (i) {
+  const p = P_, ab = p && barAb(p, i);
+  if (ab && ab.asc) { const why = ascAbWhy(p, ab); if (why) { if (!(p._ascWhyT > G.time)) { p._ascWhyT = G.time + 1.5; log(why, '#ff9070'); } return; } }
+  return ua0.apply(this, arguments);
+}; }
+{ const nt0 = abNeedsTarget; abNeedsTarget = function (ab) { if (ab && ab.type === 'asc') return !!ab.needT; return nt0(ab); }; }
+{ const ar0 = abilityRange; abilityRange = function (ab) { if (ab && ab.asc && ab.range) return ab.range; return ar0(ab); }; }
+for (const id of ['ww_rend', 'ss_headshot', 'ps_volley']) ABIL_BY_ID[id].needT = true;
+// the abilities with their own handling (type 'asc')
+const ASC_CAST = {
+  ww_call(ab) {
+    const p = P_; let B = p.bear;
+    if (!B) { bearSync(p); B = p.bear; }
+    if (!B) return;
+    if (B.dead) { B.dead = false; B.hp = B.maxHp * 0.6; B.reviveT = 0; log('Your bear answers the call.', '#c8e090'); }
+    else { B.hp = Math.min(B.maxHp, B.hp + B.maxHp * 0.25); }
+    const s = bearSpot(p, G.map); fx('puff', B.x, B.y, { dur: 0.5, col: '#a89070' }); B.x = s.x; B.y = s.y; B.path = null; B._np = null; B.tgt = null; B.mode = 'follow';
+    fx('puff', B.x, B.y, { dur: 0.6, col: '#c8e090' }); G.effects.push({ kind: 'ascfx', fx: 'fx_roar', x: B.x, y: B.y, t: 0, dur: 0.6, col: '#c8e090' }); sfx('heal' in SOUNDS ? 'heal' : 'levelup', 0.5);
+  },
+  ww_mend(ab) {
+    const B = P_.bear; if (!B || B.dead) { log('Your bear is not here to mend.', '#ff9070'); return; }
+    B.hotT = ab.dur; B.hot = ab.hot / ab.dur; ftext(B.x, B.y, 'Mossmend', '#80e080', 13, 70); G.effects.push({ kind: 'ascfx', fx: 'fx_mend', x: B.x, y: B.y, t: 0, dur: 1.4, col: '#80e080', fade: true });
+  },
+  ww_rend(ab) {
+    const p = P_, t = p.target; if (!t || t.dead) return;
+    G.projs.push({ x: p.x, y: p.y, z: 26, tgt: t, spd: 16, col: ab.color, size: 3, arrow: true, ab: { mult: ab.mult, id: 'ww_rend' }, hit: new Set(), hitSnd: 'arrowhit' });
+    const B = p.bear; if (!B || B.dead) return;
+    B.mode = 'attack'; B.tgt = t;
+    // the bear leaps to the target and rends it
+    const d = Math.hypot(t.x - B.x, t.y - B.y);
+    if (d > BEAR.reach + 0.5) { const k = Math.max(0, (d - 1.2) / d), nx = B.x + (t.x - B.x) * k, ny = B.y + (t.y - B.y) * k; if (!G.map.blocked(nx, ny)) { G.effects.push({ kind: 'beam', x: B.x, y: B.y, x2: nx, y2: ny, t: 0, dur: 0.25, col: '#e05040' }); B.x = nx; B.y = ny; B.path = null; B._np = null; } }
+    bearAct(B, 'maul'); bearStrike(B, t, ab.bearMult, { col: '#ff7060' }); G.effects.push({ kind: 'ascfx', fx: 'fx_claw', x: t.x, y: t.y, t: 0, dur: 0.4, col: '#ff5040', add: true });
+    if (!t.dead) { addDot(t, { mult: ab.bleed.mult, dur: ab.bleed.dur, every: ab.bleed.every, color: '#c03020' }); ftext(t.x, t.y, 'Rent', '#ff6050', 13, (t.sprite ? t.sprite.h : 40) + 20); }
+  },
+  ww_roar(ab) {
+    const p = P_; addBuff({ id: ab.id, name: ab.name, dur: ab.dur, mods: ab.mods, icon: ab });
+    const B = p.bear; if (!B || B.dead) return;
+    B.roarT = ab.dur; bearAct(B, 'roar'); bearTaunt(B, ab.taunt);
+  },
+  ww_bond(ab) { addBuff({ id: ab.id, name: ab.name, dur: ab.dur, mods: { bond: ab.share }, icon: ab }); },
+  ww_fury(ab) {
+    const B = P_.bear; if (!B || B.dead) { log('Your bear is not here.', '#ff9070'); return; }
+    B.furyT = ab.dur; bearAct(B, 'roar'); ftext(B.x, B.y, 'Frenzy!', '#ff7040', 16, 80); parts(B.x, B.y, '#ff7040', 30, { spd: 2, z0: 0, z1: 50, vz0: 40, vz1: 140 });
+  },
+  ps_smoke(ab) {
+    const p = P_;
+    for (const m of enemiesNear(p.x, p.y, ab.radius)) { m.weakT = ab.weakDur; m.weakPct = ab.weak; ftext(m.x, m.y, 'Blinded', '#c0c0c8', 12, (m.sprite ? m.sprite.h : 40) + 20); }
+    for (const m of G.monsters) if (!m.dead && m.state === 'chase' && dist2(m.x, m.y, p.x, p.y) < 144 && (!m.threat || !m.threat.size || m.threat.has(p) || monTarget(m) === p)) { m.state = 'return'; m.path = null; if (m.threat) m.threat.delete(p); }
+    p.stealthT = ab.stealth; p.target = null; p.attacking = false;
+    addBuff({ id: ab.id, name: ab.name, dur: ab.stealth, mods: { stealth: 1 }, icon: ab });
+    G.effects.push({ kind: 'ascfx', fx: 'fx_smoke', x: p.x, y: p.y, t: 0, dur: 1.6, col: '#8a8a90' });
+    sfx('vanish' in SOUNDS ? 'vanish' : 'puff' in SOUNDS ? 'puff' : 'shatter', 0.5);
+  },
+  ps_caltrops(ab) {
+    const p = P_; let gx = G.mouse.wx, gy = G.mouse.wy; const d = Math.hypot(gx - p.x, gy - p.y);
+    if (d > ab.range) { gx = p.x + (gx - p.x) / d * ab.range; gy = p.y + (gy - p.y) / d * ab.range; }
+    G.zonesFx.push({ x: gx, y: gy, r: ab.radius / 2, ticks: ab.dur / ab.tick, interval: ab.tick, acc: ab.tick * 0.8, mult: ab.mult, col: ab.color, t: 0, kind: 'ps_caltrops', slow: ab.slow });
+    for (let k = 0; k < 18; k++) parts(gx + rr(-1.2, 1.2), gy + rr(-1.2, 1.2), '#c0c8d0', 1, { z0: 0, z1: 4, vz0: 0, vz1: 10, life: 0.6 });
+    face(p, gx - p.x, gy - p.y); setAct(p, 'shoot', 0.3);
+  },
+  ps_volley(ab) {
+    const p = P_, t = p.target; if (!t || t.dead) return;
+    const dx = p.x - t.x, dy = p.y - t.y, d = Math.hypot(dx, dy) || 1;
+    let lx = p.x, ly = p.y; for (let s = 1; s <= 24; s++) { const x = p.x + dx / d * ab.back * s / 24, y = p.y + dy / d * ab.back * s / 24; if (G.map.blocked(x, y)) break; lx = x; ly = y; }
+    G.effects.push({ kind: 'beam', x: p.x, y: p.y, x2: lx, y2: ly, t: 0, dur: 0.25, col: '#ffffff' }); fx('puff', p.x, p.y, { dur: 0.5, col: '#a89070' });
+    p.x = lx; p.y = ly; p.path = null; face(p, t.x - p.x, t.y - p.y);
+    for (let k = 0; k < ab.shots; k++) G.timers.push({ t: 0.1 + k * 0.14, fn: () => { const tg = t && !t.dead ? t : null; if (!tg) return; setAct(P_, 'shoot', 0.2); sfx('bow', 0.5); G.projs.push({ x: P_.x, y: P_.y, z: 26, tgt: tg, spd: 17, col: ab.color, size: 3, arrow: true, ab: { mult: ab.mult }, hit: new Set(), hitSnd: 'arrowhit' }); } });
+  },
+  ss_headshot(ab) {
+    const p = P_, t = p.target; if (!t || t.dead) return;
+    const ex = t.hp <= t.maxHp * ab.exec;
+    G.projs.push({ x: p.x, y: p.y, z: 26, tgt: t, spd: 22, col: ab.color, size: 3, arrow: true, ab: { mult: ex ? ab.execMult : ab.mult, true: true, id: 'ss_headshot' }, hit: new Set(), hitSnd: 'crit' in SOUNDS ? 'crit' : 'arrowhit' });
+    if (ex) ftext(t.x, t.y, 'Execute', '#ffffff', 14, (t.sprite ? t.sprite.h : 40) + 26);
+    p.attacking = true;
+  },
+};
+{ const ca0 = castAbility; castAbility = function (ab) {
+  if (ab && ab.type === 'asc' && ASC_CAST[ab.id]) {
+    const p = P_; if (p.cls === 'hunter' && ab.bow) rangerWeaponFor(ab); p.critCat = hitCat(ab);
+    if (p.target && abNeedsTarget(ab)) face(p, p.target.x - p.x, p.target.y - p.y);
+    setAct(p, ab.bow ? 'shoot' : 'cast', 0.4);
+    if (ab.bow || ab.mult) gearWear(p, 'attack');
+    ASC_CAST[ab.id](ab); P_.combatT = ab.mult || ab.bearMult ? 0 : P_.combatT;
+    return;
+  }
+  if (ab && ab.id === 'ss_ruin') { const p = P_; let gx = G.mouse.wx, gy = G.mouse.wy; const d = Math.hypot(gx - p.x, gy - p.y); if (d > ab.range) { gx = p.x + (gx - p.x) / d * ab.range; gy = p.y + (gy - p.y) / d * ab.range; } G.effects.push({ kind: 'ascfx', fx: 'fx_rain', x: gx, y: gy, t: -0.45, dur: 1.5, col: '#ffb060' }); }
+  return ca0.apply(this, arguments);
+}; }
+// Shared Hide: part of the damage you take goes to your bear
+{ const hp0 = hurtPlayer; hurtPlayer = function (amt, src) {
+  const p = P_, b = p && !p.dead && p.buffs.find(x => x.mods && x.mods.bond), B = p && p.bear;
+  if (b && B && !B.dead && amt > 0 && !p.buffs.some(x => x.mods.immune)) { const k = b.mods.bond; bearHurt(B, amt * k, src, true); return hp0.call(this, amt * (1 - k), src); }
+  return hp0.apply(this, arguments);
+}; }
+
+// ---------- the bear ----------
+// p.bear: { isBear, owner, x, y, hp, maxHp, dead, mode: 'follow'|'stay'|'attack', tgt, cds, act, ... } — on the game
+// server it lives there (and is sent to the players who see it); in single play, here.
+function bearWanted(p) { return !!p && ascActive(p) === 'wildwarden' && !p.dead && !(G.map && (G.map.kind === 'arena' || G.map.kind === 'fgame')); } // (not in the Arena or the Gala's games)
+function bearSpot(p, map) {
+  const f = p.facing || 1;
+  for (const [ox, oy] of [[-0.9 * f, 0.8], [0.8, 0.9], [-0.9, -0.8], [1.1, 0], [0, 1.1], [-1.1, 0], [0, -1.1]]) { const x = p.x + ox, y = p.y + oy; if (map && !map.blocked(x, y)) return { x, y }; }
+  return { x: p.x, y: p.y };
+}
+function bearMaxHp(p) { return Math.max(50, Math.round(p.st.maxHp * BEAR.hp)); }
+function bearSync(p) {
+  if (!bearWanted(p)) { if (p.bear) bearGone(p.bear); p.bear = null; return null; }
+  if (!p.bear) { const s = bearSpot(p, G.map); p.bear = { isBear: true, owner: p, name: 'Bear', x: s.x, y: s.y, hp: bearMaxHp(p), maxHp: bearMaxHp(p), dead: false, mode: 'follow', tgt: null, cds: {}, act: null, dir: 2, facing: 1, swT: 0.6, reviveT: 0, lvl: p.level, map: G.map, mons: G.monsters, coat: ascOf(p).coat, moveSpd: 0 }; }
+  return p.bear;
+}
+// the bear leaves (path changed, map changed, the owner left): monsters forget it
+function bearGone(B) { for (const L of [B.mons, G.monsters]) if (L) for (const m of L) if (m.threat && m.threat.has(B)) m.threat.delete(B); B.tgt = null; }
+function bearAct(B, kind) { B.act = { kind, t: 0, dur: kind === 'maul' ? 0.9 : kind === 'roar' ? 1.0 : 0.6 }; }
+function bearFace(B, dx, dy) { if (Math.abs(dx) + Math.abs(dy) > 1e-4) B.dir = petDirOf(dx, dy, B.dir); }
+// the bear's damage: from its owner's weapon and power (as if they shot), and its own boosts
+function bearStrike(B, m, mult, o = {}) {
+  if (!m || m.dead) return;
+  const k = (B.furyT > 0 ? 1.25 : 1) * (B.roarT > 0 ? 1.15 : 1);
+  withPlayer(B.owner, () => {
+    // (the owner's power and gear, but not the Wildwarden's own lower damage, and the Roar only once)
+    const p = P_, keep = p.buffs; p.buffs = keep.filter(b => b.id !== 'asc_wildwarden' && b.id !== 'ww_roar');
+    let h; try { h = playerHit(mult * k, { cat: 'ranged', tl: m.lvl }); } finally { p.buffs = keep; }
+    hurtMonster(m, h.dmg, { crit: h.crit, col: o.col || (h.crit ? '#ffc860' : '#e8d0b0'), pet: B });
+    sfx(h.crit ? 'crit' : 'mhit', 0.5, m.x, m.y);
+    if (P_) P_.combatT = 0;
+  });
+}
+function bearTaunt(B, r) {
+  let top = 0; const L = enemiesNear(B.x, B.y, r);
+  for (const m of L) { if (m.threat) for (const v of m.threat.values()) top = Math.max(top, v); }
+  for (const m of L) { m.threat = m.threat || new Map(); m.threat.set(B, top * 1.5 + 100); if (m.state !== 'chase') aggro(m); ftext(m.x, m.y, 'Taunted', '#d8a050', 11, (m.sprite ? m.sprite.h : 40) + 16); }
+  sfx('roar' in SOUNDS ? 'roar' : 'telegraph', 0.6, B.x, B.y); G.effects.push({ kind: 'ascfx', fx: 'fx_roar', x: B.x, y: B.y, t: 0, dur: 0.7, col: '#d8a050' });
+}
+function bearHurt(B, dmg, src, raw) {
+  if (!B || B.dead) return;
+  let amt = dmg;
+  if (!raw) { amt *= 1 - BEAR.armor; if (src && src.lvl > B.lvl) amt *= 1 + Math.min(1, (src.lvl - B.lvl) * 0.06); if (src && src.weakT > 0) amt *= 1 - (src.weakPct || 0); }
+  if (B.hibT > 0) amt *= 0.3;
+  amt = Math.max(1, Math.round(amt)); B.hp -= amt; B.hurtT = 0;
+  if (SETTINGS.dmgNums) ftext(B.x, B.y, '-' + amt, '#ff9a80', 12, 80);
+  if (B.hp <= 0) bearDie(B);
+}
+function bearDie(B) {
+  B.dead = true; B.hp = 0; B.reviveT = BEAR.revive; B.act = null; B.tgt = null; B.hibT = 0; B.furyT = 0; B.hotT = 0;
+  bearGone(B);
+  withPlayer(B.owner, () => log(`Your bear has fallen. It rises again in ${BEAR.revive} sec, or now with ${ABIL_BY_ID.ww_call.name}.`, '#ff8060'));
+}
+{ const bh0 = botHurt; botHurt = function (b, dmg, src) { if (b && b.isBear) return bearHurt(b, dmg, src); return bh0.apply(this, arguments); }; }
+// commands (the bear's bar): 0 attack, 1 follow/stay, 2 claw, 3 pounce, 4 bellow, 5 hunker down
+ACT.bearCmd = function (i) {
+  const p = P_, B = p.bear, C = BEAR_CMDS[i]; if (!C || !B) return;
+  if (B.dead) { if (!(p._bearWhyT > G.time)) { p._bearWhyT = G.time + 1; log(`Your bear has fallen. ${ABIL_BY_ID.ww_call.name} calls it back.`, '#ff9070'); } return; }
+  if (C.cd && (B.cds[C.id] || 0) > 0) return;
+  const t = p.target && !p.target.dead && G.monsters.includes(p.target) ? p.target : null;
+  if (C.id === 'attack') { if (!t) { ftext(p.x, p.y, 'No target selected', '#ff8080', 13, 70); return; } B.mode = 'attack'; B.tgt = t; B.hibT = 0; ftext(B.x, B.y, 'Attack!', '#e06050', 12, 80); return; }
+  if (C.id === 'follow') { if (B.mode === 'stay') { B.mode = 'follow'; B.tgt = null; ftext(B.x, B.y, 'Follow', '#c8e090', 12, 80); } else { B.mode = 'stay'; B.tgt = null; B.stay = { x: B.x, y: B.y }; B.path = null; ftext(B.x, B.y, 'Stay', '#c8e090', 12, 80); } return; }
+  if (B.hibT > 0 && C.id !== 'hib') return;
+  if (C.id === 'swipe' || C.id === 'maul') {
+    const m = (B.tgt && !B.tgt.dead ? B.tgt : null) || t; if (!m) { ftext(p.x, p.y, 'No target selected', '#ff8080', 13, 70); return; }
+    if (Math.hypot(m.x - B.x, m.y - B.y) > BEAR.reach + (m.def && m.def.size ? m.def.size * 0.3 : 0) + 0.4) { B.mode = 'attack'; B.tgt = m; B.queued = C.id; return; } // (it goes there and does it on arrival)
+    bearDo(B, C.id, m); return;
+  }
+  if (C.id === 'roar') { B.cds.roar = C.cd; bearAct(B, 'roar'); bearTaunt(B, C.radius); return; }
+  if (C.id === 'hib') { B.cds.hib = C.cd; B.hibT = C.dur; B.act = null; ftext(B.x, B.y, 'Hunker Down', '#a0b0c0', 12, 80); return; }
+};
+function bearDo(B, id, m) {
+  const C = BEAR_CMDS.find(c => c.id === id);
+  bearFace(B, m.x - B.x, m.y - B.y);
+  if (id === 'swipe') {
+    B.cds.swipe = C.cd / (B.furyT > 0 ? 1.4 : 1); B.swT = B.cds.swipe; bearAct(B, 'swipe');
+    if (B.furyT > 0) { for (const e of enemiesNear(B.x, B.y, BEAR.reach + 0.6)) bearStrike(B, e, C.mult); } else bearStrike(B, m, C.mult);
+    G.effects.push({ kind: 'ascfx', fx: 'fx_claw', x: m.x, y: m.y, t: 0, dur: 0.35, col: '#ffd0b0', add: true });
+  } else if (id === 'maul') {
+    B.cds.maul = C.cd; bearAct(B, 'maul');
+    G.timers.push({ t: 0.45, owner: B.owner, fn: () => { if (B.dead || m.dead) return; bearStrike(B, m, C.mult, { col: '#ff8060' }); if (!m.boss && !m.dead) { m.stun = C.stun; ftext(m.x, m.y, 'Stunned', '#ffe080', 12, 50); } G.effects.push({ kind: 'ascfx', fx: 'fx_claw', x: m.x, y: m.y, t: 0, dur: 0.4, col: '#ff8060', add: true }); } });
+  }
+}
+// every tick (inside the owner's update): follow, fight, recover
+function bearTick(p, dt) {
+  if (typeof PLAY !== 'undefined' && PLAY.on) return; // (server play: the server runs the bear)
+  const B = bearSync(p); if (!B) return;
+  const map = G.map;
+  // the owner went to another map (a dungeon, town...) or far away: the bear comes along, forgotten by the old monsters
+  if (B.map !== map || Math.hypot(B.x - p.x, B.y - p.y) > 25) { bearGone(B); const s = bearSpot(p, map); B.x = s.x; B.y = s.y; B.map = map; B.mons = G.monsters; B.path = null; B._np = null; B.mode = B.mode === 'stay' ? 'follow' : B.mode; }
+  B.lvl = p.level; B.m = NET.mapKey(); B.coat = ascOf(p).coat;
+  { const mh = bearMaxHp(p); if (mh !== B.maxHp) { B.hp = B.maxHp > 0 ? B.hp / B.maxHp * mh : mh; B.maxHp = mh; } }
+  for (const k in B.cds) if (B.cds[k] > 0) B.cds[k] -= dt;
+  if (B.act) { B.act.t += dt; if (B.act.t >= B.act.dur) B.act = null; }
+  if (B.dead) { B.reviveT -= dt; if (B.reviveT <= 0) { const s = bearSpot(p, map); B.dead = false; B.hp = B.maxHp * 0.5; B.x = s.x; B.y = s.y; B.mode = 'follow'; B.tgt = null; fx('puff', B.x, B.y, { dur: 0.6, col: '#c8e090' }); } return; }
+  for (const k of ['furyT', 'roarT', 'hibT']) if (B[k] > 0) B[k] -= dt;
+  if (B.hotT > 0) { B.hotT -= dt; B.hp = Math.min(B.maxHp, B.hp + B.maxHp * B.hot * dt); }
+  if (B.hibT > 0) { B.hp = Math.min(B.maxHp, B.hp + B.maxHp * 0.2 / BEAR_CMDS[5].dur * dt); B.moveSpd = 0; return; }
+  B.hurtT = (B.hurtT || 0) + dt;
+  if (B.hurtT > 6 && !(p.combatT < 5)) B.hp = Math.min(B.maxHp, B.hp + B.maxHp * 0.04 * dt); // (out of a fight it licks its wounds)
+  // who to fight
+  if (B.tgt && (B.tgt.dead || !G.monsters.includes(B.tgt) || Math.hypot(B.tgt.x - p.x, B.tgt.y - p.y) > 30)) { B.tgt = null; if (B.mode === 'attack') B.mode = 'follow'; B.queued = null; }
+  if (!B.tgt && B.mode !== 'stay') {
+    // what fights its owner or itself (nearest first), or what the owner is shooting at
+    let best = null, bd = 1e9;
+    for (const m of G.monsters) {
+      if (m.dead || m.state !== 'chase' || !(m.threat && (m.threat.has(p) || m.threat.has(B)))) continue;
+      const d = dist2(m.x, m.y, B.x, B.y); if (d < bd && d < 196) { bd = d; best = m; }
+    }
+    if (!best && p.attacking && p.target && !p.target.dead && p.target.state === 'chase' && dist2(p.target.x, p.target.y, p.x, p.y) < 256) best = p.target;
+    B.tgt = best;
+  }
+  if (!B.tgt && B.mode === 'stay') { for (const m of G.monsters) if (!m.dead && m.state === 'chase' && m.threat && m.threat.has(B) && dist2(m.x, m.y, B.x, B.y) < 16) { B.tgt = m; break; } }
+  const spd = BEAR.spd * (B.furyT > 0 ? 1.15 : 1); const x0 = B.x, y0 = B.y;
+  if (B.tgt) {
+    const m = B.tgt, reach = BEAR.reach + (m.def && m.def.size ? m.def.size * 0.3 : 0), d = Math.hypot(m.x - B.x, m.y - B.y);
+    if (d > reach) navTo(B, m.x, m.y, spd * 1.15, dt, map, 1200);
+    else {
+      bearFace(B, m.x - B.x, m.y - B.y);
+      if (B.queued && !((B.cds[B.queued] || 0) > 0)) { const q = B.queued; B.queued = null; bearDo(B, q, m); }
+      B.swT -= dt * (B.furyT > 0 ? 1.4 : 1);
+      if (B.swT <= 0 && !B.act && !((B.cds.swipe || 0) > 0)) bearDo(B, 'swipe', m);
+    }
+  } else if (B.mode === 'stay' && B.stay) {
+    if (Math.hypot(B.stay.x - B.x, B.stay.y - B.y) > 0.4) navTo(B, B.stay.x, B.stay.y, spd, dt, map, 800);
+  } else {
+    // follow: a little behind and to the side of the owner
+    const d = Math.hypot(p.x - B.x, p.y - B.y);
+    if (d > 2.4 || (d > 1.6 && p.moving)) { const s = bearSpot(p, map); navTo(B, s.x, s.y, d > 6 ? spd * 1.5 : spd, dt, map, 800); }
+  }
+  const mv = Math.hypot(B.x - x0, B.y - y0); B.moveSpd = dt > 0 ? mv / dt : 0;
+  if (mv > 1e-3 && !B.act) bearFace(B, B.x - x0, B.y - y0);
+}
+{ const up0 = updatePlayer; updatePlayer = function (dt) {
+  const r = up0.apply(this, arguments); const p = P_;
+  if (p && p.cls && p.level >= ASC_LVL && (p.asc || ASC_OF_CLASS[p.cls])) {
+    ascOf(p); ascPassiveSync(p);
+    try { bearTick(p, dt); } catch (e) { console.warn('bear', e); }
+  } else if (p && p.bear) { bearGone(p.bear); p.bear = null; }
+  return r;
+}; }
+
+// ===== Ascension: the windows, the bear's command bar, and drawing the bear (logic: 08zh_ascend.js) =====
+
+// ---------- the bears to draw: mine (single play), or what the server sends (server play) ----------
+const BEARNET = { L: new Map(), t: 0,
+  set(list) {
+    const seen = new Set();
+    for (const e of list) {
+      const [own, x, y, dir, act, actT, hp, dead, hib, coat, mine, mode, cds, fury] = e; seen.add(own);
+      let B = this.L.get(own); if (!B) { B = { owner: own, x, y, dx: x, dy: y, ph: 0 }; this.L.set(own, B); }
+      if (Math.hypot(x - B.x, y - B.y) > 6) { B.dx = x; B.dy = y; }
+      Object.assign(B, { x, y, dir, act: act ? { kind: act, t: actT, dur: act === 'maul' ? 0.9 : act === 'roar' ? 1.0 : 0.6 } : null, hpPct: hp, dead: !!dead, hibT: hib ? 1 : 0, coat: coat === 1 ? 'infernal' : 'brown', mine: !!mine, mode: mode === 1 ? 'stay' : mode === 2 ? 'attack' : 'follow', cds: cds || {}, furyT: fury ? 1 : 0, seen: G.time });
+    }
+    for (const k of [...this.L.keys()]) if (!seen.has(k)) this.L.delete(k);
+  },
+  mine() { for (const B of this.L.values()) if (B.mine) return B; return null; },
+};
+{ const ap0 = PLAY.apply; PLAY.apply = function (s) { const r = ap0.apply(this, arguments); if (s && s.t === 's' || s && s.bz !== undefined) BEARNET.set(s.bz || []); return r; }; }
+// a path swap done by the server: the bar of the new path, as the server has it
+{ const ac0 = PLAY.applyChar; PLAY.applyChar = function (text) {
+  const p = P_, was = p && p.asc ? p.asc.on : undefined; const r = ac0.apply(this, arguments);
+  if (p && p.asc && was !== undefined && p.asc.on !== was && p.asc.bars && Array.isArray(p.asc.bars[p.asc.on])) { p.bar = p.asc.bars[p.asc.on].slice(); UI.refreshAbilityIcons(); UI.refreshSpells(); }
+  if (UI.open_.ascend) UI.refreshAscend(); return r;
+}; }
+function bearsToDraw() {
+  const out = [];
+  if (typeof PLAY !== 'undefined' && PLAY.on) { for (const B of BEARNET.L.values()) out.push(B); }
+  else if (P_ && P_.bear) { const B = P_.bear; B.mine = true; B.hpPct = Math.round(B.hp / B.maxHp * 100); out.push(B); }
+  return out;
+}
+function bearPose(B, dt) {
+  const tag = (BEAR_COATS[B.coat] || BEAR_COATS.brown).tag, d = B.dir | 0;
+  if (B.dead || B.hibT > 0) return ['rest', 0];
+  if (B.act) { const n = B.act.kind === 'roar' ? 5 : 6, k = Math.min(n - 1, Math.floor(B.act.t / B.act.dur * n)); return [B.act.kind, k]; }
+  const spd = B.drawSpd || 0;
+  // (one walk cycle carries the bear 0.85 tiles, one gallop stride 1.95: the frames follow the ground covered, so the paws do not slide)
+  if (spd > 0.35) { const run = spd > 3.0; B.ph = (B.ph || 0) + dt * spd / (run ? 1.95 : 0.85) * (run ? 6 : 8); return [run ? 'run' : 'walk', Math.floor(B.ph) % (run ? 6 : 8)]; }
+  B.ph = 0; return ['idle', Math.floor(G.time / 0.5) % 4];
+}
+// the bear's pictures: one file per coat, fetched the first time such a bear is in view
+const BEARART = {};
+function bearArt(tag) {
+  if (BEARART[tag] === 'ok') return true;
+  if (!BEARART[tag] && WA.ready) {
+    BEARART[tag] = 'loading';
+    Promise.all([fetch('spr/' + tag + '.json?v=1').then(r => r.json()), loadImg('spr/' + tag + '.webp?v=1')]).then(([J, img]) => {
+      if (tag === 'bear') WA.propImg14 = img; else WA.propImg15 = img;
+      for (const k in J.props) WA.props[k] = J.props[k]; WA.bearPaws = Object.assign(WA.bearPaws || {}, J.paws || {}); BEARART[tag] = 'ok';
+    }).catch(e => { console.warn('bear art failed', e); BEARART[tag] = 'fail'; setTimeout(() => { BEARART[tag] = null; }, 30000); });
+  }
+  return false;
+}
+// the bear among the things drawn in depth order (with the pets)
+{ const ph0 = petsHere; petsHere = function (map) {
+  const out = ph0.apply(this, arguments);
+  if (!map || G.mode === 'title' || !P_) return out;
+  const dt = Math.max(0, Math.min(0.1, G.time - (BEARNET.t || G.time))); BEARNET.t = G.time;
+  for (const B of bearsToDraw()) {
+    // where to draw: eased toward the bear's place (server play: between updates)
+    if (B.dx === undefined) { B.dx = B.x; B.dy = B.y; }
+    const k = Math.min(1, dt * 12), ox = B.dx, oy = B.dy; B.dx += (B.x - B.dx) * k; B.dy += (B.y - B.dy) * k;
+    const sp = dt > 0 ? Math.hypot(B.dx - ox, B.dy - oy) / dt : 0; B.drawSpd = (B.drawSpd || 0) * 0.8 + sp * 0.2;
+    if (typeof PLAY !== 'undefined' && PLAY.on && B.act) B.act.t += dt;
+    const [pose, f] = bearPose(B, dt), tag = (BEAR_COATS[B.coat] || BEAR_COATS.brown).tag;
+    if (!bearArt(tag)) continue; // (its pictures are still on the way)
+    out.push({ x: B.dx, y: B.dy, z: 0, sc: 1, key: 'bear_' + tag + '_' + pose + '_' + (B.dir | 0), f, bear: B, tag, pose });
+  }
+  return out;
+}; }
+{ const dw0 = drawWild; drawWild = function (o) {
+  if (!o.bear) return dw0.apply(this, arguments);
+  const B = o.bear, sp = propSprite(o.key, o.f); if (!sp) return;
+  const s = toScreen(o.x, o.y);
+  if (B.dead) ctx.globalAlpha = 0.45;
+  ctx.drawImage(sp.c, Math.round(s.x - sp.ax), Math.round(s.y - sp.ay));
+  ctx.globalAlpha = 1;
+  if (o.tag === 'bearinf' && !B.dead) bearFire(o, s);
+  // health (my bear always; another player's when hurt)
+  const pct = B.hpPct === undefined ? 100 : B.hpPct;
+  if (!B.dead && (B.mine || pct < 100)) {
+    const w = 40, x = Math.round(s.x - w / 2), y = Math.round(s.y - sp.ay + 6);
+    ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(x - 1, y - 1, w + 2, 6);
+    ctx.fillStyle = B.mine ? '#58c048' : '#c8a040'; ctx.fillRect(x, y, Math.round(w * pct / 100), 4);
+    if (B.hibT > 0) { ctx.fillStyle = '#a0b0c0'; ctx.font = '10px serif'; ctx.textAlign = 'center'; ctx.fillText('Hunkered', s.x, y - 3); }
+  }
+}; }
+// the Infernal bear's burning paws: flames (rendered in Blender) at each paw, where the bear's frame puts them
+function bearFire(o, s) {
+  const P = WA.bearPaws && WA.bearPaws[o.key] && WA.bearPaws[o.key][o.f]; if (!P) return;
+  const n = ascFxFrames('fx_pawfire');
+  for (let i = 0; i < 4; i++) {
+    const x = s.x + P[i * 2], y = s.y + P[i * 2 + 1];
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 0, x, y, 11); g.addColorStop(0, 'rgba(255,110,20,0.32)'); g.addColorStop(1, 'rgba(255,40,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 12, y - 12, 24, 24); ctx.restore();
+    if (n) ascFxDraw('fx_pawfire', (Math.floor(G.time * 14) + i * 3) % n, x, y, 0.85, true, 0.45);
+  }
+}
+
+// ---------- the Ascension icons (made in Blender: art/bear/asc_icons.py): their own atlas ----------
+const ASCICONS = { idx: null, img: null };
+(async () => {
+  try {
+    const [names, img] = await Promise.all([fetch('spr/ascicons.json?v=1').then(r => r.json()), loadImg('spr/ascicons.webp?v=1')]);
+    ASCICONS.idx = {}; names.forEach((n, i) => { ASCICONS.idx[n] = i; if (typeof ART !== 'undefined' && ART.iconURL) delete ART.iconURL['ab_' + n]; }); ASCICONS.img = img;
+    try { UI.refreshAbilityIcons && UI.refreshAbilityIcons(); UI.refreshBuffs && UI.refreshBuffs(); const bb = $('bearbar'); if (bb) bb.querySelectorAll('[data-bc]').forEach(el => { el.querySelector('img').src = abilityIcon({ id: 'bear_' + BEAR_CMDS[+el.dataset.bc].id, icon: BEAR_CMDS[+el.dataset.bc].icon }); }); } catch (e) { }
+  } catch (e) { console.warn('ascension icons failed', e); }
+})();
+{ const ai0 = abilityIcon; abilityIcon = function (ab) {
+  const i = ab && ASCICONS.idx ? ASCICONS.idx[ab.id] : undefined;
+  if (i === undefined) return ai0.apply(this, arguments);
+  const key = 'ab_' + ab.id; if (ART.iconURL[key]) return ART.iconURL[key];
+  const c = makeCanvas(64, 64); c.getContext('2d').drawImage(ASCICONS.img, (i % 8) * 64, Math.floor(i / 8) * 64, 64, 64, 0, 0, 64, 64);
+  return (ART.iconURL[key] = c.toDataURL());
+}; }
+// ---------- the Ascension spell effects (made in Blender: art/bear/asc_fx.py): flipbooks drawn at a spot ----------
+const ASCFX = { J: null, img: null };
+(async () => { try { const [J, img] = await Promise.all([fetch('spr/ascfx.json?v=1').then(r => r.json()), loadImg('spr/ascfx.webp?v=1')]); ASCFX.J = J; ASCFX.img = img; } catch (e) { console.warn('ascension effects failed', e); } })();
+function ascFxFrames(key) { return ASCFX.J && ASCFX.J[key] ? ASCFX.J[key].length : 0; }
+function ascFxDraw(key, f, sx, sy, alpha = 1, add = false, sc = 1) {
+  const L = ASCFX.J && ASCFX.J[key]; if (!L || !ASCFX.img) return false; const F = L[Math.max(0, Math.min(L.length - 1, f | 0))]; if (!F) return false;
+  const [x, y, w, h, ax, ay] = F; ctx.save(); ctx.globalAlpha = alpha; if (add) ctx.globalCompositeOperation = 'lighter';
+  ctx.drawImage(ASCFX.img, x, y, w, h, Math.round(sx - ax * sc), Math.round(sy - ay * sc), w * sc, h * sc); ctx.restore(); return true;
+}
+{ const de0 = drawEffect; drawEffect = function (e, t) {
+  if (e.kind !== 'ascfx') return de0.apply(this, arguments);
+  const n = ascFxFrames(e.fx); if (!n) return; const k = Math.min(0.999, e.t / e.dur), s = toScreen(e.x, e.y);
+  ascFxDraw(e.fx, Math.floor(k * n), s.x, s.y - (e.z || 0), e.fade ? Math.min(1, (1 - k) * 3) : 1, !!e.add);
+}; }
+// Ironthorn Scatter: the thorns lie on the ground for as long as the zone lasts
+{ const dz0 = drawZone; drawZone = function (z, t) {
+  if (z.kind === 'ps_caltrops' && ascFxFrames('fx_thorns')) { const s = toScreen(z.x, z.y); ascFxDraw('fx_thorns', 0, s.x, s.y, 1, false, (z.r || 2) / 2); return; }
+  return dz0.apply(this, arguments);
+}; }
+// ---------- the bear's command bar (above the action bar, while a bear is out) ----------
+function bearBarMake() {
+  if ($('bearbar') || !document.body) return;
+  const d = document.createElement('div'); d.id = 'bearbar'; d.className = 'hidden';
+  d.innerHTML = '<div class="bbhp"><span class="bbn">Bear</span><div class="bbbar"><i></i></div></div><div class="bbbtns">' + BEAR_CMDS.map((c, i) => `<div class="bbb" data-bc="${i}"><img src="${abilityIcon({ id: 'bear_' + c.id, icon: c.icon })}" draggable="false"><span class="bbk"></span><span class="bbcd"></span></div>`).join('') + '</div>';
+  (document.getElementById('hud') || document.body).appendChild(d);
+  d.querySelectorAll('[data-bc]').forEach(el => {
+    const i = +el.dataset.bc, C = BEAR_CMDS[i];
+    el.onclick = () => bearCmd(i);
+    el.onmouseenter = e => UI.tip(`<div class="tt-name">${C.name}</div><div class="tt-desc">${C.desc}</div>${(binds()[C.key] || [])[0] ? `<div class="tt-subt">Key: ${keyLabel(binds()[C.key][0], true)}</div>` : ''}`, e);
+    el.onmouseleave = () => UI.tip(null);
+  });
+}
+{ const ui0 = UI.init; UI.init = function () { bearBarMake(); ascMakePanel(); return ui0.apply(this, arguments); }; }
+function bearBarTick() {
+  const el = $('bearbar'); if (!el) return;
+  const B = typeof PLAY !== 'undefined' && PLAY.on ? BEARNET.mine() : P_ && P_.bear;
+  const show = !!B && G.mode === 'play';
+  el.classList.toggle('hidden', !show); if (!show) return;
+  // just above the action bar, wherever it has been moved (on a phone: under the health frame, at the left)
+  const ab = $('actionbar'), ph = typeof PHONE !== 'undefined' && PHONE.on;
+  if (ph || !ab) { el.style.left = '120px'; el.style.top = '92px'; el.style.bottom = 'auto'; }
+  else {
+    // (the top of the highest slot row that shows: the bar's box also holds rows that are switched off)
+    const r = ab.getBoundingClientRect(); let top = r.bottom;
+    ab.querySelectorAll('[data-i]').forEach(sl => { const q = sl.getBoundingClientRect(); if (q.width > 0 && q.height > 0 && getComputedStyle(sl).visibility !== 'hidden') top = Math.min(top, q.top); });
+    el.style.left = Math.round(r.left + r.width / 2) + 'px'; el.style.top = 'auto'; el.style.bottom = Math.round(innerHeight - top + 6) + 'px';
+  }
+  const pct = B.hpPct !== undefined ? B.hpPct : Math.round(B.hp / B.maxHp * 100);
+  el.querySelector('.bbbar i').style.width = (B.dead ? 0 : pct) + '%';
+  el.querySelector('.bbn').textContent = B.dead ? 'Bear (fallen)' : B.hibT > 0 ? 'Bear (hunkered down)' : B.mode === 'stay' ? 'Bear (staying)' : 'Bear';
+  const cds = B.cds || {};
+  el.querySelectorAll('[data-bc]').forEach(b => {
+    const C = BEAR_CMDS[+b.dataset.bc], cd = C.cd && cds[C.id] > 0 ? cds[C.id] : 0;
+    b.querySelector('.bbcd').textContent = cd > 1.5 ? Math.ceil(cd) : '';
+    b.classList.toggle('cool', cd > 0); b.classList.toggle('dim', !!B.dead);
+    b.classList.toggle('on', C.id === 'follow' ? B.mode === 'stay' : C.id === 'attack' ? B.mode === 'attack' : false);
+    const k = (binds()[C.key] || [])[0]; b.querySelector('.bbk').textContent = k ? keyLabel(k, true) : '';
+  });
+}
+setInterval(() => { try { bearBarTick(); } catch (e) { } }, 150);
+
+// ---------- the Ascension window (the Ascendant, the spellbook's button, or the key N) ----------
+UI.panels.push('ascend');
+const ASCW = { sel: '' };
+function ascMakePanel() {
+  if ($('p_ascend') || !document.body) return;
+  const d = document.createElement('div'); d.id = 'p_ascend'; d.className = 'panel frame hidden';
+  d.innerHTML = '<div class="ph"><h3>Ascension</h3><span class="x" onclick="UI.close(\'ascend\')">✕</span></div><div class="pb" id="ascBody"></div>';
+  document.body.appendChild(d);
+}
+UI.toggleAscend = function () { if (UI.open_.ascend) UI.close('ascend'); else UI.openAscend(null); };
+UI.refreshAscend = function () { if (UI.open_.ascend) UI.openAscend(G.ascNpc, true); };
+function ascItemLine(ok, txt) { return `<div class="ascneed ${ok ? 'ok' : ''}"><i>${ok ? '✓' : '·'}</i>${txt}</div>`; }
+function ascNeedLines(p, need, gold) {
+  let h = '';
+  for (const [id, n] of need) { const have = countProf(p, id); h += ascItemLine(have >= n, `${PROF_ITEMS[id] ? PROF_ITEMS[id].name : id} <b>${Math.min(have, n)}/${n}</b>`); }
+  h += ascItemLine(p.gold >= gold, `${fmt(gold)} gold`); return h;
+}
+UI.openAscend = function (o, refresh) {
+  ascMakePanel(); const Bd = $('ascBody'); if (!Bd) return;
+  const p = P_, a = ascOf(p), paths = ascPathsFor(p), atNpc = !!(o || ascNpcNear(p));
+  G.ascNpc = o || G.ascNpc || null;
+  if (!ASCW.sel || !paths.includes(ASCW.sel)) ASCW.sel = a.on || a.q.pick || paths[0] || '';
+  let h = '';
+  if (!paths.length) {
+    h = `<div class="aschead"><b>The Ascendant</b><p>From level ${ASC_LVL}, every class may take up a second calling. The ${CLASSES[p.cls].name}'s paths are still being prepared: the Ranger's come first, the other classes' follow in later updates.</p></div>`;
+  } else {
+    const P = ASC_PATHS[ASCW.sel];
+    h += `<div class="aschead"><b>${atNpc ? 'The Ascendant' : 'Ascension'}</b><p>${p.level < ASC_LVL ? `From level ${ASC_LVL} the Ascendant in Cinderhallow opens a second calling to you: three paths, each with its own passive and six abilities.` : a.un.length ? `Swap paths here out of combat; each keeps its own action bar.${a.un.length < paths.length ? ' The other paths are earned with a Rite at the Ascendant in Cinderhallow.' : ''}` : a.q.step >= 0 ? 'Your trial is under way. Return to the Ascendant in Cinderhallow with each step done.' : atNpc ? 'Choose the path you would walk first. You may change your mind until the trial is done.' : 'Speak with the Ascendant in Cinderhallow to begin.'}</p></div>`;
+    h += '<div class="ascwrap"><div class="asccol">';
+    for (const k of paths) {
+      const Q = ASC_PATHS[k], un = a.un.includes(k), on = a.on === k, pick = a.q.step >= 0 && !a.un.length && a.q.pick === k, rite = a.rite.path === k;
+      h += `<div class="ascpath ${ASCW.sel === k ? 'sel' : ''} ${un ? 'un' : ''}" data-ap="${k}" style="--pc:${Q.col}"><img src="${abilityIcon(ABIL_BY_ID['asc_' + k])}"><div><b>${Q.name}</b><small>${Q.role}</small></div><span class="asctag">${on ? 'Active' : un ? 'Unlocked' : pick ? 'Your trial' : rite ? 'Rite' : 'Locked'}</span></div>`;
+    }
+    h += '</div><div class="ascmain">';
+    if (P) {
+      const ps = ABIL_BY_ID['asc_' + ASCW.sel];
+      h += `<div class="ascdesc" style="--pc:${P.col}"><b>${P.name}</b> <small>${P.role}</small><p>${P.desc}</p></div>`;
+      h += `<div class="ascab passive"><img src="${abilityIcon(ps)}"><div><b>${ps.name}</b> <i>Passive</i><small>${ps.desc}</small></div></div>`;
+      for (const ab of P.abilities) h += `<div class="ascab ${p.level < ab.lvl ? 'lk' : ''}"><img src="${abilityIcon(ab)}"><div><b>${ab.name}</b> <i>Level ${ab.lvl}</i><small>${ab.desc}</small></div></div>`;
+      if (ASCW.sel === 'wildwarden') {
+        h += `<div class="ascsub">The bear's commands</div><div class="ascbear">${BEAR_CMDS.map(c => { const k = (binds()[c.key] || [])[0]; return `<div class="ascab small"><img src="${abilityIcon({ id: 'bear_' + c.id, icon: c.icon })}"><div><b>${c.name}</b>${k ? ` <i>${keyLabel(k, true)}</i>` : ''}<small>${c.desc}</small></div></div>`; }).join('')}</div>`;
+        h += `<div class="ascsub">The bear's coat</div><div class="asccoats">${Object.entries(BEAR_COATS).map(([id, C]) => { const own = bearCoatOwned(p, id); return `<button class="btn small ${a.coat === id ? 'on' : ''}" data-coat="${id}" ${own ? '' : 'disabled'} title="${own ? '' : C.how || ''}">${C.name}${own ? '' : ' (locked)'}</button>`; }).join('')}${bearCoatOwned(p, 'infernal') ? '' : `<small>${BEAR_COATS.infernal.how}</small>`}</div>`;
+      }
+    }
+    h += '</div><div class="ascside">';
+    // what to do next: the quest line, a Rite, or swapping
+    const un = a.un.includes(ASCW.sel), on = a.on === ASCW.sel;
+    if (un) h += `<div class="ascbox"><b>${on ? 'Your active path' : 'Unlocked'}</b>${on ? '<p>Its abilities are in your spellbook and on your bar.</p>' : `<p>Swap to it out of combat. Your current bar is kept for ${ASC_PATHS[a.on] ? ASC_PATHS[a.on].name : 'your path'}.</p><button class="btn" id="ascSwapBtn" ${p.level < ASC_LVL ? 'disabled' : ''}>Make active</button>`}</div>`;
+    else if (!a.un.length) {
+      // the first path: the Ascendant's trial
+      if (a.q.step < 0) h += `<div class="ascbox"><b>The Ascendant's trial</b><p>${ASC_STEPS.map((S, i) => `${i + 1}. ${S.name}`).join('<br>')}</p>${atNpc ? `<button class="btn" id="ascStartBtn" ${p.level < ASC_LVL ? 'disabled' : ''}>Walk the path of the ${P.name}</button>` : `<p class="dim">Begin it with the Ascendant in Cinderhallow (level ${ASC_LVL}).</p>`}</div>`;
+      else {
+        if (a.q.pick !== ASCW.sel) h += `<div class="ascbox"><b>Your trial is for the ${ASC_PATHS[a.q.pick].name}</b><button class="btn small" id="ascPickBtn">Change it to ${P.name}</button></div>`;
+        h += '<div class="ascbox"><b>The trial</b>';
+        ASC_STEPS.forEach((S, i) => {
+          const cur = i === a.q.step, done = i < a.q.step, ready = cur && ascStepDone(p, i);
+          h += `<div class="ascstep ${done ? 'done' : cur ? 'cur' : ''}"><div class="asn"><i>${done ? '✓' : i + 1}</i><b>${S.name}</b></div>`;
+          if (cur) {
+            h += `<p>${S.text}</p>`;
+            if (S.kind === 'drops') h += ascItemLine((a.q.n | 0) >= S.n, `${S.item}s <b>${Math.min(a.q.n | 0, S.n)}/${S.n}</b>`) + `<small>${S.how}</small>`;
+            if (S.kind === 'relics') h += S.relics.map(r => ascItemLine(!!a.q.rel[r], `<span style="color:${ASC_RELICS[r].col}">${ASC_RELICS[r].name}</span> <small>${ASC_RELICS[r].boss}, ${ASC_RELICS[r].where}</small>`)).join('') + `<small>${S.how}</small>`;
+            if (S.kind === 'wboss') h += ascItemLine(!!a.q.wb, `${WORLD_BOSSES[S.zone] ? WORLD_BOSSES[S.zone].name : 'The world boss'}, ${ZONES[S.zone].name}`) + `<small>${S.how}</small>`;
+            if (S.kind === 'offer') h += ascNeedLines(p, S.need, S.gold) + '<small>Materials may be in your bags or your stash.</small>';
+            if (atNpc) h += `<button class="btn" id="ascTurnBtn" ${ready ? '' : 'disabled'}>${S.kind === 'offer' ? 'Make the offering and ascend' : 'Report to the Ascendant'}</button>`;
+            else if (ready) h += '<p class="ok">Done: return to the Ascendant in Cinderhallow.</p>';
+          }
+          h += '</div>';
+        });
+        h += '</div>';
+      }
+    } else {
+      // a further path: a Rite
+      const R = a.rite;
+      if (R.path !== ASCW.sel) h += `<div class="ascbox"><b>The Rite of the ${P.name}</b><p>The four relics again, the materials and the gold.</p>${atNpc ? `<button class="btn" id="ascRiteBtn">Begin the Rite${R.path ? ` (instead of ${ASC_PATHS[R.path].name}; relics kept)` : ''}</button>` : '<p class="dim">Begin it with the Ascendant in Cinderhallow.</p>'}</div>`;
+      else {
+        h += `<div class="ascbox"><b>The Rite of the ${P.name}</b>` + ASC_RITE.relics.map(r => ascItemLine(!!R.rel[r], `<span style="color:${ASC_RELICS[r].col}">${ASC_RELICS[r].name}</span> <small>${ASC_RELICS[r].boss}</small>`)).join('') + ascNeedLines(p, ASC_RITE.need, ASC_RITE.gold);
+        h += atNpc ? `<button class="btn" id="ascRiteDoneBtn" ${ascRiteReady(p) ? '' : 'disabled'}>Complete the Rite</button>` : (ascRiteReady(p) ? '<p class="ok">Ready: return to the Ascendant.</p>' : '');
+        h += '</div>';
+      }
+    }
+    h += '</div></div>';
+  }
+  Bd.innerHTML = h;
+  if (!refresh || !UI.open_.ascend) { UI.open('ascend'); const ph = typeof PHONE !== 'undefined' && PHONE.on; if (!ph) { const el = $('p_ascend'); Object.assign(el.style, { left: Math.round(Math.max(8, (innerWidth - el.offsetWidth) / 2)) + 'px', top: Math.round(Math.max(8, (innerHeight - el.offsetHeight) / 2 - 30)) + 'px', right: 'auto' }); } }
+  const re = () => UI.openAscend(G.ascNpc, true);
+  Bd.querySelectorAll('[data-ap]').forEach(el => el.onclick = () => { ASCW.sel = el.dataset.ap; re(); });
+  Bd.querySelectorAll('[data-coat]').forEach(el => el.onclick = () => ascCoat(el.dataset.coat));
+  const on = (id, fn) => { if ($(id)) $(id).onclick = fn; };
+  on('ascSwapBtn', () => ascSwap(ASCW.sel)); on('ascStartBtn', () => ascStart(ASCW.sel)); on('ascPickBtn', () => ascPick(ASCW.sel));
+  on('ascTurnBtn', () => ascTurnIn()); on('ascRiteBtn', () => ascRite(ASCW.sel)); on('ascRiteDoneBtn', () => ascRiteDone());
+  Bd.querySelectorAll('.ascab').forEach(el => { const img = el.querySelector('img'); if (img) img.draggable = false; });
+};
+{ const c0 = UI.close; UI.close = function (k) { if (k === 'ascend') G.ascNpc = null; return c0.apply(this, arguments); }; }
+
+// ---------- the spellbook: the active path's abilities (to drag onto the bar) ----------
+{ const rs0 = UI.refreshSpells; UI.refreshSpells = function () {
+  const r = rs0.apply(this, arguments);
+  const p = P_, B = $('spellBody'); if (!UI.open_.spells || !p || !B || !ascPathsFor(p).length) return r;
+  const on = ascActive(p), a = p.asc || {};
+  let h = `<div class="ascsb"><div class="ascsbh"><b>Ascension${on ? ': ' + ASC_PATHS[on].name : ''}</b><button class="btn small" id="ascOpenBtn">Ascension window (${keyHint('ascend', 'N')})</button></div>`;
+  if (!on) h += `<div class="hint">${p.level < ASC_LVL ? `From level ${ASC_LVL}: a second calling, from the Ascendant in Cinderhallow.` : (a.un || []).length ? 'Make a path active in the Ascension window.' : 'Speak with the Ascendant in Cinderhallow to earn your first path.'}</div>`;
+  else h += ASC_PATHS[on].abilities.map(ab => { const locked = p.level < ab.lvl, onb = p.bar.includes(ab.id); return `<div class="spell${locked ? ' locked' : ''}${onb ? ' onbar' : ''}" data-asab="${ab.id}"><img src="${abilityIcon(ab)}" draggable="false"><div><b>${ab.name}</b>${ab.school ? ` <i class="school s-${ab.school.toLowerCase()}">${ab.school}</i>` : ''} <small>Level ${ab.lvl}</small><div class="sd">${ab.desc}</div></div></div>`; }).join('');
+  h += '</div>';
+  B.insertAdjacentHTML('beforeend', h);
+  if ($('ascOpenBtn')) $('ascOpenBtn').onclick = () => UI.openAscend(null);
+  B.querySelectorAll('[data-asab]').forEach(el => {
+    const ab = ABIL_BY_ID[el.dataset.asab];
+    el.onmousedown = e => { if (e.button === 0 && p.level >= ab.lvl) dragBegin(e, { type: 'skill', id: ab.id }, abilityIcon(ab)); };
+    el.onclick = () => { if (DRAG.suppress || p.level < ab.lvl || p.bar.includes(ab.id)) return; const e2 = p.bar.indexOf(null); if (e2 < 0) { log('Your action bar is full. Drag the spell onto a slot to replace it.', '#ff8060'); return; } p.bar[e2] = ab.id; UI.refreshAbilityIcons(); UI.refreshSpells(); saveGame(); };
+    el.onmouseenter = e => UI.tip(`<div class="tt-name">${ab.name}</div><div class="tt-desc">${ab.desc}</div>`, e); el.onmouseleave = () => UI.tip(null);
+  });
+  return r;
+}; }
+
 // ===== Input, title screen, main loop =====
 function initInput() {
   const c = cv;
@@ -23371,6 +24229,8 @@ function initInput() {
         case 'potHp': usePotion('hp'); break; case 'potMp': usePotion('mp'); break; case 'recall': startRecall(); break;
         case 'bag': case 'char': case 'spells': case 'quests': case 'map': case 'drops': case 'help': case 'social': case 'guild': case 'prof': case 'clog': UI.toggle(a); break;
       case 'pfind': UI.toggleMuster(); break;
+        case 'ascend': UI.toggleAscend(); break;
+        case 'bearAttack': case 'bearFollow': case 'bearSwipe': case 'bearMaul': case 'bearRoar': case 'bearHib': if (P_ && (P_.bear || (typeof BEARNET !== 'undefined' && BEARNET.mine()))) bearCmd(BEAR_CMDS.findIndex(c => c.key === a)); break;
         case 'loot': if (UI.open_.loot) lootAll(); else { const n = nearestLootable(); if (n) openLoot(n); else log('Nothing to loot nearby.', '#a0a0a0'); } break;
         case 'zoomIn': G.zoom = clamp(G.zoom * 1.08, 0.6, 1.6); break;
         case 'zoomOut': G.zoom = clamp(G.zoom * 0.92, 0.6, 1.6); break;

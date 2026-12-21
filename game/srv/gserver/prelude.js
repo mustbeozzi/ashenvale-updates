@@ -2552,4 +2552,38 @@ if (SRV.hasTp) {
   };
 }
 
+// ===== Ascension (08zh_ascend.js): the character's paths, the bar, the bears, shared quest drops =====
+SRV.CHAR_KEYS.push('asc');
+// party members on the same map within 30 tiles of the monster (they share the quest drops of a kill)
+SRV.partyMatesNear = function (q, m) { const s = q && q._ses; if (!s) return []; const out = []; for (const o of SRV.mates(s)) if (o.p && !o.p.dead && o.inst === s.inst && Math.hypot(o.p.x - m.x, o.p.y - m.y) < 30) out.push(o.p); return out; };
+// the bar may hold the abilities of the character's Ascension paths too (only the active path's can be used)
+{ const in0 = SRV.input; SRV.input = function (s, a) {
+  if (Array.isArray(a) && a[0] === 'bar' && Array.isArray(a[1]) && s.p.asc && Array.isArray(s.p.asc.un) && s.p.asc.un.length) {
+    const p = s.p, own = new Set(classAbilities(p.cls).map(x => x.id));
+    for (const k of p.asc.un) if (ASC_PATHS[k] && ASC_PATHS[k].cls === p.cls) for (const ab of ASC_PATHS[k].abilities) own.add(ab.id);
+    p.bar = a[1].slice(0, BAR_SIZE).map(x => typeof x === 'string' && own.has(x) ? x : null); while (p.bar.length < BAR_SIZE) p.bar.push(null); return;
+  }
+  return in0.apply(this, arguments);
+}; }
+// a player leaving a map (or the game): their bear goes with them, and its monsters forget it
+{ const li0 = SRV.leaveInst; SRV.leaveInst = function (s) { if (s && s.p && s.p.bear) { const B = s.p.bear, I = s.inst; if (I) for (const m of I.monsters) if (m.threat && m.threat.has(B)) m.threat.delete(B); B.map = null; } return li0.apply(this, arguments); }; }
+// the bears the player can see: [owner, x, y, view, move, its time, health %, fallen, hunkered, coat, mine, order, cooldowns (mine), frenzy]
+SRV.BEAR_ACT = { swipe: 'swipe', maul: 'maul', roar: 'roar' };
+{ const sn0 = SRV.snap; SRV.snap = function (s) {
+  const out = sn0(s), p = s.p, I = s.inst, V2 = SRV.VIEW * SRV.VIEW, bz = [];
+  if (I) for (const q of I.players) {
+    const B = q.bear; if (!B || B.map !== I.map) continue;
+    if ((B.x - p.x) * (B.x - p.x) + (B.y - p.y) * (B.y - p.y) > V2 && !(I.arena)) continue;
+    const mine = q === p, cds = {};
+    if (mine) for (const k in B.cds) if (B.cds[k] > 0) cds[k] = R1(B.cds[k]);
+    bz.push([q.name, R1(B.x), R1(B.y), B.dir | 0, B.act ? B.act.kind : 0, B.act ? R1(B.act.t) : 0, Math.max(0, Math.round(B.hp / B.maxHp * 100)), B.dead ? 1 : 0, B.hibT > 0 ? 1 : 0, B.coat === 'infernal' ? 1 : 0, mine ? 1 : 0, B.mode === 'stay' ? 1 : B.mode === 'attack' ? 2 : 0, mine ? cds : 0, B.furyT > 0 ? 1 : 0]);
+  }
+  out.bz = bz; return out;
+}; }
+// the Trial Tower's top floor, cleared by a Ranger: the Infernal coat for the bear
+if (SRV.towerCleared) { const tc0 = SRV.towerCleared; SRV.towerCleared = function (s, f) {
+  const p = s && s.p, had = p && bearCoatOwned(p, 'infernal'); const r = tc0.apply(this, arguments);
+  if (p && !had && bearCoatOwned(p, 'infernal')) { s.out.push(['log', 'Your bear may now wear the Infernal coat: black, red-striped, with burning paws (Ascension window, Wildwarden).', '#ff7040']); s.dirty = true; }
+  return r;
+}; }
 `;
