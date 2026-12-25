@@ -400,7 +400,7 @@ function g2FreshStart(dataDir, log) {
       writeAtomic(p, JSON.stringify(a)); n++;
     }
     for (const f of shared) fs.unlinkSync(path.join(dataDir, f));
-    log(`Grimpyre 2.0 fresh start: ${n} account(s) kept, ${chars} old character(s) and the old shared records set aside (copy: ${bk})`);
+    log(`New Grimpyre fresh start: ${n} account(s) kept, ${chars} old character(s) and the old shared records set aside (copy: ${bk})`);
   }
   writeAtomic(mark, JSON.stringify({ at: Date.now(), backup: bk }, null, 1));
 }
@@ -409,7 +409,7 @@ const SUPERVISED = require.main === module || !!global.GRIMPYRE_SUPERVISED; // r
 function start(port, log = console.log, gameDir, opts = {}) {
   if (gameDir) GAME_DIR = gameDir;
   const dataDir = opts.dataDir || defaultDataDir();
-  try { g2FreshStart(dataDir, log); } catch (e) { log('Grimpyre 2.0 fresh start failed: ' + e.message); throw e; }
+  try { g2FreshStart(dataDir, log); } catch (e) { log('New Grimpyre fresh start failed: ' + e.message); throw e; }
   const acc = Accounts(dataDir, log);
   const imp = () => { try { acc.importFolder(); } catch (e) { log('Import folder: ' + e.message); } };
   imp(); const impTimer = setInterval(imp, 15e3);

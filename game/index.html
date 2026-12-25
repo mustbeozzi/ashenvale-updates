@@ -151,7 +151,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0c0806">
 <meta name="mobile-web-app-capable" content="yes">
-<title>Grimpyre 2.0</title>
+<title>Grimpyre</title>
 <link rel="icon" type="image/svg+xml" href="spr/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="spr/favicon-32.png">
 <link rel="apple-touch-icon" href="spr/apple-touch-icon.png">
@@ -1335,7 +1335,7 @@ body.phone .mbtop{padding:4px 0 5px;margin-bottom:5px}
 <div id="title" class="hidden"><div id="titleInner"></div></div>
 <div id="login" class="hidden"><div class="lgbox">
   <div class="lglogo"><svg class="lgemb" viewBox="0 0 64 80" aria-hidden="true"><defs><radialGradient id="lgg" cx="50%" cy="55%" r="55%"><stop offset="0" stop-color="#fff2c0"/><stop offset=".35" stop-color="#ff8a30"/><stop offset="1" stop-color="#7a1606"/></radialGradient></defs><path d="M32 4 L50 34 L32 76 L14 34 Z" fill="url(#lgg)" stroke="#2a0a04" stroke-width="2.5"/><path d="M32 4 L50 34 L32 40 Z" fill="#ffe0a0" opacity=".45"/><path d="M14 34 L32 40 L32 76 Z" fill="#000" opacity=".25"/></svg>
-    <div class="lgban"><h1>Grimpyre</h1><div class="lgsub">2.0</div></div></div>
+    <div class="lgban"><h1>Grimpyre</h1><div class="lgsub">Online</div></div></div>
   <div class="lgfield"><input id="lgUser" maxlength="16" placeholder="Username" autocomplete="username" spellcheck="false"></div>
   <div class="lgfield"><input id="lgPass" type="password" maxlength="64" placeholder="Password" autocomplete="current-password"></div>
   <label class="lgrem"><input type="checkbox" id="lgRemember"><span class="lgchk"></span>Remember me</label>
@@ -1346,7 +1346,7 @@ body.phone .mbtop{padding:4px 0 5px;margin-bottom:5px}
 <div id="hudeditbar" class="panel frame hidden"><h3>Edit interface</h3><p>Drag the glowing parts of the screen to where you want them. To move a window, open it here (or with its key) and drag it anywhere. <b>Click</b> a part or window to pick it, then set its <b>size</b> below (or turn the mouse wheel over it). Things can only be changed while this is open. Press <b>Done</b> or Esc when you are finished.</p><div id="hudSizeRow" class="hsize"><span id="hudSizeName">Click a part or window</span><input type="range" id="hudSize" min="50" max="150" step="5" value="100" disabled><b id="hudSizeVal">100%</b><button class="btn small" id="hudSizeReset" disabled>100%</button></div><div class="hwins"><button class="btn" data-w="bag">Inventory</button><button class="btn" data-w="char">Character</button><button class="btn" data-w="spells">Abilities</button><button class="btn" data-w="quests">Quests</button><button class="btn" data-w="prof">Professions</button><button class="btn" data-w="social">Friends</button><button class="btn" data-w="map">Map</button></div><div class="btns"><button class="btn" id="hudReset">Reset all</button><button class="btn" id="hudDone">Done</button></div></div>
 <div id="announce" class="hidden" title="Click to close"><div class="lgban"><h1>Announcement</h1></div><div id="annText"></div><div id="annBy"></div></div>
 <div id="sysupd" class="hidden"><div class="lgban"><h1>System update</h1><div class="lgsub">Grimpyre is updating</div></div><div id="sysupdT">1:00</div><div id="sysupdMsg">You will be logged out when the timer ends. Your progress is saved.</div></div>
-<div id="farewell" class="hidden"><div class="lgbox"><div class="lglogo"><div class="lgban"><h1>Grimpyre</h1><div class="lgsub">2.0</div></div></div><p class="fwtext">Your progress has been saved.<br>You can close this tab now.</p><button class="brushbtn" id="fwBack">Back to login</button></div></div>
+<div id="farewell" class="hidden"><div class="lgbox"><div class="lglogo"><div class="lgban"><h1>Grimpyre</h1><div class="lgsub">Online</div></div></div><p class="fwtext">Your progress has been saved.<br>You can close this tab now.</p><button class="brushbtn" id="fwBack">Back to login</button></div></div>
 <div id="confirm" class="hidden"><div class="frame cbox"><p id="confirmText"></p><button class="btn" id="confirmYes">Confirm</button> <button class="btn" id="confirmNo">Cancel</button></div></div>
 <div id="loading">FORGING THE WORLD…</div>
 <script>
@@ -6522,7 +6522,6 @@ function genHub() {
   hubWaystone(map, 'guildsq', 'Guild Square', GH_Q.x + 7, GH_Q.y + 5);
   hubWaystone(map, 'zoo', 'Zoo Park', ZOO.x0 - 3, ZOO.y0 + 30);
   hubWaystone(map, 'delve', "Delvers' Descent", ARENA_Q.x - 5, ARENA_Q.y + 4);
-  hubWaystone(map, 'docks', 'Pyrehold Docks', DOCK.x + 3, HUB_WALL.y1 - 3);
   map.reserved = reserved;
   return map;
 }
@@ -6580,6 +6579,8 @@ function buildDock(map, reserved) {
   P(X - hx, ey - 1, 'dk_crates', 0, true); P(X + hx, ey - 1, 'dk_nets', 0, true); P(X - hx + 2, ey - 1, 'dk_traps', 0, true); P(X + hx - 2, ey - 1, 'dk_barrels', 0, true);
   P(X - 1, y0 + 6, 'dk_bench', 0, true); P(X + 1, y0 + 13, 'dk_rope', 0, false);
   P(X + 3, y0 + 7, 'dk_boat', 0, false, { tall: false });
+  // a stash in the middle of the head, so fishers can put their catch away without walking back to town
+  map.objects.push({ type: 'stash', x: TX + X + 0.5, y: TY + ey - 2 + 0.5, name: 'Stash', r: 1.8 }); map.block[map.idx(TX + X, TY + ey - 2)] = 1;
   map.dockSpots = { X, y0, len, hx, ey };
 }
 
@@ -18909,7 +18910,7 @@ const PATCH_NOTES = [
       'A new Tier VI dungeon for levels 100 to 110: Wyrmgrave Deep, where the last of the great wyrms sleeps on its gold. Face the Ashwing Matriarch halfway, then Vharnox, the Last Wyrm, at the end. Both have their own Godly sets.',
       'Crownsilver ore and Drownbloom now grow in Wyrmgrave Deep, and the top tier of gear is named Wyrmgrave after it.',
       'Ascension can now be earned from level 100: Riftsparks drop in the Unlit Sanctum, the four relics come from the last bosses of the Charnel Kiln, Saint Varen\'s Abbey, the Ashen Anvil and the Drowned Court, and the final trial is Vharnox himself.',
-      'Pyrehold Docks: a pier through the south gate where all nine kinds of fish can be caught. Its fishing spots never move or run dry, so you can stay at one as long as you like. A waystone takes you there.',
+      'Pyrehold Docks: a pier through the south gate where all nine kinds of fish can be caught. Its fishing spots never move or run dry, so you can stay at one as long as you like, and a stash on the pier keeps your catch.',
       'New achievements: clear every dungeon of a tier, clear every dungeon with a party, earn daily first clears, reach Delving depths 10, 25, 50 and 100, master Lockpicking, Ascend, and land a fish at the docks. Four new titles to earn.',
       'Achievements that can no longer be done have been removed.',
       'Pets have new homes: the Red Fox hides in the chests of Hollowpit Mine, the Wolf Pup comes from Ysolde in the Whitevault, and the Tiger Cub from the Tidebound Queen with a party.',
@@ -18956,7 +18957,7 @@ const PATCH_NOTES = [
     ],
   },
   {
-    id: 'g2-2026-12-23', date: '23 December 2026', title: 'Welcome to Grimpyre 2.0',
+    id: 'g2-2026-12-23', date: '23 December 2026', title: 'Welcome to the new Grimpyre',
     items: [
       'Pyrehold is your home: a compact walled town with the Market, the Trading Post, your Stash, Guild Square, the Zoo Park and the Delvers\' Descent.',
       'Waystones at Pyrehold Square, Guild Square, the Zoo Park and the Delvers\' Descent take you around town in a moment.',
@@ -25083,7 +25084,7 @@ function exitGame() {
 // ---------- Title / character select ----------
 function titleShell(left, bottom, notice) {
   return `<div class="tvig"></div>
-    <div class="tlogo"><h1>Grimpyre</h1><div class="tag">2.0 · A dark fantasy dungeon MMO</div></div>
+    <div class="tlogo"><h1>Grimpyre</h1><div class="tag">A dark fantasy dungeon MMO</div></div>
     ${notice ? `<div class="notice tnotice">${esc(notice)}</div>` : ''}
     <div class="tleft frame">${left}</div>
     <div class="tbottom">${bottom}</div>
