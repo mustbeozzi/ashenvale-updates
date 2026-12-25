@@ -559,10 +559,13 @@ function start(port, log = console.log, gameDir, opts = {}) {
             if (!key || acc.levelFor(key, b.char) < 3) return send(res, 403, { ok: false, err: 'Only the owner can send announcements.' });
             const text = String(b.text || '').replace(/\s+/g, ' ').trim().slice(0, 300), secs = Math.max(5, Math.min(600, Math.round(+b.seconds || 20)));
             if (!text) return send(res, 400, { ok: false, err: 'Type a message first.' });
-            lastAnn = { text, by: String(b.char || acc.nameOf(key)).slice(0, 20), until: Date.now() + secs * 1000 };
-            const msg = JSON.stringify({ t: 'announce', text, by: lastAnn.by, left: secs * 1000 }); let n = 0;
+            const ann = { text, by: String(b.char || acc.nameOf(key)).slice(0, 20), until: Date.now() + secs * 1000 };
+            // a weather order ([[wx:...]]) is kept apart from the last message, so players who log in later still get it
+            if (/^\[\[wx:/.test(text)) lastWx = /^\[\[wx:end\]\]$/.test(text) ? null : ann; else lastAnn = ann;
+            const lastSent = ann;
+            const msg = JSON.stringify({ t: 'announce', text, by: lastSent.by, left: secs * 1000 }); let n = 0;
             for (const [, pr] of peers) if (pr.ws.readyState === 1) { pr.ws.send(msg); n++; }
-            log(`Announcement by ${lastAnn.by}: ${text}`);
+            log(`Announcement by ${lastSent.by}: ${text}`);
             return send(res, 200, { ok: true, sent: n });
           }
           if (p === '/api/admin/check') { // owner only: the character check
@@ -741,7 +744,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
     let seq = 0, pending = false;
     // the server-wide bonus right now (config.json "bonus"), with the time left; nothing once it has run out
     const bonusMsg = () => { const x = acc.cfg().bonus || {}; const on = (x.xp || x.drop || x.gold) && (!x.until || x.until > Date.now()); return on ? { xp: x.xp | 0, drop: x.drop | 0, gold: x.gold | 0, left: x.until ? x.until - Date.now() : 0, by: x.by || '' } : { xp: 0, drop: 0, gold: 0, left: 0 }; };
-    let lastAnn = null; // the announcement on screen right now (shown to players who arrive while it lasts)
+    let lastAnn = null, lastWx = null; // the announcement on screen right now, and the weather order in force (both sent to players who arrive while they last)
     // System update countdown, remembered on disk (data\update.json) so a restart keeps it:
     //  - a new game version on disk starts one (config.json "updateCountdown", seconds, default 300 = 5 minutes);
     //  - the owner can start one at any time from the Staff menu, also with no update waiting, or change a running one;
@@ -840,7 +843,7 @@ function start(port, log = console.log, gameDir, opts = {}) {
       peers.set(id, { ws, s: null, key: null });
       ws.send(JSON.stringify(Object.assign({ t: 'hello', id, sp: SP.on }, verMsg())));
       ws.send(JSON.stringify(Object.assign({ t: 'bonus', quiet: true }, bonusMsg())));
-      if (lastAnn && lastAnn.until > Date.now()) ws.send(JSON.stringify({ t: 'announce', text: lastAnn.text, by: lastAnn.by, left: lastAnn.until - Date.now() }));
+      for (const A of [lastWx, lastAnn]) if (A && A.until > Date.now()) ws.send(JSON.stringify({ t: 'announce', text: A.text, by: A.by, left: A.until - Date.now() }));
       log(`Player connected (${(req.socket.remoteAddress || '').replace(/^::ffff:/, '')}) — ${peers.size} online`);
       ws.on('message', raw => {
         let m; try { m = JSON.parse(raw); } catch (e) { return; }

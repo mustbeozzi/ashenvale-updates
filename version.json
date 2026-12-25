@@ -1,8 +1,8 @@
 {
-"version": 1798187647,
+"version": 1798225773,
 "files": {
 "shell.html": "e5514b0d8c8edf28217dc53b295a5812ae54bf2d00548c50a64783524f19a6d5",
-"index.html": "9c424943d4243297c8e8364fafe2babd0520c6b485205471e47d6aecaba39cef",
+"index.html": "6594ffb5bd7c4106a0d923a716bd4e4e4f9a0420f72169c9d8c71116fe9072c8",
 "manifest.json": "f484a416aed261a9dbd48e381f3139bf4f82f6b03a2d787cfe182476fb9f2ed1",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
@@ -276,7 +276,7 @@
 "gs/worker.js": "cd64cbfe5e8ba2d18f1dd4545bea0781220653c7abc10f9e13d6413c2f0235bb",
 "gs/prelude.js": "93e3a829caacd958b7050f01ddc282f78ccd9e8f54b8697ae6564ba63f32d3de",
 "srv/acme.js": "0a3dc66e9447e9f4d82377af6d3b53e59ccdb1a1d65ae983779f82f41166471d",
-"srv/server.js": "aadf47d7e0915c1756f89dac17ad395a22a70277b41939eb28106b726a9b1420",
+"srv/server.js": "04393395938334c599574663414ca68541d01a0e13a813a1eaea97ed99d13348",
 "srv/node_modules/ws/browser.js": "010da44addea1d88b2b732540c3f1fd0cbcb28926b96623d4c64222e0ead2d0e",
 "srv/node_modules/ws/README.md": "9fee727f0a8c7fbebca126ba23e7449ffaf6b7cfb871b7bf80a19018fe8218f4",
 "srv/node_modules/ws/LICENSE": "2b29dcfe0d6471f7e8c92c5fb38c9f93edee10330937055440192f1832b1ecef",

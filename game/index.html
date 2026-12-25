@@ -13732,7 +13732,17 @@ function drawTownLife(map, t, l, tp, r, b) {
 // Options: Graphics > World (Weather, Day and night); Sound > Weather, night and land sounds.
 const WX_DAY = 7200, WX_SLOT = 900, WX_FADE = 90;
 const WX = { v: {}, last: 0, parts: [], flash: 0, flashCol: '#c8d8ff', bolt: null, nextBolt: 0, tex: {}, tint: {}, region: 'vale', lastCam: null, ready: false };
-function wxSec() { return Date.now() / 1000; }
+function wxSec() { return (Date.now() + (WX.off || 0)) / 1000; }
+// everyone's weather comes from the same clock: the server's (read once from its Date header), not each computer's own,
+// which can be minutes off and would give a player different weather from everyone else
+function wxSyncClock() {
+  if (WX.syncing) return; WX.syncing = true;
+  const t0 = Date.now();
+  fetch(location.href.split('#')[0], { method: 'HEAD', cache: 'no-store' }).then(r => {
+    const d = Date.parse(r.headers.get('date') || ''), t1 = Date.now();
+    if (d > 0 && t1 - t0 < 5000) WX.off = d + 500 - (t0 + t1) / 2;   // (the header counts whole seconds: +0.5s)
+  }).catch(() => { });
+}
 function wxOutdoor(map) { map = map || G.map; return !!map && G.mode !== 'title' && (map.kind === 'world' || !!map.vd); }
 // the time of day: 0 the middle of the night, 0.5 noon. Night: from 1/6 before midnight to 1/6 after
 function wxPhase() { return WX.force && WX.force.phase !== undefined ? WX.force.phase : ((wxSec() / WX_DAY) % 1 + 1) % 1; } // (WX.force: for testing only)
@@ -13881,15 +13891,17 @@ function drawWeather(map, W, H, t) {
   const now = performance.now(), dt = Math.min(0.1, WX.last ? (now - WX.last) / 1000 : 0.016); WX.last = now;
   if (!wxOutdoor(map)) { WX.parts.length = 0; WX.v = {}; WX.flash = 0; return; }
   if (!WX.loading) wxLoad();
+  if (!WX.syncing) wxSyncClock();
   wxUpdate(dt);
   if (SETTINGS.weather === false) { WX.parts.length = 0; return; }
-  const v = WX.v, z = G.zoom, l = G.cam.x / z - 60, tp = G.cam.y / z - 40, r = (G.cam.x + W) / z + 60, b = (G.cam.y + H) / z + 40;
+  // the rain and snow are drawn as if the view were always zoomed fully in (1.6x): the same amount and size on screen at any zoom
+  const v = WX.v, z = 1.6, cmx = G.cam.x / G.zoom * z, cmy = G.cam.y / G.zoom * z, l = cmx / z - 60, tp = cmy / z - 40, r = (cmx + W) / z + 60, b = (cmy + H) / z + 40;
   ctx.setTransform(RS, 0, 0, RS, 0, 0);
   // cloud shadows sliding over the land, and low fog and mist
   const gust = Math.sin(t * 0.13) * 0.5 + 0.5;
   wxLayer(WX.tex.cloud, (v.cloud || 0) * 0.32, 2.2, -t * 9, -t * 4, W, H);
   // ---- falling things
-  const q = Math.max(0.25, GFX.parts / 600), area = (r - l) * (b - tp) / (1400 * 800);
+  const q = Math.max(0.6, GFX.parts / 600), area = (r - l) * (b - tp) / (1400 * 800);   // (q: rain and snow stay plentiful on lower graphics settings too)
   const want = {}; for (const k in WX_RATE) want[k] = Math.round((v[k] || 0) * WX_RATE[k] * q * Math.min(1.6, area) * (k === 'snow' ? 1 + 1.2 * (v.blizz || 0) : 1)); // (a blizzard: twice the snow)
   const have = {}; for (const P of WX.parts) have[P.kind] = (have[P.kind] || 0) + 1;
   for (const k in want) { let n = (have[k] || 0); const fresh = n === 0; let add = Math.min(want[k] - n, fresh ? want[k] : Math.ceil(want[k] * dt * 1.5) + 1); while (add-- > 0) WX.parts.push(wxSpawn(k, l, tp, r, b, fresh)); }
@@ -13909,7 +13921,7 @@ function drawWeather(map, W, H, t) {
   WX.parts = keep;
   // draw: back to front is not needed for these; glowing things are added
   for (const P of WX.parts) {
-    const sx = P.x * z - G.cam.x, sy = (P.y - P.h) * z - G.cam.y; if (sx < -80 || sy < -200 || sx > W + 80 || sy > H + 80) continue;
+    const sx = P.x * z - cmx, sy = (P.y - P.h) * z - cmy; if (sx < -80 || sy < -200 || sx > W + 80 || sy > H + 80) continue;
     let e, a = 1, sc = P.s * 0.5 * z, add = false;
     if (P.kind === 'rain') { e = wxSprite('rain', P.v); a = 0.5; sc = 0.5 * z; }
     else if (P.kind === 'splash') { e = wxSprite('splash', Math.min(5, Math.floor(P.age / P.life * 6))); a = 0.55; sc = 0.5 * z * P.s; }
@@ -14058,7 +14070,7 @@ const WT_WINTER_MONTHS = [11, 0, 1];
 const WX_VALE_WINTER = [['snow', 34], ['blizzard', 10], ['cloudy', 22], ['clear', 20], ['fog', 8], ['rain', 6]];
 function wtWinter() {
   if (WX.force && WX.force.winter !== undefined) return !!WX.force.winter; // (testing only)
-  let m; try { m = +new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Amsterdam', month: 'numeric' }).format(new Date()) - 1; } catch (e) { m = new Date().getUTCMonth(); }
+  let m; try { m = +new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Amsterdam', month: 'numeric' }).format(new Date(wxSec() * 1000)) - 1; } catch (e) { m = new Date(wxSec() * 1000).getUTCMonth(); }
   return WT_WINTER_MONTHS.includes(m);
 }
 function wtLoad() {
