@@ -3828,7 +3828,7 @@ function propSprite(type, variant) {
   const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : at === 9 ? WA.propImg10 : at === 10 ? WA.propImg11 : at === 11 ? WA.propImg12 : at === 13 ? WA.propImg14 : at === 14 ? WA.propImg15 : at === 15 ? WA.propImg16 : at === 16 ? WA.propImg17 : at === 17 ? WA.propImg18 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
-  return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type] });
+  return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type], t: type, v: Math.abs(variant | 0) % list.length });
 }
 // a piece of fence cut from the fence sprites so pieces join up: along x (variant 1, its post at the +x end) or along y
 // (variant 0, its post at the +y end), with `len` tiles of rail running back from the post (0: the post alone);
@@ -3845,7 +3845,7 @@ function fenceSpr(dir, len, noPost) {
   if (len === 0) { if (dir === 'x') x0 = base.ax - post - 2; else x1 = base.ax + post + 2; }
   const w = Math.max(1, x1 - x0), c = makeCanvas(w, H);
   try { c.getContext('2d').drawImage(base.c, x0, 0, w, H, 0, 0, w, H); } catch (e) { return base; }
-  return (ART.decor[key] = { c, ax: base.ax - x0, ay: base.ay });
+  return (ART.decor[key] = { c, ax: base.ax - x0, ay: base.ay, t: 'fence', v: dir === 'x' ? 1 : 0, cut: { key, x0 } });
 }
 // half-size (tiles) of the ground each object covers; used for collision
 const PROP_FOOT = { stall: [1.0, 0.65], tent: [1.15, 1.0], cart: [1.1, 0.6], haystack: [0.85, 0.85], fountain: [1.45, 1.45] };
@@ -4393,7 +4393,7 @@ function stepChunkJob(J, ms) {
     else if (t === 5 && h < 0.1) { ctx.fillStyle = '#ffffff'; ctx.fillRect(p.x, p.y, 2, 1); }
     else if (t === 10 && h < 0.06) { ctx.strokeStyle = '#d8d0b8'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(p.x - 4, p.y); ctx.lineTo(p.x + 4, p.y + 1); ctx.stroke(); }
   }
-  return { c, ox, oy, d: renderDecorLayer(map, cx, cy, ox0, oy0, W0, H0) };
+  return { c, ox, oy, map, cx, cy, d: renderDecorLayer(map, cx, cy, ox0, oy0, W0, H0) };
 }
 // standing things that hide what is behind them (they fade when you walk behind them)
 const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'cr_skullpillar', 'cr_gibbet', 'cr_bell', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fr_banner', 'fr_well', 'fo_col', 'fo_chainpost', 'fo_tools', 'vo_obelisk', 'vo_gate', 'vo_crystal', 'vo_orb', 'vo_lectern', 'vo_hover', 'vo_mirror', 'vo_prison', 'vo_runestone', 'vo_chains', 'bar_lantern', 'bar_standard', 'bar_dummy', 'bar_pillar', 'tb_col', 'tb_lamp', 'tb_pharaoh', 'tb_scrolls', 'ri_stalag', 'ri_column', 'ri_crystal', 'bar_locker', 'bar_armor', 'bar_target', 'bar_weapbarrel', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone', 'os_col', 'os_candelabrum', 'os_cage', 'os_spikes', 'os_chains', 'os_shrine', 'cp_col', 'cp_candelabrum', 'cp_statue', 'cp_shelf', 'cp_armour', 'cp_rack', 'cp_standard', 'cp_harp', 'cp_globe']);
@@ -4405,14 +4405,14 @@ function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
   const items = []; let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const pr of arr.slice().sort((a, b) => (a.x + a.y) - (b.x + b.y))) {
     const im = decorImg(pr.spr); if (!im || !im.width) continue;
-    const s = toScreen(pr.x, pr.y), dx = s.x - pr.spr.ax, dy = s.y - pr.spr.ay; items.push([im, dx, dy]);
+    const s = toScreen(pr.x, pr.y), dx = s.x - pr.spr.ax, dy = s.y - pr.spr.ay; items.push([im, dx, dy, pr.spr]);
     if (dx < x0) x0 = dx; if (dy < y0) y0 = dy; if (dx + im.width > x1) x1 = dx + im.width; if (dy + im.height > y1) y1 = dy + im.height;
   }
   if (!items.length) return null;
   x0 = Math.floor(x0); y0 = Math.floor(y0);
   const c = makeCanvas(Math.max(1, Math.ceil(x1 - x0)), Math.max(1, Math.ceil(y1 - y0))), x = c.getContext('2d');
   for (const [im, dx, dy] of items) x.drawImage(im, dx - x0, dy - y0);
-  return { c, ox: x0, oy: y0, k: oy - DECOR_PAD.t }; // (k: drawn in the same order as before, by the ground tile's place)
+  return { c, ox: x0, oy: y0, k: oy - DECOR_PAD.t, it: items }; // (k: drawn in the same order as before, by the ground tile's place; it: for the snowed-over version, 07yw_winter.js)
 }
 // paint (part of) a ground tile; unfinished work is kept per key and picked up next time (dropped after a settings change)
 function chunkStep(map, key, cx, cy, ms) {
@@ -12118,14 +12118,18 @@ function render() {
   for (const [cx, cy, , onScr] of pend) {
     if (left() <= 0 || (!onScr && budget-- <= 0)) continue;
     const ch = getChunk(map, cx, cy, jump && onScr ? true : Math.max(0.5, left())); if (!ch) continue;
-    ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); }
+    ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); if (onScr) have.push(ch); }
   // moving water: glints, swells and foam (07w_water.js)
   drawWaterFx(map, cx0, cx1, cy0, cy1, l, tp, r, b, t);
+  wtUpdate(map); wtDrawGround(map, have, l, tp, r, b); // (Pyrehold's snow, wet streets, puddles, lightning marks: 07yw_winter.js)
   // tiles painted before a settings change (shadows): repainted a little at a time, the old one stays visible until then
   for (const [cx, cy] of stale) { if (left() <= 0) break; const nc = chunkStep(map, 's' + cx + ',' + cy, cx, cy, Math.max(0.5, left())); if (nc) map.chunks.set(cx + ',' + cy, nc); }
   // ground clutter layers, back to front
   VISD.sort((a, b2) => (a.k !== undefined ? a.k : a.oy) - (b2.k !== undefined ? b2.k : b2.oy));
-  for (const d of VISD) ctx.drawImage(d.c, d.ox, d.oy);
+  for (const d of VISD) {
+    if (WT.S > 0 && map.hub && d.it && WT.ready) { if (!d.w) d.w = wtDecorWinter(d); if (WT.S < 1) { ctx.globalAlpha = 1 - WT.S; ctx.drawImage(d.c, d.ox, d.oy); } ctx.globalAlpha = WT.S; ctx.drawImage(d.w, d.ox, d.oy); ctx.globalAlpha = 1; }
+    else ctx.drawImage(d.c, d.ox, d.oy);
+  }
   VISD.length = 0;
   // ---- ground decals
   if (map && map.dv) dvDrawFloor(map); // (Grimpyre 2.0: the Delving's spike traps and rune tiles)
@@ -12168,6 +12172,7 @@ function render() {
   for (const o of map.objects) { if (objHidden(o)) continue; const s = toScreen(o.x, o.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 40 || s.y > b + 200) continue; DRAW.push({ d: o.x + o.y, k: 1, o }); }
   for (const m of G.monsters) { const s = toScreen(m.x, m.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 40 || s.y > b + 200) continue; DRAW.push({ d: m.x + m.y, k: 2, o: m }); }
   DRAW.push({ d: p.x + p.y, k: 3, o: p });
+  wtDrawables(map, e => DRAW.push(e), l, tp, r, b); // (snowmen)
   for (const a of wildHere(map)) { const s = toScreen(a.x, a.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 80 || s.y > b + 120) continue; DRAW.push({ d: a.x + a.y, k: 6, o: a }); } // wildlife (07zb_animals.js)
   for (const a of zooAnimals(map)) { const s = toScreen(a.x, a.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 120 || s.y > b + 120) continue; DRAW.push({ d: a.x + a.y, k: 6, o: a }); } // the zoo's animals (08zb_zoo.js)
   for (const a of petsHere(map)) { const s = toScreen(a.x, a.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 80 || s.y > b + 120) continue; DRAW.push({ d: a.x + a.y, k: 6, o: a }); } // pets (08za_pets.js)
@@ -12182,6 +12187,7 @@ function render() {
     else if (e.k === 4) drawRemote(e.o);
     else if (e.k === 5) drawStation(e.o);
     else if (e.k === 6) drawWild(e.o);
+    else if (e.k === 7) wtDrawSnowman(e.o);
     else drawPlayer(p);
   }
   // ---- Pyrehold: chimney smoke, butterflies, birds (07x_townfx.js)
@@ -12229,6 +12235,7 @@ function render() {
   ctx.setTransform(RS, 0, 0, RS, 0, 0);
   drawLighting(map, z, W, H, t);
   drawWeatherTop(map, W, H, t); // (a lightning flash lights up everything)
+  wtDrawGlow(map, W, H); // (windows lit at night: 07yw_winter.js)
   // ---- overlay (text and labels: always Canvas 2D)
   if (GLX) { GLX.end(); ctx = OVX; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, ovl.width, ovl.height); ctx.setTransform(RS, 0, 0, RS, 0, 0); }
   drawOverlay();
@@ -12296,7 +12303,7 @@ function drawProp(pr, pss, p) {
   if (fst) { // Pyrehold's fountain (Blender): the stone, then its running water, 16 frames a second
     ctx.drawImage(fst.c, s.x - fst.ax, s.y - fst.ay);
     const fw = propSprite('fountainfx', Math.floor(G.time * 16) % 16); if (fw) ctx.drawImage(fw.c, s.x - fw.ax, s.y - fw.ay);
-  } else if (!spr.anim) ctx.drawImage(spr.c, s.x - spr.ax, s.y - spr.ay);   // (an animated prop draws its own frame)
+  } else if (!spr.anim) { ctx.drawImage(spr.c, s.x - spr.ax, s.y - spr.ay); wtDrawPropOver(spr, s.x - spr.ax, s.y - spr.ay, alpha); }   // (an animated prop draws its own frame; snow and lit windows: 07yw_winter.js)
   if (alpha < 1) ctx.globalAlpha = 1;
   if (pr._owl) drawPerchedOwl(pr, s, spr); // (an owl up in this tree at night: 07z_wildlife.js)
   if (pr.falls) drawTownFalls(pr, s, alpha);
@@ -12722,7 +12729,7 @@ function drawLighting(map, z, W, H, t) {
   const nt = wl ? wl.night : 0; // (at night you see a little less far round you, and every lamp lights more of the dark)
   hole(P_.x, P_.y, 12 - 3 * nt);
   const lights = map.lights;
-  for (const L0 of lights) hole(L0.x, L0.y, L0.r * (1 + 0.3 * nt) * (L0.fire ? 1 + Math.sin(t * 11 + L0.x) * 0.05 : 1), 0.9 + 0.1 * nt);
+  for (const L0 of lights) hole(L0.x, L0.y, L0.r * (1 + (map.hub ? 0.55 : 0.3) * nt) * (L0.fire ? 1 + Math.sin(t * 11 + L0.x) * 0.05 : 1), 0.9 + 0.1 * nt);
   for (const pr of G.projs) if (!pr.enemy || dungeon) hole(pr.x, pr.y, 2.2, 0.7);
   lctx.globalCompositeOperation = 'source-over';
   if (tintC) { lctx.fillStyle = `rgba(${tintC[0]},${tintC[1]},${tintC[2]},${tintC[3]})`; lctx.fillRect(0, 0, lw, lh); }
@@ -13776,7 +13783,7 @@ const WX_LANDS = {
 };
 function wxHash(a, b) { let h = (a * 374761393 + b * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 function wxPick(region, slot) {
-  const L = WX_LANDS[region] || WX_LANDS.vale, tot = L.reduce((s, e) => s + e[1], 0); let r = wxHash(slot, region.length * 131 + region.charCodeAt(0)) * tot;
+  const L = region === 'vale' && typeof wtWinter === 'function' && wtWinter() ? WX_VALE_WINTER : WX_LANDS[region] || WX_LANDS.vale, tot = L.reduce((s, e) => s + e[1], 0); let r = wxHash(slot, region.length * 131 + region.charCodeAt(0)) * tot;
   for (const [k, w] of L) { if ((r -= w) < 0) return k; } return L[0][0];
 }
 function wxNowType(region) { return wxPick(region || wxRegion(), Math.floor(wxSec() / WX_SLOT)); }
@@ -13936,6 +13943,7 @@ function drawWeather(map, W, H, t) {
       const near = Math.random() < 0.4, vio = (v.violet || 0) > 0.5;
       WX.flash = near ? 1 : 0.55; WX.flashT = now; WX.flashCol = vio ? '#b070ff' : '#c8d8ff';
       WX.bolt = { i: (Math.random() * 3) | 0, x: 0.15 + Math.random() * 0.7, near, flip: Math.random() < 0.5 };
+      if (near && typeof wtStrikeSpot === 'function') WX.bolt.strike = wtStrikeSpot(map, W, H); // (in Pyrehold it comes down into the town)
       if (typeof WXA !== 'undefined') WXA.thunder(near ? 0.25 + Math.random() * 0.6 : 1.2 + Math.random() * 2.2, near);
     }
   } else WX.nextBolt = 0;
@@ -13950,7 +13958,14 @@ function drawWeatherTop(map, W, H, t) {
   ctx.setTransform(RS, 0, 0, RS, 0, 0); ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = f * WX.flash * 0.28; ctx.fillStyle = WX.flashCol; ctx.fillRect(0, 0, W, H);
   const B = WX.bolt, e = B && WX.ready && B.near && wxSprite('bolt', B.i);
-  if (e && k < 0.45) {
+  if (e && k < 0.45 && B.strike) {   // down to the spot it hits, a burst of light where it lands
+    const s = w2s(B.strike.x, B.strike.y), hgt = Math.max(60, s.y + 6), sc = hgt / e[3];
+    ctx.globalAlpha = f; ctx.save(); ctx.translate(s.x, 0); if (B.flip) ctx.scale(-1, 1);
+    ctx.drawImage(WX.img, e[0], e[1], e[2], e[3], -e[2] * Math.min(sc, 1.6) / 2, 0, e[2] * Math.min(sc, 1.6), hgt); ctx.restore();
+    const R = 90 * G.zoom * (1 - k * 1.2), g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, Math.max(4, R));
+    g.addColorStop(0, 'rgba(235,240,255,0.95)'); g.addColorStop(0.35, 'rgba(170,195,255,0.45)'); g.addColorStop(1, 'rgba(120,150,255,0)');
+    ctx.globalAlpha = f; ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(s.x, s.y, Math.max(4, R), Math.max(2, R * 0.5), 0, 0, Math.PI * 2); ctx.fill();
+  } else if (e && k < 0.45) {
     const hgt = H * 0.62, sc = hgt / e[3], x = W * B.x;
     ctx.globalAlpha = f; ctx.save(); ctx.translate(x, 0); if (B.flip) ctx.scale(-1, 1);
     ctx.drawImage(WX.img, e[0], e[1], e[2], e[3], -e[2] * sc / 2, -hgt * 0.04, e[2] * sc, hgt); ctx.restore();
@@ -14029,6 +14044,198 @@ SOUND_LABEL.ambweather = 'Rain, wind, blizzards and sandstorms'; SOUND_LABEL.amb
 const WX_PREVIEW = (name, vol, dur) => () => { const b = WXA.buf(name); if (!b) { setTimeout(() => { if (WXA.bufs[name]) WXA.one(name, vol, 0, 0, dur); }, 900); return; } WXA.one(name, vol, 0, 0, dur); };
 SOUNDS.ambweather = WX_PREVIEW('rain_light', 0.6, 5); SOUNDS.ambthunder = WX_PREVIEW('thunder_0', 0.8); SOUNDS.ambnight = WX_PREVIEW('owl_0', 0.6); SOUNDS.ambland = WX_PREVIEW('embers', 0.6, 5);
 if (typeof document !== 'undefined' && typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext)) setInterval(() => { try { WXA.tick(); } catch (e) { } }, 250);
+
+// ===== Pyrehold's weather on the town itself (December 2026) =====
+// Snow falls in Pyrehold only in the winter months (December to February, Amsterdam time). While it snows it settles:
+// on the ground, the roofs, the walls and the trees (Blender overlays of every town piece: spr/winter.webp, made by
+// rendering each piece again with only its snow showing), the flower beds disappear under it and snowmen turn up in the
+// squares; when it stops it melts away over some minutes. Rain wets the streets (darker ground, puddles that dry up
+// after), a storm's lightning strikes down into the town and leaves a burnt mark, and at night the windows glow.
+// Like the rest of the weather it comes from the clock alone, so everyone sees the same town at the same time.
+const WT = { ready: false, loading: false, S: 0, Wt: 0, strikes: [], glowQ: [], snowC: new Map(), spots: null };
+const WT_WINTER_MONTHS = [11, 0, 1];
+// the town's weather in winter: snow and blizzards join (the rest of the year it is WX_LANDS.vale as before)
+const WX_VALE_WINTER = [['snow', 34], ['blizzard', 10], ['cloudy', 22], ['clear', 20], ['fog', 8], ['rain', 6]];
+function wtWinter() {
+  if (WX.force && WX.force.winter !== undefined) return !!WX.force.winter; // (testing only)
+  let m; try { m = +new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Amsterdam', month: 'numeric' }).format(new Date()) - 1; } catch (e) { m = new Date().getUTCMonth(); }
+  return WT_WINTER_MONTHS.includes(m);
+}
+function wtLoad() {
+  if (WT.loading) return; WT.loading = true;
+  Promise.all([fetch('spr/winter.json?v=1').then(r => r.json()), loadImg('spr/winter.webp?v=1')]).then(([j, im]) => { WT.j = j; WT.img = im; WT.ready = true; }).catch(e => console.warn('winter art', e));
+}
+// a piece of the winter sheet as its own canvas (kept)
+function wtCell(group, key, v) {
+  const id = group + ':' + key + ':' + v; if (WT.snowC.has(id)) return WT.snowC.get(id);
+  let out = null; const L = WT.ready && WT.j[group] && WT.j[group][key], e = L && L[v];
+  if (e) { const c = makeCanvas(e[2], e[3]); c.getContext('2d').drawImage(WT.img, e[0], e[1], e[2], e[3], 0, 0, e[2], e[3]); out = { c, ax: e[4], ay: e[5] }; }
+  WT.snowC.set(id, out); return out;
+}
+// the snow (or the window light) that belongs to a town picture; a fence piece cuts its own out of its fence's
+function wtOver(spr, group) {
+  if (!spr || !spr.t || !WT.ready) return null;
+  if (spr.cut) {
+    const id = group + ':cut:' + spr.cut.key; if (WT.snowC.has(id)) return WT.snowC.get(id);
+    const B = propSprite(spr.t, spr.v), S = B && wtOver(B, group); let out = null;
+    if (S) { const c = makeCanvas(spr.c.width, spr.c.height); c.getContext('2d').drawImage(S.c, B.ax - S.ax - spr.cut.x0, B.ay - S.ay); out = { c, ax: spr.ax, ay: spr.ay }; }
+    WT.snowC.set(id, out); return out;
+  }
+  return wtCell(group, spr.t, spr.v);
+}
+// what the weather was in Pyrehold in a 15-minute slot (the Staff menu's weather counts for the one it was sent in)
+function wtTypeAt(slot) {
+  if (slot === Math.floor(wxSec() / WX_SLOT)) { const o = wxOverrideType('vale'); if (o) return o; if (WX.force && WX.force.type) return WX.force.type; }
+  return wxPick('vale', slot);
+}
+// how much snow lies (0..1) and how wet the streets are (0..1): played forward over the last two hours of weather
+function wtCover() {
+  const now = wxSec(), slot = Math.floor(now / WX_SLOT); let s = 0, w = 0;
+  for (let k = slot - 8; k <= slot; k++) {
+    const t0 = k * WX_SLOT, dt = Math.max(0, Math.min(now, t0 + WX_SLOT) - t0), ty = wtTypeAt(k);
+    if (ty === 'snow') { s = Math.min(1, s + dt / 420); w = Math.max(0, w - dt / 300); }
+    else if (ty === 'blizzard') { s = Math.min(1, s + dt / 200); w = Math.max(0, w - dt / 300); }
+    else {
+      const melt = Math.min(s, dt / (ty === 'rain' || ty === 'storm' || ty === 'drizzle' ? 260 : 700)); s -= melt; w = Math.min(1, w + melt * 0.8);
+      if (ty === 'storm') w = Math.min(1, w + dt / 60); else if (ty === 'rain') w = Math.min(1, w + dt / 120); else if (ty === 'drizzle') w = Math.min(1, w + dt / 300);
+      else w = Math.max(0, w - dt / (ty === 'fog' || ty === 'cloudy' ? 1400 : 700));
+    }
+  }
+  return [s, w];
+}
+// every frame (from drawWorld): ease towards the clock's answer (a few seconds, so walking into town is not a jump)
+function wtUpdate(map) {
+  const now = performance.now(), dt = Math.min(0.25, WT.last ? (now - WT.last) / 1000 : 0.016); WT.last = now;
+  const on = !!(map && map.hub) && SETTINGS.weather !== false && wxOutdoor(map);
+  if (on && !WT.ready) wtLoad();
+  const [s, w] = on ? (WX.force && WX.force.cover) || wtCover() : [0, 0], k = 1 - Math.exp(-dt / 2);   // (WX.force.cover: testing only)
+  WT.S += (s - WT.S) * k; WT.Wt += (w - WT.Wt) * k;
+  if (WT.S < 0.004) WT.S = 0; if (WT.Wt < 0.004) WT.Wt = 0;
+  WT.glowQ.length = 0;
+  WT.strikes = WT.strikes.filter(e => now - e.t < 45000);
+}
+// ---- the ground: a snow picture made for each ground tile (painted a little at a time), drawn over it
+const WT_SNOWY = t => t === 0 || t === 1 || t === 25 ? 1 : t === 9 ? 0.6 : t === 8 || t === 19 || t === 23 ? 0.64 : t === 33 || t === 16 ? 0.82 : t === 2 || t === 14 || t === 15 || t === 18 || t === 26 || t === 28 ? 0 : 0.9;
+const _wc = [0, 0, 0];
+function wtSnowChunk(ch) {
+  // (painted at half size and drawn doubled: snow is soft, and it keeps the memory and the time down, also on phones)
+  const map = ch.map, W = ch.c.width >> 1, H = ch.c.height >> 1, c = makeCanvas(W, H), x = c.getContext('2d'), img = x.createImageData(W, H), D = img.data;
+  for (let py = 0; py < H; py++) {
+    const sy = ch.oy + py * 2 + 1;
+    for (let px = 0; px < W; px++) {
+      const sx = ch.ox + px * 2 + 1, wx = (sx / HW + sy / HH) / 2, wy = (sy / HH - sx / HW) / 2, o = (py * W + px) * 4;
+      if (wx < 0 || wy < 0 || wx >= map.w || wy >= map.h) { D[o + 3] = 0; continue; }
+      const u = wx - 0.5, v = wy - 0.5, i = Math.floor(u), j = Math.floor(v);
+      let fu = u - i, fv = v - j; const nn = (ns(NOISE_B, wx * 1.3, wy * 1.3) - 0.5) * 0.6;
+      fu = clamp(fu + nn, 0, 1); fv = clamp(fv + nn, 0, 1); fu = fu * fu * (3 - 2 * fu); fv = fv * fv * (3 - 2 * fv);
+      let a = WT_SNOWY(map.g(i, j)) * (1 - fu) * (1 - fv) + WT_SNOWY(map.g(i + 1, j)) * fu * (1 - fv) + WT_SNOWY(map.g(i, j + 1)) * (1 - fu) * fv + WT_SNOWY(map.g(i + 1, j + 1)) * fu * fv;
+      if (a <= 0.01) { D[o + 3] = 0; continue; }
+      // drifts and thin places; trodden paths show their stones through in patches
+      const n1 = ns(NOISE_A, wx * 0.35, wy * 0.35), n2 = ns(NOISE_B, wx * 3.1, wy * 3.1);
+      const n3 = ns(NOISE_A, wx * 1.7 + 9.1, wy * 1.7 + 3.3);
+      a *= clamp(0.7 + n1 * 0.5 + (n2 - 0.5) * 0.3 + (n3 - 0.5) * 0.35, 0, 1); if (a < 0.97) a *= clamp((a - 0.22) * 2.4, 0, 1);
+      groundPix(5, wx, wy, _wc);
+      // soft drifts: brighter crests, blue-grey hollows, fine grain
+      const sh = 0.84 + n2 * 0.16 + (n1 - 0.5) * 0.18, cold = clamp((0.45 - n3) * 1.6, 0, 0.35);
+      D[o] = (_wc[0] * sh) * (1 - cold) + 150 * cold; D[o + 1] = (_wc[1] * sh) * (1 - cold) + 165 * cold; D[o + 2] = (_wc[2] * sh) * (1 - cold) + 195 * cold; D[o + 3] = Math.round(clamp(a, 0, 1) * 255);
+    }
+  }
+  x.putImageData(img, 0, 0); return c;
+}
+// the winter version of a tile's flat decorations: no flowers or tufts (under the snow), the rest with their snow on
+function wtDecorWinter(d) {
+  const x0 = d.ox, y0 = d.oy, c = makeCanvas(d.c.width, d.c.height), x = c.getContext('2d');
+  for (const [im, dx, dy, spr] of d.it) {
+    if (!spr || !spr.t || WT_BURIED.has(spr.t)) continue;
+    x.drawImage(im, dx - x0, dy - y0);
+    const S = wtOver(spr, 'snow'); if (S) x.drawImage(S.c, dx + spr.ax - S.ax - x0, dy + spr.ay - S.ay - y0);
+  }
+  return c;
+}
+const WT_BURIED = new Set(['flowers', 'reeds', 'zoo_flowers', 'zoo_tuft', 'bush_small', 'grass']);
+// where puddles gather after rain, and where snowmen get built (worked out once per town, away from everything)
+function wtSpots(map) {
+  if (WT.spots && WT.spots.map === map) return WT.spots;
+  const near = (x, y, d) => { for (let cy = Math.floor((y - d) / CHUNK); cy <= Math.floor((y + d) / CHUNK); cy++) for (let cx = Math.floor((x - d) / CHUNK); cx <= Math.floor((x + d) / CHUNK); cx++) { const A = map.propGrid.get(cx + ',' + cy); if (A && A.some(p => Math.abs(p.x - x) < d && Math.abs(p.y - y) < d)) return true; } return map.objects.some(o => Math.abs(o.x - x) < d && Math.abs(o.y - y) < d); };
+  const pud = [], men = [], R = new RNG(77123);
+  const T = TOWN, R0 = 70;
+  for (let k = 0; k < 20000 && pud.length < 160; k++) {
+    const x = T.x + Math.floor(R.range(-R0, R0)), y = T.y + Math.floor(R.range(-R0, R0)); if (!map.inb(x, y)) continue;
+    const g = map.g(x, y); if (!(g === 9 || g === 8) || map.block[map.idx(x, y)] || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => map.block[map.idx(x + a, y + b)])) continue;
+    if (pud.some(p => Math.abs(p.x - x) < 4 && Math.abs(p.y - y) < 4) || near(x + 0.5, y + 0.5, 1.6)) continue;
+    pud.push({ x: x + 0.5, y: y + 0.5, v: pud.length % 4 });
+  }
+  for (let k = 0; k < 9000 && men.length < 7; k++) {
+    const x = T.x + Math.floor(R.range(-R0, R0)), y = T.y + Math.floor(R.range(-R0, R0)); if (!map.inb(x, y)) continue;
+    if (map.g(x, y) !== 0 || map.block[map.idx(x, y)] || map.ground[map.idx(x, y)] === 33) continue;
+    if (men.some(p => Math.hypot(p.x - x, p.y - y) < 18) || near(x + 0.5, y + 0.5, 2.4)) continue;
+    let open = true; for (let dy = -2; dy <= 2 && open; dy++) for (let dx = -2; dx <= 2 && open; dx++) if (map.block[map.idx(x + dx, y + dy)]) open = false;
+    if (open) men.push({ x: x + 0.5, y: y + 0.5, v: men.length % 3, wt: 'snowman' });
+  }
+  return (WT.spots = { map, pud, men });
+}
+// drawn right after the ground tiles: snow over the ground, the wet streets, puddles, burnt marks where lightning struck
+function wtDrawGround(map, have, l, tp, r, b) {
+  if (!map.hub || !WT.ready) return;
+  if (WT.S > 0) {
+    let budget = 2;
+    for (const ch of have) {
+      if (!ch.sn) { if (budget-- <= 0) continue; ch.sn = wtSnowChunk(ch); }
+      ctx.globalAlpha = WT.S; ctx.drawImage(ch.sn, ch.ox, ch.oy, ch.c.width, ch.c.height);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (WT.Wt > 0.01) {
+    ctx.globalAlpha = 0.2 * WT.Wt * (1 - WT.S); ctx.fillStyle = '#06080c'; ctx.fillRect(l - 40, tp - 40, r - l + 80, b - tp + 80); ctx.globalAlpha = 1;
+    const a = Math.min(1, WT.Wt * 1.4) * (1 - WT.S);
+    if (a > 0.02) for (const p of wtSpots(map).pud) {
+      const s = toScreen(p.x, p.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 80 || s.y > b + 80) continue;
+      const e = wtCell('props', 'wt_puddle', p.v); if (!e) continue;
+      ctx.globalAlpha = a * (0.75 + 0.25 * hash2(Math.floor(p.x), Math.floor(p.y), 3)); ctx.drawImage(e.c, s.x - e.ax, s.y - e.ay);
+    }
+    ctx.globalAlpha = 1;
+  }
+  const t = performance.now();
+  for (const e of WT.strikes) {
+    const s = toScreen(e.x, e.y), sp = wtCell('props', 'wt_scorch', e.v); if (!sp) continue;
+    ctx.globalAlpha = Math.min(1, (45000 - (t - e.t)) / 15000); ctx.drawImage(sp.c, s.x - sp.ax, s.y - sp.ay);
+  }
+  ctx.globalAlpha = 1;
+}
+// snowmen join the depth-sorted drawables while there is snow enough to build them
+function wtDrawables(map, push, l, tp, r, b) {
+  if (!map.hub || !WT.ready || WT.S < 0.35) return;
+  for (const m of wtSpots(map).men) { const s = toScreen(m.x, m.y); if (s.x < l - 80 || s.x > r + 80 || s.y < tp - 40 || s.y > b + 160) continue; push({ d: m.x + m.y, k: 7, o: m }); }
+}
+function wtDrawSnowman(m) {
+  const e = wtCell('props', 'wt_snowman', m.v); if (!e) return; const s = toScreen(m.x, m.y);
+  ctx.globalAlpha = Math.min(1, (WT.S - 0.35) / 0.25); ctx.drawImage(e.c, s.x - e.ax, s.y - e.ay); ctx.globalAlpha = 1;
+}
+// a town picture's snow, drawn over it (from drawProp); lit windows are kept to draw after the darkness
+function wtDrawPropOver(spr, sx, sy, alpha) {
+  if (!WT.ready || !G.map || !G.map.hub) return;
+  if (WT.S > 0) { const S = wtOver(spr, 'snow'); if (S) { ctx.globalAlpha = alpha * WT.S; ctx.drawImage(S.c, sx + spr.ax - S.ax, sy + spr.ay - S.ay); ctx.globalAlpha = 1; } }
+  const n = WX.nightK || 0; if (n > 0.02) { const L = wtOver(spr, 'glow'); if (L) WT.glowQ.push([L, sx + spr.ax - L.ax, sy + spr.ay - L.ay, alpha]); }
+}
+// after the lighting: windows glowing warm out of the dark (dusk to dawn)
+function wtDrawGlow(map, W, H) {
+  WX.nightK = wxOutdoor(map) && SETTINGS.daynight !== false ? Math.min(1, wxNight() * 0.95 + wxTwilight() * 0.35) : 0;
+  const n = WX.nightK; if (!WT.glowQ.length || n < 0.02) return;
+  const z = G.zoom; ctx.setTransform(z * RS, 0, 0, z * RS, -G.cam.x * RS, -G.cam.y * RS); ctx.globalCompositeOperation = 'lighter';
+  for (const [L, x, y, a] of WT.glowQ) { ctx.globalAlpha = n * 0.85 * (a < 1 ? a * 0.5 : 1); ctx.drawImage(L.c, x, y); }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(RS, 0, 0, RS, 0, 0);
+}
+// a lightning strike in town: somewhere on open ground in view (drawWeather calls this for a near bolt)
+function wtStrikeSpot(map, W, H) {
+  if (!map || !map.hub) return null;
+  const z = G.zoom;
+  for (let k = 0; k < 40; k++) {
+    const sx = W * (0.15 + Math.random() * 0.7), sy = H * (0.35 + Math.random() * 0.5), w = toWorld((sx + G.cam.x) / z, (sy + G.cam.y) / z), x = Math.floor(w.x), y = Math.floor(w.y);
+    if (!map.inb(x, y) || map.block[map.idx(x, y)]) continue; const g = map.g(x, y); if (g === 15 || g === 18 || g === 14) continue;
+    const e = { x: x + 0.5, y: y + 0.5, t: performance.now(), v: (Math.random() * 2) | 0 }; WT.strikes.push(e); return e;
+  }
+  return null;
+}
 
 // ===== Birds in the sky and owls at night (December 2026; Blender: spr/chests.webp 'bird_fly', 'owl_fly', 'owl_perch') =====
 // By day, now and then a small flock of sparrows crosses the sky over the green lands, the swamps, the Bonefields,
@@ -16406,7 +16613,7 @@ function staffWeatherHTML(srvOn) {
   let now_ = `<section class="stf-card"><h5>Right now</h5><p>${tod} · ${nextName === 'dawn' ? 'Dawn' : 'Night'} in ${Math.max(1, Math.round(toNext * WX_DAY / 60))} min · the weather changes in ${nextIn} min${O ? ` · <span class="stf-on">${O.local ? 'On your screen only' : 'Set by staff'}: ${O.land === 'all' ? 'every land' : esc(WX_LAND_NAMES[O.land])}, ${O.land === 'all' ? (O.type === 'storm' ? 'storms' : O.type === 'clear' ? 'clear skies' : esc(WX_NAMES[O.type])) : esc(WX_NAMES[O.type])}, ${Math.ceil((O.until - Date.now()) / 60000)} min left</span>` : ''}</p>
     <table class="ptable stf-wxt"><tr><th>Land</th><th>Now</th><th>Next</th></tr>${lands.map(l => { const ot = wxOverrideType(l); return `<tr><td>${esc(WX_LAND_NAMES[l])}</td><td>${ot ? `<span class="stf-on">${WX_NAMES[ot]}</span>` : WX_NAMES[wxPick(l, slot)]}</td><td>${WX_NAMES[wxPick(l, slot + 1)]}</td></tr>`; }).join('')}</table></section>`;
   let h = '';
-  const opts = W.land === 'all' ? [['storm', 'Storms (each land its own)'], ['clear', 'Clear skies']] : Object.keys(WX_NAMES).filter(k => (WX_LANDS[W.land] || []).some(e => e[0] === k) || k === WX_STORM[W.land]).map(k => [k, WX_NAMES[k]]);
+  const opts = W.land === 'all' ? [['storm', 'Storms (each land its own)'], ['clear', 'Clear skies']] : Object.keys(WX_NAMES).filter(k => (WX_LANDS[W.land] || []).concat(W.land === 'vale' ? WX_VALE_WINTER : []).some(e => e[0] === k) || k === WX_STORM[W.land]).map(k => [k, WX_NAMES[k]]);
   if (!opts.some(o => o[0] === W.type)) W.type = opts[0][0];
   h += `<section class="stf-card"><h5>Change the weather</h5><p>Every player in that land sees it at once, and anyone who logs in while it lasts. After that the land's own weather returns.</p>
     <div class="stf-fields"><label>Land<span><select id="swLand"><option value="all"${W.land === 'all' ? ' selected' : ''}>Every land</option>${lands.map(l => `<option value="${l}"${W.land === l ? ' selected' : ''}>${esc(WX_LAND_NAMES[l])}</option>`).join('')}</select></span></label>
@@ -18922,6 +19129,15 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 // (Grimpyre 2.0 keeps its own log: only what changed in 2.0, not Grimpyre's history)
 const PATCH_NOTES = [
+  {
+    id: 'g2-2026-12-25-4', date: '25 December 2026', title: 'Winter comes to Pyrehold',
+    items: [
+      'From December to February it snows in Pyrehold. The snow settles on the streets, the roofs, the walls and the trees, the flower beds disappear under it, and snowmen turn up around town. When it stops, it melts away again.',
+      'Rain now wets the streets: the ground turns dark and puddles gather on the roads, then dry up once the weather clears.',
+      'In a thunderstorm, lightning strikes down into the town itself and leaves a burnt mark for a while.',
+      'At night the windows of Pyrehold glow warm, and the street lanterns light the town further.',
+    ],
+  },
   {
     id: 'g2-2026-12-25-3', date: '25 December 2026', title: 'Wyrmgrave Deep and Ascension',
     items: [
