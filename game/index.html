@@ -21004,6 +21004,12 @@ function drawFishSpot(o, s) {
 // a catch: a splash at the float (in this page, for whoever caught it)
 function fishSplash(o) { const C = FISH_FX_COL(G.world ? G.world.zoneAt(o.x, o.y) : 0); if (G.parts.length < GFX.parts) for (let i = 0; i < 12; i++) G.parts.push({ x: o.x + rr(-0.2, 0.2), y: o.y + rr(-0.2, 0.2), z: 2, vx: rr(-2, 2), vy: rr(-2, 2), vz: rr(50, 110), life: rr(0.4, 0.7), t: 0, col: `rgb(${C[0]},${C[1]},${C[2]})`, size: rr(1.4, 2.4) }); }
 
+// the dungeons whose monsters drop a gear tier (their levels overlap the tier's levels)
+function ggTierWhere(t) {
+  const lo = GEAR_TIERS[t].req, hi = t + 1 < GEAR_TIERS.length ? GEAR_TIERS[t + 1].req - 1 : MAX_LEVEL;
+  const L = G2_DUNGEONS.filter(d => d.range[0] <= hi && d.range[1] >= lo).map(d => d.name);
+  return L.length ? L.join(', ') : 'the dungeons';
+}
 // ===== The Gear Guide (Esc menu, and "Drops" on a boss's target frame) =====
 // Every tier of gear and every boss's own items, with tooltips: so you always know what to farm, and where.
 function bossSrcByName(name) { for (const k in BOSS_SRC) if (BOSS_SRC[k].name === name) return k; return null; }
@@ -21019,13 +21025,13 @@ UI.refreshGearGuide = function () {
   if (G2.q === undefined) G2.q = 2;
   const cache = UI._ggItems || (UI._ggItems = {}), item = id => { const k = id + '|' + G2.q; return cache[k] || (cache[k] = makeGear(id, null, G2.q)); };
   const icon = id => { const it = item(id), fits = gearFits(p.cls, GEAR[id]); return `<span class="gg-it${fits ? ' mine' : ''}" data-gg="${id}"><img src="${itemIcon(it)}" style="border-color:${itemColor(it)}"></span>`; };
-  let h = `<div class="hint" style="margin-bottom:6px">Every item is always the same, wherever it drops. Wear the tier of the land you fight in. Each tier item comes as <b style="color:${RARITY[0].color}">Normal</b> (shops), <b style="color:${RARITY[1].color}">Radiant</b> (Blacksmithing, drops), <b style="color:${RARITY[2].color}">Blessed</b> (drops, more from elites and chests) and <b style="color:${RARITY[3].color}">Holy</b> (dungeons and world bosses only); the <b style="color:${RARITY[4].color}">Godly</b> items are the named boss items, the best of all. Each quality adds one stat: Normal none, Radiant 1, Blessed 2, Holy 3, Godly 4.</div>`;
+  let h = `<div class="hint" style="margin-bottom:6px">Every item is always the same, wherever it drops. Each dungeon drops the tier of its monsters' level, so the deeper you go, the better the gear. Each tier item comes as <b style="color:${RARITY[0].color}">Normal</b> (shops), <b style="color:${RARITY[1].color}">Radiant</b> (Blacksmithing, drops), <b style="color:${RARITY[2].color}">Blessed</b> (drops, more from chests) and <b style="color:${RARITY[3].color}">Holy</b> (dungeon bosses and their hoards only); the <b style="color:${RARITY[4].color}">Godly</b> items are the named boss items, the best of all. Each quality adds one stat: Normal none, Radiant 1, Blessed 2, Holy 3, Godly 4.</div>`;
   h += `<div class="ctabs">${[['tier', 'Tier gear'], ['boss', 'Boss items']].map(([k, n]) => `<button class="ctab ${G2.tab === k ? 'on' : ''}" data-ggt="${k}">${n.toUpperCase()}</button>`).join('')}</div>`;
   if (G2.tab === 'tier') {
-    h += `<div class="gg-tiers">${GEAR_TIERS.map((T, t) => `<button class="btn small ${t === G2.tier ? 'on' : ''}" data-ggtier="${t}" title="${ZONES[T.z].name}">${t + 1}</button>`).join('')}</div>`;
+    h += `<div class="gg-tiers">${GEAR_TIERS.map((T, t) => `<button class="btn small ${t === G2.tier ? 'on' : ''}" data-ggtier="${t}" title="${esc(ggTierWhere(t))}">${t + 1}</button>`).join('')}</div>`;
     h += `<div class="gg-tiers">${[0, 1, 2, 3].map(q => `<button class="btn small ${q === G2.q ? 'on' : ''}" data-ggq="${q}" style="color:${RARITY[q].color}">${RARITY[q].name}</button>`).join('')}</div>`;
     const T = GEAR_TIERS[G2.tier];
-    h += `<div class="gg-head"><b>Tier ${G2.tier + 1} · ${T.word}</b><small>Level ${T.req}+ · drops from monsters in ${ZONES[T.z].name} · Blacksmithing (${T.req}) · town merchants${G2.tier === myT ? ' · <span class="ok">your tier</span>' : ''}</small></div>`;
+    h += `<div class="gg-head"><b>Tier ${G2.tier + 1} · ${T.word}</b><small>Level ${T.req}+ · drops in ${ggTierWhere(G2.tier)} · Blacksmithing (${T.req}) · town merchants${G2.tier === myT ? ' · <span class="ok">your tier</span>' : ''}</small></div>`;
     const ids = GEAR_BY_TIER[G2.tier].filter(id => G2.all || gearFits(p.cls, GEAR[id]));
     const groups = [['Armour', id => !GEAR[id].wk && !['amulet', 'ring'].includes(GEAR[id].base)], ['Jewellery', id => ['amulet', 'ring'].includes(GEAR[id].base)], ['Weapons and off-hands', id => !!GEAR[id].wk]];
     for (const [n, f] of groups) { const L = ids.filter(f); if (L.length) h += `<div class="gg-grp"><small>${n}</small><div class="gg-row">${L.map(icon).join('')}</div></div>`; }
@@ -25201,7 +25207,8 @@ function startGame(i, fresh, swap) {
   if (swap) { if (PLAY.wanted()) PLAY.start(); return; } // (switched to a new version: no welcome again)
   if (fresh) {
     log(`Welcome to ${HUB_NAME}, ${P_.name}. Speak with Keeper Oswin at the Delving Gate to enter your first dungeon.`, '#ffd060');
-    log(`${SETTINGS.moveMode === 'wasd' ? 'WASD / arrows: move' : 'Left-click: move'} (change in Options → General) · Click an enemy or Tab: target · Left- or right-click NPCs and chests · Esc: clear target, then menu`, '#a8c8e8');
+    if (typeof PHONE !== 'undefined' && PHONE.on) log(`${SETTINGS.phoneStick ? 'Joystick: move' : 'Tap or hold the ground: walk'} · Tap an enemy: target · Tap people and chests to talk or open · Pinch with two fingers: zoom · The round buttons: your abilities · The button at the top right: menu`, '#a8c8e8');
+    else log(`${SETTINGS.moveMode === 'wasd' ? 'WASD / arrows: move' : 'Left-click: move'} (change in Options → General) · Click an enemy or Tab: target · Left- or right-click NPCs and chests · Esc: clear target, then menu`, '#a8c8e8');
   } else log(`Welcome back, ${P_.name}.`, '#ffd060');
   if (P_._gearMsg) delete P_._gearMsg; // (Grimpyre 2.0: no message about Grimpyre's old gear switch-over)
   if (P_._bagMsg) { const m = P_._bagMsg; delete P_._bagMsg; if (!PLAY.wanted()) log(bagMsg(m), '#e8c470'); }
