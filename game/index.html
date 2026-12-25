@@ -15266,7 +15266,7 @@ const UI = {
     x.restore();
     mapLabel(x, 'N', R, 17 * k, '#f0dca0', `700 ${13 * k}px Cinzel, Georgia`);
   },
-  drawBigMap() { if (G.map !== G.world || G.world.hub) return UI.drawDungeonMap(); UI.drawWorldMap(); UI.refreshGuide(); }, // (Grimpyre 2.0: the hub city is drawn like the other places)
+  drawBigMap() { { const h = document.querySelector('#p_map .maphint'); if (h) h.style.display = UI.dmapOn() ? 'none' : ''; } if (G.map !== G.world || G.world.hub) return UI.drawDungeonMap(); UI.drawWorldMap(); UI.refreshGuide(); }, // (Grimpyre 2.0: the hub city is drawn like the other places)
   // dungeon map (M): the whole dungeon fitted into the window, wheel zoom, drag to pan, double-click to reset;
   // shows chests, monsters, the boss, the way out and you. Redrawn every frame while open, so it stays live.
   dungeonMapImage(W, H) {
@@ -15292,17 +15292,18 @@ const UI = {
     }
     return (UI._dmi = { map, c, mm: (wx, wy) => [cx0 + (wx - wy) * S, cy0 + (wx + wy) * S * 0.5], inv: (X, Y) => { const u = (X - cx0) / S, v = (Y - cy0) / (S * 0.5); return [(u + v) / 2, (v - u) / 2]; } });
   },
-  curMapZ() { const c = $('bigmap'), k = G.map === G.world ? 'mapZ' : 'dmapZ'; if (!UI[k] || (G.map !== G.world && UI[k].map !== G.map)) UI[k] = { z: 1, cx: c.width / 2, cy: c.height / 2, map: G.map }; return UI[k]; },
+  dmapOn() { return G.map !== G.world || !!(G.world && G.world.hub); }, // (the place-map: dungeons, the Delving, and the hub town)
+  curMapZ() { const c = $('bigmap'), k = UI.dmapOn() ? 'dmapZ' : 'mapZ'; if (!UI[k] || (UI.dmapOn() && UI[k].map !== G.map)) UI[k] = { z: 1, cx: c.width / 2, cy: c.height / 2, map: G.map }; return UI[k]; },
   bindMapZoom(c) {
     if (c._zoomBound) return; c._zoomBound = true;
     const W = c.width, H = c.height;
     const toCv = e => { const r = c.getBoundingClientRect(), k = Math.min(r.width / c.width, r.height / c.height), ox = (r.width - c.width * k) / 2, oy = (r.height - c.height * k) / 2; return [(e.clientX - r.left - ox) / k, (e.clientY - r.top - oy) / k]; };
     const clampZ = () => { const Zc = UI.curMapZ(), hw = W / 2 / Zc.z, hh = H / 2 / Zc.z; Zc.cx = clamp(Zc.cx, hw, W - hw); Zc.cy = clamp(Zc.cy, hh, H - hh); };
-    const redraw = () => { if (UI.open_.map && G.map !== G.world) UI.drawDungeonMap(); };
+    const redraw = () => { if (UI.open_.map && UI.dmapOn()) UI.drawDungeonMap(); };
     c.addEventListener('wheel', e => {
       e.preventDefault(); const Zc = UI.curMapZ(), [mx, my] = toCv(e);
       const wx = Zc.cx + (mx - W / 2) / Zc.z, wy = Zc.cy + (my - H / 2) / Zc.z; // map point under the cursor stays put
-      Zc.z = clamp(Zc.z * (e.deltaY > 0 ? 1 / 1.18 : 1.18), 1, G.map === G.world ? 5 : 6);
+      Zc.z = clamp(Zc.z * (e.deltaY > 0 ? 1 / 1.18 : 1.18), 1, UI.dmapOn() ? 6 : 5);
       Zc.cx = wx - (mx - W / 2) / Zc.z; Zc.cy = wy - (my - H / 2) / Zc.z; clampZ(); redraw();
     }, { passive: false });
     let drag = null, moved = 0, down0 = null;
@@ -15312,12 +15313,29 @@ const UI = {
       if (!drag) return;
       const click = moved < 5 ? down0 : null; drag = null; c.style.cursor = '';
       // staff: a click (not a drag) on the world map teleports you there
-      if (click && P_ && staffLevel(P_) >= 3 && SETTINGS.staffMapTp !== false && (G.map === G.world || (UI._dmi && UI._dmi.map === G.map))) {
-        const Zc = UI.curMapZ(), bx = (click[0] - W / 2) / Zc.z + Zc.cx, by = (click[1] - H / 2) / Zc.z + Zc.cy, [wx, wy] = G.map === G.world ? UI.wmInv(bx * 2, by * 2) : UI._dmi.inv(bx * 2, by * 2);
+      if (click && P_ && staffLevel(P_) >= 3 && SETTINGS.staffMapTp !== false && (!UI.dmapOn() || (UI._dmi && UI._dmi.map === G.map))) {
+        const Zc = UI.curMapZ(), bx = (click[0] - W / 2) / Zc.z + Zc.cx, by = (click[1] - H / 2) / Zc.z + Zc.cy, [wx, wy] = !UI.dmapOn() ? UI.wmInv(bx * 2, by * 2) : UI._dmi.inv(bx * 2, by * 2);
         staffTeleport(wx, wy);
-      } else if (click && G.map === G.world) { const Zc = UI.curMapZ(), bx = (click[0] - W / 2) / Zc.z + Zc.cx, by = (click[1] - H / 2) / Zc.z + Zc.cy, [wx, wy] = UI.wmInv(bx * 2, by * 2); UI.mapMarkClick(wx, wy, click[0], click[1]); } // (your marker: 08zd_qol.js)
+      } else if (click && !UI.dmapOn()) { const Zc = UI.curMapZ(), bx = (click[0] - W / 2) / Zc.z + Zc.cx, by = (click[1] - H / 2) / Zc.z + Zc.cy, [wx, wy] = UI.wmInv(bx * 2, by * 2); UI.mapMarkClick(wx, wy, click[0], click[1]); } // (your marker: 08zd_qol.js)
     });
-    c.addEventListener('contextmenu', e => { e.preventDefault(); if (G.map !== G.world) return; const [mx, my] = toCv(e), Zc = UI.curMapZ(), bx = (mx - W / 2) / Zc.z + Zc.cx, by = (my - H / 2) / Zc.z + Zc.cy, [wx, wy] = UI.wmInv(bx * 2, by * 2); UI.mapMarkClick(wx, wy, mx, my); });
+    c.addEventListener('contextmenu', e => { e.preventDefault(); if (UI.dmapOn()) return; const [mx, my] = toCv(e), Zc = UI.curMapZ(), bx = (mx - W / 2) / Zc.z + Zc.cx, by = (my - H / 2) / Zc.z + Zc.cy, [wx, wy] = UI.wmInv(bx * 2, by * 2); UI.mapMarkClick(wx, wy, mx, my); });
+    // touch screens: one finger drags the map, two fingers pinch to zoom (around the middle of the fingers)
+    let tch = null;
+    const tpts = e => [...e.touches].map(t => toCv(t));
+    let lastTap = 0;
+    c.addEventListener('touchstart', e => { e.preventDefault(); const P = tpts(e); tch = { P, d: P.length > 1 ? Math.hypot(P[0][0] - P[1][0], P[0][1] - P[1][1]) : 0 };
+      if (P.length === 1) { const now = performance.now(); if (now - lastTap < 320) { const Zc = UI.curMapZ(); Zc.z = 1; Zc.cx = W / 2; Zc.cy = H / 2; redraw(); lastTap = 0; } else lastTap = now; } }, { passive: false });
+    c.addEventListener('touchmove', e => {
+      e.preventDefault(); if (!tch) return; const P = tpts(e), Zc = UI.curMapZ();
+      if (P.length > 1 && tch.P.length > 1) {
+        const d = Math.hypot(P[0][0] - P[1][0], P[0][1] - P[1][1]), mx = (P[0][0] + P[1][0]) / 2, my = (P[0][1] + P[1][1]) / 2;
+        const wx = Zc.cx + (mx - W / 2) / Zc.z, wy = Zc.cy + (my - H / 2) / Zc.z;
+        if (tch.d > 0) Zc.z = clamp(Zc.z * d / tch.d, 1, UI.dmapOn() ? 6 : 5);
+        Zc.cx = wx - (mx - W / 2) / Zc.z; Zc.cy = wy - (my - H / 2) / Zc.z; tch.d = d;
+      } else if (P.length === 1 && tch.P.length === 1) { Zc.cx -= (P[0][0] - tch.P[0][0]) / Zc.z; Zc.cy -= (P[0][1] - tch.P[0][1]) / Zc.z; }
+      tch.P = P; clampZ(); redraw();
+    }, { passive: false });
+    c.addEventListener('touchend', e => { const P = tpts(e); tch = P.length ? { P, d: P.length > 1 ? Math.hypot(P[0][0] - P[1][0], P[0][1] - P[1][1]) : 0 } : null; });
     c.addEventListener('dblclick', () => { const Zc = UI.curMapZ(); Zc.z = 1; Zc.cx = W / 2; Zc.cy = H / 2; redraw(); });
   },
   drawDungeonMap() {
@@ -15392,8 +15410,8 @@ const UI = {
     const left = map.objects.filter(o => (o.type === 'chest' || o.type === 'wchest') && !o.opened).length;
     const line = kind === 'dungeon' || kind === 'tower' || kind === 'fgame' ? `${alive} monsters left${kind === 'dungeon' ? ` · ${left} chests unopened` : ''}` : kind === 'vd' ? `${left} spiked chests to find` : '';
     if (line) x.textAlign = 'left', mapLabel(x, line, 22, 48 + L.length * 17 + 6, '#c8b898', '600 10.5px Inter, sans-serif');
-    x.textAlign = 'right'; mapLabel(x, `Scroll to zoom${Z.z > 1.01 ? ` (${Z.z.toFixed(1)}x)` : ''} · drag to move · double-click to reset`, W - 14, H - 12, '#c8b898', '600 10.5px Inter, sans-serif'); x.textAlign = 'center';
-    if (map.hub) $('mapguide').innerHTML = `<h4>${HUB_NAME}</h4><div class="gsub">Sanctuary · the city of the delvers</div><div class="gsub">Every dungeon starts at the Delving Gate in the middle of the square: speak with Keeper Oswin. Merchants stand in the Market east of the square, crafting in Emberwright Hollow beyond it; the Guild Hall Portal and the Delvers' Descent (the Trial) are north. Waystones take you round the city.</div>`;
+    x.textAlign = 'right'; mapLabel(x, `${typeof PHONE !== 'undefined' && PHONE.on ? 'Pinch to zoom' : 'Scroll to zoom'}${Z.z > 1.01 ? ` (${Z.z.toFixed(1)}x)` : ''} · drag to move · ${typeof PHONE !== 'undefined' && PHONE.on ? 'double-tap' : 'double-click'} to reset`, W - 14, H - 12, '#c8b898', '600 10.5px Inter, sans-serif'); x.textAlign = 'center';
+    if (map.hub) $('mapguide').innerHTML = `<h4>${HUB_NAME}</h4><div class="gsub">Sanctuary · the city of the delvers</div><div class="gsub">Every dungeon starts at the Delving Gate in the middle of the square: speak with Keeper Oswin. Merchants stand in the Market east of the square, crafting in Emberwright Hollow beyond it; the Guild Hall Portal and the Delvers' Descent (the Delving) are north. Waystones take you round the city.</div>`;
     else if (map.kind === 'arena') $('mapguide').innerHTML = `<h4>The Arena</h4><div class="gsub">${esc(G.arenaSub || '')}</div><div class="gsub">Red dots are the other team, blue dots your team.</div>`;
     else if (kind === 'vd') { const found = map.waystones.filter(w => p.ws.includes(w.id)).length; $('mapguide').innerHTML = `<h4>${esc(ZONES[VZ].name)}</h4><div class="gsub">Levels ${ZONES[VZ].min}–${ZONES[VZ].max} · the deeper north you go, the stronger the Mossjaw</div><div class="gsub">Thornwatch Camp, by the way in, is safe: Captain Rhosyn gives Verdrath's quests. Rune circles found: ${found} of ${map.waystones.length}. Gorrak Rootcleaver holds the war camp in the north-east; Crownfall Palace (group dungeon, level ${DUNGEONS[VD_DUNGEON].lvl}) waits behind the palace doors at the end of the Crown Road.</div>`; }
     else if (kind === 'tower') $('mapguide').innerHTML = `<h4>The Delving</h4><div class="gsub">Depth ${map.tower} · Level ${map.lvl || ''}</div><div class="gsub">Solve each room's challenge to open its portcullis, and reach the stairs down before the clock runs out. Leave the Delving is in the first room.</div>`;
@@ -15401,7 +15419,7 @@ const UI = {
     else if (kind === 'fgame') $('mapguide').innerHTML = `<h4>${esc(FAIRE_GAMES[map.fgame] || 'Gala game')}</h4><div class="gsub">A game at the Gallows Gala. The way out takes you back to the Gala grounds.</div>`;
     else if (kind === 'ghall') $('mapguide').innerHTML = `<h4>Guild Hall</h4><div class="gsub">Your guild's hall. White dots are other players here.</div>`;
     else $('mapguide').innerHTML = `<h4>${D.solo ? 'Solo' : 'Group'} Dungeon</h4><div class="gsub">${esc(D.name)} · Level ${map.lvlTxt || map.lvl || D.lvl}</div><div class="gsub">Red dots are monsters, orange dots elites, gold boxes chests (grey once opened). Defeat the boss to open the sealed gate to the ${D.solo ? 'vault' : 'final hoard'}.${D.g2 ? ` A boss waits halfway, ${esc(D.boss.name)} at the end. The ⟲ button next to the minimap starts the run over.` : D.solo ? ' The stairs at the entrance lead back up; a new run needs another key.' : ''}</div>`;
-    if (UI.open_.map) requestAnimationFrame(() => { if (UI.open_.map && G.map !== G.world && G.map === map) UI.drawDungeonMap(); });
+    if (UI.open_.map) requestAnimationFrame(() => { if (UI.open_.map && UI.dmapOn() && G.map === map) UI.drawDungeonMap(); });
   },
   worldMapImage(W, H) {
     if (UI._wmi && UI._wmi.width === W) return UI._wmi;
@@ -15541,7 +15559,7 @@ const UI = {
     x.restore(); x.textAlign = 'center';
     [['N', 0, -44], ['E', 44, 4], ['S', 0, 52], ['W', -44, 4]].forEach(([l, dx, dy]) => mapLabel(x, l, cx + dx, cy + dy, '#f0dca0', '700 12px Cinzel, Georgia'));
     x.textAlign = 'right'; mapLabel(x, `Scroll to zoom${Z.z > 1.01 ? ` (${Z.z.toFixed(1)}x)` : ''} · drag to move · double-click to reset${staffLevel(p) >= 3 && SETTINGS.staffMapTp !== false ? ' · STAFF: click to teleport' : ''}`, W - 100, H - 12, '#c8b898', '600 10.5px Inter, sans-serif'); x.textAlign = 'center';
-    if (UI.open_.map) requestAnimationFrame(() => { if (UI.open_.map && G.map === G.world) UI.drawWorldMap(); });
+    if (UI.open_.map) requestAnimationFrame(() => { if (UI.open_.map && !UI.dmapOn()) UI.drawWorldMap(); });
   },
   refreshGuide() {
     const p = P_, route = levelRoute(), cur = currentStep(p.level);
