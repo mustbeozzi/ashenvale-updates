@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Grimpyre",
-  "short_name": "Grimpyre",
-  "description": "A dark-fantasy online action RPG.",
+  "name": "Grimpyre 2.0",
+  "short_name": "Grimpyre 2.0",
+  "description": "A dark-fantasy dungeon MMO.",
   "start_url": "/",
   "scope": "/",
   "display": "fullscreen",

@@ -110,7 +110,7 @@ SRV.addPlayer = function (key, c, I, x, y, stash) {
   // of the game come off (gems in them go back to the bag or bank)
   normalizeStacks(s.p.bag); normalizeStacks(s.save.stash);
   for (const it of [...Object.values(s.p.equip), ...s.p.bag, ...s.save.stash]) fixSockets(it, s.p.bag, s.save.stash);
-  if (s.p._gearMsg) { const [was, g] = s.p._gearMsg; delete s.p._gearMsg; s.dirty = true; s.out.push(['log', gearSwitchMsg(was, g), '#e8c470']); }
+  if (s.p._gearMsg) { delete s.p._gearMsg; s.dirty = true; } // (Grimpyre 2.0: no message about Grimpyre's old gear switch-over)
   if (s.p._profMsg) { delete s.p._profMsg; s.dirty = true; s.out.push(['log', PROF_SWITCH_MSG, '#e8c470']); }
   if (s.p._bagMsg) { const m = s.p._bagMsg; delete s.p._bagMsg; s.dirty = true; s.out.push(['log', bagMsg(m), '#e8c470']); }
   s.p._ses = s; s.p.coopP = true; s.p.lvl = s.p.level; s.p.name = c.name;
@@ -159,6 +159,7 @@ SRV.tickInst = function (I, dt) {
   updateMapSim(dt);
   SRV.phase = null;
   if (I.tower && !I.tower.cleared) SRV.towerCheck(I);
+  if (I.delve) dvTick(I.map, I.players, dt, true); // (Grimpyre 2.0: the Delving's clock and challenges)
   if (I.fg && !I.fg.done) SRV.fgameTick(I);
 };
 
@@ -324,6 +325,8 @@ enterDungeon = function (di) { if (SRV.ses) SRV.enterDungeonFor(SRV.ses, di); };
     if (!takeFromBag(kk, 1)) return; s.dirty = true;
     SRV.enterDungeonFor(s, o.dungeon, { x: o.x, y: o.y + 0.8 }); return;
   }
+  if (o.type === 'dv') { dvUse(o, p); s.dirty = true; return; } // (Grimpyre 2.0: a piece of the Delving)
+  if (o.dvLeave) { if (s.inst && s.inst.delve) { SRV.leaveToWorld(s); log('You leave the Delving.', '#80c0ff'); } return; }
   if (o.tower) { SRV.towerUse(s, o); return; }
   if (o.type === 'fgate') { SRV.enterFaire(s, o); return; }
   if (o.faire === 'leave') { if (s.inst === SRV.faire.inst) { SRV.leaveToWorld(s); log('You leave the Gala.', '#ffc860'); } return; }
@@ -356,7 +359,7 @@ openIllusionGate = function (p, ab) {
   const g = { id: 'g' + (++SRV.gateN), owner: p.name.toLowerCase(), by: p.name, pid: s.party ? s.party.id : null, inst: I, x: ok ? gx : p.x, y: ok ? gy : p.y, until: G.time + IGATE_LIFE };
   SRV.gates.set(g.id, g);
   fx('puff', p.x, p.y, { dur: 0.6, col: '#d0b0ff' });
-  log('An Illusion Gate opens for 30 seconds. ' + (g.pid ? 'You and your party members' : 'You') + ' can step in to teleport to Cinderhallow.', '#c0a0ff');
+  log('An Illusion Gate opens for 30 seconds. ' + (g.pid ? 'You and your party members' : 'You') + ' can step in to teleport to Pyrehold.', '#c0a0ff');
 };
 // (asked once per player per tick: by the clock, so asking more often changes nothing)
 tickIllusionGates = function () {
@@ -369,7 +372,7 @@ ACT.useGate = function (gid) {
   if (!SRV.gateCanUse(s, g)) { log('Only ' + g.by + ' and their party can use this gate.', '#a0a0a0'); return; }
   p.recall = null; p.attacking = false;
   travelTo('town');
-  banner('Cinderhallow', 'Through the Illusion Gate', '#c0a0ff');
+  banner('Pyrehold', 'Through the Illusion Gate', '#c0a0ff');
 };
 // how fast a shot moves right now (tiles a second), so the browser can move it smoothly between ticks
 SRV.projVel = function (x) {
@@ -382,7 +385,7 @@ SRV.projVel = function (x) {
 SRV.gatesFor = function (s) { const out = []; for (const g of SRV.gates.values()) if (g.inst === s.inst && G.time < g.until && SRV.gateCanUse(s, g)) out.push([g.id, R1(g.x), R1(g.y), R1(g.until - G.time), g.by]); return out; };
 // a group run starts over (everyone in it goes to the new run's entrance)
 SRV.resetRun = function (s) {
-  const I = s.inst; if (!I || I.dungeon === undefined || DUNGEONS[I.dungeon].solo) return;
+  const I = s.inst; if (!I || I.dungeon === undefined || (DUNGEONS[I.dungeon].solo && !DUNGEONS[I.dungeon].g2)) return; // (Grimpyre 2.0: no keys, so a solo run can start over too)
   const N = SRV.newRun(I.dungeon, Math.floor(Math.random() * 1e9), I.lvl);
   for (const q of I.players.slice()) { const o = q._ses; const back = o.returnPos; SRV.joinInst(o, N, N.map.spawnPoint.x, N.map.spawnPoint.y); o.returnPos = back; o.out.push(['log', 'The dungeon stirs anew...', '#ff9060']); }
 };
@@ -393,8 +396,8 @@ SRV.resetRun = function (s) {
   for (const o of SRV.mates(killer._ses)) {
     const q = o.p; if (q.dead || Math.hypot(q.x - m.x, q.y - m.y) > 40) continue;
     withPlayer(q, () => {
-      let xp = 1.5 * (10 + m.lvl * 5) * (1 + m.lvl / 60) * (m.boss ? 30 : m.named ? 12 : m.elite ? 3 : 1);
-      if (greyLevel(m.lvl, q.level)) xp = 0; xp *= 1 + 0.1 * NET.partyNear();
+      let xp = 1.5 * (10 + m.lvl * 5) * (1 + m.lvl / 60) * (m.boss ? (m.sp && m.sp.boss && m.sp.boss.mini ? 12 : 30) : m.named ? 12 : m.elite ? 3 : 1);
+      if (greyLevel(m.lvl, q.level)) xp = 0; xp *= 1 + 0.1 * NET.partyNear(); xp *= g2XpMul(I.map); // (Grimpyre 2.0: dungeon kills give 40%)
       if (!m.add && xp > 0) gainXp(Math.round(xp));
       const mine = { nid: m.nid, x: m.x, y: m.y, def: m.def, name: m.name, loot: [], lootOwner: q, corpseOf: m };
       LOOT_SINK = mine.loot; try { dropLoot(m); } finally { LOOT_SINK = null; }
@@ -407,7 +410,13 @@ SRV.resetRun = function (s) {
 // a dungeon boss: everyone in the run gets the clear (quest credit), the loot of the boss is per player as above
 { const ob0 = onBossKilled; onBossKilled = function (m) {
   const r = ob0(m), I = SRV.inst; if (!I) return r;
-  for (const q of I.players) if (q !== P_) withPlayer(q, () => { questEvent('dungeon', DUNGEONS[I.map.dungeon].id); q._ses.out.push(['banner', 'Victory', m.name + ' has fallen', '#ffd060']); q._ses.dirty = true; });
+  for (const q of I.players) if (q !== P_) withPlayer(q, () => { questEvent('dungeon', DUNGEONS[I.map.dungeon].id); q._ses.out.push(['banner', 'Victory', m.name + ' has fallen', '#ffd060']); if (typeof g2DailyClear === 'function') g2DailyClear(DUNGEONS[I.map.dungeon]); q._ses.dirty = true; }); // (Grimpyre 2.0: everyone in the run gets their own daily first clear)
+  return r;
+}; }
+// (Grimpyre 2.0) the boss halfway through a dungeon: everyone in the run sees it fall
+{ const om0 = onMiniBossKilled; onMiniBossKilled = function (m) {
+  const r = om0(m), I = SRV.inst; if (!I) return r;
+  for (const q of I.players) if (q !== P_) withPlayer(q, () => { q._ses.out.push(['banner', 'Slain', m.name, '#ffc060']); q._ses.dirty = true; });
   return r;
 }; }
 // ===== the Trial Tower: each climber's own floors, run here; rewards and the weekly leaderboard are decided here =====
@@ -432,7 +441,7 @@ SRV.nearTowerDoor = function () {
 // the tower sends you up: from floor 1 (a timed climb for the leaderboard) or from your checkpoint
 ACT.towerEnter = function (mode) {
   const s = SRV.ses, p = P_; if (!s || !p || p.dead || s.inst !== SRV.world) return;
-  if (!SRV.nearTowerDoor()) { log('Click the door of the Trial Tower in Cinderhallow to climb.', '#ff8060'); return; }
+  if (!SRV.nearTowerDoor()) { log('Click the door of the Trial Tower in Pyrehold to climb.', '#ff8060'); return; }
   if (p.level < TOWER_MIN_LVL) { log('The Trial Tower opens at level ' + TOWER_MIN_LVL + '.', '#ff8060'); return; }
   const T = towerOf(p); let f = 1;
   if (mode === 'cp') { if (!(T.cp > 0 && T.cp < TOWER_FLOORS)) return; f = T.cp + 1; } else if (mode !== 'new') return;
@@ -519,13 +528,13 @@ SRV.boardRoll = function () {
     const top = {}; let any = false;
     for (const c of Object.keys(B.cls)) { const L = B.cls[c] || []; SRV.boardSort(L); top[c] = L.slice(0, 3).map((e, i) => ({ k: e.k, n: e.n, a: e.a, f: e.f, t: e.t, g: TOWER_PRIZES[i] })); if (top[c].length) any = true; }
     if (any) last = { week: B.week, top };
-    SRV.board = { week: wk, cls: {}, last }; SRV.boardDirty = true;
+    SRV.board = { week: wk, cls: {}, last, party: [] }; SRV.boardDirty = true;
     if (any) for (const c of Object.keys(top)) top[c].forEach((e, i) => {
       const txt = (i + 1) + ['st', 'nd', 'rd'][i] + ' place among ' + CLASSES[c].name + 's last week';
       console.log('[tower] week ' + B.week + ': ' + txt + ': ' + e.n + ' (floor ' + e.f + ', ' + towerTime(e.t) + ') wins ' + e.g + ' gold');
       try { if (SRV.prizeHook) SRV.prizeHook(e.a, e.k, e.g, txt); } catch (x) { console.log('[tower] prize failed: ' + (x && x.message)); }
     });
-  } else { SRV.board = { week: wk, cls: B.cls || {}, last }; SRV.boardDirty = true; }
+  } else { SRV.board = { week: wk, cls: B.cls || {}, last, party: B.party || [] }; SRV.boardDirty = true; }
 };
 SRV.boardView = function (s) {
   SRV.boardRoll();
@@ -533,9 +542,64 @@ SRV.boardView = function (s) {
   for (const c of Object.keys(CLASSES)) top[c] = (B.cls[c] || []).slice(0, 10).map(e => [e.n, e.f, e.t]);
   const mine = B.cls[s.p.cls] || [], i = mine.findIndex(e => e.k === me);
   const last = B.last ? { week: B.last.week, top: Object.fromEntries(Object.entries(B.last.top).map(([c, L]) => [c, L.map(e => [e.n, e.f, e.t, e.g])])) } : null;
-  return { wk: B.week, top, me: i >= 0 ? [mine[i].f, mine[i].t, i + 1] : null, last };
+  return { wk: B.week, top, me: i >= 0 ? [mine[i].f, mine[i].t, i + 1] : null, last, party: (B.party || []).slice(0, 10).map(e => [e.n, e.f, e.t]) };
 };
-SRV.boardLoad = function (d) { if (d && typeof d === 'object' && typeof d.week === 'string' && d.cls && typeof d.cls === 'object') SRV.board = { week: d.week, cls: d.cls, last: d.last || null }; };
+SRV.boardLoad = function (d) { if (d && typeof d === 'object' && typeof d.week === 'string' && d.cls && typeof d.cls === 'object') SRV.board = { week: d.week, cls: d.cls, last: d.last || null, party: Array.isArray(d.party) ? d.party : [] }; };
+
+// ===== (Grimpyre 2.0) the Delving: a run of depths, alone or with a party; every depth its own map, run here =====
+// a run (shared by everyone in it): where it started, whether it counts for the leaderboards (from depth 1), its time
+SRV.dvFloor = function (sess, depth, run) {
+  const seed = Math.floor(Math.random() * 1e9), n = sess.length, map = genDelveFloor(depth, seed, n), I = SRV.newInst('dv:' + seed + ':' + depth, map, []);
+  I.delve = { depth, seed, n, run };
+  const wasI = SRV.inst; SRV.enterInst(I); try { for (const m of dvMonsters(map)) I.monsters.push(m); } finally { if (wasI) SRV.enterInst(wasI); }
+  sess.forEach((s, i) => { SRV.joinInst(s, I, map.spawnPoint.x + (i % 3) - 1, map.spawnPoint.y + Math.floor(i / 3)); s.dvSent = ''; s.out.push(['banner', 'Depth ' + depth, depth % 10 === 0 ? 'A guardian holds the stairs' : 'The Delving · Level ' + map.lvl, depth % 10 === 0 ? '#ff6040' : '#a8d8ff']); s.dirty = true; });
+  return I;
+};
+// the way in: the one who clicks, and their party members standing at the Descent (level 5 or more), go down together
+ACT.delveEnter = function (mode) {
+  const s = SRV.ses, p = P_; if (!s || !p || p.dead || s.inst !== SRV.world) return;
+  if (!SRV.nearTowerDoor()) { log("Stand at the Delvers' Descent to begin.", '#ff8060'); return; }
+  if (p.level < DELVE_MIN_LVL) { log('The Delving opens at level ' + DELVE_MIN_LVL + '.', '#ff8060'); return; }
+  if (mode !== 'new' && mode !== 'cp') return;
+  const d = G.world.objects.find(o => o.type === 'tdoor'), sess = [s];
+  if (s.party) for (const nm of s.party.mem) {
+    const o = SRV.sesByName(nm); if (!o || o === s || o.sessionGone || !SRV.partyMates(s, o) || o.inst !== SRV.world || !o.p || o.p.dead || o.p.level < DELVE_MIN_LVL) continue;
+    if (d && dist2(d.x, d.y, o.p.x, o.p.y) < 100) sess.push(o);
+  }
+  let start = 1;
+  if (mode === 'cp') { const cp = Math.min(...sess.map(o => towerOf(o.p).cp)); if (!(cp > 0)) { log(sess.length > 1 ? 'Not everyone here has a checkpoint yet: begin at depth 1.' : 'You have no checkpoint yet.', '#ff8060'); return; } start = cp + 1; }
+  const run = { start, fresh: start === 1, tt: 0, names: sess.map(o => o.p.name), solo: sess.length === 1, cls: p.cls };
+  for (const o of sess) { o.p.recall = null; o.p.attacking = false; o.p.target = null; o.returnPos = G.world.towerDoor ? { x: G.world.towerDoor.x, y: G.world.towerDoor.y } : { x: o.p.x, y: o.p.y }; if (o !== s) { o.out.push(['log', p.name + ' takes the party down into the Delving.', '#a8d8ff']); o.dirty = true; } }
+  SRV.dvFloor(sess, start, run);
+  log(start === 1 ? 'The Delving begins at depth 1. Reach the stairs on every depth before the clock runs out.' : 'You go back down to depth ' + start + ', past your checkpoint.', '#a8d8ff');
+};
+// the stairs: everyone on this depth goes down together; each gets their own first-clear gold, checkpoint and rewards
+SRV.dvNext = function (I, p) {
+  const D = I.delve; if (!D || I.map.dv.cleared) return;
+  const run = D.run, depth = D.depth; I.map.dv.cleared = true; run.tt += I.map.dv.t;
+  const sess = I.players.filter(q => !q.dead).map(q => q._ses);
+  for (const q of I.players) withPlayer(q, () => dvCleared(q, depth, run, q._ses));
+  if (run.fresh) {
+    if (run.solo && sess[0]) SRV.boardRecord(sess[0], depth, run.tt);
+    else if (!run.solo) SRV.pboardRecord(run.names, depth, run.tt);
+  }
+  for (const q of I.players.filter(q => q.dead)) SRV.leaveToWorld(q._ses);
+  SRV.dvFloor(sess, depth + 1, run);
+};
+// the clock ran out: the run ends for everyone on this depth
+SRV.dvTimeout = function (I) {
+  const depth = I.delve ? I.delve.depth : 0;
+  for (const q of I.players.slice()) { const s = q._ses; s.out.push(['banner', 'Time is up', 'The Delving casts you out', '#ff8060'], ['log', 'The clock ran out on depth ' + depth + '. Your run has ended — your checkpoint is kept.', '#ff8060']); s.dirty = true; SRV.leaveToWorld(s); }
+};
+// the parties' leaderboard (this week's runs from depth 1: deepest, then fastest)
+SRV.pboardRecord = function (names, f, t) {
+  SRV.boardRoll(); const B = SRV.board; if (!Array.isArray(B.party)) B.party = [];
+  const k = names.map(n => n.toLowerCase()).sort().join('+'); let e = B.party.find(x => x.k === k);
+  if (e && (f < e.f || (f === e.f && t >= e.t))) return;
+  if (!e) { e = { k }; B.party.push(e); }
+  e.n = names.join(', '); e.f = f; e.t = Math.round(t * 10) / 10; e.at = Date.now();
+  SRV.boardSort(B.party); SRV.boardDirty = true;
+};
 
 // ===== the Gallows Gala: Friday 18:00 to Sunday 23:59 (Amsterdam time); everything about it is decided here =====
 SRV.hasFaire = typeof genFaireMap === 'function'; // (the previous game version may not have it yet)
@@ -561,7 +625,7 @@ SRV.faireTick = function () {
     if (!SRV.faire.inst) SRV.faire.inst = SRV.newInst('faire', genFaireMap(), []);
     else SRV.insts.set(SRV.faire.inst.id, SRV.faire.inst);
     if (SRV.fboard.wk !== N.wk) { if (SRV.fboard.wk && !SRV.fboard.closed) SRV.faireCloseWeekend(); SRV.fboard.last = SRV.fboard.last || null; SRV.fboard.wk = N.wk; SRV.fboard.top = { pit: [], range: [], hunt: [] }; SRV.fboard.closed = false; SRV.fboardDirty = true; }
-    SRV.tell('The Gallows Gala is open! Step through its gate north of the Cinderhallow square.', '#ffc860', 'The Gallows Gala');
+    SRV.tell('The Gallows Gala is open! Step through its gate north of the Pyrehold square.', '#ffc860', 'The Gallows Gala');
     console.log('[faire] open (weekend of ' + N.wk + ')');
   }
   if (!N.open && SRV.faire.open) {
@@ -899,7 +963,7 @@ SRV.goalRoll = function () {
   }
   const ng = goalForWeek(wk);
   SRV.goal = { wk, id: ng.id, got: {}, donors: {}, stage: 0, carry, last, owed }; SRV.goalDirty = true;
-  if (Q.wk) SRV.tell('A new community goal: ' + ng.name + '. Hand in items at the Goal Board on the Cinderhallow square.' + (carry ? ' Last week\'s goal was finished: +' + carry.pct + '% EXP, drops and gold and +' + carry.gather + '% gathering all week!' : ''), '#e8c470', 'Community Goal');
+  if (Q.wk) SRV.tell('A new community goal: ' + ng.name + '. Hand in items at the Goal Board on the Pyrehold square.' + (carry ? ' Last week\'s goal was finished: +' + carry.pct + '% EXP, drops and gold and +' + carry.gather + '% gathering all week!' : ''), '#e8c470', 'Community Goal');
 };
 // the bonus right now, set into the game every second (and sent to the browsers)
 SRV.goalApply = function () {
@@ -914,7 +978,7 @@ SRV.goalTick = function () {
 // prizes for a donor who is online: the title, and the thank-you gift (gold, and a chance at a Greater orb)
 SRV.goalGiveOwed = function (s, o) {
   const p = s.p, F = faireOf(p), got = [];
-  if (o.title) { if (FAIRE_TITLES.patron && !F.own.includes('patron')) F.own.push('patron'); o.title = false; got.push('the title Patron of Cinderhallow (choose it in the Wardrobe, Esc menu)'); }
+  if (o.title) { if (FAIRE_TITLES.patron && !F.own.includes('patron')) F.own.push('patron'); o.title = false; got.push('the title Patron of Pyrehold (choose it in the Wardrobe, Esc menu)'); }
   while ((o.gifts | 0) > 0) {
     const items = []; // (the gift's orb is now part of its gold)
     if (items.length) {
@@ -1141,6 +1205,7 @@ SRV.snap = function (s) {
   out.tr = SRV.tradeView(s);
   out.dn = I.dungeon !== undefined ? [I.dungeon, I.seed, I.lvl] : null;
   out.tw = I.tower ? [I.tower.floor, I.tower.seed, I.tower.cleared ? 1 : 0] : null;
+  if (I.delve) { const st = dvState(I.map), t = st.t; st.t = 0; const k = JSON.stringify(st); st.t = t; out.dv = [I.delve.depth, I.delve.seed, I.delve.n, k !== s.dvSent ? st : null, t]; s.dvSent = k; } else out.dv = null; // (Grimpyre 2.0: the Delving)
   if (SRV.hasWev) out.we = SRV.wevView(s);
   if (SRV.hasGoal) out.cg = [GOAL_NOW.pct, GOAL_NOW.gather, Math.max(0, GOAL_NOW.at - Date.now()), Math.round(GOAL_NOW.frac * 1000), GOAL_NOW.id];
   if (SRV.hasFaire) { out.fo = SRV.faire.open ? 1 : 0; out.ft = SRV.today; out.fm = I === SRV.faire.inst ? 1 : 0; out.fg = I.fg ? [I.fg.game, I.fg.seed, R1(Math.max(0, I.fg.end - G.time)), I.fg.score, I.fg.wave] : null; }
@@ -1220,7 +1285,8 @@ SRV.input = function (s, a) {
 // less and then nothing; players from the same internet connection fight without rating; a winner gets no rating when
 // the other side dealt no damage at all; leaving is a loss; a weekly prize needs 10 matches against 5 opponents; the
 // owner can see who the top players fought and take a player off a ladder for the week.
-SRV.hasArena = typeof genArenaMap === 'function' && typeof ARENA_MODES !== 'undefined';
+SRV.hasArena = false; // (Grimpyre 2.0: no PvP, no Arena)
+SRV.hasWev = false; // (Grimpyre 2.0: no world events: they belong to the old open world, and 2.0 has only the hub)
 SRV.arena = { wk: '', lad: {}, last: null, owed: {}, struck: {} }; SRV.arenaDirty = false;
 SRV.aq = []; SRV.aMatches = new Map(); SRV.aSeq = 0;
 SRV.aKey = function (n) { return String(n || '').toLowerCase(); };
@@ -1308,7 +1374,7 @@ SRV.aQueue = function (s, mode) {
   if (!SRV.hasArena || !ARENA_MODES.includes(mode)) return;
   if (s.ar) { log('You are in an Arena match already.', '#ff8060'); return; }
   if (s.aq) { log('You are in the Arena queue already.', '#ff8060'); return; }
-  if (!SRV.aNear()) { log('Talk to the Arena Master in the Arena Quarter (south of Cinderhallow) to join the queue.', '#ff8060'); return; }
+  if (!SRV.aNear()) { log('Talk to the Arena Master in the Arena Quarter (south of Pyrehold) to join the queue.', '#ff8060'); return; }
   const team = SRV.aTeamOf(s, mode);
   if (!team) { log(mode === 1 ? '' : 'For ' + arenaModeName(mode) + ' you need a party of exactly ' + mode + ' players, all online.', '#ff8060'); return; }
   if (team.length !== mode) { log('For ' + arenaModeName(mode) + ' you need a party of exactly ' + mode + ' players (yours has ' + team.length + ').', '#ff8060'); return; }
@@ -1648,7 +1714,7 @@ SRV.gLoad = function (d) {
   if (d.arch1) SRV.gdb.arch1 = d.arch1; if (d.w1) SRV.gdb.w1 = d.w1;
   for (const G of Object.values(SRV.gdb.g)) { G.mem = obj(G.mem); G.gone = Array.isArray(G.gone) ? G.gone : []; G.inv = obj(G.inv); SRV.gHall(G); }
   // fixed gear: the Guild Stash's old gear becomes the new items; upgrade orbs in it become gold in the hall's fund
-  for (const G of Object.values(SRV.gdb.g)) { const h = G.h, g = convertBox(h.stash, null); if (g) { h.fund.gold = (h.fund.gold || 0) + g; h.slog.push([Date.now(), 'Cinderhallow', 'put', fmt(g) + ' gold (for the old upgrade orbs)']); SRV.gdbDirty = true; } }
+  for (const G of Object.values(SRV.gdb.g)) { const h = G.h, g = convertBox(h.stash, null); if (g) { h.fund.gold = (h.fund.gold || 0) + g; h.slog.push([Date.now(), 'Pyrehold', 'put', fmt(g) + ' gold (for the old upgrade orbs)']); SRV.gdbDirty = true; } }
   // once (December 2026): every guild is removed. Each guild's Guild Stash and the gold put toward its hall go to its leader
   // (handed over as bag space allows, like a guild reward); the members are told on their next login. A copy of every
   // guild is kept in arch1, so this can be undone.
@@ -2083,7 +2149,7 @@ SRV.tpGate = function (s) {
   if (SRV.tpOff) return 'The Trading Post is closed for a moment while the game updates.';
   if (p.level < TP_LEVEL) return 'You need to be level ' + TP_LEVEL + ' to use the Trading Post.';
   const t = G.world && G.world.tradeSite;
-  if (!t || s.inst !== SRV.world || Math.hypot(p.x - t.x, p.y - t.y) > 5) return 'Use the Trading Post at the Trade Clerk in Cinderhallow.';
+  if (!t || s.inst !== SRV.world || Math.hypot(p.x - t.x, p.y - t.y) > 5) return 'Use the Trading Post at the Trade Clerk in Pyrehold.';
   if (p.dead) return 'x';
   if (SRV.tradeOf(s)) return 'Finish your trade first.';
   return '';
@@ -2298,7 +2364,7 @@ SRV.tpTick = function () {
 // logging in: a word if something is waiting in the collection box
 { const ap0 = SRV.addPlayer; SRV.addPlayer = function () {
   const s = ap0.apply(this, arguments);
-  try { if (SRV.hasTp && s && s.p) { const b = SRV.tpOwn(SRV.tp.box, SRV.tpCk(s)); if (b && (b.g > 0 || b.it.length)) s.out.push(['log', 'You have ' + (b.g > 0 ? fmt(Math.floor(b.g)) + ' gold' + (b.it.length ? ' and items' : '') : 'items') + ' waiting at the Trade Clerk in Cinderhallow.', '#e8c470']); } } catch (e) { console.log('[tradepost] login: ' + e.message); }
+  try { if (SRV.hasTp && s && s.p) { const b = SRV.tpOwn(SRV.tp.box, SRV.tpCk(s)); if (b && (b.g > 0 || b.it.length)) s.out.push(['log', 'You have ' + (b.g > 0 ? fmt(Math.floor(b.g)) + ' gold' + (b.it.length ? ' and items' : '') : 'items') + ' waiting at the Trade Clerk in Pyrehold.', '#e8c470']); } } catch (e) { console.log('[tradepost] login: ' + e.message); }
   return s;
 }; }
 // ===== Transmog: the bank is looked through once for looks to unlock (the bags and what is worn: 08q_transmog.js) =====
@@ -2590,6 +2656,7 @@ if (SRV.hasTp) {
 
 // ===== Ascension (08zh_ascend.js): the character's paths, the bar, the bears, shared quest drops =====
 SRV.CHAR_KEYS.push('asc');
+SRV.CHAR_KEYS.push('g2d'); // (Grimpyre 2.0: the daily first clears, for the Keeper's window)
 // party members on the same map within 30 tiles of the monster (they share the quest drops of a kill)
 SRV.partyMatesNear = function (q, m) { const s = q && q._ses; if (!s) return []; const out = []; for (const o of SRV.mates(s)) if (o.p && !o.p.dead && o.inst === s.inst && Math.hypot(o.p.x - m.x, o.p.y - m.y) < 30) out.push(o.p); return out; };
 // the bar may hold the abilities of the character's Ascension paths too (only the active path's can be used)

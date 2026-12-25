@@ -373,10 +373,43 @@ function openFirewall(port, log) {
 
 function defaultDataDir() { return path.join(os.homedir(), 'GrimpyreServerData'); }
 
+// ---- Grimpyre 2.0: a fresh start, once. The first time this server code starts on a data folder of the old game, every
+// account keeps its login, password, staff ranks, bans and mutes, but its characters, stash and waiting gifts are cleared,
+// and the old game's shared records (guilds, Trading Post, leaderboards, goal board, faire, character check) are set
+// aside. Everything is copied first into data/pre-2.0-backup-<time>, so nothing is lost. g2-fresh.json marks it done.
+function g2FreshStart(dataDir, log) {
+  const mark = path.join(dataDir, 'g2-fresh.json'); if (fs.existsSync(mark)) return;
+  fs.mkdirSync(dataDir, { recursive: true });
+  const UD = path.join(dataDir, 'accounts'), acct = fs.existsSync(UD) ? fs.readdirSync(UD).filter(f => f.startsWith('u_') && f.endsWith('.json')) : [];
+  const shared = ['guilds.json', 'tradepost.json', 'tower.json', 'arena.json', 'goal.json', 'faire.json', 'charcheck.json'].filter(f => fs.existsSync(path.join(dataDir, f)));
+  let bk = '';
+  if (acct.length || shared.length) {
+    bk = path.join(dataDir, 'pre-2.0-backup-' + new Date().toISOString().replace(/[:.]/g, '-'));
+    fs.mkdirSync(path.join(bk, 'accounts'), { recursive: true });
+    for (const f of acct) fs.copyFileSync(path.join(UD, f), path.join(bk, 'accounts', f));
+    for (const f of shared) fs.copyFileSync(path.join(dataDir, f), path.join(bk, f));
+    for (const f of ['config.json', 'staff.json']) if (fs.existsSync(path.join(dataDir, f))) fs.copyFileSync(path.join(dataDir, f), path.join(bk, f));
+    // (check the copies before touching anything)
+    for (const f of acct) if (fs.readFileSync(path.join(UD, f)).compare(fs.readFileSync(path.join(bk, 'accounts', f))) !== 0) throw new Error('backup of ' + f + ' does not match');
+    let n = 0, chars = 0;
+    for (const f of acct) {
+      const p = path.join(UD, f); let a; try { a = JSON.parse(fs.readFileSync(p, 'utf8')); } catch (e) { continue; }
+      if (!a || typeof a !== 'object') continue;
+      try { chars += ((JSON.parse(a.save || '{}').chars) || []).length; } catch (e) { }
+      a.save = null; a.savedAt = 0; a.inbox = []; delete a._bk;
+      writeAtomic(p, JSON.stringify(a)); n++;
+    }
+    for (const f of shared) fs.unlinkSync(path.join(dataDir, f));
+    log(`Grimpyre 2.0 fresh start: ${n} account(s) kept, ${chars} old character(s) and the old shared records set aside (copy: ${bk})`);
+  }
+  writeAtomic(mark, JSON.stringify({ at: Date.now(), backup: bk }, null, 1));
+}
+
 const SUPERVISED = require.main === module || !!global.GRIMPYRE_SUPERVISED; // run by the dedicated server (which restarts it; through its starter, server/server.js), not inside the desktop app
 function start(port, log = console.log, gameDir, opts = {}) {
   if (gameDir) GAME_DIR = gameDir;
   const dataDir = opts.dataDir || defaultDataDir();
+  try { g2FreshStart(dataDir, log); } catch (e) { log('Grimpyre 2.0 fresh start failed: ' + e.message); throw e; }
   const acc = Accounts(dataDir, log);
   const imp = () => { try { acc.importFolder(); } catch (e) { log('Import folder: ' + e.message); } };
   imp(); const impTimer = setInterval(imp, 15e3);
