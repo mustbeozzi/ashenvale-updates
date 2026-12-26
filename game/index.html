@@ -2232,572 +2232,23 @@ function maxPlus(it) { return QUALITY_CAP[it.rarity] || 1; }
 const NAME_ADJ = ['Defiant', 'Mauling', 'Piercing', 'Raging', 'Silent', 'Howling', 'Vengeful', 'Burning', 'Frozen', 'Cunning', 'Wrathful', 'Gleaming', 'Unbroken', 'Hungering', 'Shrouded', 'Thundering', 'Ravenous', 'Stalwart', 'Wandering', 'Bleeding', 'Reliant', 'Guiding', 'Binding', 'Ravaging'];
 const NAME_BEAST = ['Wolf', 'Bear', 'Raven', 'Stag', 'Boar', 'Owl', 'Serpent', 'Lion', 'Hawk', 'Elephant', 'Goat', 'Badger', 'Elk', 'Viper', 'Tortoise', 'Panther', 'Jackal', 'Bull', 'Mule', 'Fox', 'Gibbon', 'Donkey', 'Toad', 'Crow'];
 
-// ===== Procedural art: sprites, decor, buildings, icons =====
+// ===== The game's pictures: sizes, props, buildings, icons, portraits =====
 const ART = { sprites: {}, decor: {}, icons: {}, iconURL: {} };
-const OUT = 'rgba(8,6,4,0.75)';
+// Everything seen in the game is a rendered picture (FLARE's or our own Blender ones). Where a picture is missing or still
+// loading, nothing is shown in its place: there are no drawn stand-ins.
+const NO_PIC = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+function noArt(key) { return ART.decor[key] || (ART.decor[key] = { c: makeCanvas(1, 1), ax: 0, ay: 0, none: true }); }
 
-function P(ctx, pts, fill, stroke = OUT, lw = 1.2) {
-  ctx.beginPath(); ctx.moveTo(pts[0], pts[1]);
-  for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
-  ctx.closePath();
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
-}
-function E(ctx, x, y, rx, ry, fill, stroke = OUT, lw = 1.2, rot = 0) {
-  ctx.beginPath(); ctx.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), rot, 0, Math.PI * 2);
-  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
-  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
-}
-function L(ctx, x1, y1, x2, y2, col, w = 2, cap = 'round') {
-  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = cap; ctx.stroke();
-}
-function radial(ctx, x, y, r, c1, c2) { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, c1); g.addColorStop(1, c2); return g; }
-function lin(ctx, x1, y1, x2, y2, stops) { const g = ctx.createLinearGradient(x1, y1, x2, y2); stops.forEach(([o, c]) => g.addColorStop(o, c)); return g; }
-function glow(ctx, x, y, r, col, a = 0.6) {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  const c = hex2rgb(col); g.addColorStop(0, rgb(c, 1, a)); g.addColorStop(1, rgb(c, 1, 0));
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
-}
-
-// ---------- Weapons ----------
-function drawWeapon(ctx, type, x, y, ang, P0, pull) {
-  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-  const steel = '#c8ccd4', steelD = '#6a6e78', wood = '#6a4a2a';
-  switch (type) {
-    case 'sword': P(ctx, [-1.5, 0, 1.5, 0, 1.8, -20, 0, -24, -1.8, -20], steel); L(ctx, -5, 0, 5, 0, '#a08040', 2.5); L(ctx, 0, 0, 0, 5, '#4a3020', 2.5); L(ctx, 0, -2, 0, -19, '#ffffff55', 0.8); break;
-    case 'axe': L(ctx, 0, 6, 0, -20, wood, 2.5); P(ctx, [0, -20, 9, -24, 11, -14, 9, -8, 0, -12], steel); break;
-    case 'mace': L(ctx, 0, 6, 0, -16, wood, 2.5); E(ctx, 0, -19, 5, 5, steelD); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; L(ctx, Math.cos(a) * 4, -19 + Math.sin(a) * 4, Math.cos(a) * 7, -19 + Math.sin(a) * 7, steel, 1.5); } break;
-    case 'staff': {
-      L(ctx, 0, 10, 0, -30, '#4a3220', 3); L(ctx, 0, 10, 0, -30, '#7a5a3a', 1.2);
-      const oc = (P0 && P0.trim) || '#8f6bff'; glow(ctx, 0, -33, 9, oc, 0.7); E(ctx, 0, -33, 3.5, 3.5, '#ffffff', null);
-      L(ctx, -3, -28, 0, -36, '#4a3220', 1.5); L(ctx, 3, -28, 0, -36, '#4a3220', 1.5); break;
-    }
-    case 'wand': L(ctx, 0, 4, 0, -14, '#3a2a1a', 2.2); glow(ctx, 0, -15, 6, (P0 && P0.trim) || '#a0f', 0.7); break;
-    case 'bow': { ctx.beginPath(); ctx.arc(-6, -6, 16, -1.2, 1.2); ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2.5; ctx.stroke(); const ex = -6 + 16 * Math.cos(1.2), e1 = -6 + 16 * Math.sin(-1.2), e2 = -6 + 16 * Math.sin(1.2); if (pull) { L(ctx, ex, e1, ex - pull, -6, '#ddd', 0.8); L(ctx, ex - pull, -6, ex, e2, '#ddd', 0.8); if (pull > 3) { L(ctx, ex - pull, -6, 14, -6, '#8a6a3a', 1.5); P(ctx, [16, -6, 12, -8, 12, -4], '#ddd', null); } } else L(ctx, ex, e1, ex, e2, '#ddd', 0.7); break; }
-    case 'dagger': P(ctx, [-1.2, 0, 1.2, 0, 0, -12], steel); L(ctx, -3, 0, 3, 0, '#806040', 2); L(ctx, 0, 0, 0, 4, '#3a2a1a', 2); break;
-    case 'claws': for (let i = -1; i <= 1; i++) L(ctx, i * 2, 0, i * 3 + 3, -7, '#e8e0c8', 1.2); break;
-  }
-  ctx.restore();
-}
-
-// ---------- Humanoid (players, NPCs, bandits, skeletons) ----------
-function drawHumanoid(ctx, p, f, o = {}) {
-  const ph = f / 4 * Math.PI * 2, s = Math.sin(ph), moving = !o.idle;
-  const sw = moving ? s * 4 : 0, bob = moving ? Math.abs(Math.cos(ph)) * 1.2 : 0;
-  const skel = o.skeleton, hunch = o.hunch ? 4 : 0, fem = o.female;
-  const body = p.body, dark = p.dark || shade(body, 0.6), light = p.light || shade(body, 1.3);
-  const skin = skel ? p.body : (p.skin || '#d0a080');
-  const cloth = p.cloth || dark;
-  ctx.save(); ctx.translate(0, -bob);
-  // cape (behind)
-  if (o.cape) P(ctx, [-6, -36, 4, -36, 6, -8, -10, -6 - sw * 0.3], o.cape);
-  // back arm
-  const pose = o.pose, pt = o.pt || 0, ez = pt * pt * (3 - 2 * pt);
-  let armA = moving ? -s * 0.5 : 0.1;
-  if (pose === 'cast') armA = lerp(0.4, 2.3, Math.min(1, pt * 1.6));
-  if (pose === 'swing') armA = lerp(-0.6, 0.6, ez);
-  const pull = pose === 'shoot' ? (pt < 0.66 ? pt / 0.66 * 11 : 0) : 0;
-  if (pose === 'shoot') L(ctx, -3 + hunch, -34 + hunch, 13 - pull, -36 + hunch, skel ? dark : shade(cloth, 0.7), skel ? 2 : 4);
-  else L(ctx, -3 + hunch, -34 + hunch, -3 + hunch + Math.sin(armA) * 11, -34 + hunch + Math.cos(armA) * 11, skel ? dark : shade(cloth, 0.7), skel ? 2 : 4);
-  // legs
-  if (o.robe) {
-    P(ctx, [-7, -20, 7, -20, 9 + sw * 0.3, -1, -9 + sw * 0.3, -1], cloth);
-    L(ctx, -2, -18, -3 + sw * 0.3, -2, shade(cloth, 0.75), 1.2);
-    if (p.trim) L(ctx, -9 + sw * 0.3, -2, 9 + sw * 0.3, -2, p.trim, 1.5);
-  } else {
-    const lw = skel ? 2 : 4.5, legC = skel ? p.body : dark;
-    L(ctx, -3, -20, -3 - sw, 0, legC, lw); L(ctx, 3, -20, 3 + sw, 0, shade(legC, 1.15), lw);
-    if (!skel) { E(ctx, -3 - sw + 1, 0, 3.5, 1.8, '#2a1e14', null); E(ctx, 3 + sw + 1, 0, 3.5, 1.8, '#2a1e14', null); }
-  }
-  // torso
-  ctx.save(); ctx.translate(hunch, hunch);
-  if (skel) {
-    L(ctx, 0, -22, 0, -36, p.body, 2.5);
-    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.ellipse(0, -33 + i * 3, 6 - i * 0.6, 1.6, 0, 0, Math.PI * 2); ctx.strokeStyle = p.body; ctx.lineWidth = 1.4; ctx.stroke(); }
-    E(ctx, 0, -21, 5, 2.2, dark);
-    if (o.robe) P(ctx, [-6, -36, 6, -36, 8, -20, -8, -20], cloth + 'cc');
-  } else {
-    const tw = fem ? 7 : 8;
-    P(ctx, [-tw, -37, tw, -37, tw - 1, -19, -tw + 1, -19], body);
-    P(ctx, [-tw, -37, -tw + 4, -37, -tw + 3, -19, -tw + 1, -19], light, null);
-    P(ctx, [tw - 3, -37, tw, -37, tw - 1, -19, tw - 4, -19], dark, null);
-    if (p.trim) { L(ctx, -tw + 1, -20, tw - 1, -20, p.trim, 2); L(ctx, 0, -37, 0, -21, p.trim + 'aa', 1); }
-    // pauldrons
-    E(ctx, -tw, -35, 3.5, 3, light); E(ctx, tw, -35, 3.5, 3, body);
-  }
-  // head
-  const hy = -44;
-  if (skel) {
-    E(ctx, 1, hy, 5.5, 5.5, p.light || p.body);
-    E(ctx, 3, hy - 0.5, 1.4, 1.6, '#000', null); E(ctx, -0.5, hy - 0.5, 1.4, 1.6, '#000', null);
-    glow(ctx, 3, hy - 0.5, 3, p.eye || '#6cf', 0.9); L(ctx, -1, hy + 4, 4, hy + 4, '#333', 1);
-  } else {
-    if (o.helm === 'hair_long') P(ctx, [-6, hy - 3, 5, hy - 5, 4, hy + 10, -7, hy + 9], p.hair || '#5a3a1e');
-    E(ctx, 0.5, hy, 5.2, 5.6, skin);
-    E(ctx, 3, hy - 0.5, 0.9, 1, o.helm === 'hood' || o.helm === 'wrap' ? (p.eye || '#fff') : '#1a1010', null);
-    if (o.beard) P(ctx, [-2, hy + 2, 5, hy + 2, 3, hy + 7, -1, hy + 6], p.hair || '#5a3a1e', null);
-  }
-  switch (o.helm) {
-    case 'helm': P(ctx, [-6, hy - 1, -5, hy - 6, 0, hy - 8, 5, hy - 6, 6, hy - 1, 6, hy + 2, 4, hy + 1, 4, hy - 1, -6, hy + 3], p.helmC || '#9aa0aa'); L(ctx, 0, hy - 8, 0, hy + 1, '#6a6e78', 1); break;
-    case 'hood': P(ctx, [-7, hy + 4, -6, hy - 5, 0, hy - 9, 6, hy - 5, 7, hy + 1, 4, hy - 2, 4, hy + 2, -4, hy + 7], cloth); break;
-    case 'wrap': P(ctx, [-6, hy - 1, -5, hy - 6, 2, hy - 7, 6, hy - 4, 6, hy - 2, -6, hy + 1], cloth); P(ctx, [-6, hy + 2, 6, hy + 1, 5, hy + 4, -5, hy + 5], cloth, null); break;
-    case 'crown': P(ctx, [-5, hy - 4, -5, hy - 10, -2, hy - 6, 0, hy - 11, 2, hy - 6, 5, hy - 10, 5, hy - 4], '#e0b030'); break;
-    case 'hair_short': P(ctx, [-6, hy, -5, hy - 5, 1, hy - 7, 6, hy - 4, 5, hy - 2, 0, hy - 4, -4, hy - 1], p.hair || '#4a2a14', null); break;
-    case 'hair_long': P(ctx, [-6, hy, -5, hy - 5, 1, hy - 7, 6, hy - 4, 5, hy - 2, -2, hy - 3], p.hair || '#5a3a1e', null); break;
-  }
-  ctx.restore();
-  // shield (front-left)
-  if (o.shield) {
-    ctx.save(); ctx.translate(-6 + hunch, -28 + hunch);
-    P(ctx, [-6, -8, 6, -8, 6, 2, 0, 9, -6, 2], p.shieldC || (skel ? '#5a4a3a' : '#6a3a2a'));
-    P(ctx, [-4, -6, 4, -6, 4, 1, 0, 6, -4, 1], null, p.trim || '#b0a080', 1.2);
-    ctx.restore();
-  }
-  // front arm + weapon
-  let fa = moving ? s * 0.6 : -0.2;
-  if (pose === 'swing') fa = pt < 0.33 ? lerp(-0.4, -2.7, pt / 0.33) : lerp(-2.7, 1.6, Math.min(1, (pt - 0.33) / 0.5));
-  else if (pose === 'cast') fa = lerp(0.5, 2.5, Math.min(1, pt * 1.6));
-  else if (pose === 'shoot') fa = Math.PI / 2 - 0.05;
-  const hx = 4 + hunch + Math.sin(fa) * 10, hyy = -34 + hunch + Math.cos(fa) * 10;
-  L(ctx, 4 + hunch, -34 + hunch, hx, hyy, skel ? p.body : shade(cloth, 0.95), skel ? 2 : 4);
-  E(ctx, hx, hyy, 2, 2, skin, null);
-  if (o.weapon) {
-    let ang = o.weapon === 'bow' ? 0 : o.weapon === 'staff' ? 0.15 : 0.5 + fa * 0.6;
-    if (pose === 'swing' && o.weapon !== 'bow') ang = Math.PI - fa - 0.25;
-    if (pose === 'cast' && (o.weapon === 'staff' || o.weapon === 'wand')) ang = -0.2 + pt * 0.3;
-    drawWeapon(ctx, o.weapon, hx + (o.weapon === 'bow' ? 4 : 0), hyy, ang, p, pull);
-  }
-  if (pose === 'cast' && pt > 0.3) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, hx, hyy, 9 + pt * 5, p.trim || '#ffe080', 0.55); ctx.globalCompositeOperation = 'source-over'; }
-  if (false) {
-  }
-  ctx.restore();
-}
-
-// ---------- Beast ----------
-function drawBeast(ctx, p, f, o = {}) {
-  const ph = f / 4 * Math.PI * 2, s = Math.sin(ph), c = Math.cos(ph);
-  const body = p.body, dark = p.dark, light = p.light;
-  if (o.toad) {
-    const sq = 1 + Math.abs(s) * 0.12;
-    E(ctx, -10, -5, 7, 5, dark); E(ctx, 10, -4, 6, 4, dark);
-    E(ctx, 0, -12 * sq, 18, 12 / sq, body); E(ctx, -2, -16 * sq, 12, 5, light, null);
-    E(ctx, 9, -22 * sq, 4, 4, '#e8e080'); E(ctx, 10, -22 * sq, 1.5, 2.5, '#000', null);
-    E(ctx, -2, -22 * sq, 3.5, 3.5, '#e8e080'); L(ctx, 6, -10, 17, -12, dark, 1.2);
-    for (let i = 0; i < 5; i++) E(ctx, -10 + i * 5, -14 + (i % 2) * 4, 1.5, 1.2, dark, null);
-    return;
-  }
-  // tail
-  ctx.beginPath(); ctx.moveTo(-17, -18); ctx.quadraticCurveTo(-28, -22 + s * 3, -30, -12 + s * 2);
-  ctx.strokeStyle = dark; ctx.lineWidth = o.flame ? 3 : 4; ctx.lineCap = 'round'; ctx.stroke();
-  if (o.flame) glow(ctx, -30, -13, 7, '#ff8020', 0.8);
-  // far legs
-  L(ctx, -11, -13, -11 - s * 5, 0, dark, 4); L(ctx, 10, -13, 10 + s * 5, 0, dark, 4);
-  // body
-  E(ctx, 0, -17, 19, 9.5, body);
-  E(ctx, -2, -21, 14, 4, light, null);
-  E(ctx, 0, -12, 15, 3.5, dark, null);
-  if (o.spikes) for (let i = 0; i < 5; i++) P(ctx, [-12 + i * 5, -24, -10 + i * 5, -32 - (i % 2) * 3, -8 + i * 5, -24], light);
-  if (o.mane) E(ctx, 11, -21, 8, 9, light);
-  // near legs
-  L(ctx, -7, -12, -7 + s * 5, 0, body, 4.5); L(ctx, 14, -12, 14 - s * 5, 0, body, 4.5);
-  E(ctx, -7 + s * 5, 0, 3, 1.5, '#1a1410', null); E(ctx, 14 - s * 5, 0, 3, 1.5, '#1a1410', null);
-  // head
-  const hx = 21, hy = -24 + c * 0.8;
-  E(ctx, hx, hy, 8, 7, body);
-  P(ctx, [hx + 3, hy - 3, hx + 15, hy + 1, hx + 13, hy + 5, hx + 3, hy + 5], body);
-  E(ctx, hx + 14, hy + 1.5, 2, 1.6, '#111', null);
-  P(ctx, [hx - 4, hy - 4, hx - 3, hy - 13, hx + 1, hy - 6], dark);
-  P(ctx, [hx, hy - 5, hx + 2, hy - 13, hx + 4, hy - 5], body);
-  glow(ctx, hx + 5, hy - 1.5, 4, p.eye, 0.8); E(ctx, hx + 5, hy - 1.5, 1.4, 1.2, p.eye, null);
-  if (o.tusks) { L(ctx, hx + 11, hy + 4, hx + 14, hy - 2, '#f4ecd8', 2); }
-  if (o.horns) { ctx.beginPath(); ctx.moveTo(hx - 1, hy - 5); ctx.quadraticCurveTo(hx - 8, hy - 16, hx - 2, hy - 20); ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 2.5; ctx.stroke(); }
-  if (o.flame) { glow(ctx, hx, hy - 6, 10, '#ff6010', 0.45); }
-}
-
-// ---------- Spider ----------
-function drawSpider(ctx, p, f) {
-  const ph = f / 4 * Math.PI * 2;
-  for (let side = 0; side < 2; side++) for (let i = 0; i < 4; i++) {
-    const a = Math.sin(ph + i * 1.3 + side * Math.PI) * 3;
-    const bx = -2 + i * 4, by = -12, dir = side ? 1 : -1;
-    const kx = bx + (i - 1.5) * 6 + a, ky = by - 9 * (side ? 0.6 : 1);
-    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(kx, ky); ctx.lineTo(kx + (i - 1.5) * 4, side ? 2 : -1);
-    ctx.strokeStyle = side ? p.body : p.dark; ctx.lineWidth = 2; ctx.stroke();
-  }
-  E(ctx, -10, -13, 11, 9, p.body); E(ctx, -12, -16, 6, 3.5, p.light, null);
-  for (let i = 0; i < 3; i++) L(ctx, -16 + i * 4, -18, -14 + i * 4, -9, '#c0303088', 1.2);
-  E(ctx, 5, -12, 6.5, 5.5, p.dark);
-  for (let i = 0; i < 3; i++) { E(ctx, 8 + i * 1.2, -14 + i * 1.5, 1.2, 1.2, p.eye, null); }
-  glow(ctx, 9, -13, 4, p.eye, 0.5);
-  L(ctx, 10, -10, 13, -7, '#2a1a10', 1.5);
-}
-
-// ---------- Slime ----------
-function drawSlime(ctx, p, f) {
-  const ph = f / 4 * Math.PI * 2, sq = Math.sin(ph) * 0.12;
-  const w = 17 * (1 + sq), h = 15 * (1 - sq);
-  ctx.beginPath(); ctx.moveTo(-w, 0);
-  ctx.bezierCurveTo(-w, -h * 1.2, -w * 0.4, -h * 1.7, 0, -h * 1.65);
-  ctx.bezierCurveTo(w * 0.5, -h * 1.7, w, -h * 1.1, w, 0); ctx.closePath();
-  ctx.fillStyle = lin(ctx, 0, -h * 1.7, 0, 0, [[0, p.light], [0.5, p.body], [1, p.dark]]); ctx.fill();
-  ctx.strokeStyle = OUT; ctx.lineWidth = 1.2; ctx.stroke();
-  E(ctx, -w * 0.35, -h * 1.25, w * 0.25, h * 0.18, 'rgba(255,255,255,0.35)', null, 0, -0.4);
-  for (let i = 0; i < 3; i++) E(ctx, -6 + i * 6, -h * 0.5 + (i % 2) * 3, 1.8, 1.8, p.dark, null);
-  E(ctx, 4, -h, 2.6, 3, p.eye, null); E(ctx, 10, -h * 0.95, 2.2, 2.6, p.eye, null);
-  E(ctx, 4.6, -h, 1, 1.4, '#000', null); E(ctx, 10.4, -h * 0.95, 0.9, 1.3, '#000', null);
-}
-
-// ---------- Scorpion ----------
-function drawScorpion(ctx, p, f) {
-  const ph = f / 4 * Math.PI * 2, s = Math.sin(ph);
-  for (let i = 0; i < 4; i++) { const a = Math.sin(ph + i) * 3; L(ctx, -6 + i * 5, -7, -9 + i * 6 + a, 0, p.dark, 2); }
-  // tail
-  const segs = [[-14, -10], [-21, -16], [-23, -25], [-18, -33], [-9, -36]];
-  for (let i = 0; i < segs.length; i++) E(ctx, segs[i][0], segs[i][1] + s * (i * 0.3), 4.5 - i * 0.4, 4 - i * 0.3, i % 2 ? p.body : p.light);
-  P(ctx, [-9, -38, -1, -34 + s, -8, -32], '#2a1a10');
-  E(ctx, 0, -9, 13, 6.5, p.body); E(ctx, -1, -12, 9, 2.5, p.light, null);
-  for (let i = 0; i < 4; i++) L(ctx, -9 + i * 5, -14, -10 + i * 5, -4, p.dark, 1);
-  // claws
-  L(ctx, 10, -10, 18, -14, p.body, 3); P(ctx, [17, -17, 26, -19, 24, -14, 19, -12], p.light);
-  L(ctx, 10, -7, 20, -6, p.body, 3); P(ctx, [19, -9, 28, -8, 26, -3, 20, -4], p.body);
-  E(ctx, 12, -12, 1.2, 1.2, '#000', null); E(ctx, 14, -11, 1.2, 1.2, '#000', null);
-}
-
-// ---------- Golem / Troll ----------
-function drawGolem(ctx, p, f, o = {}) {
-  const ph = f / 4 * Math.PI * 2, s = Math.sin(ph);
-  const bob = Math.abs(Math.cos(ph)) * 1.5;
-  ctx.save(); ctx.translate(0, -bob);
-  P(ctx, [-12, -20, -4, -20, -4 - s * 3, 0, -13 - s * 3, 0], p.dark);
-  P(ctx, [3, -20, 11, -20, 12 + s * 3, 0, 3 + s * 3, 0], p.body);
-  // back arm
-  P(ctx, [-16, -46, -10, -44, -14, -16 - s * 2, -21, -18 - s * 2], p.dark);
-  // torso
-  P(ctx, [-15, -50, 14, -50, 17, -34, 12, -18, -12, -18, -17, -34], p.body);
-  P(ctx, [-15, -50, -3, -50, -6, -18, -12, -18, -17, -34], p.light, null);
-  if (o.magma || p.glow) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; L(ctx, -6, -46, 2, -36, p.glow || '#ff6010', 2); L(ctx, 2, -36, -2, -26, p.glow || '#ff6010', 2); L(ctx, 6, -44, 10, -30, p.glow || '#ff6010', 1.5); glow(ctx, 0, -34, 14, p.glow || '#ff6010', 0.35); ctx.restore(); }
-  if (o.crystal) { P(ctx, [-14, -50, -18, -64, -10, -52], '#e0f6ff'); P(ctx, [10, -50, 16, -66, 15, -50], '#c0ecff'); }
-  if (o.troll) { for (let i = 0; i < 4; i++) L(ctx, -10 + i * 6, -48, -11 + i * 6, -40, p.dark, 1); }
-  // head
-  E(ctx, 4, -55, 7, 6, p.body);
-  glow(ctx, 7, -56, 4, p.eye, 0.9); E(ctx, 7, -56, 1.5, 1.2, p.eye, null);
-  if (o.troll) { L(ctx, 7, -51, 9, -55, '#f0ecd8', 1.8); E(ctx, 3, -61, 6, 2, p.light, null); }
-  // front arm
-  P(ctx, [10, -48, 17, -46, 21, -16 + s * 2, 13, -14 + s * 2], p.body);
-  E(ctx, 17, -14 + s * 2, 6, 5, p.light);
-  ctx.restore();
-}
-
-// ---------- Floaters ----------
-function drawFloater(ctx, p, f, sub) {
-  const ph = f / 4 * Math.PI * 2, b = Math.sin(ph) * 3 - 14;
-  ctx.save(); ctx.translate(0, b);
-  if (sub === 'wisp') {
-    for (let i = 4; i > 0; i--) E(ctx, -i * 4, -18 + Math.sin(ph + i) * 2, 6 - i, 5 - i, p.dark + '88', null);
-    glow(ctx, 0, -20, 20, p.body, 0.55); E(ctx, 0, -20, 7, 8, p.light, null);
-    E(ctx, 2, -22, 1.5, 2, '#204060', null); E(ctx, -2, -22, 1.5, 2, '#204060', null);
-  } else if (sub === 'wraith') {
-    ctx.beginPath(); ctx.moveTo(-9, -36); ctx.quadraticCurveTo(0, -46, 9, -36);
-    ctx.lineTo(10, -14); for (let i = 0; i < 5; i++) ctx.lineTo(8 - i * 4.5, -4 + (i % 2 ? -5 : 0) + Math.sin(ph + i) * 2);
-    ctx.closePath(); ctx.fillStyle = lin(ctx, 0, -44, 0, 0, [[0, p.body], [1, p.dark + '00']]); ctx.fill();
-    ctx.strokeStyle = p.dark + '88'; ctx.stroke();
-    E(ctx, 1, -36, 6, 6, '#0a0806', null);
-    glow(ctx, 3, -36, 4, p.eye, 1); glow(ctx, -1, -36, 4, p.eye, 1);
-    L(ctx, 7, -30, 16, -24 + Math.sin(ph) * 3, p.body, 2.5); L(ctx, -7, -30, -14, -22, p.dark, 2.5);
-  } else if (sub === 'imp') {
-    const fl = Math.sin(ph * 2) * 5;
-    P(ctx, [-3, -26, -20, -36 - fl, -16, -24, -22, -20 + fl * 0.4], p.dark);
-    P(ctx, [3, -26, 16, -38 - fl, 14, -26, 20, -20 + fl * 0.4], shade(p.dark, 1.3));
-    ctx.beginPath(); ctx.moveTo(-4, -14); ctx.quadraticCurveTo(-14, -6, -10, 0); ctx.strokeStyle = p.dark; ctx.lineWidth = 1.8; ctx.stroke();
-    E(ctx, 0, -18, 7, 9, p.body); E(ctx, 2, -30, 6, 5.5, p.body);
-    P(ctx, [-2, -34, -5, -42, 1, -35], '#2a1008'); P(ctx, [4, -34, 7, -42, 6, -34], '#2a1008');
-    glow(ctx, 5, -31, 4, p.eye, 0.9); L(ctx, -3, -10, -5, -4, p.dark, 2); L(ctx, 3, -10, 4, -4, p.dark, 2);
-    glow(ctx, 0, -20, 16, '#ff6010', 0.25);
-  } else if (sub === 'eye') {
-    for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(-8 + i * 4, -12); ctx.quadraticCurveTo(-10 + i * 5 + Math.sin(ph + i) * 5, 0, -8 + i * 4 + Math.sin(ph * 2 + i) * 4, 10); ctx.strokeStyle = p.dark; ctx.lineWidth = 2.5; ctx.stroke(); }
-    E(ctx, 0, -24, 15, 14, p.body); E(ctx, -4, -30, 7, 4, p.light, null);
-    E(ctx, 3, -23, 9, 8, '#f0e8e0'); E(ctx, 5, -23, 4.5, 6, p.eye, null); E(ctx, 6, -23, 1.6, 4, '#000', null);
-    glow(ctx, 4, -23, 14, p.eye, 0.3);
-    for (let i = 0; i < 4; i++) L(ctx, -6 + i * 3, -36 + Math.abs(i - 1.5), -8 + i * 3, -42, p.dark, 1.2);
-  }
-  ctx.restore();
-}
-
-// ---------- Plant (Thornling) ----------
-function drawPlant(ctx, p, f) {
-  const ph = f / 4 * Math.PI * 2, s = Math.sin(ph);
-  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.moveTo(-6 + i * 4, -8); ctx.quadraticCurveTo(-10 + i * 6 + s * 3, -2, -12 + i * 8, 0); ctx.strokeStyle = p.dark; ctx.lineWidth = 2.5; ctx.stroke(); }
-  E(ctx, 0, -18, 12, 13, p.body); E(ctx, -4, -23, 6, 5, p.light, null);
-  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; P(ctx, [Math.cos(a) * 10, -18 + Math.sin(a) * 11, Math.cos(a) * 17, -18 + Math.sin(a) * 16, Math.cos(a + 0.2) * 10, -18 + Math.sin(a + 0.2) * 11], '#c8d890'); }
-  P(ctx, [-4, -40, 0, -30, 4, -40, 10, -32, 0, -28, -10, -32], p.light);
-  P(ctx, [3, -16, 12, -17 + s * 2, 11, -11, 4, -12], '#2a0a08');
-  for (let i = 0; i < 3; i++) P(ctx, [5 + i * 2.5, -16, 6 + i * 2.5, -14, 7 + i * 2.5, -16], '#fff', null);
-  glow(ctx, 6, -21, 4, p.eye, 0.9);
-}
-
-// Build animated sprite frames for a monster/npc definition
-function buildSprite(key, shape, pal, size, opts = {}, sub) {
+// a body's size (its picture comes from its rig: 03b_flare.js)
+function buildSprite(key, shape, size) {
   if (ART.sprites[key]) return ART.sprites[key];
-  const W = Math.ceil(110 * size), H = Math.ceil(120 * size);
-  const frames = [];
-  for (let fi = 0; fi < 4; fi++) {
-    const c = makeCanvas(W, H), ctx = c.getContext('2d');
-    ctx.translate(W / 2, H - 6 * size); ctx.scale(size, size);
-    ctx.lineJoin = 'round';
-    switch (shape) {
-      case 'humanoid': drawHumanoid(ctx, pal, fi, opts); break;
-      case 'skeleton': drawHumanoid(ctx, pal, fi, Object.assign({ skeleton: true }, opts)); break;
-      case 'beast': drawBeast(ctx, pal, fi, opts); break;
-      case 'spider': drawSpider(ctx, pal, fi); break;
-      case 'slime': drawSlime(ctx, pal, fi); break;
-      case 'scorpion': drawScorpion(ctx, pal, fi); break;
-      case 'golem': drawGolem(ctx, pal, fi, opts); break;
-      case 'floater': drawFloater(ctx, pal, fi, sub); break;
-      case 'plant': drawPlant(ctx, pal, fi); break;
-    }
-    frames.push(c);
-  }
-  // idle frame
-  if (shape === 'humanoid' || shape === 'skeleton') {
-    const c = makeCanvas(W, H), ctx = c.getContext('2d');
-    ctx.translate(W / 2, H - 6 * size); ctx.scale(size, size);
-    drawHumanoid(ctx, pal, 0, Object.assign({ idle: true, skeleton: shape === 'skeleton' }, opts));
-    frames.idle = c;
-    for (const pose of ['swing', 'cast', 'shoot']) {
-      frames[pose] = [0, 0.33, 0.66, 1].map(pt => {
-        const c2 = makeCanvas(W, H), x2 = c2.getContext('2d');
-        x2.translate(W / 2, H - 6 * size); x2.scale(size, size); x2.lineJoin = 'round';
-        drawHumanoid(x2, pal, 1, Object.assign({}, opts, { idle: true, skeleton: shape === 'skeleton', pose, pt, weapon: pose === 'shoot' ? 'bow' : opts.weapon }));
-        return c2;
-      });
-    }
-  }
-  const s = { frames, W, H, ay: H - 6 * size, h: 52 * size * (shape === 'golem' ? 1.25 : shape === 'beast' || shape === 'spider' || shape === 'scorpion' || shape === 'slime' ? 0.75 : 1) };
-  ART.sprites[key] = s;
-  return s;
+  const H = Math.ceil(120 * size);
+  return (ART.sprites[key] = { W: Math.ceil(110 * size), H, ay: H - 6 * size, h: 52 * size * (shape === 'golem' ? 1.25 : shape === 'beast' || shape === 'spider' || shape === 'scorpion' || shape === 'slime' ? 0.75 : 1) });
 }
 
-function playerLook(cls, gender) {
-  const L0 = CLASSES[cls].look, fem = gender === 'f';
-  const pal = { body: L0.armor, cloth: L0.cloth, trim: L0.trim, skin: '#d8a882', hair: fem ? '#7a3a1a' : '#3a2414', helmC: '#a0a6b0', shieldC: '#5a2a1e' };
-  pal.dark = shade(L0.armor, 0.6); pal.light = shade(L0.armor, 1.35);
-  let helm = L0.helm;
-  if (helm === 'none') helm = fem ? 'hair_long' : 'hair_short';
-  const opts = { weapon: L0.weapon, shield: !!L0.shield, helm, robe: !!L0.robe, female: fem, beard: !fem && cls === 'vanguard', cape: cls === 'vanguard' ? '#5a1414' : cls === 'oracle' ? '#b89a50' : null };
-  return { pal, opts };
-}
-
-function trimSprite(d) {
-  const c = d.c, w = c.width, h = c.height, data = c.getContext('2d').getImageData(0, 0, w, h).data;
-  let x0 = w, y0 = h, x1 = -1, y1 = -1;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 4) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-  if (x1 < 0) return d;
-  const n = makeCanvas(x1 - x0 + 1, y1 - y0 + 1); n.getContext('2d').drawImage(c, -x0, -y0);
-  return { c: n, ax: d.ax - x0, ay: d.ay - y0 };
-}
 // ---------- Decor ----------
-function treeCanopy(ctx, rng, cx, cy, rx, ry, cols, n) {
-  for (let i = 0; i < n; i++) {
-    const t = i / n;
-    const a = rng.next() * Math.PI * 2, r = Math.sqrt(rng.next());
-    const x = cx + Math.cos(a) * rx * r * 0.85, y = cy + Math.sin(a) * ry * r * 0.85 - t * ry * 0.3;
-    const rad = rx * (0.28 + rng.next() * 0.18);
-    const ci = Math.min(cols.length - 1, Math.floor(t * cols.length + rng.next() * 0.8));
-    ctx.beginPath(); ctx.arc(x, y, rad, 0, Math.PI * 2); ctx.fillStyle = cols[ci]; ctx.fill();
-  }
-  // leaf speckle highlights
-  for (let i = 0; i < n * 3; i++) {
-    const a = rng.next() * Math.PI * 2, r = Math.sqrt(rng.next());
-    const x = cx + Math.cos(a) * rx * r, y = cy + Math.sin(a) * ry * r;
-    const up = (cy - y) / ry;
-    ctx.fillStyle = up > 0.1 ? cols[cols.length - 1] : cols[0];
-    ctx.fillRect(x, y, 2, 2);
-  }
-}
 function buildDecor(type, variant) {
-  const fp = propSprite(type, variant | 0); if (fp) return fp;
-  const key = type + variant;
-  if (ART.decor[key]) return ART.decor[key];
-  const rng = new RNG(hash2(variant, type.length, 77) * 1e9);
-  let W = 140, H = 170, ax = 70, ay = 160;
-  const c = makeCanvas(W, H), ctx = c.getContext('2d');
-  ctx.translate(ax, ay); ctx.lineJoin = 'round';
-  const shadowE = (rx, ry) => E(ctx, 0, 0, rx, ry, 'rgba(0,0,0,0.35)', null);
-  switch (type) {
-    case 'oak': case 'oak2': {
-      const dark = type === 'oak2';
-      const sc = 0.85 + rng.next() * 0.35;
-      shadowE(34 * sc, 15 * sc);
-      P(ctx, [-5, 0, 5, 0, 4, -40 * sc, -4, -40 * sc], '#3e2a1a');
-      L(ctx, 0, -30 * sc, -14, -48 * sc, '#3e2a1a', 4); L(ctx, 0, -34 * sc, 12, -52 * sc, '#3e2a1a', 3);
-      const cols = dark ? ['#15240e', '#1e3214', '#2a4419', '#37561f', '#4a6a2a'] : ['#1f3612', '#2c4a18', '#3d6220', '#52782a', '#6e9238'];
-      if (variant % 3 === 2 && !dark) cols.splice(2, 3, '#6a5a1e', '#8a7024', '#a88a30');
-      treeCanopy(ctx, rng, 0, -72 * sc, 38 * sc, 34 * sc, cols, 46);
-      break;
-    }
-    case 'pine': {
-      const sc = 0.85 + rng.next() * 0.35; shadowE(24 * sc, 11 * sc);
-      P(ctx, [-3, 0, 3, 0, 3, -20, -3, -20], '#3a2a1e');
-      for (let i = 0; i < 5; i++) {
-        const y = -14 - i * 20 * sc, w = (30 - i * 5) * sc;
-        P(ctx, [-w, y, 0, y - 32 * sc, w, y], i % 2 ? '#1e3a2e' : '#234434');
-        P(ctx, [-w * 0.8, y - 2, 0, y - 30 * sc, -w * 0.1, y - 6], '#e8f0f8', null);
-        P(ctx, [-w, y, -w * 0.4, y - 4, 0, y, w * 0.5, y - 3, w, y], '#f4f8ff', null);
-      }
-      break;
-    }
-    case 'deadtree': case 'deadtree_burnt': {
-      const col = type === 'deadtree' ? '#4a3e32' : '#1a1410';
-      shadowE(18, 8);
-      const branch = (x, y, a, len, w, d) => {
-        const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len;
-        L(ctx, x, y, x2, y2, col, w); if (d <= 0) return;
-        branch(x2, y2, a - 0.4 - rng.next() * 0.4, len * 0.7, w * 0.65, d - 1);
-        branch(x2, y2, a + 0.3 + rng.next() * 0.4, len * 0.68, w * 0.62, d - 1);
-      };
-      branch(0, 0, -Math.PI / 2 + (rng.next() - 0.5) * 0.2, 42, 7, 4);
-      if (type === 'deadtree_burnt') { ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -6, 10, '#ff5010', 0.35); ctx.globalCompositeOperation = 'source-over'; }
-      break;
-    }
-    case 'bush': { shadowE(18, 8); treeCanopy(ctx, rng, 0, -12, 18, 12, ['#1e3412', '#2a4a18', '#3a6220', '#52782a'], 16); if (variant % 2) for (let i = 0; i < 5; i++) E(ctx, rr(-12, 12), rr(-20, -6), 1.8, 1.8, pick(['#d04040', '#e0d040', '#c070e0']), null); break; }
-    case 'stump': shadowE(12, 6); P(ctx, [-9, 0, 9, 0, 8, -12, -8, -12], '#4a3220'); E(ctx, 0, -12, 8, 4, '#8a6a42'); E(ctx, 0, -12, 4, 2, null, '#5a3a20'); break;
-    case 'rock': case 'icerock': case 'rock_void': case 'lavarock': {
-      const col = { rock: ['#6a6660', '#8a867e', '#46423e'], icerock: ['#8aa8c0', '#c8e0f0', '#5a7890'], rock_void: ['#3a2a4a', '#5a4470', '#1e1428'], lavarock: ['#2a2220', '#3e3430', '#140e0c'] }[type];
-      const sc = 0.7 + rng.next() * 0.6; shadowE(22 * sc, 9 * sc);
-      const pts = []; const n = 7;
-      for (let i = 0; i < n; i++) { const a = Math.PI + i / (n - 1) * Math.PI; pts.push(Math.cos(a) * 20 * sc * (0.8 + rng.next() * 0.3), Math.sin(a) * 22 * sc * (0.7 + rng.next() * 0.5)); }
-      pts.push(18 * sc, 4, -18 * sc, 4);
-      P(ctx, pts, col[0]);
-      P(ctx, [pts[0] * 0.7, pts[1] * 0.5, pts[4] * 0.6, pts[5] * 0.9, pts[6] * 0.4, pts[7] * 0.7, 0, -2], col[1], null);
-      P(ctx, [pts[10] * 0.5, pts[11] * 0.6, pts[12], pts[13], 18 * sc, 4, 4, 2], col[2], null);
-      if (type === 'lavarock') { ctx.globalCompositeOperation = 'lighter'; L(ctx, -8 * sc, -10 * sc, 2, -4, '#ff6010', 1.5); L(ctx, 2, -4, 9 * sc, -14 * sc, '#ff6010', 1.2); glow(ctx, 0, -6, 14 * sc, '#ff4a10', 0.3); ctx.globalCompositeOperation = 'source-over'; }
-      break;
-    }
-    case 'mushroom': {
-      shadowE(20, 9);
-      for (let i = 0; i < 3; i++) {
-        const x = (i - 1) * 12 + rr(-3, 3), h = 20 + rng.next() * 28 - Math.abs(i - 1) * 10, r = 10 + rng.next() * 6 - Math.abs(i - 1) * 3;
-        L(ctx, x, 0, x + 2, -h, '#c8c0a8', 4);
-        ctx.beginPath(); ctx.ellipse(x + 2, -h, r, r * 0.55, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#3a8a7a'; ctx.fill(); ctx.strokeStyle = OUT; ctx.stroke();
-        ctx.globalCompositeOperation = 'lighter'; glow(ctx, x + 2, -h - 2, r * 1.4, '#40e0c0', 0.35); ctx.globalCompositeOperation = 'source-over';
-        for (let k = 0; k < 3; k++) E(ctx, x + rr(-r * 0.6, r * 0.6), -h - rr(1, r * 0.4), 1.5, 1, '#c0fff0', null);
-      }
-      break;
-    }
-    case 'reeds': for (let i = 0; i < 12; i++) { const x = rr(-14, 14); L(ctx, x, 0, x + rr(-4, 4), -rr(16, 34), i % 2 ? '#4a5a2a' : '#6a7a3a', 1.6); if (i % 4 === 0) E(ctx, x, -rr(24, 30), 1.8, 4, '#4a3020', null); } break;
-    case 'cactus': {
-      shadowE(14, 6);
-      const g = '#4a7a3a', gd = '#2e5024';
-      P(ctx, [-6, 0, 6, 0, 6, -50, 0, -56, -6, -50], g); L(ctx, -1, -2, -1, -50, gd, 2);
-      P(ctx, [6, -24, 14, -24, 14, -40, 18, -42, 20, -40, 20, -20, 6, -18], g);
-      P(ctx, [-6, -30, -14, -30, -14, -42, -18, -44, -20, -42, -20, -26, -6, -24], g);
-      if (variant % 2) E(ctx, 0, -55, 3, 3, '#e060a0', null);
-      break;
-    }
-    case 'bones': {
-      E(ctx, 0, -4, 5, 4.5, '#e8e2cc'); E(ctx, 2, -4, 1.2, 1.4, '#222', null); E(ctx, -1, -4, 1.2, 1.4, '#222', null);
-      L(ctx, -14, 2, 2, 4, '#d8d2bc', 2); L(ctx, 6, 2, 16, -2, '#d8d2bc', 2);
-      for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(-14 + i * 3, 0, 4, Math.PI, 0); ctx.strokeStyle = '#d0caa8'; ctx.lineWidth = 1.2; ctx.stroke(); }
-      break;
-    }
-    case 'tomb': {
-      shadowE(14, 6);
-      if (variant % 2) { P(ctx, [-3, 0, 3, 0, 3, -26, 10, -26, 10, -32, 3, -32, 3, -40, -3, -40, -3, -32, -10, -32, -10, -26, -3, -26], '#7a766e'); }
-      else { ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-10, -26); ctx.arc(0, -26, 10, Math.PI, 0); ctx.lineTo(10, 0); ctx.closePath(); ctx.fillStyle = '#6e6a62'; ctx.fill(); ctx.strokeStyle = OUT; ctx.stroke(); L(ctx, -5, -24, 5, -24, '#4a4640', 1.5); L(ctx, -5, -18, 5, -18, '#4a4640', 1.5); }
-      P(ctx, [-12, 0, 12, 0, 14, 4, -14, 4], '#3a3630');
-      break;
-    }
-    case 'crystal_ice': case 'crystal_void': {
-      const col = type === 'crystal_ice' ? ['#a0e8ff', '#e0faff', '#4aa0d0'] : ['#9a50ff', '#e0b0ff', '#4a1a8a'];
-      shadowE(18, 8);
-      ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -20, 34, col[0], 0.3); ctx.globalCompositeOperation = 'source-over';
-      for (let i = 0; i < 4; i++) {
-        const x = (i - 1.5) * 8 + rr(-2, 2), h = 24 + rng.next() * 30 - Math.abs(i - 1.5) * 8, a = (i - 1.5) * 0.18;
-        const tx = x + Math.sin(a) * h, ty = -h;
-        P(ctx, [x - 5, 0, tx - 2, ty + 6, tx, ty, tx + 2, ty + 6, x + 5, 0], col[0]);
-        P(ctx, [x - 5, 0, tx - 2, ty + 6, tx, ty, x, 0], col[1] + 'aa', null);
-      }
-      break;
-    }
-    case 'spike': case 'spike_void': {
-      const col = type === 'spike' ? ['#2a2220', '#4a3a34'] : ['#2a1a3a', '#4a3060'];
-      shadowE(14, 6);
-      P(ctx, [-10, 0, -2, -58 - rng.next() * 20, 4, -30, 10, 0], col[0]);
-      P(ctx, [-10, 0, -2, -58, -2, 0], col[1], null);
-      break;
-    }
-    // ---- Town & dungeon props ----
-    case 'fountain': {
-      W = 140;
-      E(ctx, 0, -6, 58, 29, '#5a5650'); E(ctx, 0, -12, 54, 26, '#7a766e'); E(ctx, 0, -12, 46, 22, '#2a4a6a');
-      ctx.globalCompositeOperation = 'lighter'; E(ctx, -8, -16, 22, 8, 'rgba(120,180,255,0.18)', null); ctx.globalCompositeOperation = 'source-over';
-      P(ctx, [-6, -12, 6, -12, 5, -44, -5, -44], '#8a867e'); E(ctx, 0, -46, 14, 6, '#6e6a62');
-      E(ctx, 0, -48, 10, 4, '#3a6a9a', null);
-      break;
-    }
-    case 'tent': {
-      const cl = ['#8a6a4a', '#6a2a24', '#c8b080', '#4a4a5a', '#5a6a3a'][variant % 5];
-      shadowE(36, 16);
-      P(ctx, [-26, 4, 0, -36, 30, -50, 44, -12, 22, 12], shade(cl, 0.8));
-      P(ctx, [-26, 4, 0, -36, 22, 12], cl);
-      P(ctx, [-6, 6, 0, -14, 8, 8], '#1a120c', null);
-      L(ctx, 0, -36, 0, -44, '#3a2a1a', 2); L(ctx, 30, -50, 30, -56, '#3a2a1a', 2);
-      L(ctx, -26, 4, 22, 12, 'rgba(0,0,0,0.4)', 1);
-      break;
-    }
-    case 'ruin': {
-      const col = variant % 2 ? ['#6a665e', '#4a4640', '#8a867e'] : ['#5a5048', '#3e3630', '#7a6e62'];
-      shadowE(34, 14);
-      const hs = [40, 52, 30, 46, 22, 34].map(h => h * (0.6 + hash2(variant, h) * 0.6));
-      const pts1 = [-32, 0, 0, 16]; const top = [];
-      for (let i = 0; i <= 4; i++) top.push([-32 + i * 8, i * 4 - hs[i % 6]]);
-      P(ctx, [-32, 0, 0, 16, ...top.slice().reverse().flat()], col[0]);
-      P(ctx, [0, 16, 8, 12, 8, 12 - hs[4] * 0.8, 0, 16 - hs[4]], col[1]);
-      for (let i = 1; i < 4; i++) L(ctx, -32, -i * 9, 0, 16 - i * 9, 'rgba(0,0,0,0.25)', 1);
-      void pts1;
-      P(ctx, [16, 8, 26, 4, 30, 9, 20, 14], col[2]); P(ctx, [-40, 10, -32, 6, -28, 12, -36, 15], col[2]);
-      break;
-    }
-    case 'pillar': {
-      const h = 50 + rng.next() * 40;
-      shadowE(16, 7);
-      P(ctx, [-12, 2, 12, 2, 14, 6, -14, 6], '#5a5650');
-      P(ctx, [-8, 2, 8, 2, 8, -h + 6, 3, -h, -2, -h + 8, -8, -h + 3], '#8a867e');
-      P(ctx, [2, 2, 8, 2, 8, -h + 6, 3, -h, 2, -h + 2], '#6a665e', null);
-      for (let i = -1; i <= 1; i++) L(ctx, i * 3.5 - 1, 0, i * 3.5 - 1, -h + 10, 'rgba(0,0,0,0.2)', 1);
-      P(ctx, [12, 4, 30, -2, 32, 4, 14, 10], '#7a766e');
-      break;
-    }
-    case 'haystack': shadowE(20, 9); ctx.beginPath(); ctx.ellipse(0, -2, 20, 10, 0, 0, Math.PI); ctx.lineTo(-20, -2); ctx.bezierCurveTo(-20, -30, 20, -30, 20, -2); ctx.fillStyle = '#c8a040'; ctx.fill(); ctx.strokeStyle = OUT; ctx.stroke(); for (let i = 0; i < 9; i++) L(ctx, rr(-14, 14), rr(-20, -2), rr(-14, 14), rr(-20, -2), '#e0c060', 1); break;
-    case 'cart': {
-      shadowE(30, 12);
-      P(ctx, [-28, -14, 4, 2, 28, -10, -4, -26], '#7a5a32'); P(ctx, [-28, -14, 4, 2, 4, -6, -28, -22], '#5a4024');
-      P(ctx, [4, 2, 28, -10, 28, -18, 4, -6], '#4a3420');
-      E(ctx, -12, -4, 7, 9, null, '#3a2a18', 3); E(ctx, 16, -4, 6, 8, null, '#3a2a18', 3);
-      L(ctx, -28, -18, -44, -8, '#5a4024', 3);
-      E(ctx, -4, -28, 6, 3, '#8a6a42'); P(ctx, [-10, -28, 2, -28, 2, -40, -10, -40], '#6a4a2a'); E(ctx, -4, -40, 6, 3, '#8a6a42');
-      break;
-    }
-    case 'stall': {
-      const aw = ['#8a2020', '#20508a', '#2a6a2a', '#8a6a20', '#5a2a7a'][variant % 5];
-      shadowE(32, 13);
-      L(ctx, -26, 0, -26, -46, '#4a3420', 3); L(ctx, 26, -4, 26, -50, '#4a3420', 3);
-      P(ctx, [-30, -14, 2, 2, 30, -12, -2, -28], '#7a5a32'); P(ctx, [-30, -14, 2, 2, 2, -4, -30, -20], '#5a4024');
-      for (let i = 0; i < 4; i++) E(ctx, -14 + i * 8, -20 - i * 2, 3, 2, pick(['#c04040', '#e0c050', '#80a040', '#d08040']), null);
-      for (let i = 0; i < 6; i++) P(ctx, [-34 + i * 11, -44 - i * 1, -23 + i * 11, -45 - i * 1, -19 + i * 11, -62 - i, -30 + i * 11, -61 - i], i % 2 ? aw : '#e8e0d0', 'rgba(0,0,0,0.5)', 1);
-      break;
-    }
-    case 'campfire': shadowE(14, 6); for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; E(ctx, Math.cos(a) * 11, Math.sin(a) * 5, 3.5, 2.5, '#6a6660'); } L(ctx, -7, 2, 7, -3, '#3a2414', 3); L(ctx, -7, -3, 7, 2, '#4a2e18', 3); break;
-    case 'flowers': for (let i = 0; i < 14; i++) { const x = rr(-14, 14), y = rr(-6, 6); L(ctx, x, y, x, y - 5, '#3a6a2a', 1); E(ctx, x, y - 6, 1.8, 1.6, pick(['#e0d050', '#f0f0f0', '#c070e0', '#e05050', '#f09040']), null); } break;
-    case 'fence': { for (let i = 0; i < 3; i++) L(ctx, -24 + i * 24, -6 + i * 12 - 12, -24 + i * 24, -6 + i * 12 + 6, '#4a3420', 3); L(ctx, -26, -14, 26, 12, '#6a4a2a', 3); L(ctx, -26, -6, 26, 20, '#6a4a2a', 2.5); break; }
-    case 'barrel': shadowE(10, 5); P(ctx, [-9, 0, 9, 0, 10, -10, 9, -20, -9, -20, -10, -10], '#6a4a2a'); E(ctx, 0, -20, 9, 4, '#8a6a42'); L(ctx, -10, -6, 10, -6, '#2a2a2a', 1.5); L(ctx, -10, -15, 10, -15, '#2a2a2a', 1.5); break;
-    case 'crate': shadowE(14, 7); P(ctx, [-14, -6, 0, 1, 0, -15, -14, -22], '#7a5a32'); P(ctx, [0, 1, 14, -6, 14, -22, 0, -15], '#5a4024'); P(ctx, [-14, -22, 0, -15, 14, -22, 0, -29], '#9a7442'); L(ctx, -14, -6, 0, -15, '#3a2a18', 1); L(ctx, 0, 1, 14, -22, '#3a2a18', 1); break;
-    case 'brazier': shadowE(10, 5); L(ctx, -6, 0, 0, -14, '#2a2a2a', 2); L(ctx, 6, 0, 0, -14, '#2a2a2a', 2); E(ctx, 0, -16, 9, 4, '#3a3530'); break;
-    case 'torch': L(ctx, 0, 0, 0, -26, '#3a2a1a', 3); E(ctx, 0, -27, 3, 2, '#2a2a2a'); break;
-  }
-  const d = trimSprite({ c, ax, ay });
-  ART.decor[key] = d;
-  return d;
+  return propSprite(type, variant | 0) || noArt(type + variant);
 }
 
 // Isometric house
@@ -2810,111 +2261,11 @@ function buildHouse(fw, fd, variant) {
     if (!fp) for (const k in WA.props) if (k.startsWith('house_' + fw + 'x' + fd)) { fp = propSprite(k, 0); break; }
     if (fp) return fp;
   }
-  const key = 'house' + fw + 'x' + fd + 'v' + variant;
-  if (ART.decor[key]) return ART.decor[key];
-  const wallH = 46, roofH = 40, m = 20;
-  const W = (fw + fd) * HW + m * 2, H = (fw + fd) * HH + wallH + roofH + m * 2;
-  const c = makeCanvas(W, H), ctx = c.getContext('2d');
-  const ox = fd * HW + m, oy = wallH + roofH + m;
-  const pt = (x, y, z = 0) => [ox + (x - y) * HW, oy + (x + y) * HH - z];
-  const wallC = ['#7a6a52', '#5e5040', '#8a8070'][variant % 3], roofC = ['#5a2a1e', '#3a3a44', '#4a3020'][variant % 3];
-  const A = pt(0, 0), B = pt(fw, 0), Cc = pt(fw, fd), D = pt(0, fd);
-  const Au = pt(0, 0, wallH), Bu = pt(fw, 0, wallH), Cu = pt(fw, fd, wallH), Du = pt(0, fd, wallH);
-  // shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); const s1 = pt(0, 0), s2 = pt(fw + 1.2, 0), s3 = pt(fw + 1.2, fd + 1.2), s4 = pt(0, fd + 1.2);
-  ctx.moveTo(...s1); ctx.lineTo(...s2); ctx.lineTo(...s3); ctx.lineTo(...s4); ctx.fill();
-  // walls (left-front face D->C, right-front C->B)
-  P(ctx, [...D, ...Cc, ...Cu, ...Du], shade(wallC, 0.85));
-  P(ctx, [...Cc, ...B, ...Bu, ...Cu], shade(wallC, 0.62));
-  // timber frame
-  const tim = '#2e2218';
-  for (let i = 0; i <= fw; i += Math.max(1, fw / 3)) { const a = pt(i, fd), b = pt(i, fd, wallH); L(ctx, a[0], a[1], b[0], b[1], tim, 3); }
-  for (let i = 0; i <= fd; i += Math.max(1, fd / 2)) { const a = pt(fw, i), b = pt(fw, i, wallH); L(ctx, a[0], a[1], b[0], b[1], tim, 3); }
-  L(ctx, ...pt(0, fd, wallH * 0.5), ...pt(fw, fd, wallH * 0.5), tim, 2.5); L(ctx, ...pt(fw, 0, wallH * 0.5), ...pt(fw, fd, wallH * 0.5), tim, 2.5);
-  // door (left face)
-  const dx = fw * 0.5;
-  P(ctx, [...pt(dx - 0.35, fd), ...pt(dx + 0.35, fd), ...pt(dx + 0.35, fd, 28), ...pt(dx - 0.35, fd, 28)], '#3a2414');
-  // windows w/ warm glow
-  const win = (x, y, face) => {
-    const pts = face === 'L' ? [...pt(x - 0.25, fd, 24), ...pt(x + 0.25, fd, 24), ...pt(x + 0.25, fd, 36), ...pt(x - 0.25, fd, 36)]
-      : [...pt(fw, y - 0.25, 24), ...pt(fw, y + 0.25, 24), ...pt(fw, y + 0.25, 36), ...pt(fw, y - 0.25, 36)];
-    P(ctx, pts, '#ffb44a', tim, 2);
-    ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, pts[0] + (pts[4] - pts[0]) / 2, pts[1] + (pts[5] - pts[1]) / 2, 18, '#ff9a30', 0.35); ctx.restore();
-  };
-  if (fw >= 3) { win(fw * 0.2 + 0.3, 0, 'L'); win(fw * 0.82, 0, 'L'); }
-  win(0, fd * 0.5, 'R');
-  // roof (pyramid/hip)
-  const ov = 0.35;
-  const RA = pt(-ov, -ov, wallH), RB = pt(fw + ov, -ov, wallH), RC = pt(fw + ov, fd + ov, wallH), RD = pt(-ov, fd + ov, wallH);
-  const ridge1 = pt(fd / 2 - 0.0 > fw / 2 ? fw / 2 : fd / 2, fd / 2, wallH + roofH), ridge2 = pt(fw - (fd / 2 > fw / 2 ? fw / 2 : fd / 2), fd / 2, wallH + roofH);
-  P(ctx, [...RA, ...RB, ...ridge2, ...ridge1], shade(roofC, 1.25));
-  P(ctx, [...RA, ...ridge1, ...RD], shade(roofC, 1.05));
-  P(ctx, [...RD, ...ridge1, ...ridge2, ...RC], shade(roofC, 0.85));
-  P(ctx, [...RC, ...ridge2, ...RB], shade(roofC, 0.6));
-  // shingle lines
-  for (let i = 1; i < 5; i++) { const t = i / 5; const a = [lerp(RD[0], ridge1[0], t), lerp(RD[1], ridge1[1], t)], b = [lerp(RC[0], ridge2[0], t), lerp(RC[1], ridge2[1], t)]; L(ctx, a[0], a[1], b[0], b[1], 'rgba(0,0,0,0.25)', 1); }
-  // chimney
-  const ch = pt(fw * 0.7, fd * 0.3, wallH + roofH * 0.7);
-  P(ctx, [ch[0] - 5, ch[1], ch[0] + 5, ch[1], ch[0] + 5, ch[1] - 18, ch[0] - 5, ch[1] - 18], '#5a5048');
-  const d = { c, ax: ox, ay: oy };
-  ART.decor[key] = d;
-  return d;
+  return noArt('house' + fw + 'x' + fd + 'v' + variant);
 }
 
 // Stone keep for monster fortresses: crenellated hall with a taller corner tower, arrow slits, a gate and banners.
-function buildKeep(theme, banner = '#8a1a14') {
-  const key = 'keep' + theme + banner; if (ART.decor[key]) return ART.decor[key];
-  const pal = { 10: ['#7a766e', '#4a4640'], 11: ['#8aa4b4', '#4a6274'], 12: ['#6a4236', '#3a2220'], 13: ['#5a4a6a', '#2e2440'] }[theme] || ['#7a766e', '#4a4640'];
-  const fw = 4, fd = 4, H = 84, TH = 150, m = 24;
-  const W = (fw + fd) * HW + m * 2, Hc = (fw + fd) * HH + TH + 40 + m * 2;
-  const c = makeCanvas(W, Hc), ctx = c.getContext('2d');
-  const ox = fd * HW + m, oy = TH + 40 + m;
-  const pt = (x, y, z = 0) => [ox + (x - y) * HW, oy + (x + y) * HH - z];
-  const rng = new RNG(theme * 977 + 13);
-  const face = (pts, base, mul, bx0, bx1, horiz) => {
-    P(ctx, pts, shade(base, mul));
-    ctx.save(); ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]); ctx.closePath(); ctx.clip();
-    // brick courses with per-stone tint
-    for (let z = 0; z < TH + 20; z += 9) for (let u = bx0 + ((z / 9) % 2) * 0.22; u < bx1; u += 0.44) {
-      const a = horiz(u, z), b = horiz(u + 0.44, z), cc = horiz(u + 0.44, z + 9), d = horiz(u, z + 9);
-      ctx.fillStyle = `rgba(${rng.next() < 0.5 ? '0,0,0' : '255,255,255'},${rng.range(0.02, 0.1)})`;
-      ctx.beginPath(); ctx.moveTo(...a); ctx.lineTo(...b); ctx.lineTo(...cc); ctx.lineTo(...d); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 0.8; ctx.stroke();
-    }
-    ctx.restore();
-  };
-  const box = (x0, y0, x1, y1, h, col) => {
-    const L1 = [...pt(x0, y1), ...pt(x1, y1), ...pt(x1, y1, h), ...pt(x0, y1, h)];
-    const R1 = [...pt(x1, y1), ...pt(x1, y0), ...pt(x1, y0, h), ...pt(x1, y1, h)];
-    face(L1, col, 0.92, x0, x1, (u, z) => pt(u, y1, z));
-    face(R1, col, 0.66, y0, y1, (u, z) => pt(x1, y1 - (u - y0), z));
-    P(ctx, [...pt(x0, y0, h), ...pt(x1, y0, h), ...pt(x1, y1, h), ...pt(x0, y1, h)], shade(col, 0.5));
-    // battlements along the two visible top edges
-    for (let u = x0; u < x1 - 0.1; u += 0.5) { const a = pt(u, y1, h), b = pt(u + 0.28, y1, h); P(ctx, [a[0], a[1], b[0], b[1], b[0], b[1] - 9, a[0], a[1] - 9], shade(col, 0.95)); }
-    for (let u = y0; u < y1 - 0.1; u += 0.5) { const a = pt(x1, u, h), b = pt(x1, u + 0.28, h); P(ctx, [a[0], a[1], b[0], b[1], b[0], b[1] - 9, a[0], a[1] - 9], shade(col, 0.7)); }
-  };
-  // ground shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.38)'; ctx.beginPath(); ctx.moveTo(...pt(0, 0)); ctx.lineTo(...pt(fw + 1.6, 0)); ctx.lineTo(...pt(fw + 1.6, fd + 1.6)); ctx.lineTo(...pt(0, fd + 1.6)); ctx.fill();
-  // back tower first (it stands behind the hall), then the hall, then the front turret
-  box(0, 0, 1.8, 1.8, TH, pal[0]);
-  box(0.4, 0.4, fw, fd, H, pal[0]);
-  box(fw - 1.3, fd - 1.3, fw + 0.2, fd + 0.2, H + 34, pal[0]);
-  // gate with portcullis on the left face
-  const g0 = 1.2, g1 = 2.3, gh = 40;
-  P(ctx, [...pt(g0, fd), ...pt(g1, fd), ...pt(g1, fd, gh), ...pt((g0 + g1) / 2, fd, gh + 10), ...pt(g0, fd, gh)], '#120c08', '#000', 1.5);
-  for (let u = g0 + 0.15; u < g1; u += 0.2) L(ctx, ...pt(u, fd, 0), ...pt(u, fd, gh + 4), 'rgba(110,100,90,0.9)', 1.2);
-  for (let z = 8; z < gh; z += 9) L(ctx, ...pt(g0, fd, z), ...pt(g1, fd, z), 'rgba(110,100,90,0.9)', 1.2);
-  // arrow slits with ember light
-  const slit = (x, y, z, R) => { const a = R ? pt(fw, y, z) : pt(x, fd, z); P(ctx, [a[0] - 1.6, a[1], a[0] + 1.6, a[1], a[0] + 1.6, a[1] - 12, a[0] - 1.6, a[1] - 12], '#ff9a40', '#000', 0.8); ctx.save(); ctx.globalCompositeOperation = 'lighter'; glow(ctx, a[0], a[1] - 6, 9, '#ff7a20', 0.35); ctx.restore(); };
-  slit(0.9, 0, 62, false); slit(3.0, 0, 62, false); slit(0, 1.6, 58, true); slit(0, 2.4, 58, true);
-  { const t = pt(0.9, 1.8, 120); P(ctx, [t[0] - 1.6, t[1], t[0] + 1.6, t[1], t[0] + 1.6, t[1] - 12, t[0] - 1.6, t[1] - 12], '#ff9a40', '#000', 0.8); }
-  // banners hanging from the hall
-  for (const u of [0.75, 2.9]) { const a = pt(u, fd, H - 4); P(ctx, [a[0] - 6, a[1], a[0] + 6, a[1], a[0] + 6, a[1] + 30, a[0], a[1] + 24, a[0] - 6, a[1] + 30], banner, '#1a0a08', 1); L(ctx, a[0] - 7, a[1], a[0] + 7, a[1], '#3a2a1a', 2); P(ctx, [a[0] - 2.5, a[1] + 9, a[0] + 2.5, a[1] + 9, a[0], a[1] + 15], 'rgba(230,200,120,0.85)', null); }
-  // flag on the tower
-  { const a = pt(0.9, 0.9, TH + 9); L(ctx, a[0], a[1], a[0], a[1] - 30, '#2a2018', 2); P(ctx, [a[0], a[1] - 30, a[0] + 18, a[1] - 25, a[0], a[1] - 19], banner, '#1a0a08', 1); }
-  const d = { c, ax: ox + (0.5 - 0.5) * HW, ay: oy };
-  ART.decor[key] = d; return d;
-}
+function buildKeep(theme, banner) { return noArt('keep' + theme + (banner || '')); }
 
 const CHEST_TIERS = [
   { name: 'Wooden Crate', wood: '#7a5a32', metal: '#4a4a4a', crate: true },
@@ -2930,83 +2281,19 @@ function dungeonChest(o) {
   return D && (o.kind === 'small' || o.kind === 'large') ? propSprite((D.art || D.id) + '_chest_' + o.kind, o.opened ? 1 : 0) : null;
 }
 function buildChest(kind, open) {
-  const fc = propSprite('chest_' + kind, open ? 1 : 0); if (fc) return fc;
-  const pal = kind === 'large' ? { wood: '#5a2a1a', metal: '#e0b040' } : kind === 'stash' ? { wood: '#6a4424', metal: '#c09040' } : kind === 'small' ? { wood: '#6a4424', metal: '#7a7a80' } : CHEST_TIERS[kind];
-  const sc = kind === 'large' ? 1.5 : kind === 'stash' ? 1.35 : typeof kind === 'number' ? 0.85 + kind * 0.04 : 1;
-  return buildChestP('chest_' + kind + (open ? '_o' : ''), pal, sc, open, kind === 'large');
+  return propSprite('chest_' + kind, open ? 1 : 0) || noArt('chest_' + kind + (open ? '_o' : ''));
 }
-function buildChestP(key, pal, sc, open, big) {
-  if (ART.decor[key]) return ART.decor[key];
-  const W = 90 * sc, H = 80 * sc;
-  const c = makeCanvas(W, H), ctx = c.getContext('2d');
-  ctx.translate(W / 2, H - 12 * sc); ctx.scale(sc, sc); ctx.lineJoin = 'round';
-  const wood = pal.wood, woodD = shade(wood, 0.65), metal = pal.metal;
-  E(ctx, 0, 2, 24, 10, 'rgba(0,0,0,0.4)', null);
-  const top = pal.crate ? -26 : -22;
-  P(ctx, [-20, -4, 0, 6, 0, top + 10, -20, top], wood);
-  P(ctx, [0, 6, 20, -4, 20, top, 0, top + 10], woodD);
-  if (pal.crate) {
-    for (let i = 1; i < 3; i++) { L(ctx, -20, -4 + top * i / 3, 0, 6 + top * i / 3, 'rgba(0,0,0,0.35)', 1); L(ctx, 0, 6 + top * i / 3, 20, -4 + top * i / 3, 'rgba(0,0,0,0.35)', 1); }
-    L(ctx, -20, -4, 0, top + 10, metal, 1.5); L(ctx, 0, 6, 20, top, metal, 1.5);
-  } else {
-    L(ctx, -20, -13, 0, -3, metal, 2.5); L(ctx, 0, -3, 20, -13, metal, 2.5);
-    L(ctx, -10, 1, -10, -17, metal, 2); L(ctx, 10, 1, 10, -17, metal, 2);
-  }
-  if (open) {
-    P(ctx, [-20, top, 0, top + 10, 20, top, 0, top - 10], '#1a0e06');
-    ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, top - 2, 22, big ? '#ffcc40' : '#ffe0a0', 0.5); ctx.globalCompositeOperation = 'source-over';
-    P(ctx, [-20, top, 0, top - 10, 0, top - 32, -20, top - 22], shade(wood, 1.1));
-    P(ctx, [0, top - 10, 20, top, 20, top - 22, 0, top - 32], shade(wood, 0.8));
-  } else if (pal.crate) {
-    P(ctx, [-20, top, 0, top + 10, 20, top, 0, top - 10], shade(wood, 1.3));
-    L(ctx, -10, top + 5, 10, top - 5, 'rgba(0,0,0,0.3)', 1); L(ctx, -10, top - 5, 10, top + 5, 'rgba(0,0,0,0.3)', 1);
-  } else {
-    P(ctx, [-20, -22, 0, -12, 0, -18, -20, -28], shade(wood, 1.1));
-    P(ctx, [0, -12, 20, -22, 20, -28, 0, -18], shade(wood, 0.8));
-    P(ctx, [-20, -28, 0, -18, 20, -28, 0, -38], shade(wood, 1.3));
-    L(ctx, -20, -28, 0, -18, metal, 2); L(ctx, 0, -18, 20, -28, metal, 2);
-    P(ctx, [-3, -13, 3, -13, 3, -6, -3, -6], metal);
-  }
-  if (big) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -14, 40, '#ffb020', 0.2); ctx.globalCompositeOperation = 'source-over'; }
-  const d = { c, ax: W / 2, ay: H - 12 * sc };
-  ART.decor[key] = d; return d;
-}
-function buildWaystone() {
-  if (ART.decor.waystone) return ART.decor.waystone;
-  const c = makeCanvas(70, 110), ctx = c.getContext('2d'); ctx.translate(35, 100);
-  E(ctx, 0, 0, 24, 11, 'rgba(0,0,0,0.4)', null);
-  P(ctx, [-20, -2, 0, 8, 20, -2, 0, -12], '#4a4844');
-  P(ctx, [-9, -2, 0, 2, 0, -74, -6, -68], '#6a665e'); P(ctx, [0, 2, 9, -2, 6, -68, 0, -74], '#4a4640');
-  for (let i = 0; i < 3; i++) L(ctx, -4, -20 - i * 16, -2, -28 - i * 16, '#80d0ff', 1.5);
-  const d = { c, ax: 35, ay: 100 }; ART.decor.waystone = d; return d;
-}
+function buildWaystone() { return noArt('waystone'); }
+// (named by the game server, which swaps its own size-only versions in for all of these: gserver/core.js)
+function buildChestP(key) { return noArt(key); }
+function trimSprite(d) { return d; }
+function treeCanopy() { }
 // theme: 0 plain stone, 1 the Crypt, 2 frost, 3 the Forge, 4 the Sanctum (void), 5 Verdrath's palace (Blender gates)
 function buildPortalFrame(col, theme) {
   const gp = WA.props && WA.props.pgate && propSprite('pgate', Math.min(WA.props.pgate.length - 1, theme | 0)); if (gp) return gp;
-  const fpf = propSprite('portalframe', 0); if (fpf) return fpf;
-  const key = 'portal' + col; if (ART.decor[key]) return ART.decor[key];
-  const c = makeCanvas(110, 130), ctx = c.getContext('2d'); ctx.translate(55, 120);
-  E(ctx, 0, -2, 40, 16, '#3a3632'); E(ctx, 0, -4, 34, 13, '#55504a');
-  ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, -4, 36, col, 0.4); ctx.globalCompositeOperation = 'source-over';
-  // pillars
-  P(ctx, [-34, -4, -24, -2, -24, -78, -34, -80], '#5a564e'); P(ctx, [24, -2, 34, -4, 34, -80, 24, -78], '#46423c');
-  P(ctx, [-38, -80, 38, -80, 34, -92, -34, -92], '#6a665e');
-  const d = { c, ax: 55, ay: 120 }; ART.decor[key] = d; return d;
+  return propSprite('portalframe', 0) || noArt('portal' + col);
 }
-function buildWallBlock(theme, v = 0) {
-  const fp = propSprite('wall' + theme, v); if (fp) return fp;
-  const key = 'wall' + theme; if (ART.decor[key]) return ART.decor[key];
-  const h = 34;
-  const cols = { 10: ['#4a4640', '#3a3632', '#2a2622'], 11: ['#7aa0b8', '#4a7088', '#365468'], 12: ['#4a2a22', '#3a1e18', '#2a1410'], 13: ['#3a2a50', '#2a1c3c', '#1c1228'] }[theme] || ['#555', '#444', '#333'];
-  const c = makeCanvas(TW + 2, TH + h + 2), ctx = c.getContext('2d');
-  ctx.translate(HW + 1, h + 1);
-  P(ctx, [-HW, HH, 0, TH, 0, TH - h, -HW, HH - h], cols[1], 'rgba(0,0,0,0.5)', 1);
-  P(ctx, [0, TH, HW, HH, HW, HH - h, 0, TH - h], cols[2], 'rgba(0,0,0,0.5)', 1);
-  P(ctx, [0, -h, HW, HH - h, 0, TH - h, -HW, HH - h], cols[0], 'rgba(0,0,0,0.5)', 1);
-  // brick lines
-  for (let i = 1; i < 4; i++) { L(ctx, -HW, HH - h + i * h / 4, 0, TH - h + i * h / 4, 'rgba(0,0,0,0.3)', 1); L(ctx, 0, TH - h + i * h / 4, HW, HH - h + i * h / 4, 'rgba(0,0,0,0.3)', 1); }
-  const d = { c, ax: HW + 1, ay: h + 1 + HH }; ART.decor[key] = d; return d;
-}
+function buildWallBlock(theme, v = 0) { return propSprite('wall' + theme, v) || noArt('wall' + theme); }
 // One big gate across the whole opening, made from the iron-gate art: copies are joined bar to bar along the gate's
 // line (6 bars = 30 px across and 15 px down per copy), so it reads as one gate with straight rails.
 // alongX: the gate's tiles run along x (its face runs down-right on screen); otherwise it runs up-right (mirrored).
@@ -3022,52 +2309,13 @@ function buildBigGate(nTiles, alongX) {
   const midBase = src.ay + (W / 2 - src.ax) * 0.5; // the art's ground line drops half a pixel per pixel
   const d = { c, ax: W / 2, ay: midBase, src: src.c }; ART.decor[key] = d; return d;
 }
-function buildGate() {
-  const fg = propSprite('gate', 0); if (fg) return fg;
-  if (ART.decor.gate) return ART.decor.gate;
-  const c = makeCanvas(80, 90), ctx = c.getContext('2d'); ctx.translate(40, 80);
-  for (let i = -3; i <= 3; i++) L(ctx, i * 9, 4 - i * 4.5, i * 9, -58 - i * 4.5, '#3a3a40', 3);
-  for (let j = 0; j < 4; j++) L(ctx, -28, 18 - 14 * j - 26 + 6, 28, -10 - 14 * j - 2, '#2a2a30', 2.5);
-  const d = { c, ax: 40, ay: 80 }; ART.decor.gate = d; return d;
-}
+function buildGate() { return propSprite('gate', 0); }
 
 // ---------- Icons ----------
-function iconBase(ctx, s, col) {
-  const g = ctx.createLinearGradient(0, 0, s, s); g.addColorStop(0, shade(col, 0.5)); g.addColorStop(1, '#0c0a0a');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
-  ctx.globalCompositeOperation = 'lighter'; glow(ctx, s / 2, s / 2, s * 0.55, col, 0.25); ctx.globalCompositeOperation = 'source-over';
-}
-function drawSymbol(ctx, sym, col, s) {
-  const c = s / 2; ctx.save(); ctx.translate(c, c); const k = s / 48; ctx.scale(k, k);
-  const light = shade(col, 1.4);
-  switch (sym) {
-    case 'blade': P(ctx, [-14, 14, -10, 18, 12, -6, 16, -16, 6, -12], light); L(ctx, -16, 8, -8, 16, '#a08040', 4); break;
-    case 'shield': P(ctx, [-12, -14, 12, -14, 12, 2, 0, 16, -12, 2], col); P(ctx, [-6, -9, 6, -9, 6, 1, 0, 9, -6, 1], null, light, 2); break;
-    case 'star': for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; L(ctx, 0, 0, Math.cos(a) * 17, Math.sin(a) * 17, i % 2 ? col : light, 3); } E(ctx, 0, 0, 6, 6, '#fff', null); break;
-    case 'drop': ctx.beginPath(); ctx.moveTo(0, -16); ctx.quadraticCurveTo(14, 4, 0, 14); ctx.quadraticCurveTo(-14, 4, 0, -16); ctx.fillStyle = col; ctx.fill(); E(ctx, -4, 2, 3, 5, light, null); break;
-    case 'wing': for (let i = 0; i < 4; i++) P(ctx, [-14 + i * 4, 14, 14, -14 + i * 3, -6 + i * 4, 10], i % 2 ? col : light, null); break;
-    case 'burst': for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; P(ctx, [Math.cos(a - 0.15) * 6, Math.sin(a - 0.15) * 6, Math.cos(a) * 18, Math.sin(a) * 18, Math.cos(a + 0.15) * 6, Math.sin(a + 0.15) * 6], i % 2 ? col : light, null); } E(ctx, 0, 0, 6, 6, '#fff6d0', null); break;
-    case 'orb': glow(ctx, 0, 0, 18, col, 0.9); E(ctx, 0, 0, 8, 8, light, null); E(ctx, -2, -2, 3, 3, '#fff', null); break;
-    case 'shard': P(ctx, [0, -18, 6, -2, 0, 18, -6, -2], light); P(ctx, [0, -18, 6, -2, 0, 0], '#fff', null); break;
-    case 'bubble': E(ctx, 0, 0, 15, 15, null, light, 3); E(ctx, 0, 0, 10, 10, col + '55', null); E(ctx, -5, -6, 3, 2, '#fff', null); break;
-    case 'bolt': P(ctx, [4, -18, -8, 2, 0, 2, -4, 18, 10, -4, 2, -4], light); break;
-    case 'swirl': for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, 0, 6 + i * 5, i, i + 4); ctx.strokeStyle = i % 2 ? col : light; ctx.lineWidth = 3; ctx.stroke(); } break;
-    case 'arrow': L(ctx, -14, 14, 12, -12, light, 2.5); P(ctx, [16, -16, 6, -12, 12, -6], light); L(ctx, -14, 14, -16, 8, col, 2); L(ctx, -14, 14, -8, 16, col, 2); break;
-    case 'eye': E(ctx, 0, 0, 16, 9, '#f0e8e0'); E(ctx, 0, 0, 6, 6, col, null); E(ctx, 0, 0, 2.5, 2.5, '#000', null); break;
-    case 'rain': for (let i = 0; i < 6; i++) L(ctx, -14 + i * 6, -14 + (i % 2) * 6, -18 + i * 6, -2 + (i % 2) * 6 + 10, light, 2); break;
-    case 'sun': glow(ctx, 0, 0, 20, col, 0.7); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; L(ctx, Math.cos(a) * 9, Math.sin(a) * 9, Math.cos(a) * 16, Math.sin(a) * 16, light, 2); } E(ctx, 0, 0, 7, 7, '#fff', null); break;
-    case 'cross': P(ctx, [-4, -15, 4, -15, 4, -4, 15, -4, 15, 4, 4, 4, 4, 15, -4, 15, -4, 4, -15, 4, -15, -4, -4, -4], light); break;
-    case 'flame': ctx.beginPath(); ctx.moveTo(0, 16); ctx.quadraticCurveTo(-14, 6, -6, -8); ctx.quadraticCurveTo(-2, 0, 0, -18); ctx.quadraticCurveTo(6, -4, 10, -6); ctx.quadraticCurveTo(14, 8, 0, 16); ctx.fillStyle = col; ctx.fill(); E(ctx, 0, 6, 4, 6, '#fff3b0', null); break;
-    case 'circle': E(ctx, 0, 4, 16, 8, null, light, 3); E(ctx, 0, 4, 10, 5, null, col, 2); L(ctx, 0, -14, 0, 4, light, 3); break;
-  }
-  ctx.restore();
-}
 function abilityIcon(ab) {
   const key = 'ab_' + ab.id; if (ART.iconURL[key]) return ART.iconURL[key];
-  const fa = faAbilIcon(ab.id) || (ab.iconId ? faAbilIcon(ab.iconId) : null); if (fa) return (ART.iconURL[key] = fa.toDataURL());
-  const s = 48, c = makeCanvas(s, s), ctx = c.getContext('2d');
-  iconBase(ctx, s, ab.icon[1]); drawSymbol(ctx, ab.icon[0], ab.icon[1], s);
-  ART.iconURL[key] = c.toDataURL(); return ART.iconURL[key];
+  const fa = faAbilIcon(ab.id) || (ab.iconId ? faAbilIcon(ab.iconId) : null) || (WA.ready ? faAbilIcon(ab.icon && ab.icon[0] === 'skull' ? 'plague' : 'bhealth') : null);
+  return fa ? (ART.iconURL[key] = fa.toDataURL()) : NO_PIC;
 }
 function itemIconKey(it) {
   if (it.kind === 'gem') return 'gem_' + it.gem + it.tier;
@@ -3091,112 +2339,18 @@ function petIcon(it) {
   x.imageSmoothingQuality = 'high'; x.drawImage(t, x0, y0, bw, bh, (S - bw * k) / 2, (S - bh * k) / 2 + 1, bw * k, bh * k); return c;
 }
 function itemIcon(it) {
-  if (typeof isPetItem === 'function' && isPetItem(it)) { const k = 'pet_' + it.id; if (ART.iconURL[k]) return ART.iconURL[k]; const c = petIcon(it); return c ? (ART.iconURL[k] = c.toDataURL()) : 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA='; } // (its picture once the pet art has loaded)
+  if (typeof isPetItem === 'function' && isPetItem(it)) { const k = 'pet_' + it.id; if (ART.iconURL[k]) return ART.iconURL[k]; const c = petIcon(it); return c ? (ART.iconURL[k] = c.toDataURL()) : NO_PIC; } // (an empty picture while the art still loads, tried again next time)
   const key = itemIconKey(it); if (ART.iconURL[key]) return ART.iconURL[key];
-  const fa = faIcon(it); if (fa) return (ART.iconURL[key] = fa.toDataURL());
-  if (it.kind === 'key') { const kc = makeCanvas(64, 64), kx = kc.getContext('2d'); drawKeyRing(kx, 64, false, (KEYS[it.id] || KEYS.barracks).tones); return (ART.iconURL[key] = kc.toDataURL()); }
-  const s = 44, c = makeCanvas(s, s), ctx = c.getContext('2d');
-  ctx.translate(s / 2, s / 2); ctx.lineJoin = 'round';
-  if (it.kind === 'orb') {
-    // just the glowing orb: no stand, no type badge
-    const T = ORB_TIERS[it.tier], col = T.color, rr0 = 12 + it.tier * 0.7;
-    ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, 0, 22, col, 0.4 + it.tier * 0.1); ctx.globalCompositeOperation = 'source-over';
-    const g = ctx.createRadialGradient(-4, -5, 1, 0, 0, rr0); g.addColorStop(0, '#ffffff'); g.addColorStop(0.35, col); g.addColorStop(1, shade(col, 0.35));
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rr0, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1; ctx.stroke();
-    E(ctx, -4, -5, 3.5, 2.4, 'rgba(255,255,255,0.8)', null);
-  } else if (it.kind === 'gem') {
-    const g = GEMS[it.gem], sz = 7 + it.tier * 1.4;
-    ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, 0, sz * 2, g.color, 0.35 + it.tier * 0.08); ctx.globalCompositeOperation = 'source-over';
-    P(ctx, [0, -sz, sz, -sz * 0.2, sz * 0.6, sz, -sz * 0.6, sz, -sz, -sz * 0.2], g.color);
-    P(ctx, [0, -sz, sz * 0.4, -sz * 0.1, 0, sz * 0.3, -sz * 0.4, -sz * 0.1], '#ffffff88', null);
-  } else if (it.kind === 'potion') {
-    const col = it.id === 'hp' ? '#d02020' : '#2a5ae0';
-    P(ctx, [-3, -14, 3, -14, 3, -8, 10, 0, 10, 10, -10, 10, -10, 0, -3, -8], '#c8d0d8aa');
-    P(ctx, [-9, 1, 9, 1, 9, 9, -9, 9], col, null); E(ctx, 0, -15, 4, 2, '#8a6a42');
-    E(ctx, -5, 3, 1.5, 3, '#ffffff66', null);
-  } else if (it.kind === 'prof') {
-    const D = PROF_ITEMS[it.id] || { type: 'ore', col: '#aaa', tier: 1 }, col = D.col, t = D.tier || 1;
-    if (D.type === 'ore') { P(ctx, [-13, 6, -9, -6, 0, -12, 10, -8, 14, 4, 6, 12, -6, 12], '#5a554e'); for (let k = 0; k < 3 + t; k++) { const a = k * 2.1, r = 4 + (k % 3) * 3; P(ctx, [Math.cos(a) * r, Math.sin(a) * r - 3, Math.cos(a) * r + 3, Math.sin(a) * r, Math.cos(a) * r, Math.sin(a) * r + 3, Math.cos(a) * r - 3, Math.sin(a) * r], col, null); } }
-    else if (D.type === 'herb') { L(ctx, 0, 14, 0, -6, '#4a7a2a', 2); P(ctx, [0, -4, 10, -12, 6, 0], '#5a9a3a'); P(ctx, [0, 2, -10, -6, -6, 6], '#5a9a3a'); E(ctx, 0, -9, 5, 5, col); E(ctx, 0, -9, 2, 2, '#fff8', null); }
-    else if (D.type === 'bar') { P(ctx, [-12, 2, 6, 2, 6, 9, -12, 9], shade(col, 0.55)); P(ctx, [6, 2, 12, -6, 12, 1, 6, 9], shade(col, 0.4)); P(ctx, [-12, 2, -6, -6, 12, -6, 6, 2], col); L(ctx, -7, -2, 7, -2, shade(col, 1.25), 1); }
-    else if (D.type === 'leather' || D.type === 'pelt' || D.type === 'tpelt') { // a hide: a pelt has fur, a tanned pelt clean edges and stitching
-      const hide = D.type === 'tpelt' ? [-12, -9, 12, -9, 13, 9, -13, 9] : [-13, -5, -7, -11, 3, -9, 13, -6, 11, 5, 4, 11, -6, 10, -13, 4];
-      P(ctx, hide, D.type === 'leather' ? shade(col, 0.85) : col); P(ctx, hide.map((v, i) => v * 0.62), shade(col, D.type === 'leather' ? 1.12 : 0.88), null);
-      if (D.type === 'pelt') for (let k = 0; k < 7; k++) { const a = k * 0.9, r = 6 + (k % 3) * 2; L(ctx, Math.cos(a) * r, Math.sin(a) * r, Math.cos(a) * r + 2, Math.sin(a) * r - 2, shade(col, 1.3), 1); }
-      if (D.type === 'tpelt') for (let k = -9; k <= 9; k += 4) { L(ctx, k, -7, k + 2, -7, '#e8dcc0', 1); L(ctx, k, 7, k + 2, 7, '#e8dcc0', 1); }
-      if (D.type === 'leather') { L(ctx, -8, -2, 8, -3, shade(col, 0.6), 1); L(ctx, -7, 3, 7, 3, shade(col, 0.6), 1); } }
-    else if (D.type === 'scale') { for (const [x, y] of [[-5, 3], [5, 3], [0, -4]]) { E(ctx, x, y, 7, 7, col); E(ctx, x - 1.5, y - 2, 3, 2, shade(col, 1.4), null); } }
-    else if (D.type === 'cloth') { P(ctx, [-13, -7, 11, -10, 13, 8, -11, 10], col); L(ctx, -8, -6, -6, 8, shade(col, 0.7), 1.2); L(ctx, 2, -8, 4, 9, shade(col, 0.7), 1.2); }
-    else if (D.type === 'woven') { P(ctx, [-11, -8, 11, -8, 11, 8, -11, 8], col); E(ctx, -11, 0, 3, 8, shade(col, 0.75)); E(ctx, 11, 0, 3, 8, shade(col, 1.15)); for (const y of [-4, 0, 4]) L(ctx, -9, y, 9, y, shade(col, 0.8), 1); }
-    else if (D.type === 'twine') { P(ctx, [-6, -10, 6, -10, 4, 10, -4, 10], '#8a6a42'); P(ctx, [-5, -6, 5, -6, 5, 6, -5, 6], col, null); for (const y of [-4, -1, 2, 5]) L(ctx, -5, y, 5, y - 1, shade(col, 0.7), 1); }
-    else if (it.id === 'salts') { P(ctx, [-9, -4, -4, -10, 4, -10, 9, -4, 10, 9, -10, 9], '#a89a80'); E(ctx, 0, -10, 4, 2, '#7a6a50'); for (let k = 0; k < 6; k++) E(ctx, -6 + k * 2.4, 2 + (k % 2) * 2, 1.4, 1.4, '#f0ece0', null); }
-    else if (it.id === 'phial1' || it.id === 'phial2') { P(ctx, [-3, -14, 3, -14, 3, -6, 8, 2, 8, 11, -8, 11, -8, 2, -3, -6], it.id === 'phial2' ? '#e0f0ffaa' : '#c8d0d8aa'); E(ctx, 0, -15, 4, 2, '#8a6a42'); E(ctx, -4, 3, 1.4, 3, '#ffffff66', null); }
-    else if (it.id === 'sblade') { P(ctx, [-12, 9, -7, 4, 10, -11, 12, -8, -4, 8], '#c8ccd4'); L(ctx, -11, 9, -5, 3, '#6a4a2a', 3.5); }
-    else if (D.type === 'reagent') { P(ctx, [-6, -6, 6, -6, 8, 10, -8, 10], '#6a5a48'); P(ctx, [-6, -2, 6, -2, 7, 9, -7, 9], col, null); E(ctx, 0, -7, 6, 2, '#8a6a42'); }
-    else if (D.type === 'bag') { P(ctx, [-12, -3, 12, -3, 10, 11, -10, 11], col); P(ctx, [-12, -3, 12, -3, 9, -8, -9, -8], shade(col, 0.8)); L(ctx, -7, -8, -3, -13, shade(col, 0.6), 2); L(ctx, 7, -8, 3, -13, shade(col, 0.6), 2); L(ctx, -3, -13, 3, -13, shade(col, 0.6), 2); E(ctx, 0, 3, 2.2, 2.2, '#c8a050'); }
-    else if (it.id.startsWith('flask')) { E(ctx, 0, 3, 10, 9, '#c8d0d8aa'); P(ctx, [-3, -14, 3, -14, 3, -6, -3, -6], '#c8d0d8aa'); E(ctx, 0, 5, 8, 5, col, null); E(ctx, 0, -15, 4, 2, '#8a6a42'); E(ctx, -4, 1, 1.5, 3, '#ffffff66', null); }
-    else if (it.id.startsWith('elixir')) { P(ctx, [-3, -14, 3, -14, 3, -6, 9, 4, 6, 13, -6, 13, -9, 4, -3, -6], '#c8d0d8aa'); P(ctx, [-8, 3, 8, 3, 5, 11, -5, 11], col, null); E(ctx, 0, -15, 4, 2, '#8a6a42'); }
-    else if (it.id.startsWith('whet')) { P(ctx, [-14, 4, 10, -8, 14, -2, -10, 10], '#8a8e96'); L(ctx, -10, 5, 10, -5, '#c8ccd4', 1.5); }
-    else if (it.id.startsWith('akit')) { P(ctx, [-11, -10, 11, -10, 9, 8, 0, 13, -9, 8], '#8a7a5a'); P(ctx, [-6, -6, 6, -6, 5, 5, 0, 8, -5, 5], '#b8a070', null); }
-    else if (D.type === 'fish' || D.type === 'trophy') { // a fish (a giant one on a golden glow)
-      if (D.type === 'trophy') glow(ctx, 0, 0, 17, '#ffd060', 0.55);
-      const k = D.type === 'trophy' ? 1.15 : 1;
-      P(ctx, [9 * k, 0, 15 * k, -7 * k, 15 * k, 7 * k], shade(col, 0.75)); E(ctx, -2 * k, 0, 11 * k, 6 * k, col);
-      P(ctx, [-3 * k, -5 * k, 3 * k, -9 * k, 5 * k, -4 * k], shade(col, 0.8), null); E(ctx, -8 * k, -1.5 * k, 1.6, 1.6, '#101010', null); L(ctx, -1 * k, -4 * k, -1 * k, 4 * k, shade(col, 0.7), 1);
-    }
-    else if (it.id.startsWith('dish')) { E(ctx, 0, 5, 14, 7, '#d8d0c0'); E(ctx, 0, 4, 10, 4.5, '#b8b0a0', null); E(ctx, -1, 1, 7, 3.5, '#c87a40'); P(ctx, [5, 1, 10, -3, 10, 5], '#a8602a'); E(ctx, -2, -1, 3, 1, '#ffffff55', null); }
-    else { E(ctx, 0, 4, 13, 7, '#c8b8a0'); E(ctx, -2, 0, 8, 5, '#a0582a'); E(ctx, 5, -2, 4, 3, '#d08040', null); }
-  } else if (it.kind === 'mat') {
-    const m = MATS[it.id], col = m.color;
-    switch (m.icon) {
-      case 'pelt': P(ctx, [-12, -8, -4, -12, 6, -10, 13, -4, 10, 8, 0, 12, -10, 8], col); P(ctx, [-6, -4, 6, -6, 4, 4, -4, 6], shade(col, 0.8), null); break;
-      case 'fang': ctx.beginPath(); ctx.moveTo(-6, -12); ctx.quadraticCurveTo(10, -6, 6, 14); ctx.quadraticCurveTo(0, 0, -10, -8); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = OUT; ctx.stroke(); break;
-      case 'leaf': P(ctx, [0, -14, 10, -2, 0, 14, -10, -2], col); L(ctx, 0, -12, 0, 12, shade(col, 0.6), 1.5); break;
-      case 'badge': E(ctx, 0, 0, 11, 11, shade(col, 0.8)); P(ctx, [0, -7, 2, -2, 7, -2, 3, 2, 5, 7, 0, 4, -5, 7, -3, 2, -7, -2, -2, -2], '#e0c060', null); break;
-      case 'silk': for (let i = 0; i < 4; i++) E(ctx, 0, 0, 12 - i * 3, 9 - i * 2, null, col, 1.5); break;
-      case 'drop': ctx.beginPath(); ctx.moveTo(0, -13); ctx.quadraticCurveTo(12, 4, 0, 12); ctx.quadraticCurveTo(-12, 4, 0, -13); ctx.fillStyle = col; ctx.fill(); break;
-      case 'shard': P(ctx, [0, -14, 7, -2, 2, 14, -6, 2], col); P(ctx, [0, -14, 7, -2, 1, 0], '#ffffff66', null); break;
-      case 'dust': for (let i = 0; i < 14; i++) E(ctx, rr(-10, 10), rr(-8, 10), rr(1, 3), rr(1, 3), col, null); E(ctx, 0, 6, 12, 5, shade(col, 0.6) + '88', null); break;
-      case 'gem': glow(ctx, 0, 0, 16, col, 0.6); E(ctx, 0, 0, 8, 8, col); E(ctx, -2, -2, 3, 3, '#fff8', null); break;
-    }
-  } else {
-    const col = RARITY[it.rarity].color, metal = it.rarity >= 3 ? shade(col, 0.9) : '#9aa0aa', leather = '#6a4a2a';
-    if (it.rarity >= 2) { ctx.globalCompositeOperation = 'lighter'; glow(ctx, 0, 0, 22, col, 0.18 + it.rarity * 0.05); ctx.globalCompositeOperation = 'source-over'; }
-    switch (it.base) {
-      case 'sword': case 'axe': case 'mace': case 'staff': case 'wand': case 'bow': case 'dagger':
-        ctx.rotate(Math.PI / 4); ctx.translate(0, 12); ctx.scale(1.05, 1.05);
-        drawWeapon(ctx, it.base, 0, 0, 0, { trim: col }); break;
-      case 'shield': P(ctx, [-12, -13, 12, -13, 12, 1, 0, 15, -12, 1], shade(col, 0.55)); P(ctx, [-7, -8, 7, -8, 7, 0, 0, 9, -7, 0], null, metal, 2); break;
-      case 'orb': P(ctx, [-11, -13, 10, -13, 10, 13, -11, 13], '#5a3a22'); P(ctx, [-8, -11, 10, -11, 10, 11, -8, 11], '#e8dcc0'); P(ctx, [-11, -13, -7, -13, -7, 13, -11, 13], '#3a2412'); E(ctx, 2, 0, 4, 4, null, shade(col, 1.1)); break;
-      case 'quiver': ctx.rotate(0.4); P(ctx, [-6, -10, 6, -10, 5, 14, -5, 14], leather); for (let i = -1; i <= 1; i++) { L(ctx, i * 3, -10, i * 3, -18, '#d8c8a0', 1.2); P(ctx, [i * 3 - 2, -18, i * 3, -22, i * 3 + 2, -18], '#ddd', null); } break;
-      case 'helm': P(ctx, [-12, 6, -11, -6, 0, -13, 11, -6, 12, 6, 6, 6, 6, 0, -6, 0, -6, 6], metal); L(ctx, 0, -13, 0, 0, shade(col, 0.8), 2); break;
-      case 'chest': P(ctx, [-13, -12, -5, -14, 0, -10, 5, -14, 13, -12, 11, 0, 9, 14, -9, 14, -11, 0], metal); L(ctx, 0, -10, 0, 14, shade(col, 0.8), 2); break;
-      case 'gloves': P(ctx, [-8, 12, -8, -4, -10, -12, -6, -12, -4, -6, -2, -14, 2, -14, 2, -6, 5, -12, 8, -10, 7, 0, 8, 12], metal); break;
-      case 'boots': P(ctx, [-6, -14, 4, -14, 4, 4, 13, 6, 13, 12, -6, 12], leather); L(ctx, -6, -8, 4, -8, metal, 2); break;
-      case 'belt': P(ctx, [-15, -4, 15, -4, 15, 4, -15, 4], leather); P(ctx, [-4, -6, 4, -6, 4, 6, -4, 6], null, metal, 2.5); break;
-      case 'amulet': ctx.beginPath(); ctx.arc(0, -4, 11, Math.PI * 0.1, Math.PI * 0.9, true); ctx.strokeStyle = metal; ctx.lineWidth = 1.5; ctx.stroke(); glow(ctx, 0, 8, 9, col, 0.7); P(ctx, [0, 2, 5, 8, 0, 14, -5, 8], col); break;
-      case 'ring': E(ctx, 0, 3, 10, 10, null, metal, 3.5); E(ctx, 0, -7, 4, 4, col); break;
-    }
-  }
-  ART.iconURL[key] = c.toDataURL(); return ART.iconURL[key];
+  const fa = faIcon(it); return fa ? (ART.iconURL[key] = fa.toDataURL()) : NO_PIC;
 }
-// realOnly: give the painted portrait or null (never the old drawn stand-in) - pictures that show null keep an empty
-// frame and get the portrait as soon as its art has loaded
-const BLANK_POR = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-function portraitURL(cls, gender, p, full, realOnly) {
+// a character's portrait, made from its own look, or null while its art is loading (pictures that show null keep an empty
+// frame and get the portrait as soon as its art is there)
+const BLANK_POR = NO_PIC;
+function portraitURL(cls, gender, p, full) {
   const fk = 'fpor_' + (p ? JSON.stringify(playerOutfit(p)) : cls + gender) + (full ? 'F' : '');
   if (ART.iconURL[fk]) return ART.iconURL[fk];
   const fu = FL.meta && rigPortrait({ outfit: p ? playerOutfit(p) : classOutfit(cls, gender), k: 1 }, full ? 220 : 160, shade(CLASSES[cls].color, 0.45), full);
-  if (fu) return (ART.iconURL[fk] = fu);
-  if (realOnly) return null;
-  const key = 'por_' + cls + gender; if (ART.iconURL[key]) return ART.iconURL[key];
-  const s = 80, c = makeCanvas(s, s), ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(40, 34, 4, 40, 40, 44); g.addColorStop(0, shade(CLASSES[cls].color, 0.45)); g.addColorStop(1, '#0a0808');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
-  const { pal, opts } = playerLook(cls, gender);
-  ctx.translate(36, 134); ctx.scale(2.2, 2.2);
-  drawHumanoid(ctx, pal, 0, Object.assign({ idle: true }, opts, { weapon: null }));
-  ART.iconURL[key] = c.toDataURL(); return ART.iconURL[key];
+  return fu ? (ART.iconURL[fk] = fu) : null;
 }
 
 // Cached radial light sprites
@@ -3214,15 +2368,8 @@ function lightSprite(col) {
 // Monster portrait for target frame
 function monsterPortrait(m) {
   const fk = 'fmp_' + m.key; if (ART.iconURL[fk]) return ART.iconURL[fk];
-  if (m.rig && FL.meta) { const u = rigPortrait(m.rig, 128, shade(m.def.pal.body, 0.5), !!m.rig.sheet && !/skeleton|zombie|goblin/.test(m.rig.sheet)); if (u) return (ART.iconURL[fk] = u); }
-  const key = 'mp_' + m.key; if (ART.iconURL[key]) return ART.iconURL[key];
-  const s = 64, c = makeCanvas(s, s), ctx = c.getContext('2d');
-  const g = ctx.createRadialGradient(32, 28, 4, 32, 32, 40); g.addColorStop(0, shade(m.def.pal.body, 0.5)); g.addColorStop(1, '#080606');
-  ctx.fillStyle = g; ctx.fillRect(0, 0, s, s);
-  const spr = m.sprite, fr = spr.frames[0];
-  const k = Math.min(2.2, 70 / spr.h);
-  ctx.drawImage(fr, 32 - spr.W / 2 * k, 30 + spr.h * 0.45 * k - spr.ay * k, spr.W * k, spr.H * k);
-  ART.iconURL[key] = c.toDataURL(); return ART.iconURL[key];
+  const u = m.rig && FL.meta && rigPortrait(m.rig, 128, shade(m.def.pal.body, 0.5), !!m.rig.sheet && !/skeleton|zombie|goblin/.test(m.rig.sheet));
+  return u ? (ART.iconURL[fk] = u) : BLANK_POR;
 }
 
 // ===== Pre-rendered character art =====
@@ -3374,7 +2521,9 @@ function rigHeight(rig) {
 let FL_RUN_K = 3.1 / 2.2; // (e.anim grows 2.2 per tile walked: 3.1 frames per tile)
 function rigState(e, rig) {
   if (e.dead) return { anim: 'die', st: { t: e.deathT || 0 } };
-  if (e.act && e.act.dur) {
+  if (e.act && e.act.dur && e.act.kind === 'fish') { // fishing (08r_fishfx.js): a body frame held, the rod in a pose of its own
+    if (e.act.k !== undefined) return { anim: e.act.an, st: { p: (e.act.fr + 0.5) / 4 }, rod: e.act };
+  } else if (e.act && e.act.dur) {
     let a = e.act.kind;
     if (!e.isPlayer && rig.atk && a !== 'swing') a = rig.atk;
     if (!['swing', 'cast', 'shoot'].includes(a)) a = 'swing';
@@ -3395,7 +2544,8 @@ function rigState(e, rig) {
 // draws an entity with its rig. opts: {alpha, comp, dir, anim, st}
 function drawRig(e, rig, x, y, size, opts = {}) {
   if (!rigReady(rig)) return false;
-  let { anim, st } = opts.anim ? opts : rigState(e, rig);
+  let { anim, st, rod } = opts.anim ? opts : rigState(e, rig);
+  if (rig.outfit && rig.outfit.main === 'fishing_rod') return drawAngler(rig, anim, st, rod, opts.dir !== undefined ? opts.dir : (e.dir !== undefined ? e.dir : 6), x, y, (rig.k || 1) * (size || 1), opts);
   const dir = opts.dir !== undefined ? opts.dir : (e.dir !== undefined ? e.dir : 6);
   const sc = (rig.k || 1) * (size || 1);
   if (anim === 'die') {
@@ -3411,6 +2561,16 @@ function drawRig(e, rig, x, y, size, opts = {}) {
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   return true;
+}
+// one with a fishing rod: the body without weapon or shield (both hands are on the rod), the rod drawn behind or before it
+function drawAngler(rig, anim, st, rod, dir, x, y, sc, opts) {
+  const R = rig._ang || (rig._ang = Object.assign({}, rig, { outfit: Object.assign({}, rig.outfit, { main: undefined, off: undefined }), key: (rig.key || JSON.stringify(rig.outfit)) + '~', _ck: null }));
+  if (anim === 'die' || (opts && (opts.comp || opts.alpha < 1))) return drawRig({ dir }, R, x, y, sc / (R.k || 1), Object.assign({}, opts, { anim, st, dir }));
+  const A = flAnim(R.outfit.g + '_' + R.outfit.chest, anim), fr = A ? flFi(A, st) : 0, k = rod ? rod.k : 0, hand = rod ? rod.hand : 'R', front = ROD_FRONT[hand][dir], a2 = rod || anim === 'stance' || anim === 'run' ? anim : 'stance';
+  if (!front) drawRod(R, a2, fr, dir, k, x, y, sc);
+  const ok = drawRig({ dir }, R, x, y, sc / (R.k || 1), { anim, st, dir });
+  if (front) drawRod(R, a2, fr, dir, k, x, y, sc);
+  return ok;
 }
 // ---- outfits ----
 const ARMOR_SETS = {
@@ -3754,6 +2914,9 @@ async function loadAssets(progress) {
       const tint = rgb => { const c = makeCanvas(si.width, si.height), x = c.getContext('2d'); x.drawImage(si, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = `rgb(${rgb})`; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; x.drawImage(si, 0, 0); return c; };
       WA.fspot = { img: si, j: sj, lava: tint('255,150,70'), abyss: tint('190,140,255') };
     } catch (e) { console.warn('fishing spot art load failed', e); WA.fspot = null; }
+    // the fishing rod, its float and a hooked fish (Blender)
+    try { const [rj, ri] = await Promise.all([fetch('spr/fishrod.json?v=1').then(r => r.json()), loadImg('spr/fishrod.webp?v=1')]); WA.frod = { img: ri, j: rj, tint: {} }; } catch (e) { console.warn('fishing rod art load failed', e); WA.frod = null; }
+    try { const [ij, ii] = await Promise.all([fetch('spr/itemicons.json?v=1').then(r => r.json()), loadImg('spr/itemicons.webp?v=1')]); WA.iico = { img: ii, idx: {} }; ij.forEach((n, i) => { WA.iico.idx[n] = i; }); } catch (e) { console.warn('item icon art load failed', e); WA.iico = null; }
     abil.forEach((id, i) => WA.abilIdx[id] = i);
     // ground textures -> pixel arrays
     const gw = world.ground.w, gh = world.ground.h, c = makeCanvas(gw, ground.height), x = c.getContext('2d');
@@ -3807,7 +2970,8 @@ async function loadAssets(progress) {
     } catch (e) { console.warn('snow and sand ground art load failed', e); }
     WA.ready = true; tick();
     ART.decor = {}; ART.iconURL = {};
-  } catch (e) { console.warn('art load failed, using drawn art', e); }
+    if (typeof P_ !== 'undefined' && P_) { try { UI.refreshAbilityIcons(); UI.refreshBuffs(); UI.refreshBag && UI.refreshBag(); } catch (e) { } } // (it came late, on a very slow line: the pictures already on screen)
+  } catch (e) { console.warn('art load failed, trying again', e); if ((WA.tries = (WA.tries | 0) + 1) <= 8) setTimeout(() => loadAssets(), 2000 + 2000 * WA.tries); }
 }
 // textured ground colour for a world position
 function texPix(t, wx, wy, out, T = GTEX[t]) {
@@ -3862,73 +3026,7 @@ const ITEM_ICON = {
   belt: [208, 208, 208, 208], amulet: [212, 213, 214, 215], ring: [198, 199, 204, 207], quiver: [227, 228, 229, 230], orb: [225, 225, 225, 225],
 };
 const MAT_ICON = { pelt: 216, tusk: 217, thorn: 219, insignia: 226, silk: 218, ooze: 80, charm: 81, chitin: 82, dust: 83, bone: 224, gravedust: 225, frost: 86, hide: 217, ember: 84, horn: 85, essence: 87, eye: 216, ore: 72 };
-// Off-hand tomes: the rendered book, recoloured per tier with metal corners and a glowing sigil on better ones
-const TOME_COL = ['#7a4a26', '#6a1a1a', '#1c2a6a', '#3a1660'];
-function drawTome(x, S, tier, col, rarity) {
-  const t = makeCanvas(S, S), tx = t.getContext('2d');
-  tx.drawImage(iconCell(225), 0, 0);
-  if (tier > 0) { tx.globalCompositeOperation = 'color'; tx.fillStyle = TOME_COL[tier]; tx.fillRect(0, 0, S, S); tx.globalCompositeOperation = 'destination-in'; tx.drawImage(iconCell(225), 0, 0); tx.globalCompositeOperation = 'source-over'; }
-  x.drawImage(t, 0, 0);
-  // cover centre (book cell is drawn slightly rotated, roughly centred)
-  const cx = S * 0.47, cy = S * 0.5;
-  if (tier >= 1) { x.fillStyle = tier >= 3 ? '#e0b850' : '#b8b8c0'; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { x.beginPath(); x.arc(cx + a * S * 0.26, cy + b * S * 0.33, 2.6, 0, Math.PI * 2); x.fill(); } }
-  if (tier >= 2 || rarity >= 3) {
-    const gc = tier >= 3 ? '#c080ff' : col;
-    x.save(); x.translate(cx, cy); x.globalCompositeOperation = 'lighter';
-    const g = x.createRadialGradient(0, 0, 0, 0, 0, 13); g.addColorStop(0, rgb(hex2rgb(gc), 1, 0.55)); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(-14, -14, 28, 28);
-    x.strokeStyle = rgb(hex2rgb(gc), 1.4, 0.95); x.lineWidth = 1.4; x.beginPath();
-    for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + i * Math.PI * 4 / 5; const px = Math.cos(a) * 7, py = Math.sin(a) * 7; i ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath(); x.stroke();
-    x.beginPath(); x.arc(0, 0, 8.5, 0, Math.PI * 2); x.stroke(); x.restore();
-  }
-}
-// Gems are drawn as faceted cut stones (each type has its own cut) so they never look like orbs
-const GEM_CUT = { ruby: 'oct', emerald: 'step', sapphire: 'pear', amethyst: 'crystal', topaz: 'trill' };
-function gemOutline(cut) {
-  const P = [];
-  if (cut === 'oct') for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2 - Math.PI / 2; P.push([Math.cos(a), Math.sin(a)]); }
-  else if (cut === 'step') P.push([-0.42, -0.9], [0.42, -0.9], [0.66, -0.66], [0.66, 0.66], [0.42, 0.9], [-0.42, 0.9], [-0.66, 0.66], [-0.66, -0.66]);
-  else if (cut === 'pear') { for (let i = 0; i <= 10; i++) { const a = Math.PI * 0.08 + i / 10 * Math.PI * 0.84; P.push([Math.cos(a) * 0.78, 0.2 + Math.sin(a) * 0.72]); } P.push([-0.55, -0.35], [0, -0.98], [0.55, -0.35]); P.reverse(); }
-  else if (cut === 'crystal') P.push([0, -1], [0.5, -0.55], [0.5, 0.7], [0.22, 0.98], [-0.22, 0.98], [-0.5, 0.7], [-0.5, -0.55]);
-  else P.push([0, -0.95], [0.25, -0.75], [0.92, 0.6], [0.85, 0.82], [-0.85, 0.82], [-0.92, 0.6], [-0.25, -0.75]);
-  return P;
-}
-function drawCutGem(x, S, gem, tier, bare) {
-  const col = hex2rgb(GEMS[gem].color), cut = GEM_CUT[gem] || 'oct';
-  const R = S * (0.25 + tier * 0.035), cx = S / 2, cy = S / 2 + 1;
-  if (!bare) { const g = x.createRadialGradient(cx, cy, 2, cx, cy, S * 0.55); g.addColorStop(0, rgb(col, 1, 0.12 + tier * 0.07)); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); }
-  let O = gemOutline(cut);
-  if (tier === 0) O = O.map(([a, b], i) => i % 3 === 1 ? [a * 0.8, b * 0.8] : [a, b]); // chipped edges
-  const pt = ([a, b], k = 1) => [cx + a * R * k, cy + b * R * k];
-  const shade = (f) => { const k = f < 0 ? 1 + f : 1, l = f > 0 ? f : 0; return `rgb(${Math.round(col[0] * k + (255 - col[0]) * l)},${Math.round(col[1] * k + (255 - col[1]) * l)},${Math.round(col[2] * k + (255 - col[2]) * l)})`; };
-  // drop shadow
-  x.save(); x.shadowColor = 'rgba(0,0,0,0.7)'; x.shadowBlur = 5; x.shadowOffsetY = 2;
-  x.beginPath(); O.forEach((q, i) => { const [a, b] = pt(q); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.fillStyle = shade(-0.55); x.fill(); x.restore();
-  // crown facets: each band between the outline and the table is lit from the top-left
-  const TK = cut === 'crystal' ? 0.45 : 0.52, n = O.length;
-  for (let i = 0; i < n; i++) {
-    const a = O[i], b = O[(i + 1) % n], mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, L = Math.hypot(mx, my) || 1;
-    const lit = (-mx * 0.6 - my * 0.8) / L; // facing the light?
-    const [x1, y1] = pt(a), [x2, y2] = pt(b), [x3, y3] = pt(b, TK), [x4, y4] = pt(a, TK);
-    x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.lineTo(x3, y3); x.lineTo(x4, y4); x.closePath();
-    x.fillStyle = shade(lit > 0 ? lit * 0.45 : lit * 0.55); x.fill();
-    // split each facet once more for sparkle
-    x.beginPath(); x.moveTo((x1 + x2) / 2, (y1 + y2) / 2); x.lineTo(x3, y3); x.lineTo(x2, y2); x.closePath(); x.fillStyle = `rgba(255,255,255,${0.06 + Math.max(0, lit) * 0.12})`; x.fill();
-  }
-  // table
-  const tg = x.createLinearGradient(cx - R * 0.5, cy - R * 0.5, cx + R * 0.5, cy + R * 0.5); tg.addColorStop(0, shade(0.35)); tg.addColorStop(0.55, shade(-0.05)); tg.addColorStop(1, shade(-0.35));
-  x.beginPath(); O.forEach((q, i) => { const [a, b] = pt(q, TK); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.fillStyle = tg; x.fill();
-  // facet edges
-  x.strokeStyle = 'rgba(255,255,255,0.22)'; x.lineWidth = 0.8;
-  for (let i = 0; i < n; i++) { const [a1, b1] = pt(O[i]), [a2, b2] = pt(O[i], TK); x.beginPath(); x.moveTo(a1, b1); x.lineTo(a2, b2); x.stroke(); }
-  x.beginPath(); O.forEach((q, i) => { const [a, b] = pt(q, TK); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.stroke();
-  x.beginPath(); O.forEach((q, i) => { const [a, b] = pt(q); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.closePath(); x.strokeStyle = shade(-0.75); x.lineWidth = 1.4; x.stroke();
-  // glints
-  const gl = (gx, gy, r) => { x.save(); x.globalCompositeOperation = 'lighter'; const g = x.createRadialGradient(gx, gy, 0, gx, gy, r); g.addColorStop(0, 'rgba(255,255,255,0.95)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(gx - r, gy - r, r * 2, r * 2); x.fillStyle = 'rgba(255,255,255,0.8)'; x.fillRect(gx - r * 0.9, gy - 0.5, r * 1.8, 1); x.fillRect(gx - 0.5, gy - r * 0.9, 1, r * 1.8); x.restore(); };
-  gl(cx - R * 0.3, cy - R * 0.32, 3 + tier * 0.8);
-  if (tier >= 3) gl(cx + R * 0.45, cy + R * 0.2, 2.5 + tier * 0.5);
-  if (tier >= 5) { x.save(); x.globalCompositeOperation = 'lighter'; x.strokeStyle = rgb(col, 1, 0.5); x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, R * 1.25, 0, Math.PI * 2); x.stroke(); x.restore(); }
-}
-// Enchanting items: existing textured icon cells, recoloured in muted tones the way the off-hand tomes are (nothing new drawn)
+// Enchanting items: existing textured icon cells, recoloured in muted tones (nothing new drawn)
 const ENCH_TIER_COL = ['#8a8a92', '#6a84a8', '#86689e', '#4e3a6a', '#4e6a58'], ROD_COL = ['#9a6038', '#82868e', '#94a8bc', '#584866'];
 const ENCH_SCROLL_CELL = { weapon: 76, offhand: 73, shield: 73, head: 74, chest: 75, hands: 77, feet: 78, belt: 79, neck: 72, ring: 75 };
 function recolCell(i, col, S) {
@@ -3950,7 +3048,9 @@ function enchIcon(x, S, it, bare) {
   else { halo(D.type === 'draft' ? '#d0a040' : '#b89a50', D.type === 'draft' ? 0.3 : 0.22); cell = 224; col = null; } // a Runic Script or a Master's Draft: the parchment on a faint gold glow
   x.drawImage(recolCell(cell, col, S), 0, 0); return true;
 }
-const GEM_ICON = { ruby: [70, null], emerald: [69, null], sapphire: [68, null], amethyst: [68, '#b050ff'], topaz: [70, '#ffb020'] };
+// our own Blender item pictures (spr/itemicons): ores, herbs, bars, hides, cloth, food, fish, trophies, bags, gems and the
+// basic melee attacks
+function itemPic(n) { const I = WA.iico, i = I ? I.idx[n] : undefined; if (i === undefined) return null; const c = makeCanvas(64, 64); c.getContext('2d').drawImage(I.img, (i % 16) * 64, (i >> 4) * 64, 64, 64, 0, 0, 64, 64); return c; }
 function faIcon(it, bare) {
   if (!WA.ready) return null;
   const S = 64, c = makeCanvas(S, S), x = c.getContext('2d');
@@ -3960,19 +3060,24 @@ function faIcon(it, bare) {
     if (!arr) return null;
     const col = RARITY[it.rarity].color;
     if (it.rarity >= 1 && !bare) { const g = x.createRadialGradient(S / 2, S / 2, 4, S / 2, S / 2, S * 0.62); g.addColorStop(0, rgb(hex2rgb(col), 1, 0.08 + it.rarity * 0.05)); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); }
-    if (it.base === 'orb') drawTome(x, S, tier, col, it.rarity);
-    else x.drawImage(iconCell(arr[tier]), 0, 0);
+    const pc = it.base === 'orb' ? itemPic('tome' + tier) : iconCell(arr[tier]); if (!pc) return null; x.drawImage(pc, 0, 0);
   } else if (it.kind === 'gem') {
     if (!GEMS[it.gem]) return null;
-    drawCutGem(x, S, it.gem, it.tier || 0, bare);
+    const pc = itemPic('gem_' + it.gem + Math.min(5, it.tier || 0)); if (!pc) return null;
+    if (!bare) { const g = x.createRadialGradient(S / 2, S / 2, 4, S / 2, S / 2, S * 0.55); g.addColorStop(0, rgb(hex2rgb(GEMS[it.gem].color), 1, 0.10 + (it.tier || 0) * 0.05)); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); }
+    x.drawImage(pc, 0, 0);
   } else if (it.kind === 'potion') {
     x.drawImage(iconCell(it.id === 'hp' ? 64 : 65), 0, 0);
   } else if (it.kind === 'mat') {
-    const i = MAT_ICON[it.id]; if (i === undefined) return null;
-    x.drawImage(iconCell(i), 0, 0);
-  } else if (it.kind === 'key') drawKeyRing(x, S, bare, (KEYS[it.id] || KEYS.barracks).tones);
-  else if (typeof isPetItem === 'function' && isPetItem(it)) { const pc = petIcon(it); if (!pc) return null; x.drawImage(pc, 0, 0); } // a pet: its own picture
+    const pc = itemPic(it.id), i = MAT_ICON[it.id]; if (!pc && i === undefined) return null;
+    x.drawImage(pc || iconCell(i), 0, 0);
+  } else if (it.kind === 'key' || it.kind === 'orb') {
+    const key = it.kind === 'key', pc = itemPic(key ? 'key_' + (KEYS[it.id] ? it.id : 'barracks') : 'orb' + Math.min(4, it.tier || 0)); if (!pc) return null;
+    if (!bare) { const g = x.createRadialGradient(S / 2, S / 2, 4, S / 2, S / 2, S * 0.58); g.addColorStop(0, rgb(hex2rgb(key ? (KEYS[it.id] || KEYS.barracks).col : ORB_TIERS[it.tier || 0].color), 1, 0.16)); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, S, S); }
+    x.drawImage(pc, 0, 0);
+  } else if (typeof isPetItem === 'function' && isPetItem(it)) { const pc = petIcon(it); if (!pc) return null; x.drawImage(pc, 0, 0); } // a pet: its own picture
   else if (it.kind === 'prof' && enchIcon(x, S, it, bare)) { /* enchanting items */ }
+  else if (it.kind === 'prof') { const pc = itemPic(it.id); if (!pc) return null; x.drawImage(pc, 0, 0); }
   else return null;
   return c;
 }
@@ -3990,6 +3095,7 @@ function dropSprite(it) {
   return (DROP_SPR[key] = c || null);
 }
 function faAbilIcon(id) {
+  { const pc = /^[aho]swing$/.test(id) && itemPic(id); if (pc) return pc; }
   if (!WA.ready || WA.abilIdx[id] === undefined) return null;
   const i = WA.abilIdx[id], c = makeCanvas(64, 64);
   c.getContext('2d').drawImage(WA.abil, (i % 8) * 64, Math.floor(i / 8) * 64, 64, 64, 0, 0, 64, 64);
@@ -4034,36 +3140,7 @@ input[type=text],input:not([type]){cursor:text}`;
   document.head.appendChild(st);
 }
 
-// Keys to the Barracks: three old iron keys on a ring (painted procedurally)
-function drawKeyRing(x, S, bare, tones) {
-  tones = tones || KEYS.barracks.tones;
-  x.save(); x.scale(S / 64, S / 64);
-  if (!bare) { const g = x.createRadialGradient(30, 30, 2, 32, 32, 40); g.addColorStop(0, 'rgba(120,150,190,0.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }
-  const metal = (x0, y0, x1, y1, a, b) => { const g = x.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, a); g.addColorStop(0.5, b); g.addColorStop(1, a); return g; };
-  // ring
-  x.lineWidth = 3.2; x.strokeStyle = metal(8, 8, 28, 28, '#5a5e66', '#d8dce4'); x.beginPath(); x.ellipse(19, 17, 10, 8, -0.4, 0, Math.PI * 2); x.stroke();
-  x.lineWidth = 1; x.strokeStyle = 'rgba(0,0,0,0.6)'; x.beginPath(); x.ellipse(19, 17, 11.6, 9.6, -0.4, 0, Math.PI * 2); x.stroke();
-  const key = (ang, len, bow, teeth, tone) => {
-    x.save(); x.translate(22, 22); x.rotate(ang);
-    const [d, l] = tone;
-    // bow (handle)
-    x.fillStyle = metal(-bow, -bow, bow, bow, d, l); x.strokeStyle = '#1a1a1e'; x.lineWidth = 1.2;
-    x.beginPath(); x.arc(0, bow + 1, bow, 0, Math.PI * 2); x.fill(); x.stroke();
-    x.fillStyle = '#0e0e10'; x.beginPath(); x.arc(0, bow + 1, bow * 0.45, 0, Math.PI * 2); x.fill();
-    // shaft
-    x.fillStyle = metal(-2, 0, 2, 0, d, l); x.fillRect(-1.8, bow * 2, 3.6, len); x.strokeRect(-1.8, bow * 2, 3.6, len);
-    x.fillRect(-3, bow * 2 + 1, 6, 2.2);
-    // bit with teeth
-    const by = bow * 2 + len - 9; x.fillStyle = metal(0, by, 8, by + 8, d, l);
-    x.beginPath(); x.moveTo(1.8, by); x.lineTo(1.8 + teeth[0], by); x.lineTo(1.8 + teeth[0], by + 2.5); x.lineTo(1.8 + teeth[1], by + 2.5); x.lineTo(1.8 + teeth[1], by + 5); x.lineTo(1.8 + teeth[2], by + 5); x.lineTo(1.8 + teeth[2], by + 8.5); x.lineTo(1.8, by + 8.5); x.closePath(); x.fill(); x.stroke();
-    x.fillStyle = 'rgba(255,255,255,0.35)'; x.fillRect(-0.9, bow * 2 + 3, 1, len - 6);
-    x.restore();
-  };
-  key(-0.15, 30, 5.2, [6, 4, 7], tones[0]);
-  key(-0.75, 26, 4.6, [5, 7, 4], tones[1]);
-  key(0.45, 22, 4.2, [4, 6, 5], tones[2]);
-  x.restore();
-}
+
 
 // ===== World: maps, ground rendering, generation, pathing =====
 const CHUNK = 12;
@@ -6978,79 +6055,17 @@ function tlCliffSprite() {
     const J = WA.wfall.j, c = makeCanvas(J.w, J.h); c.getContext('2d').drawImage(WA.wfall.img, 0, 0, J.w, J.h, 0, 0, J.w, J.h);
     return (ART.decor[key] = { c, ax: J.ax, ay: J.ay, anim: J });
   }
-  const key = 'tl_cliff'; if (ART.decor[key]) return ART.decor[key];
-  const W = 340, H = 250, ax = 170, ay = 214, c = makeCanvas(W, H);
-  try {
-    const x = c.getContext('2d'), rng = new RNG(5150);
-    const rocks = [];
-    // a mound: a few stones high at the back, wider rows lower down in front (the water runs down its face)
-    [[118, 26, 3, 1.35], [92, 50, 4, 1.4], [64, 72, 5, 1.4], [37, 92, 6, 1.35], [10, 108, 7, 1.25]].forEach(([dy, hw, n, sc], row) => {
-      for (let k = 0; k < n; k++) {
-        const u = n === 1 ? 0 : k / (n - 1) * 2 - 1;
-        rocks.push({ x: ax + u * hw + (rng.next() - 0.5) * 10, y: ay - dy + (rng.next() - 0.5) * 6 + Math.abs(u) * 8, s: sc + rng.next() * 0.3, v: (rng.next() * 4) | 0, row });
-      }
-    });
-    rocks.sort((a, b) => a.y - b.y);
-    for (const r of rocks) {
-      const sp = buildDecor('rock', r.v); if (!sp || !sp.c) continue;
-      const w = sp.c.width * r.s, h = sp.c.height * r.s;
-      x.drawImage(sp.c, r.x - sp.ax * r.s, r.y - sp.ay * r.s, w, h);
-    }
-    // moss in the cracks and on the tops, wet dark stone round the falls
-    const im = x.getImageData(0, 0, W, H), D = im.data;
-    for (let i = 0; i < D.length; i += 4) {
-      if (D[i + 3] < 200) continue;
-      const px = (i / 4) % W, py = (i / 4 / W) | 0, n = ns(NOISE_A, px * 0.06, py * 0.06), wet = Math.max(0, 1 - Math.abs(px - ax) / 40) * (py < ay - 6 ? 1 : 0);
-      let r = D[i], g = D[i + 1], b = D[i + 2];
-      // greyer, cooler stone (the boulders are warm brown)
-      const l = (r + g + b) / 3; r = lerp(r, l * 0.95, 0.55); g = lerp(g, l * 0.98, 0.55); b = lerp(b, l * 1.04, 0.55);
-      if (n > 0.58) { const k = Math.min(1, (n - 0.58) * 4) * 0.6; r = lerp(r, 58, k); g = lerp(g, 78, k); b = lerp(b, 36, k); }
-      if (wet) { r *= 1 - wet * 0.45; g *= 1 - wet * 0.4; b *= 1 - wet * 0.3; }
-      D[i] = r; D[i + 1] = g; D[i + 2] = b;
-    }
-    x.putImageData(im, 0, 0);
-    // a soft dark base so the stones sit in the ground (under them)
-    x.globalCompositeOperation = 'destination-over';
-    const sg = x.createRadialGradient(ax, ay - 8, 4, ax, ay - 8, 135); sg.addColorStop(0, 'rgba(0,0,0,0.4)'); sg.addColorStop(1, 'rgba(0,0,0,0)');
-    x.save(); x.translate(0, (ay - 8) * 0.6); x.scale(1, 0.4); x.fillStyle = sg; x.fillRect(ax - 155, ay - 8 - 155, 310, 310); x.restore();
-    x.globalCompositeOperation = 'source-over';
-  } catch (e) { }
-  return (ART.decor[key] = { c, ax, ay, lip: { x: 0, y: -128 } });
+  return noArt('tl_cliff');
 }
 // a lily pad (now and then with a flower): dark glossy green, a notch, faint veins
 function tlLilySprite(v) {
   const key = 'tl_lily' + (v % 6); if (ART.decor[key]) return ART.decor[key];
   { const P = WA.tlArt && WA.props.lily && propSprite('lily', v % 6); if (P) return (ART.decor[key] = P); }
-  const c = makeCanvas(40, 24);
-  try {
-    const x = c.getContext('2d'), rng = new RNG(300 + (v % 6)), pads = 1 + (v % 3 === 0 ? 1 : 0);
-    for (let p = 0; p < pads; p++) {
-      const cx = 20 + (p ? 9 : 0) * (rng.next() < 0.5 ? -1 : 1), cy = 12 + (p ? 3 : 0), rx = (p ? 6 : 9) + rng.next() * 2, ry = rx * 0.5, a0 = rng.next() * 6.28;
-      x.save(); x.translate(cx, cy); x.scale(1, ry / rx);
-      x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, rx, a0 + 0.35, a0 + 6.28 - 0.05); x.closePath();
-      const g = x.createRadialGradient(-rx * 0.3, -rx * 0.3, 1, 0, 0, rx); g.addColorStop(0, '#5a7a34'); g.addColorStop(0.7, '#3a5a24'); g.addColorStop(1, '#2a4218');
-      x.fillStyle = g; x.fill(); x.strokeStyle = 'rgba(20,34,12,0.7)'; x.lineWidth = 1; x.stroke();
-      x.strokeStyle = 'rgba(120,150,80,0.35)'; x.lineWidth = 0.6; for (let k = 0; k < 6; k++) { const a = a0 + 0.6 + k * 0.95; x.beginPath(); x.moveTo(0, 0); x.lineTo(Math.cos(a) * rx * 0.85, Math.sin(a) * rx * 0.85); x.stroke(); }
-      x.restore();
-    }
-    if (v % 4 === 1) { // a water lily flower
-      const fx = 22, fy = 9;
-      for (let k = 0; k < 8; k++) { const a = k / 8 * 6.28; x.fillStyle = k % 2 ? '#e8d8d8' : '#f4ece6'; x.beginPath(); x.ellipse(fx + Math.cos(a) * 2.6, fy + Math.sin(a) * 1.3 - 1, 2.4, 1.2, a, 0, 6.28); x.fill(); }
-      x.fillStyle = '#d8b040'; x.beginPath(); x.ellipse(fx, fy - 1.4, 1.4, 0.9, 0, 0, 6.28); x.fill();
-    }
-  } catch (e) { }
-  return (ART.decor[key] = { c, ax: 20, ay: 12 });
+  return noArt(key);
 }
 
 // flower colours, muted like real petals in the open
 const TL_FCOL = { red: [168, 50, 40], yellow: [210, 168, 56], white: [228, 224, 210], blue: [90, 111, 176], orange: [196, 104, 44], pink: [194, 116, 136], purple: [118, 82, 160] };
-function tlBlossomDot(x, cx, cy, r, c) {
-  x.fillStyle = 'rgba(10,20,6,0.35)'; x.beginPath(); x.arc(cx + 0.6, cy + 0.9, r, 0, 6.28); x.fill();
-  const g = x.createRadialGradient(cx - r * 0.35, cy - r * 0.4, 0.1, cx, cy, r);
-  g.addColorStop(0, `rgb(${Math.min(255, c[0] * 1.25 + 24) | 0},${Math.min(255, c[1] * 1.25 + 24) | 0},${Math.min(255, c[2] * 1.25 + 24) | 0})`);
-  g.addColorStop(0.6, `rgb(${c[0]},${c[1]},${c[2]})`); g.addColorStop(1, `rgb(${c[0] * 0.62 | 0},${c[1] * 0.62 | 0},${c[2] * 0.62 | 0})`);
-  x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 6.28); x.fill();
-}
 // a flower bed: the game's leafy plants as the foliage, covered in small shaded blossoms
 // a Blender bed / wild flowers tinted: the petals were rendered white; the mask says which are the main colour (red) and
 // which the second (green), and they are multiplied by those colours
@@ -7070,32 +6085,13 @@ function tlTinted(kind, v, A, B) {
 function tlBedSprite(c1, c2, v) {
   const key = 'tl_bed_' + c1 + c2 + v; if (ART.decor[key]) return ART.decor[key];
   { const T = tlTinted('bed', v, TL_FCOL[c1] || TL_FCOL.red, TL_FCOL[c2] || TL_FCOL[c1] || TL_FCOL.red); if (T) return (ART.decor[key] = T); }
-  const W = 76, H = 52, ax = 38, ay = 40, c = makeCanvas(W, H);
-  try {
-    const x = c.getContext('2d'), rng = new RNG(700 + v * 31 + c1.length * 7 + c2.length), A = TL_FCOL[c1] || TL_FCOL.red, B = TL_FCOL[c2] || A;
-    for (let q = 0; q < 3; q++) { const sp = buildDecor('bush', (v + q * 2) % 6); if (!sp || !sp.c) continue; const sc = 0.62 + rng.next() * 0.16, dx = (q - 1) * 14 + (rng.next() - 0.5) * 6, dy = (q === 1 ? -3 : 0); x.drawImage(sp.c, ax + dx - sp.ax * sc, ay + dy - sp.ay * sc, sp.c.width * sc, sp.c.height * sc); }
-    const dots = [];
-    for (let q = 0; q < 58; q++) { const a = rng.next() * 6.28, rr0 = Math.sqrt(rng.next()); dots.push([ax + Math.cos(a) * rr0 * 27, ay - 11 + Math.sin(a) * rr0 * 11, 1.3 + rng.next() * 1.3, rng.next() < 0.72 ? A : B, 0.85 + rng.next() * 0.3]); }
-    dots.sort((a, b) => a[1] - b[1]);
-    for (const [px, py, r, col, f] of dots) tlBlossomDot(x, px, py, r, col.map(u => Math.min(255, u * f) | 0));
-    // a few dark or golden hearts
-    for (let q = 0; q < 10; q++) { const d = dots[(rng.next() * dots.length) | 0]; x.fillStyle = d[3] === TL_FCOL.white || d[3] === TL_FCOL.yellow ? 'rgba(150,110,30,0.9)' : 'rgba(40,24,16,0.7)'; x.fillRect(d[0] - 0.5, d[1] - 0.5, 1, 1); }
-  } catch (e) { }
-  return (ART.decor[key] = { c, ax, ay });
+  return noArt(key);
 }
 // a few wild flowers in a tuft of grass
 function tlWildSprite(col, v) {
   const key = 'tl_wild_' + col + v; if (ART.decor[key]) return ART.decor[key];
   { const T = tlTinted('wild', v, TL_FCOL[col] || TL_FCOL.yellow, null); if (T) return (ART.decor[key] = T); }
-  const W = 26, H = 24, ax = 13, ay = 20, c = makeCanvas(W, H);
-  try {
-    const x = c.getContext('2d'), rng = new RNG(1900 + v * 13 + col.length), C = TL_FCOL[col] || TL_FCOL.yellow;
-    x.lineWidth = 1;
-    for (let q = 0; q < 9; q++) { const bx = ax + (rng.next() - 0.5) * 12, h = 5 + rng.next() * 8; x.strokeStyle = ['#2c4418', '#3e5a22', '#4e6c2a'][q % 3]; x.beginPath(); x.moveTo(bx, ay); x.quadraticCurveTo(bx + (rng.next() - 0.5) * 4, ay - h * 0.6, bx + (rng.next() - 0.5) * 5, ay - h); x.stroke(); }
-    const n = 3 + (v % 3);
-    for (let q = 0; q < n; q++) { const px = ax + (rng.next() - 0.5) * 14, py = ay - 7 - rng.next() * 8; tlBlossomDot(x, px, py, 1.4 + rng.next() * 0.9, C.map(u => Math.min(255, u * (0.85 + rng.next() * 0.3)) | 0)); }
-  } catch (e) { }
-  return (ART.decor[key] = { c, ax, ay });
+  return noArt(key);
 }
 
 // ---- merchants stand at their stall's open end, by their goods (not out front on the customers' side) ----
@@ -7933,7 +6929,7 @@ const SOUND_CATS = {
   spells: { name: 'Abilities & spells', list: ['shout', 'bleed', 'charge', 'ironskin', 'quake', 'judgement', 'poison', 'volley', 'whoosh', 'mark', 'rain', 'pierce', 'blades', 'arcane', 'arcanehit', 'frost', 'shatter', 'fire', 'shield', 'blink', 'meteorfall', 'explosion', 'lightning', 'vortex', 'holy', 'holyhit', 'heal', 'burn', 'consecrate', 'wrath', 'radiance', 'casting', 'bomb', 'breath', 'freeze', 'wind', 'frostorb', 'arcaneburst', 'aorb'] },
   monsters: { name: 'Monsters & bosses', list: ['mhit', 'growl', 'mdeath', 'enemybolt', 'telegraph', 'bossslam'] },
   loot: { name: 'Loot, gold & items', list: ['coin', 'loot', 'rareloot', 'potion', 'chest', 'gem', 'equip', 'orbuse', 'upgrade', 'upfail'] },
-  events: { name: 'Level up, quests & travel', list: ['levelup', 'quest', 'portal', 'pdeath'] },
+  events: { name: 'Level up, quests & travel', list: ['levelup', 'quest', 'portal', 'pdeath', 'castoff', 'plop'] },
   ui: { name: 'Interface clicks', list: ['click'] },
 };
 const SOUND_CAT = {}; for (const c in SOUND_CATS) for (const n of SOUND_CATS[c].list) SOUND_CAT[n] = c;
@@ -7942,7 +6938,7 @@ const SOUND_LABEL = { swing: 'Weapon swing', heavyswing: 'Heavy swing', hit: 'Hi
   arcane: 'Arcane Bolt', arcanehit: 'Arcane impact', frost: 'Frost Shard', shatter: 'Ice shatter', fire: 'Flame Nova', shield: 'Mana Shield', blink: 'Blink', meteorfall: 'Meteor fall', explosion: 'Explosion', lightning: 'Chain Lightning', vortex: 'Arcane Cataclysm',
   holy: 'Holy chime', holyhit: 'Smite', heal: 'Healing', burn: 'Holy Fire', consecrate: 'Consecration', wrath: 'Wrath of Heaven', radiance: 'Resurgence',
   mhit: 'Monster attack', growl: 'Monster aggro', mdeath: 'Monster death', enemybolt: 'Enemy spell', telegraph: 'Boss warning', bossslam: 'Boss slam',
-  coin: 'Gold pickup', loot: 'Item pickup', rareloot: 'Rare item', potion: 'Potion', chest: 'Chest open', gem: 'Gem socket', equip: 'Equip item', levelup: 'Level up', quest: 'Quest', portal: 'Portal / travel', pdeath: 'Death', click: 'Button click', orbuse: 'Orb channel', upgrade: 'Upgrade success', upfail: 'Upgrade failed', casting: 'Spell casting', bomb: 'Living Bomb', breath: "Dragon's Breath", freeze: 'Frost Nova', wind: 'Blizzard', frostorb: 'Frozen Orb', arcaneburst: 'Arcane Explosion', aorb: 'Arcane Orb' };
+  coin: 'Gold pickup', loot: 'Item pickup', rareloot: 'Rare item', potion: 'Potion', chest: 'Chest open', gem: 'Gem socket', equip: 'Equip item', levelup: 'Level up', quest: 'Quest', portal: 'Portal / travel', castoff: 'Fishing cast', plop: 'Fishing splash', pdeath: 'Death', click: 'Button click', orbuse: 'Orb channel', upgrade: 'Upgrade success', upfail: 'Upgrade failed', casting: 'Spell casting', bomb: 'Living Bomb', breath: "Dragon's Breath", freeze: 'Frost Nova', wind: 'Blizzard', frostorb: 'Frozen Orb', arcaneburst: 'Arcane Explosion', aorb: 'Arcane Orb' };
 function audioInit() {
   if (SFX.ctx) { if (SFX.ctx.state === 'suspended') SFX.ctx.resume(); return; }
   try {
@@ -7979,6 +6975,8 @@ function noise(dur, ftype, f0, f1, vol, delay = 0, q = 1, attack = 0.005) {
   s.connect(f); f.connect(g); g.connect(SFX.out || SFX.bus); s.start(t, Math.random()); s.stop(t + dur + 0.02);
 }
 const SOUNDS = {
+  castoff: () => { noise(0.28, 'bandpass', 700, 2600, 0.16, 0, 1.2, 0.08); noise(0.5, 'highpass', 5200, 3800, 0.03, 0.12, 1, 0.05); },
+  plop: () => { tone('sine', 420, 130, 0.13, 0.22); noise(0.22, 'bandpass', 1500, 500, 0.22, 0.02, 1.4, 0.01); tone('sine', 760, 1150, 0.05, 0.05, 0.1); },
   swing: () => { noise(0.18, 'bandpass', 900, 3200, 0.35, 0, 1.2, 0.03); },
   heavyswing: () => { noise(0.28, 'bandpass', 500, 2200, 0.45, 0, 1, 0.05); tone('sine', 120, 60, 0.2, 0.15); },
   hit: () => { tone('sine', 160, 60, 0.12, 0.45); noise(0.08, 'lowpass', 2500, 400, 0.35); },
@@ -8396,8 +7394,7 @@ function makePlayer(c) {
   } else migrateTraining(p);
   p.isPlayer = true; p.buffs = []; p.cds = {}; p.gcd = 0; p.atkT = 0; p.potCd = 0; p.anim = 0; p.facing = 1; p.absorb = 0;
   p.target = null; p.attacking = false; p.path = null; p.interact = null; p.queued = null; p.moving = false; p.combatT = 99;
-  const { pal, opts } = playerLook(p.cls, p.gender);
-  p.sprite = buildSprite('player_' + p.cls + p.gender, 'humanoid', pal, 1, opts);
+  p.sprite = buildSprite('player_' + p.cls + p.gender, 'humanoid', 1);
   calcStats(p);
   p.hp = p.st.maxHp; p.mp = p.st.maxMp;
   return p;
@@ -8477,7 +7474,7 @@ function spawnMonster(sp, map) {
   if (sp.named !== undefined) { const e = ZONES[sp.named].elite; name = e.name; size = def.size * e.size; key = 'named_' + e.id; namedId = e.id; }
   else if (sp.boss) { const b = sp.boss; name = b.name; size = b.size; pal = b.pal || def.pal; opts = Object.assign({}, def.opts, b.opts || {}); key = 'boss_' + b.name; }
   else if (sp.elite) { size *= 1.22; key = sp.type + '_e'; }
-  const sprite = buildSprite(key, def.shape, pal, size, opts, def.sub);
+  const sprite = buildSprite(key, def.shape, size);
   const L = sp.lvl;
   let hpm = def.hp, dm = def.dmg;
   if (sp.elite) { hpm *= 3; dm *= 1.4; }
@@ -12359,12 +11356,6 @@ function drawShadow(x, y, rx) {
   if (!SHADOW_SPR) { SHADOW_SPR = makeCanvas(64, 64); const c = SHADOW_SPR.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,0.55)'); g.addColorStop(0.6, 'rgba(0,0,0,0.3)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
   ctx.drawImage(SHADOW_SPR, x - rx * 1.25, y - rx * 0.56, rx * 2.5, rx * 1.12);
 }
-function drawSprite(spr, frame, x, y, facing, alpha = 1) {
-  if (alpha < 1) ctx.globalAlpha = alpha;
-  if (facing < 0) { ctx.save(); ctx.translate(x, 0); ctx.scale(-1, 1); ctx.drawImage(frame, -spr.W / 2, y - spr.ay); ctx.restore(); }
-  else ctx.drawImage(frame, x - spr.W / 2, y - spr.ay);
-  if (alpha < 1) ctx.globalAlpha = 1;
-}
 function drawMonster(m) {
   if (m.def.arena) return; // a player in the Arena: the player is drawn, this is only what the other team targets
   const s = toScreen(m.x, m.y), spr = m.sprite;
@@ -12390,16 +11381,7 @@ function drawMonster(m) {
     if (m.act && !m.dead && m.ranged) { ctx.globalCompositeOperation = 'lighter'; const R = 10 + m.act.t / m.act.dur * 12; ctx.globalAlpha = 1 - m.act.t / m.act.dur; ctx.drawImage(lightSprite(m.proj || '#ffffff'), x - R, y - spr.h * 0.6 - R, R * 2, R * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     drawMonsterExtras(m, x, y, spr); return;
   }
-  if (m.rig) return; // art still loading: no old placeholder shape
-  drawShadow(x, y, 14 * m.def.size * (m.boss ? 1.8 : m.elite ? 1.2 : 1));
-  const moving = m.state !== 'idle' || m.wx !== null;
-  let fr = spr.frames[moving && !m.dead && m.stun <= 0 ? Math.floor(m.anim) % 4 : Math.floor(G.time * 2 + m.sx) % 2 ? 0 : 2];
-  if (m.act && !m.dead && spr.frames[m.act.kind]) fr = spr.frames[m.act.kind][Math.min(3, Math.floor(m.act.t / m.act.dur * 4))];
-  else if (m.act && !m.dead && m.ranged) { ctx.globalCompositeOperation = 'lighter'; const R = 14 + m.act.t / m.act.dur * 14; ctx.globalAlpha = 1 - m.act.t / m.act.dur; ctx.drawImage(lightSprite(m.proj || '#ffffff'), x - R, y - spr.h * 0.6 - R, R * 2, R * 2); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
-  if (m.dead) { ctx.save(); ctx.translate(x, y); ctx.rotate(Math.min(1, m.deathT * 3) * 0.3 * m.facing); drawSprite(spr, fr, 0, 0, m.facing, alpha); ctx.restore(); }
-  else drawSprite(spr, fr, x, y, m.facing, alpha);
-  if (m.hitT > 0 && !m.dead) { ctx.globalCompositeOperation = 'lighter'; drawSprite(spr, fr, x, y, m.facing, m.hitT / 0.12 * 0.6); ctx.globalCompositeOperation = 'source-over'; }
-  drawMonsterExtras(m, x, y, spr);
+  // (its art is still loading: nothing is drawn yet)
 }
 // ---- Portal surface: dark depth, a slowly turning spiral of light, and motes drifting up ----
 const VORTEX = {};
@@ -12680,7 +11662,6 @@ function drawObject(o) {
       const zk = WS_ART[o.zone], fw = o.rune ? propSprite(on ? 'vr_rune_on' : 'vr_rune', 0) : (zk && WA.props && WA.props[zk] && propSprite(on ? zk + '_on' : zk, 0)) || propSprite(on ? 'waystone_on' : 'waystone', 0); // (Verdrath's are rune circles; some lands have their own)
       // just the rune platform itself (the old floating glow column is gone); hovering it lights the runes up
       if (fw) { ctx.drawImage(fw.c, s.x - fw.ax, s.y - fw.ay); if (G.hover && G.hover.o === o) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.drawImage(fw.c, s.x - fw.ax, s.y - fw.ay); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; } break; }
-      const d = buildWaystone(); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay);
       break;
     }
     case 'fchest': { const d = buildChest('small', false); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.45 + 0.15 * Math.sin(t * 3 + o.x); ctx.drawImage(lightSprite('#ffd060'), s.x - 34, s.y - 46, 68, 68); ctx.restore(); ctx.drawImage(d.c, s.x - d.ax, s.y - d.ay); break; }
@@ -14994,7 +13975,7 @@ const UI = {
         <div class="wk-sec"><div class="wk-sh">Equipment</div>
           <div class="paperdoll2 wk-doll">
             <div class="eqcol">${['head', 'neck', 'chest', 'belt', 'hands', 'weapon'].map(eq).join('')}</div>
-            <div class="wk-fig"><div class="wk-nm">${esc(p.name)}</div><div class="wk-lv">Level ${p.level} ${C.name}</div><img class="cport" src="${portraitURL(p.cls, p.gender, p, true, true) || BLANK_POR}" alt=""><div class="pfbar wk-xp" data-tipk="Progression"><i style="width:${p.level >= MAX_LEVEL ? 100 : Math.min(100, p.xp / Math.max(1, xn) * 100)}%"></i><b>${p.level >= MAX_LEVEL ? 'Max level' : fmt(p.xp) + ' / ' + fmt(xn)}</b></div><small>Combat Rating</small><b>${fmt(cr)}</b></div>
+            <div class="wk-fig"><div class="wk-nm">${esc(p.name)}</div><div class="wk-lv">Level ${p.level} ${C.name}</div><img class="cport" src="${portraitURL(p.cls, p.gender, p, true) || BLANK_POR}" alt=""><div class="pfbar wk-xp" data-tipk="Progression"><i style="width:${p.level >= MAX_LEVEL ? 100 : Math.min(100, p.xp / Math.max(1, xn) * 100)}%"></i><b>${p.level >= MAX_LEVEL ? 'Max level' : fmt(p.xp) + ' / ' + fmt(xn)}</b></div><small>Combat Rating</small><b>${fmt(cr)}</b></div>
             <div class="eqcol">${['ring1', 'ring2', 'feet', 'offhand'].concat(p.cls === 'hunter' ? ['dagger'] : []).map(eq).join('')}${(() => { const pt = petOut(p), ic = (() => { try { return itemIcon({ kind: 'prof', id: 'pet_cattabby', qty: 1 }); } catch (e) { return ''; } })();
               return UI.slotHTML(pt, 'data-i="pet" title=""').replace('class="islot', `class="islot eq petslot${pt ? '' : ' eqempty'}`).replace('></div>', `>${pt ? '' : `<img src="${ic}" alt="Pet">`}</div>`); })()}</div>
           </div>
@@ -15493,7 +14474,7 @@ const UI = {
       UI.refreshFriendBuffs(ft);
     }
     if (t) {
-      if (UI._tp !== t.key || !UI._tpOk) { UI._tp = t.key; $('tport').src = monsterPortrait(t); UI._tpOk = !t.rig || !!ART.iconURL['fmp_' + t.key]; }
+      if (UI._tp !== t.key || !UI._tpOk) { UI._tp = t.key; $('tport').src = monsterPortrait(t); UI._tpOk = !!ART.iconURL['fmp_' + t.key]; }
       $('tname').textContent = t.name; $('tname').style.color = t.boss || t.named ? '#ff8a30' : t.elite ? '#f0c040' : '#e03a2a';
       $('tlvl').textContent = t.lvl; $('tlvl').style.color = levelColor(t.lvl, p.level);
       $('thp').style.width = (t.hp / t.maxHp * 100) + '%'; $('thpt').textContent = `${fmt(t.hp)} / ${fmt(t.maxHp)}`; $('thpp').textContent = Math.ceil(t.hp / t.maxHp * 100) + '%';
@@ -17898,7 +16879,7 @@ function friendTarget() {
 // a portrait drawn from the other player's own look (falls back to their class picture while the art loads)
 function remotePortrait(r) {
   if (r.rig) { const k = 'rpor_' + r.rig.key; if (ART.iconURL[k]) return { url: ART.iconURL[k], ok: true }; const u = FL.meta && rigPortrait(r.rig, 160, shade(CLASSES[r.cls].color, 0.45)); if (u) { ART.iconURL[k] = u; return { url: u, ok: true }; } }
-  return { url: portraitURL(r.cls, r.gender), ok: false };
+  const u = portraitURL(r.cls, r.gender); return { url: u || BLANK_POR, ok: false };
 }
 // buffs another player reported: picture, name, what it does, time left
 function peerBuffs(r) {
@@ -18765,8 +17746,7 @@ function profAnim(p, k, dt) {
       } });
     }
   } else if (kind === 'fishing') {
-    if (k.t < 0.05 && k.caught && !k.splashed) { k.splashed = 1; const [fx, fy] = fishFloat(p, o, fishSeed(p.name)); fishSplash({ x: fx, y: fy }); }
-    fishPose(p, k.t, fishSeed(p.name));
+    if (typeof SRV !== 'undefined') fishPose(p, k.t, fishSeed(p.name), k.caught !== undefined); else fishLive(p, o, k.t, p.name, k.caught === undefined ? -1 : k.caught); // (the splashes and sounds are for the page only)
   } else if (kind === 'herbalism' || kind === 'skinning') { // (skinning: the same cutting, with bits of hide instead of leaves)
     if (k.fxT <= 0) { k.fxT = 0.7; setAct(p, 'swing', 0.55); sfx('click', 0.25, o.x, o.y); }
     if (k.pt <= 0) { k.pt = 0.12; G.parts.push({ x: o.x + rr(-0.3, 0.3), y: o.y + rr(-0.3, 0.3), z: rr(4, 12), vx: rr(-0.6, 0.6), vy: rr(-0.6, 0.6), vz: rr(15, 35), life: rr(0.7, 1.1), t: 0, col: kind === 'skinning' ? (Math.random() < 0.5 ? '#8a6a48' : '#5a4030') : Math.random() < 0.5 ? '#6aa040' : (o.col || '#d8d040'), size: rr(2, 3.5), float: true }); }
@@ -19228,6 +18208,23 @@ const LAYOUT = {
 // (Grimpyre 2.0 keeps its own log: only what changed in 2.0, not Grimpyre's history)
 const PATCH_NOTES = [
   {
+    id: 'g2-2026-12-26-3', date: '26 December 2026', title: 'New pictures for items',
+    items: [
+      'Ores, herbs, ingots, leather, cloth, potions, food, fish, trophies, bags, gems, keys, orbs and tomes all have new, detailed pictures.',
+      'The finest gems, Exalted Draconic, are now set in gold.',
+      'The basic melee attacks have their own pictures: a staff, a dagger and a mace.',
+      'Party members, targets and characters always show their real portrait.',
+    ],
+  },
+  {
+    id: 'g2-2026-12-26-2', date: '26 December 2026', title: 'A proper fishing rod',
+    items: [
+      'Fishing has new animations. You hold a real rod in both hands, cast the line out over the water and wait for the float to dip.',
+      'When something bites, the rod bends and you pull the fish out of the water on the line. Everyone nearby sees it too.',
+      'Casting and splashes have their own sounds. You can turn them off under Options, with the other sounds.',
+    ],
+  },
+  {
     id: 'g2-2026-12-26', date: '26 December 2026', title: 'Smoother play',
     items: [
       'The game runs a good deal smoother at high graphics settings, most of all in Pyrehold when it snows and while you are walking.',
@@ -19524,7 +18521,7 @@ const PLAY = {
       if (!!me.god !== !!p.god || !!me.ohk !== !!p.ohk) { p.god = !!me.god; p.ohk = !!me.ohk; updateStaffTags(); } // (the Owner's god mode / one-hit kill, as the server has them)
       p.absorb = me.abs; p.recall = me.rc ? { t: me.rc[0], dur: me.rc[1], hall: me.rc[2] ? 1 : 0 } : null; p.combatT = me.ct; p.stealthT = me.st ? 1 : 0; p.craftQ = me.cq || null;
       // lockpicking / gathering / crafting in progress (the bar and the tool in hand)
-      p.picking = me.pk ? { label: me.pk[0], t: me.pk[1], dur: me.pk[2], kind: me.pk[3] || undefined, tool: me.pk[4] || undefined, o: { x: me.pk[5], y: me.pk[6], name: me.pk[7], r: 99 }, x: p.x, y: p.y, pins: 0, shake: 0 } : null;
+      p.picking = me.pk ? { label: me.pk[0], t: me.pk[1], dur: me.pk[2], kind: me.pk[3] || undefined, tool: me.pk[4] || undefined, o: { x: me.pk[5], y: me.pk[6], name: me.pk[7], r: 99 }, caught: me.pk[8] >= 0 ? me.pk[8] : undefined, x: p.x, y: p.y, pins: 0, shake: 0 } : null;
       p.casting = me.cast && ABIL_BY_ID[me.cast[0]] ? { ab: ABIL_BY_ID[me.cast[0]], t: me.cast[1], dur: me.cast[2] } : null;
       if (me.act && (!p.act || p.act.kind !== me.act[0])) p.act = { kind: me.act[0], t: me.act[1], dur: me.act[2] };
       const bk = JSON.stringify(me.bf.map(b => [b[0], b[4]]));
@@ -19601,7 +18598,7 @@ const PLAY = {
     for (const e of s.ev || []) PLAY.event(e);
     // chests, crates and gathering spots: as the server has them
     if (s.fs && G.map && G.map.fishGrounds) { const open = new Set(s.fs); for (const g of G.map.fishGrounds) for (const o of g.spots) o.depleted = !open.has(o.oi); }
-    { const F = G.fishers || (G.fishers = new Map()), seen = new Set(); for (const [name, i, t] of s.fl || []) { seen.add(name); F.set(name, { i, t: +t || 0, at: performance.now() }); } for (const k of [...F.keys()]) if (!seen.has(k)) F.delete(k); }
+    { const F = G.fishers || (G.fishers = new Map()), seen = new Set(); for (const [name, i, t, c] of s.fl || []) { seen.add(name); F.set(name, { i, t: +t || 0, c, at: performance.now() }); } for (const k of [...F.keys()]) if (!seen.has(k)) F.delete(k); }
     for (const e of s.ob || []) { const o = G.map.objects[e[0]]; if (!o) continue; o.opened = !!e[1]; o.depleted = !!e[3]; if (e[4] >= 0) o.tier = e[4]; if (e[5]) o.name = e[5]; if (G.lootSrc !== o) o.loot = e[6] ? [{ gold: 0, wait: true }] : []; }
     // a chest's loot window (it opens when the server has opened the chest for me)
     if (s.lt && typeof s.lt[0] === 'string' && s.lt[0][0] === 'o') { const o = G.map.objects[+s.lt[0].slice(1)]; if (o && G.lootSrc !== o) { G.lootSrc = o; PLAY.lootKey = ''; PLAY.lootAt = G.time; o.nid = o.nid || s.lt[0]; } }
@@ -21236,75 +20233,128 @@ function tmogHtml() {
 }
 function tmogWire(B, reopen) { B.querySelectorAll('[data-tm]').forEach(el => el.onclick = () => { const [slot, val] = el.dataset.tm.split('|'); tmogSetNow(slot, val); const T = tmogData(P_); if (val === '') delete T.v[slot]; else T.v[slot] = (TMOG_ARMOR.includes(slot) && val !== 'h') || slot === 'off' ? +val : val; reopen(); }); }
 
-// ===== Fishing, how it looks: the pose, the line, the float, the ripples, and the bubbling water of an open spot =====
-// The rod is FLARE's staff with its gem recoloured to dark wood (tools/pack.py: m_/f_fishing_rod). The pose is the
-// cast animation held at its third frame (the rod out over the water), with a short twitch now and then; every cast
-// starts with the cast-out swing. Each page poses its own character and every player it sees fishing (the server
-// sends who fishes where: SRV.snap 'fl'), so a crowd fishing together looks right. An open spot is drawn from Blender renders (spr/fishspot: the stirred water and fish under it).
-// the rod's tip in the held pose, per direction, relative to the feet (px at scale 1; measured by tools/rodtip.py)
-const FISH_TIP = { m: [[12, -95], [36, -80], [57, -55], [-6, -86], [-13, -89], [-13, -95], [-6, -99], [4, -99]], f: [[27, -111], [52, -93], [46, -73], [-16, -97], [-4, -102], [-54, -81], [-46, -102], [-13, -114]] };
-const FISH_CASTOUT = 0.5;
+// ===== Fishing, how it looks: the rod in both hands, the cast, the line and the float, the bite, the fish coming in =====
+// The rod, the float and the hooked fish are Blender renders (art/rod.py -> tools/pack_rod.py: spr/fishrod.webp/json: the
+// rod in 15 poses x 8 directions with its grip and its tip, and where the hands are in the body poses that hold it). The
+// body uses FLARE's own frames: the bow stance (both hands low in front) to wait, the raised arm to cast, the bow drawn
+// (an arm out, leaning back) to strike. Each page poses its own character and every player it sees fishing (the server sends
+// who fishes where: SRV.snap 'fl'), so a crowd fishing together looks right. An open spot is drawn from Blender renders
+// (spr/fishspot: the stirred water and fish under it).
+const FISH_LIFT = 0.55;          // seconds at the start of a cast that follows another: the catch (or the bare float) comes in
+const FISH_FLY = [0.42, 0.95];   // the float in the air (seconds into the cast itself)
+const FISH_BITE = 3.4;           // seconds into the picking: it bites; the strike follows
 const fishSeed = s => { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return (h >>> 0) / 4294967296; };
-// the pose for one who fishes: t = seconds into this cast
-function fishPose(ch, t, seed) {
-  if (!ch || ch.dead) return;
-  let p;
-  if (t < FISH_CASTOUT) p = 0.999 * t / FISH_CASTOUT;                               // casting out
-  else { const per = 1.8 + seed * 1.2, ph = (t + seed * 5) % per; p = ph < 0.16 ? 0.8 : 0.62; } // holding it out, a twitch now and then
-  ch.act = { kind: 'cast', t: p, dur: 1 };
+// body frame [animation, frame, which hand holds the rod] and the rod's pose; t = seconds into this cast, again: another came before it
+function fishStep(t, again, seed) {
+  const HOLD = ['shoot', 0, 'L'], PULL = ['shoot', 1, 'L'], BACK = ['swing', 0, 'R'], THROW = ['swing', 1, 'R'], at = (b, k) => [b, k];
+  if (again && t < FISH_LIFT) return at(PULL, t < 0.12 ? 12 : t < 0.32 ? 13 : 14);
+  if (t >= FISH_BITE) { const b = t - FISH_BITE; return b < 0.1 ? at(HOLD, 9) : b < 0.3 ? at(HOLD, 10) : b < 0.42 ? at(PULL, 11) : at(PULL, 12); }
+  const u = t - (again ? FISH_LIFT : 0);
+  if (u < 0.36) return at(BACK, u < 0.1 ? 0 : u < 0.2 ? 1 : 2);
+  if (u < 0.5) return at(THROW, u < 0.43 ? 3 : 4);
+  if (u < 0.82) return at(HOLD, u < 0.57 ? 5 : u < 0.69 ? 6 : 7);
+  return at(HOLD, fishNibble(t, seed) ? 9 : Math.sin(t * 1.7 + seed * 9) > 0.35 ? 7 : 8);
 }
-// everyone fishing that this page should draw: [character, spot (x, y), seconds into the cast, name]
+// a nibble now and then while waiting
+function fishNibble(t, seed) { const per = 1.1 + seed * 0.7, ph = (t + seed * 5) % per; return t > 1.7 && t < FISH_BITE && ph < 0.13; }
+// the pose for one who fishes: t = seconds into this cast
+function fishPose(ch, t, seed, again) {
+  if (!ch || ch.dead) return;
+  const [[an, fr, hand], k] = fishStep(t, again, seed);
+  ch.act = { kind: 'fish', t: 0, dur: 0.15, an, fr, hand, k };
+}
+// the rod in hand: drawn behind or before the body (its own picture, twice as fine as the body's)
+const ROD_FRONT = { L: { 0: 1, 5: 1, 6: 1, 7: 1 }, R: { 3: 1, 4: 1, 5: 1, 6: 1 } };
+function rodAt(g, an, fr, dir, k) { // the grip and the tip, from the feet (px at scale 1)
+  const F = typeof WA !== 'undefined' && WA.frod; if (!F) return null;
+  const H = F.j.hand[g] || F.j.hand.m, h = (H[an + fr] || H.stance0)[dir], r = F.j.rod[k][dir];
+  return { r, x: h[0], y: h[1], tx: h[0] + r[6], ty: h[1] + r[7] };
+}
+function drawRod(rig, an, fr, dir, k, x, y, sc) {
+  const q = rodAt(rig.outfit.g, an, fr, dir, k); if (!q) return; const r = q.r, z = sc / WA.frod.j.ss;
+  ctx.drawImage(WA.frod.img, r[0], r[1], r[2], r[3], x + q.x * sc - r[4] * z, y + q.y * sc - r[5] * z, r[2] * z, r[3] * z);
+}
+// everyone fishing that this page should draw: [character, spot (x, y), seconds into the cast, name, the last cast's catch (1, 0, or -1: this is the first)]
 function fishersSeen() {
   const L = [], p = P_;
-  if (p && p.picking && p.picking.kind === 'fishing' && p.picking.o) L.push([p, p.picking.o, p.picking.t || 0, p.name]);
+  if (p && p.picking && p.picking.kind === 'fishing' && p.picking.o) L.push([p, p.picking.o, p.picking.t || 0, p.name, p.picking.caught === undefined ? -1 : p.picking.caught]);
   if (typeof PLAY !== 'undefined' && PLAY.on && G.fishers) for (const [name, f] of G.fishers) {
     const r = PLAY.peers.get(name), o = G.map && G.map.objects[f.i]; if (!r || !o || r.dead) continue;
-    L.push([r, o, (performance.now() - f.at) / 1000 + f.t, name]);
+    L.push([r, o, (performance.now() - f.at) / 1000 + f.t, name, f.c === undefined ? -1 : f.c]);
   }
   return L;
 }
-// each frame (in the page): the poses, and facing the water
+// each frame (in the page): the poses, facing the water, the splashes and sounds as they come
 function fishTick() {
-  for (const [ch, o, t, name] of fishersSeen()) {
-    if (ch === P_ && !(typeof PLAY !== 'undefined' && PLAY.on)) continue; // (in the game without the server, profAnim poses you)
-    if (ch._fishT !== undefined && t + 0.3 < ch._fishT && ch._fishO === o) { const [fx, fy] = fishFloat(ch, o, fishSeed(name)); fishSplash({ x: fx, y: fy }); } // (a new cast: the last one ended in a splash)
-    ch._fishT = t; ch._fishO = o;
-    ch.dir = flDir(o.x - ch.x, o.y - ch.y); fishPose(ch, t, fishSeed(name));
-  }
+  for (const [ch, o, t, name, c] of fishersSeen()) fishLive(ch, o, t, name, c);
+}
+function fishLive(ch, o, t0, name, caught) {
+  const now = performance.now() / 1000, sd = fishSeed(name); let F = ch._fsh;
+  // the time runs smoothly between the server's messages (they come in tenths of a second)
+  if (!F || now - F.now > 1 || t0 + 0.6 < F.t || Math.abs(t0 - F.t) > 0.9 || F.ox !== o.x || F.oy !== o.y) F = ch._fsh = { t: t0, now, ox: o.x, oy: o.y, rings: F && now - F.now < 1 ? F.rings : [], ev: {} };
+  else { F.t += now - F.now; F.now = now; F.t += clamp(t0 - F.t, -0.02, 0.02) * (Math.abs(t0 - F.t) > 0.12 ? 1 : 0); }
+  const t = F.t; F.again = caught >= 0; F.caught = caught > 0;
+  ch.dir = flDir(o.x - ch.x, o.y - ch.y); ch.facing = toScreen(o.x - ch.x, o.y - ch.y).x >= 0 ? 1 : -1; fishPose(ch, t, sd, F.again);
+  const [fx, fy] = fishFloat(ch, o, sd), u = t - (F.again ? FISH_LIFT : 0), once = (k, when, fn) => { if (when && !F.ev[k]) { F.ev[k] = 1; fn(); } };
+  const own = ch === P_ ? 1 : 0.4, ring = (n, big) => { for (let i = 0; i < n; i++) F.rings.push({ x: fx, y: fy, at: now + i * 0.22, big }); };
+  if (F.again) once('lift', t < 0.3, () => { fishSplash({ x: fx, y: fy }, F.caught ? 1 : 0.5); ring(2, 1.5); sfx('plop', (F.caught ? 0.5 : 0.25) * own, fx, fy); });
+  once('cast', u > 0.4 && u < 0.7, () => sfx('castoff', 0.35 * own, ch.x, ch.y));
+  once('land', u > FISH_FLY[1] && u < 1.6, () => { fishSplash({ x: fx, y: fy }, 0.45); ring(2, 1); sfx('plop', 0.28 * own, fx, fy); });
+  const nb = fishNibble(t, sd); if (nb && !F.nb) ring(1, 0.7); F.nb = nb;
+  once('bite', t > FISH_BITE, () => { fishSplash({ x: fx, y: fy }, 0.6); ring(3, 1.3); sfx('plop', 0.4 * own, fx, fy); });
 }
 // where the float lies: out on the water, beyond the spot (away from whoever fishes), a little to one side for each player;
 // the spot itself if that is not water
 function fishFloat(ch, o, sd) {
-  const dx = o.x - ch.x, dy = o.y - ch.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, far = 0.6 + sd * 0.7, side = (sd - 0.5) * 1.2;
-  const x = o.x + ux * far - uy * side, y = o.y + uy * far + ux * side, M = G.map;
-  if (M && M.ground && fishWater(M, Math.floor(y) * M.w + Math.floor(x))) return [x, y];
-  const x2 = o.x + ux * 0.4, y2 = o.y + uy * 0.4; return M && M.ground && fishWater(M, Math.floor(y2) * M.w + Math.floor(x2)) ? [x2, y2] : [o.x, o.y];
+  const dx = o.x - ch.x, dy = o.y - ch.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, side = (sd - 0.5) * 1.2, M = G.map;
+  const K = Math.round(o.x * 10) + '|' + Math.round(o.y * 10) + '|' + Math.round(ch.x * 5) + '|' + Math.round(ch.y * 5), c = ch._ffl; if (c && c.K === K && c.M === M) return c.p;
+  let p = [o.x, o.y];
+  // as far out as there is open water on the way, well past the rod's tip
+  for (const far of [1.9 + sd * 0.7, 1.4 + sd * 0.5, 0.8 + sd * 0.4, 0.4]) {
+    const x = o.x + ux * far - uy * side, y = o.y + uy * far + ux * side; let ok = !!(M && M.ground);
+    for (let k = 1; ok && k <= 3; k++) { const qx = o.x + (x - o.x) * k / 3, qy = o.y + (y - o.y) * k / 3; { const i = Math.floor(qy) * M.w + Math.floor(qx); ok = M.ground[i] === 18 || fishWater(M, i); } } // (18: the lake round Pyrehold)
+    if (ok) { p = [x, y]; break; }
+  }
+  ch._ffl = { K, M, p }; return p;
 }
 const FISH_FX_COL = z => z === 6 ? [255, 150, 70] : z === 7 ? [180, 130, 255] : [215, 232, 240];
-// the line from the rod's tip to the float, the float bobbing, rings spreading round it
+// the fish on the line in the colour of what is caught there
+function fishTint(o) {
+  if (o.col === undefined) { const q = G.map && G.map.objects.find(q => q.prof === 'fishing' && Math.abs(q.x - o.x) < 0.3 && Math.abs(q.y - o.y) < 0.3); o = q || o; }
+  const col = o.col || '#c8ccd0', T = WA.frod.tint; if (T[col]) return T[col];
+  const im = WA.frod.img, R = WA.frod.j.fish, w = Math.max(...R.map(r => r[2])), h = Math.max(...R.map(r => r[3])), c = makeCanvas(w * R.length, h), x = c.getContext('2d');
+  R.forEach((r, i) => x.drawImage(im, r[0], r[1], r[2], r[3], i * w, 0, r[2], r[3]));
+  const m = makeCanvas(c.width, h), y = m.getContext('2d'); y.drawImage(c, 0, 0); y.globalCompositeOperation = 'multiply'; y.globalAlpha = 0.6; y.fillStyle = col; y.fillRect(0, 0, c.width, h); y.globalAlpha = 1; y.globalCompositeOperation = 'destination-in'; y.drawImage(c, 0, 0);
+  return T[col] = { c: m, w };
+}
+// the line from the rod's tip to the float, the float itself, the rings round it, and the fish on its way in
 function drawFishing() {
-  const now = performance.now() / 1000;
-  for (const [ch, o, t, name] of fishersSeen()) {
-    if (Math.abs(ch.x - P_.x) > 30 || Math.abs(ch.y - P_.y) > 30) continue;
-    const sd = fishSeed(name), [bx, by] = fishFloat(ch, o, sd);
-    const g = ch.rig && ch.rig.outfit && ch.rig.outfit.g === 'f' ? 'f' : 'm', d = ch.dir !== undefined ? ch.dir : 6, tip = FISH_TIP[g][d] || [0, -90];
-    const cs = w2s(ch.x, ch.y), tx = cs.x + tip[0] * G.zoom, ty = cs.y + tip[1] * G.zoom;
-    const out = Math.min(1, Math.max(0, (t - FISH_CASTOUT * 0.6) / (FISH_CASTOUT * 0.6))); // (the float flies out with the cast)
-    if (out <= 0) continue;
-    const bob = Math.sin(now * 3 + sd * 9) * 1.4 + (((t + sd * 5) % (1.8 + sd * 1.2)) < 0.16 ? 2 : 0);
-    const b0 = w2s(bx, by), bs = { x: tx + (b0.x - tx) * out, y: ty + (b0.y + bob * G.zoom - ty) * out };
+  const now = performance.now() / 1000, W = WA.frod, Z = G.zoom;
+  for (const [ch, o, , name] of fishersSeen()) {
+    const F = ch._fsh, A = ch.act; if (!W || !F || !A || A.k === undefined || Math.abs(ch.x - P_.x) > 30 || Math.abs(ch.y - P_.y) > 30) continue;
+    const sd = fishSeed(name), t = F.t, u = t - (F.again ? FISH_LIFT : 0), [bx, by] = fishFloat(ch, o, sd), b0 = w2s(bx, by), cs = w2s(ch.x, ch.y);
+    const g = ch.rig && ch.rig.outfit && ch.rig.outfit.g === 'f' ? 'f' : 'm', q = rodAt(g, A.an, A.fr, ch.dir, A.k), tx = cs.x + q.tx * Z, ty = cs.y + q.ty * Z;
     const z = G.world && G.map === G.world ? G.world.zoneAt(o.x, o.y) : 0, C = FISH_FX_COL(z);
-    // the line: a light sag between the tip and the float
-    const mx = (tx + bs.x) / 2, my = Math.max(ty, bs.y) + 10 * G.zoom * out;
-    ctx.save(); ctx.strokeStyle = 'rgba(225,220,205,0.55)'; ctx.lineWidth = Math.max(1, 0.9 * G.zoom);
-    ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(mx, my, bs.x, bs.y); ctx.stroke();
-    if (out >= 1) {
-      // rings spreading from the float
-      for (let k = 0; k < 2; k++) { const ph = ((now + sd * 3 + k * 1.1) % 2.2) / 2.2; ctx.strokeStyle = `rgba(${C[0]},${C[1]},${C[2]},${(0.45 * (1 - ph)).toFixed(3)})`; ctx.lineWidth = Math.max(1, G.zoom); ctx.beginPath(); ctx.ellipse(bs.x, b0.y, (3 + ph * 14) * G.zoom, (1.5 + ph * 7) * G.zoom, 0, 0, Math.PI * 2); ctx.stroke(); }
-      // the float: a small dark-red cap on a pale body
-      ctx.fillStyle = '#d8d0c0'; ctx.beginPath(); ctx.ellipse(bs.x, bs.y, 2.2 * G.zoom, 1.6 * G.zoom, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#8a3428'; ctx.beginPath(); ctx.ellipse(bs.x, bs.y - 1.1 * G.zoom, 2 * G.zoom, 1.2 * G.zoom, 0, Math.PI, Math.PI * 2); ctx.fill();
+    // rings on the water, spreading and fading
+    F.rings = F.rings.filter(r => now - r.at < 1.5);
+    ctx.save();
+    for (const r of F.rings) { const k = (now - r.at) / 1.5; if (k <= 0) continue; const s = w2s(r.x, r.y), e = 1 - (1 - k) * (1 - k); ctx.strokeStyle = `rgba(${C[0]},${C[1]},${C[2]},${(0.5 * (1 - k)).toFixed(3)})`; ctx.lineWidth = Math.max(1, 1.1 * Z * (1 - k * 0.5)); ctx.beginPath(); ctx.ellipse(s.x, s.y, (3 + e * 17 * r.big) * Z, (1.5 + e * 8.5 * r.big) * Z, 0, 0, Math.PI * 2); ctx.stroke(); }
+    // where the end of the line is, and how much the line hangs
+    let ex, ey, sag = 10, kind = 'float', fk = 0, ang = 0, hang = 13 * Z;
+    if (F.again && t < FISH_LIFT) { // coming in: out of the water in an arc, to the hand
+      const k = Math.min(1, t / (FISH_LIFT - 0.05)), e = k * k * (3 - 2 * k), hx = cs.x + (tx - cs.x) * 0.2, hy = cs.y - 42 * Z; ex = b0.x + (hx - b0.x) * e; ey = b0.y + (hy - b0.y) * e - Math.sin(k * Math.PI) * 34 * Z; sag = 0; kind = F.caught ? 'fish' : 'float'; ang = Math.atan2(ty - ey, tx - ex);
+      if (F.caught && Math.random() < 0.5 && G.parts.length < GFX.parts) G.parts.push({ x: bx + (ch.x - bx) * e, y: by + (ch.y - by) * e, z: 26 + Math.sin(k * Math.PI) * 30, vx: rr(-0.3, 0.3), vy: rr(-0.3, 0.3), vz: rr(-10, 10), life: 0.45, t: 0, col: `rgb(${C[0]},${C[1]},${C[2]})`, size: rr(1, 1.8) });
+    } else if (u < FISH_FLY[0]) { ex = tx + Math.sin(u * 14) * 4 * Z; ey = ty + hang; sag = 0; } // hanging off the tip, before the throw
+    else if (u < FISH_FLY[1]) { const k = (u - FISH_FLY[0]) / (FISH_FLY[1] - FISH_FLY[0]); ex = tx + (b0.x - tx) * k; ey = ty + hang * (1 - k) + (b0.y - ty) * k * k - Math.sin(k * Math.PI) * 20 * Z; sag = 4 - 12 * Math.sin(k * Math.PI); }
+    else { // lying on the water: bobbing, dipping at a nibble, pulled under at the bite
+      const bite = t > FISH_BITE, dip = fishNibble(t, sd); ex = b0.x + (bite ? Math.sin(t * 31) * 2.2 * Z : 0); ey = b0.y + (Math.sin(now * 2.6 + sd * 9) * 0.9 + (dip ? 2 : 0) + (bite ? 1.5 : 0)) * Z; fk = bite || dip ? 3 : [0, 1, 0, 2][Math.floor(now * 1.3 + sd * 7) % 4]; sag = bite ? 0 : dip ? 5 : 12 + Math.sin(now * 1.1 + sd * 5) * 2;
     }
+    const top = kind === 'float' && u >= FISH_FLY[0] ? 11 * Z * (fk === 3 ? 0.7 : 1) : 0; // (the line is tied to the top of the quill)
+    ctx.strokeStyle = 'rgba(232,230,218,0.62)'; ctx.lineWidth = Math.max(1, 0.7 * Z); ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo((tx + ex) / 2, (ty + ey - top) / 2 + sag * Z, ex, ey - top); ctx.stroke();
+    if (kind === 'fish') {
+      const T = fishTint(o), fr = Math.floor(now * 14) % 4, i = [0, 1, 0, 2][fr], r = W.j.fish[i], s = Z / 3 * 1.05;
+      ctx.translate(ex, ey); ctx.rotate(ang + Math.PI); if (Math.cos(ang) > 0) ctx.scale(1, -1); ctx.drawImage(T.c, i * T.w, 0, r[2], r[3], 0, -r[3] * s * 0.5, r[2] * s, r[3] * s);
+    } else { const r = W.j.float[fk], s = Z / W.j.ss; ctx.drawImage(W.img, r[0], r[1], r[2], r[3], ex - r[4] * s, ey - r[5] * s, r[2] * s, r[3] * s); }
     ctx.restore();
   }
 }
@@ -21342,7 +20392,7 @@ function drawFishSpot(o, s) {
   if (Math.random() < 0.006 && G.parts.length < GFX.parts) for (let i = 0; i < 7; i++) G.parts.push({ x: o.x + rr(-0.15, 0.15), y: o.y + rr(-0.15, 0.15), z: 2, vx: rr(-1.2, 1.2), vy: rr(-1.2, 1.2), vz: rr(40, 80), life: rr(0.35, 0.6), t: 0, col: `rgb(${C[0]},${C[1]},${C[2]})`, size: rr(1.2, 2) });
 }
 // a catch: a splash at the float (in this page, for whoever caught it)
-function fishSplash(o) { const C = FISH_FX_COL(G.world ? G.world.zoneAt(o.x, o.y) : 0); if (G.parts.length < GFX.parts) for (let i = 0; i < 12; i++) G.parts.push({ x: o.x + rr(-0.2, 0.2), y: o.y + rr(-0.2, 0.2), z: 2, vx: rr(-2, 2), vy: rr(-2, 2), vz: rr(50, 110), life: rr(0.4, 0.7), t: 0, col: `rgb(${C[0]},${C[1]},${C[2]})`, size: rr(1.4, 2.4) }); }
+function fishSplash(o, k = 1) { const C = FISH_FX_COL(G.world ? G.world.zoneAt(o.x, o.y) : 0); if (G.parts.length < GFX.parts) for (let i = 0; i < 14 * k; i++) G.parts.push({ x: o.x + rr(-0.2, 0.2), y: o.y + rr(-0.2, 0.2), z: 2, vx: rr(-2, 2), vy: rr(-2, 2), vz: rr(50, 110) * (0.6 + 0.4 * k), life: rr(0.4, 0.7), t: 0, col: `rgb(${C[0]},${C[1]},${C[2]})`, size: rr(1.4, 2.4) }); }
 
 // the dungeons whose monsters drop a gear tier (their levels overlap the tier's levels)
 function ggTierWhere(t) {
@@ -25447,7 +24497,7 @@ function showTitle(notice) {
   setTitleHero(sel || null);
   let left = `<div class="thead">Characters <span>${n} / 8</span></div>`;
   if (n) left += `<div class="tchars">${S.chars.map((c, i) => `<div class="tchar ${i === G.titleSel ? 'on' : ''}" data-sel="${i}">
-      <div class="tpor"><img data-por="${c.cls}|${c.gender}" src="${portraitURL(c.cls, c.gender, null, false, true) || BLANK_POR}"></div>
+      <div class="tpor"><img data-por="${c.cls}|${c.gender}" src="${portraitURL(c.cls, c.gender) || BLANK_POR}"></div>
       <div class="tinfo"><b>${charLabel(c)}${c.banned ? ' <span class="bantag">BANNED</span>' : ''}</b><small>Level ${c.level} ${CLASSES[c.cls].name}</small></div>
       <div class="tlvl">${c.level}</div></div>`).join('')}</div>`;
   else left += `<div class="tempty">No heroes yet.<br>Forge your first one below.</div>`;
@@ -25538,7 +24588,7 @@ function startGame(i, fresh, swap) {
   for (const it of [...Object.values(P_.equip), ...P_.bag, ...G.save.stash]) fixSockets(it, P_.bag, G.save.stash);
   G.mode = 'play'; G.firstFrame = true; NET.start(); NET.party = null; NET.trade = null;
   $('title').classList.add('hidden'); $('hud').classList.remove('hidden'); if (window.SRV) window.SRV.setChar(P_.name); requestAnimationFrame(() => LAYOUT.apply()); setTimeout(claimInbox, 1500); setTimeout(maybeShowNotes, 2500);
-  $('pport').src = portraitURL(P_.cls, P_.gender, P_, false, true) || BLANK_POR; $('pport').dataset.por = 'me'; $('pname').innerHTML = charLabel(P_);
+  $('pport').src = portraitURL(P_.cls, P_.gender, P_) || BLANK_POR; $('pport').dataset.por = 'me'; $('pname').innerHTML = charLabel(P_);
   $('staffBtn').classList.toggle('hidden', !isStaff(P_)); updateStaffTags();
   if (isStaff(P_)) log(`Welcome, ${RANKS[rankOf(P_)].name}. Press F8 or the Staff button for the Staff menu. Type /help for commands.`, '#f0c040');
   $('chatlog').innerHTML = swap && typeof swap.chat === 'string' ? swap.chat : '';
@@ -25638,11 +24688,11 @@ async function boot() {
   const porSwap = () => {
     for (const im of document.querySelectorAll('img[data-por]')) {
       const v = im.dataset.por; let u;
-      if (v === 'me') { if (P_) u = portraitURL(P_.cls, P_.gender, P_, false, true); }
-      else { const [c, g, f] = v.split('|'); u = portraitURL(c, g, null, !!f, true); }
+      if (v === 'me') { if (P_) u = portraitURL(P_.cls, P_.gender, P_); }
+      else { const [c, g, f] = v.split('|'); u = portraitURL(c, g, null, !!f); }
       if (u && im.src !== u) im.src = u;
     }
-    const cp = document.querySelector('.cport'); if (cp && P_) { const u = portraitURL(P_.cls, P_.gender, P_, true, true); if (u && cp.src !== u) cp.src = u; }
+    const cp = document.querySelector('.cport'); if (cp && P_) { const u = portraitURL(P_.cls, P_.gender, P_, true); if (u && cp.src !== u) cp.src = u; }
     return false;
   };
   flWhen(porSwap); setInterval(porSwap, 1000);

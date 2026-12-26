@@ -1151,7 +1151,7 @@ SRV.snap = function (s) {
   const cds = {}; for (const k in p.cds) if (p.cds[k] > 0) cds[k] = R1(p.cds[k]);
   const me = { x: p.x, y: p.y, hp: R1(p.hp), mp: R1(p.mp), mhp: R0(p.st.maxHp), mmp: R0(p.st.maxMp), dead: !!p.dead, lv: p.level, xp: p.xp, eb: p.expBank, gold: p.gold,
     gcd: R1(p.gcd), pc: R1(p.potCd || 0), cd: cds, cast: p.casting ? [p.casting.ab.id, R1(p.casting.t), R1(p.casting.dur)] : null, bf: SRV.buffs(p), tg: SRV.ref(p.target), at: !!p.attacking,
-    abs: R0(p.absorb || 0), rc: p.recall ? [R1(p.recall.t), p.recall.dur, p.recall.hall ? 1 : 0] : null, god: p.god ? 1 : 0, ohk: p.ohk ? 1 : 0, pk: p.picking ? [p.picking.label || '', R1(p.picking.t), R1(p.picking.dur), p.picking.kind || '', p.picking.tool || '', R1(p.picking.o.x), R1(p.picking.o.y), p.picking.o.name || ''] : null, cq: p.craftQ || null, ct: R1(Math.min(99, p.combatT)), act: p.act ? [p.act.kind, R1(p.act.t), R1(p.act.dur)] : null, f: p.facing, d: p.dir | 0, mv: !!p.moving, st: p.stealthT > 0 ? 1 : 0, q: s.lastSeq | 0 };
+    abs: R0(p.absorb || 0), rc: p.recall ? [R1(p.recall.t), p.recall.dur, p.recall.hall ? 1 : 0] : null, god: p.god ? 1 : 0, ohk: p.ohk ? 1 : 0, pk: p.picking ? [p.picking.label || '', R1(p.picking.t), R1(p.picking.dur), p.picking.kind || '', p.picking.tool || '', R1(p.picking.o.x), R1(p.picking.o.y), p.picking.o.name || '', p.picking.caught === undefined ? -1 : p.picking.caught] : null, cq: p.craftQ || null, ct: R1(Math.min(99, p.combatT)), act: p.act ? [p.act.kind, R1(p.act.t), R1(p.act.dur)] : null, f: p.facing, d: p.dir | 0, mv: !!p.moving, st: p.stealthT > 0 ? 1 : 0, q: s.lastSeq | 0 };
   const pl = [];
   for (const q of I.players) {
     if (q === p || !near(q.x, q.y)) continue;
@@ -2379,7 +2379,7 @@ SRV.tpTick = function () {
   if (W && W.fishGrounds && s.p) {
     if (s.fsV !== (W.fishV || 0) || s.fsI !== I) { s.fsV = W.fishV || 0; s.fsI = I; const L = []; for (const g of W.fishGrounds) for (const o of g.spots) if (!o.depleted) L.push(o.oi); out.fs = L; }
     const fl = [];
-    for (const q of I.players) if (q !== s.p && q.picking && q.picking.kind === 'fishing' && q.picking.o && q.picking.o.oi !== undefined && Math.abs(q.x - s.p.x) < 26 && Math.abs(q.y - s.p.y) < 26) fl.push([q.name, q.picking.o.oi, Math.round(q.picking.t * 10) / 10]);
+    for (const q of I.players) if (q !== s.p && q.picking && q.picking.kind === 'fishing' && q.picking.o && q.picking.o.oi !== undefined && Math.abs(q.x - s.p.x) < 26 && Math.abs(q.y - s.p.y) < 26) fl.push([q.name, q.picking.o.oi, Math.round(q.picking.t * 10) / 10, q.picking.caught === undefined ? -1 : q.picking.caught]);
     if (fl.length) out.fl = fl;
   }
   return out;
