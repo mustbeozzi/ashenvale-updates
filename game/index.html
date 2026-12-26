@@ -6623,7 +6623,7 @@ function buildDelveEntrance(map, reserved) {
   for (const s of [-1, 1]) map.lights.push({ x: cx + s * 0.98, y: cy + 0.77, r: 4.2, col: '#ffa040', fire: true });
   map.lights.push({ x: cx, y: cy - 0.6, r: 3, col: '#6a4a90' });
   map.towerDoor = { x: cx, y: cy + 3.2 };
-  map.objects.push({ type: 'tdoor', delve: true, x: cx, y: cy + 2.6, name: "The Delvers' Descent", col: '#e0b070', r: 1.8 });
+  map.objects.push({ type: 'tdoor', delve: true, x: cx, y: cy + 2.6, lx: cx + 0.25, ly: cy - 0.25, name: "The Delvers' Descent", col: '#e0b070', r: 1.8 });
 }
 
 // the square: the Delving Gate in the middle; the north row (Argas and the Trading Post, the Ascendant and the
@@ -12113,7 +12113,7 @@ function render() {
   const missOn = pend.filter(e => e[3]);
   if (missOn.length) drawGroundBackdrop(map);   // underneath: painted tiles cover it
   for (const ch of have) ctx.drawImage(ch.c, ch.ox, ch.oy);
-  const jump = first || missOn.length > nVis * 0.5, t0 = performance.now(), msMax = jump ? 400 : 6;
+  const jump = first || missOn.length > nVis * 0.5, t0 = performance.now(), msMax = jump ? 400 : missOn.length ? 5 : 2; // (nothing missing on screen: only a little work ahead per frame)
   const left = () => msMax - (performance.now() - t0);
   for (const [cx, cy, , onScr] of pend) {
     if (left() <= 0 || (!onScr && budget-- <= 0)) continue;
@@ -12121,13 +12121,14 @@ function render() {
     ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); if (onScr) have.push(ch); }
   // moving water: glints, swells and foam (07w_water.js)
   drawWaterFx(map, cx0, cx1, cy0, cy1, l, tp, r, b, t);
-  wtUpdate(map); wtDrawGround(map, have, l, tp, r, b); // (Pyrehold's snow, wet streets, puddles, lightning marks: 07yw_winter.js)
+  wtUpdate(map); wtDrawGround(map, have, l, tp, r, b, jump ? 60 : 4); // (Pyrehold's snow, wet streets, puddles, lightning marks: 07yw_winter.js)
   // tiles painted before a settings change (shadows): repainted a little at a time, the old one stays visible until then
   for (const [cx, cy] of stale) { if (left() <= 0) break; const nc = chunkStep(map, 's' + cx + ',' + cy, cx, cy, Math.max(0.5, left())); if (nc) map.chunks.set(cx + ',' + cy, nc); }
   // ground clutter layers, back to front
   VISD.sort((a, b2) => (a.k !== undefined ? a.k : a.oy) - (b2.k !== undefined ? b2.k : b2.oy));
+  let wdb = 1; // (snowed-over versions: one new one per frame)
   for (const d of VISD) {
-    if (WT.S > 0 && map.hub && d.it && WT.ready) { if (!d.w) d.w = wtDecorWinter(d); if (WT.S < 1) { ctx.globalAlpha = 1 - WT.S; ctx.drawImage(d.c, d.ox, d.oy); } ctx.globalAlpha = WT.S; ctx.drawImage(d.w, d.ox, d.oy); ctx.globalAlpha = 1; }
+    if (WT.S > 0 && map.hub && d.it && WT.ready) { if (!d.w && (jump || wdb-- > 0)) d.w = wtDecorWinter(d); if (!d.w) { ctx.drawImage(d.c, d.ox, d.oy); continue; } if (WT.S < 1) { ctx.globalAlpha = 1 - WT.S; ctx.drawImage(d.c, d.ox, d.oy); } ctx.globalAlpha = WT.S; ctx.drawImage(d.w, d.ox, d.oy); ctx.globalAlpha = 1; }
     else ctx.drawImage(d.c, d.ox, d.oy);
   }
   VISD.length = 0;
@@ -12702,6 +12703,7 @@ function drawObject(o) {
 // does this browser cut the light map's holes (destination-out)? tested once; if not, the dark is kept much lighter
 let LIGHT_OK = true;
 function lightSelfTest() {
+  if (GLX) return; // (the graphics card cuts its own holes)
   try {
     const c = makeCanvas(8, 8), x = c.getContext('2d', { willReadFrequently: true });
     x.fillStyle = 'rgba(0,0,0,0.6)'; x.fillRect(0, 0, 8, 8); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.fillRect(2, 2, 4, 4);
@@ -12715,28 +12717,29 @@ function drawLighting(map, z, W, H, t) {
   const wl = dungeon ? null : wxLight(map); // (outdoors: the time of day and the weather, 07y_weather.js)
   const dark = (dungeon ? 0.58 : 0.18 + (wl ? wl.dark : 0)) * (LIGHT_OK ? 1 : 0.45); // dungeons: dim, never pitch black (every room has its own lamps)
   const lw = lc.width, lh = lc.height;
-  lctx.globalCompositeOperation = 'source-over';
-  lctx.clearRect(0, 0, lw, lh);
+  // (on the graphics card the light map is drawn by the card itself, 07a_gl.js: sending a picture over every frame is slow)
+  const L = GLX && ctx === GLX ? GLX : lctx; if (L === GLX) GLX.beginTarget(lw, lh);
+  L.globalCompositeOperation = 'source-over';
+  if (L === lctx) L.clearRect(0, 0, lw, lh);
   const tintC = !dungeon && map.vd ? VD_TINT : !dungeon && G.curZone >= 0 ? [null, [0, 14, 0, 0.12], [10, 22, 0, 0.18], [60, 30, 0, 0.06], [10, 10, 28, 0.2], [20, 40, 70, 0.08], [70, 10, 0, 0.18], [35, 0, 55, 0.22]][G.curZone] : null;
-  lctx.fillStyle = `rgba(4,3,8,${dark})`; lctx.fillRect(0, 0, lw, lh);
-  lctx.globalCompositeOperation = 'destination-out';
+  L.fillStyle = `rgba(4,3,8,${dark})`; L.fillRect(0, 0, lw, lh);
+  L.globalCompositeOperation = 'destination-out';
   const hole = (x, y, r, a = 1) => {
     if (!LIGHT_OK) return; // (where holes cannot be cut, drawing them would paint dark blots instead)
     const s = w2s(x, y, 20); const sx = s.x / LD, sy = s.y / LD, rr2 = r * HW * z * 1.8 / LD;
     if (sx < -rr2 || sy < -rr2 || sx > lw + rr2 || sy > lh + rr2) return;
-    lctx.globalAlpha = a; lctx.drawImage(lightSprite('hole'), sx - rr2, sy - rr2, rr2 * 2, rr2 * 2); lctx.globalAlpha = 1;
+    L.globalAlpha = a; L.drawImage(lightSprite('hole'), sx - rr2, sy - rr2, rr2 * 2, rr2 * 2); L.globalAlpha = 1;
   };
   const nt = wl ? wl.night : 0; // (at night you see a little less far round you, and every lamp lights more of the dark)
   hole(P_.x, P_.y, 12 - 3 * nt);
   const lights = map.lights;
   for (const L0 of lights) hole(L0.x, L0.y, L0.r * (1 + (map.hub ? 0.55 : 0.3) * nt) * (L0.fire ? 1 + Math.sin(t * 11 + L0.x) * 0.05 : 1), 0.9 + 0.1 * nt);
   for (const pr of G.projs) if (!pr.enemy || dungeon) hole(pr.x, pr.y, 2.2, 0.7);
-  lctx.globalCompositeOperation = 'source-over';
-  if (tintC) { lctx.fillStyle = `rgba(${tintC[0]},${tintC[1]},${tintC[2]},${tintC[3]})`; lctx.fillRect(0, 0, lw, lh); }
-  if (wl) for (const c of wl.tints) { lctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`; lctx.fillRect(0, 0, lw, lh); }
-  lctx.drawImage(vign, 0, 0, lw, lh);
-  lc._ver = (lc._ver || 0) + 1; // light map changes every frame: re-upload it
-  ctx.drawImage(lc, 0, 0, W, H);
+  L.globalCompositeOperation = 'source-over';
+  if (tintC) { L.fillStyle = `rgba(${tintC[0]},${tintC[1]},${tintC[2]},${tintC[3]})`; L.fillRect(0, 0, lw, lh); }
+  if (wl) for (const c of wl.tints) { L.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`; L.fillRect(0, 0, lw, lh); }
+  L.drawImage(vign, 0, 0, lw, lh);
+  if (L === GLX) { GLX.endTarget(); ctx.drawTarget(0, 0, W, H); } else ctx.drawImage(lc, 0, 0, W, H);
   // your own light: a soft warm glow round your character, added on top (so you always stand in light, in town and in
   // every dungeon, whatever the graphics settings, and even where the light map cannot cut its holes)
   { const s = w2s(P_.x, P_.y, 20), rr2 = (dungeon ? 6.5 : 5.5) * HW * z * 0.8;
@@ -12762,7 +12765,7 @@ function drawOverlay() {
   ctx.font = '600 12px Georgia, serif';
   for (const o of G.map.objects) {
     if (o.type === 'gate' || o.type === 'tsealed' || o.noLabel || objHidden(o) || o.type === 'villager' || o.type === 'waystone' || ((o.type === 'chest' || o.type === 'wchest') && o.opened) || (o.type === 'node' && o.depleted)) continue; // waystones: no floating name (still clickable)
-    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.lx != null ? o.lx : o.x, o.ly != null ? o.ly : o.y, o.type === 'tdoor' ? 118 : o.type === 'gboard' ? (o.lx != null ? 118 : 140) : o.type === 'gtop' ? 122 : o.type === 'ghtrophy' ? 116 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate' || o.type === 'ghgate' || o.type === 'vgate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
+    const s = o.type === 'solo' ? w2s(o.ax, o.ay, 118) : w2s(o.lx != null ? o.lx : o.x, o.ly != null ? o.ly : o.y, o.type === 'tdoor' ? (o.lx != null ? 198 : 118) : o.type === 'gboard' ? (o.lx != null ? 118 : 140) : o.type === 'gtop' ? 122 : o.type === 'ghtrophy' ? 116 : o.type === 'npc' ? 66 : (o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate' || o.type === 'ghgate' || o.type === 'vgate') && !o.stairs ? 104 : o.type === 'waystone' ? 84 : o.stairs ? 120 : 44);
     if (s.x < -100 || s.x > W + 100 || s.y < -20 || s.y > H + 40) continue;
     let label = o.name, col = '#e8c470';
     if (o.type === 'portal') { const D = DUNGEONS[o.dungeon]; label = `${D.name} · Group · Lv ${D.lvl}`; col = p.level >= D.lvl ? '#e8c470' : '#a05040'; }
@@ -12900,6 +12903,7 @@ function updateHover() {
       continue;
     }
     if (o.type === 'gboard') { const c = o.lx != null ? w2s(o.lx, o.ly, 0) : w2s(o.x, o.y, 0), w = 70 * z, hh = 130 * z; if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh && my < c.y + 8 * z) { G.hover = { kind: 'obj', o }; return; } continue; }
+    if (o.type === 'tdoor' && o.lx != null) { const a = w2s(o.lx, o.ly, 0), w = 100 * z; if (mx > a.x - w / 2 && mx < a.x + w / 2 && my > a.y - 215 * z && my < a.y + 20 * z) { G.hover = { kind: 'obj', o }; return; } } // (the archway and the name above it)
     if (o.type === 'tdoor') { const c = w2s(o.x, o.y, 0), w = 80 * z, hh = 130 * z; if (mx > c.x - w / 2 && mx < c.x + w / 2 && my > c.y - hh && my < c.y + 8 * z) { G.hover = { kind: 'obj', o }; return; } continue; }
     const s = w2s(o.x, o.y), h = (o.type === 'solo' ? 115 : o.type === 'portal' || o.type === 'exit' || o.type === 'igate' || o.type === 'fgate' || o.type === 'ghgate' || o.type === 'vgate' || o.type === 'dgate' ? 95 : o.type === 'waystone' ? 80 : o.type === 'npc' ? 55 : isC ? (o.kind === 'large' ? 75 : 58) : 40) * z, w = (o.type === 'solo' ? 110 : isC ? (o.kind === 'large' ? 90 : 64) : 46) * z;
     if (mx > s.x - w / 2 && mx < s.x + w / 2 && my > s.y - h && my < s.y + 10) { G.hover = { kind: 'obj', o }; return; }
@@ -13130,6 +13134,10 @@ function drawLockpickLock(c) {
 // A small drop-in for the parts of the Canvas 2D API the world renderer uses. Every image is uploaded to the
 // graphics card once and all drawing is batched into a few draw calls, so frame rate no longer depends on
 // how the browser decides to run Canvas 2D (which on many PCs ends up on the CPU).
+// A batch may use up to 16 different images at once (each corner of a triangle carries which one, see mode below), normal
+// and 'lighter' drawing share a batch, and a whole frame's corners go to the card in one upload.
+// mode: the image's place in the batch, +16 when added as light, +32 for an image whose colours are already multiplied by
+// their alpha (a render target: the light map).
 class GL2D {
   constructor(canvas) {
     const opts = { alpha: false, antialias: false, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', desynchronized: false };
@@ -13137,21 +13145,26 @@ class GL2D {
     if (!gl) throw new Error('no webgl');
     this.gl = gl; this.canvas = canvas;
     this.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
-    const vs = `attribute vec2 p;attribute vec2 t;attribute vec4 c;uniform vec2 r;varying vec2 vt;varying vec4 vc;
-      void main(){vt=t;vc=c;gl_Position=vec4(p.x/r.x*2.0-1.0,1.0-p.y/r.y*2.0,0.0,1.0);}`;
-    const fs = `precision mediump float;varying vec2 vt;varying vec4 vc;uniform sampler2D s;
-      void main(){vec4 k=texture2D(s,vt)*vc;gl_FragColor=vec4(k.rgb*k.a,k.a);}`;
+    const NU = this.NU = Math.max(1, Math.min(16, gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) || 8));
+    const pick = (a, b) => b - a === 1 ? `k=texture2D(s[${a}],vt);` : `if(u<${((a + b) >> 1) - 0.5}){${pick(a, (a + b) >> 1)}}else{${pick((a + b) >> 1, b)}}`;
+    const vs = `attribute vec2 p;attribute vec2 t;attribute vec4 c;attribute float q;uniform vec2 r;varying vec2 vt;varying vec4 vc;varying float vm;
+      void main(){vt=t;vc=c;vm=q;gl_Position=vec4(p.x/r.x*2.0-1.0,1.0-p.y/r.y*2.0,0.0,1.0);}`;
+    const fs = `precision mediump float;varying vec2 vt;varying vec4 vc;varying float vm;uniform sampler2D s[${NU}];
+      void main(){float u=floor(vm+0.5),f=floor(u/16.0);u-=f*16.0;vec4 k;${pick(0, NU)}
+        if(f>1.5){gl_FragColor=k*vc.a;}else{k*=vc;gl_FragColor=vec4(k.rgb*k.a,f>0.5?0.0:k.a);}}`;
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
     const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
     if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link');
     gl.useProgram(pr); this.pr = pr;
     this.uRes = gl.getUniformLocation(pr, 'r');
-    this.MAXV = 6 * 12000; this.data = new Float32Array(this.MAXV * 8); this.n = 0;
-    this.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf); gl.bufferData(gl.ARRAY_BUFFER, this.data.byteLength, gl.DYNAMIC_DRAW);
-    const ap = gl.getAttribLocation(pr, 'p'), at = gl.getAttribLocation(pr, 't'), ac = gl.getAttribLocation(pr, 'c');
-    gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 32, 0);
-    gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 32, 8);
-    gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 4, gl.FLOAT, false, 32, 16);
+    gl.uniform1iv(gl.getUniformLocation(pr, 's'), Int32Array.from({ length: NU }, (_, k) => k));
+    this.MAXV = 6 * 24000; this.data = new Float32Array(this.MAXV * 9); this.n = 0;
+    this.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
+    const ap = gl.getAttribLocation(pr, 'p'), at = gl.getAttribLocation(pr, 't'), ac = gl.getAttribLocation(pr, 'c'), aq = gl.getAttribLocation(pr, 'q');
+    gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 36, 0);
+    gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 36, 8);
+    gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 4, gl.FLOAT, false, 36, 16);
+    gl.enableVertexAttribArray(aq); gl.vertexAttribPointer(aq, 1, gl.FLOAT, false, 36, 32);
     gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST);
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
@@ -13159,7 +13172,10 @@ class GL2D {
     this.white = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.white);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
     this.texs = new Map(); this.texBytes = 0; this.frameNo = 0;
-    this.curTex = null; this.curBlend = null;
+    this.bound = [];                                       // which image each of the card's places holds now
+    for (let k = NU - 1; k >= 0; k--) this.bindAt(k, this.white);
+    this.batches = []; this.bid = 0; this.curTex = null; this.curBlend = 'n'; this.mode = 0; this.add = 0; this.rt = null; this.calls = 0;
+    this.newBatch();
     this.colCache = new Map();
     this.mctx = makeCanvas(4, 4).getContext('2d'); // for measureText only
     this.reset();
@@ -13178,18 +13194,62 @@ class GL2D {
     this.frameNo++;
     gl.viewport(0, 0, c.width, c.height); gl.uniform2f(this.uRes, c.width, c.height);
     gl.clearColor(r, g, b, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-    this.curTex = null; this.curBlend = null; this.n = 0;
+    this.n = 0; this.batches.length = 0; this.curTex = null; this.curBlend = 'n'; this.add = 0; this.calls = 0; this.newBatch();
     this.reset();
     if (this.frameNo % 240 === 0) this.sweep();
   }
   end() { this.flush(); }
+  bindAt(k, t) { const gl = this.gl; if (this.bound[k] === t) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, t); this.bound[k] = t; }
+  // a batch: everything that can be drawn in one go (same blending, at most NU images)
+  newBatch() { this.bat = { from: this.n, to: this.n, blend: this.curBlend, tex: [] }; this.bid++; this.batches.push(this.bat); }
+  cut() { if (this.n > this.bat.from) { this.bat.to = this.n; this.newBatch(); } else { this.bat.blend = this.curBlend; this.bat.tex.length = 0; this.bid++; } this.curTex = null; }
+  // send all corners collected so far to the card in one upload, and draw the batches
   flush() {
     if (!this.n) return;
-    const gl = this.gl;
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.data.subarray(0, this.n * 8));
-    gl.drawArrays(gl.TRIANGLES, 0, this.n);
-    this.n = 0;
+    const gl = this.gl, cur = this.curTex; this.bat.to = this.n;
+    gl.bufferData(gl.ARRAY_BUFFER, this.data.subarray(0, this.n * 9), gl.STREAM_DRAW);
+    for (const B of this.batches) {
+      if (B.to <= B.from) continue;
+      for (let k = 0; k < B.tex.length; k++) this.bindAt(k, B.tex[k]);
+      if (B.blend === 'destination-out') gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
+      else if (B.blend === 'multiply') gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA);
+      else if (B.blend === 'screen') gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+      else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArrays(gl.TRIANGLES, B.from, B.to - B.from); this.calls++;
+    }
+    this.n = 0; this.batches.length = 0; this.newBatch(); this.curTex = null;
+    if (cur) this.setTex(cur);   // (a shape in the middle of being drawn goes on with the same image)
   }
+  // ---- render target: a small picture drawn by the card itself (the light map), then laid over the scene
+  beginTarget(w, h) {
+    this.flush(); const gl = this.gl;
+    if (!this.rt || this.rt.w !== w || this.rt.h !== h) {
+      if (this.rt) { gl.deleteFramebuffer(this.rt.fb); this.dropTex(this.rt.tex); }
+      const tex = gl.createTexture(); this.bindAt(0, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const fb = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+      this.rt = { tex, fb, w, h };
+    }
+    for (let k = 0; k < this.NU; k++) if (this.bound[k] === this.rt.tex) this.bindAt(k, this.white); // (it may not be read while it is drawn)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.rt.fb); gl.viewport(0, 0, w, h); gl.uniform2f(this.uRes, w, h);
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    this.save(); this.m = [1, 0, 0, 1, 0, 0]; this.globalAlpha = 1; this.globalCompositeOperation = 'source-over';
+  }
+  endTarget() {
+    this.flush(); const gl = this.gl, c = this.canvas;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, c.width, c.height); gl.uniform2f(this.uRes, c.width, c.height); this.restore();
+  }
+  drawTarget(x, y, w, h) {
+    this.setBlend(); this.setTex(this.rt.tex); this.mode = (this.mode & 15) + 32;
+    const a = this.tx(x, y), b = this.tx(x + w, y + h), al = this.globalAlpha, k = WHITE4;
+    this.v(a[0], a[1], 0, 1, k, al); this.v(b[0], a[1], 1, 1, k, al); this.v(a[0], b[1], 0, 0, k, al);
+    this.v(b[0], a[1], 1, 1, k, al); this.v(b[0], b[1], 1, 0, k, al); this.v(a[0], b[1], 0, 0, k, al);
+    this.curTex = null;
+  }
+  dropTex(t) { for (let k = 0; k < this.NU; k++) if (this.bound[k] === t) this.bindAt(k, this.white); this.gl.deleteTexture(t); }
   // ---- state ----
   save() { this.stack.push([this.m.slice(), this.globalAlpha, this.globalCompositeOperation, this.fillStyle, this.strokeStyle, this.lineWidth, this.font, this.textAlign]); }
   restore() { const s = this.stack.pop(); if (!s) return; [this.m, this.globalAlpha, this.globalCompositeOperation, this.fillStyle, this.strokeStyle, this.lineWidth, this.font, this.textAlign] = s; }
@@ -13201,38 +13261,38 @@ class GL2D {
   rotate(a) { const c = Math.cos(a), s = Math.sin(a); this.transform(c, s, -s, c, 0, 0); }
   // ---- blending / textures ----
   setBlend() {
-    const op = this.globalCompositeOperation;
-    if (op === this.curBlend) return;
-    this.flush(); this.curBlend = op;
-    const gl = this.gl;
-    if (op === 'lighter') gl.blendFunc(gl.ONE, gl.ONE);
-    else if (op === 'destination-out') gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
-    else if (op === 'multiply') gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA);
-    else if (op === 'screen') gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
-    else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const op = this.globalCompositeOperation, add = op === 'lighter' ? 16 : 0;
+    const bl = op === 'destination-out' || op === 'multiply' || op === 'screen' ? op : 'n';   // ('lighter' is a corner's own flag, so it needs no new batch)
+    if (add !== this.add) { this.add = add; this.mode = (this.mode & 15) + add; }
+    if (bl !== this.curBlend) { this.curBlend = bl; this.cut(); }
   }
-  setTex(t) { if (t === this.curTex) return; this.flush(); this.curTex = t; this.gl.bindTexture(this.gl.TEXTURE_2D, t); }
+  setTex(t) {
+    if (t === this.curTex) return;
+    if (t._b !== this.bid) {
+      if (this.bat.tex.length >= this.NU) this.cut();
+      t._b = this.bid; t._u = this.bat.tex.length; this.bat.tex.push(t);
+    }
+    this.curTex = t; this.mode = t._u + this.add;
+  }
   texFor(src) {
     let e = this.texs.get(src);
     const ver = src._ver || 0;
     if (e && e.ver === ver) { e.last = this.frameNo; return e; }
     const gl = this.gl, w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
     if (!w || !h || w > this.maxTex || h > this.maxTex) return null;
-    this.flush();
+    if (e) this.flush();   // (drawn with its old contents earlier in this frame: draw that first)
     if (!e) { e = { tex: gl.createTexture(), w, h, ver, last: this.frameNo, bytes: w * h * 4 }; this.texs.set(src, e); this.texBytes += e.bytes; }
     e.ver = ver; e.last = this.frameNo;
-    gl.bindTexture(gl.TEXTURE_2D, e.tex);
+    this.bindAt(0, e.tex); gl.activeTexture(gl.TEXTURE0);
     try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); } catch (err) { return null; }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    this.curTex = e.tex;
     return e;
   }
   // free textures that have not been drawn for a while (e.g. ground far behind you)
   sweep() {
     const old = this.frameNo - 900;
-    for (const [src, e] of this.texs) if (e.last < old && src !== lc) { this.gl.deleteTexture(e.tex); this.texBytes -= e.bytes; this.texs.delete(src); }
-    if (this.curTex && ![...this.texs.values()].some(e => e.tex === this.curTex)) this.curTex = null;
+    for (const [src, e] of this.texs) if (e.last < old && src !== lc) { this.dropTex(e.tex); this.texBytes -= e.bytes; this.texs.delete(src); }
   }
   // ---- colours ----
   col(style) {
@@ -13257,8 +13317,8 @@ class GL2D {
   // ---- vertices ----
   v(x, y, u, w, c, a) { // x,y already in device pixels
     if (this.n >= this.MAXV) this.flush();
-    const d = this.data, o = this.n * 8;
-    d[o] = x; d[o + 1] = y; d[o + 2] = u; d[o + 3] = w; d[o + 4] = c[0]; d[o + 5] = c[1]; d[o + 6] = c[2]; d[o + 7] = c[3] * a;
+    const d = this.data, o = this.n * 9;
+    d[o] = x; d[o + 1] = y; d[o + 2] = u; d[o + 3] = w; d[o + 4] = c[0]; d[o + 5] = c[1]; d[o + 6] = c[2]; d[o + 7] = c[3] * a; d[o + 8] = this.mode;
     this.n++;
   }
   tx(x, y) { const m = this.m; return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]; }
@@ -13287,7 +13347,7 @@ class GL2D {
   trisRepeat(src, pts, n, stride, uo) {
     if (this.globalAlpha <= 0) return;
     this.setBlend(); const t = this.texFor(src); if (!t) return;
-    if (!t.rep) { const gl = this.gl; gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); t.rep = true; this.curTex = t.tex; }
+    if (!t.rep) { const gl = this.gl; this.bindAt(0, t.tex); gl.activeTexture(gl.TEXTURE0); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); t.rep = true; }
     this.setTex(t.tex);
     const m = this.m, k = WHITE4, al = this.globalAlpha;
     for (let i = 0; i < n; i++) { const o = i * stride, x = pts[o], y = pts[o + 1]; this.v(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5], pts[o + uo], pts[o + uo + 1], k, al * pts[o + stride - 1]); }
@@ -14085,8 +14145,12 @@ function wtCell(group, key, v) {
   WT.snowC.set(id, out); return out;
 }
 // the snow (or the window light) that belongs to a town picture; a fence piece cuts its own out of its fence's
-function wtOver(spr, group) {
+function wtOver(spr, group) {   // (kept on the picture itself: this is asked for every piece of town, every frame)
   if (!spr || !spr.t || !WT.ready) return null;
+  const k = group === 'snow' ? '_ovS' : '_ovG'; if (spr[k] !== undefined) return spr[k];
+  return (spr[k] = wtOverFind(spr, group));
+}
+function wtOverFind(spr, group) {
   if (spr.cut) {
     const id = group + ':cut:' + spr.cut.key; if (WT.snowC.has(id)) return WT.snowC.get(id);
     const B = propSprite(spr.t, spr.v), S = B && wtOver(B, group); let out = null;
@@ -14129,30 +14193,59 @@ function wtUpdate(map) {
 // ---- the ground: a snow picture made for each ground tile (painted a little at a time), drawn over it
 const WT_SNOWY = t => t === 0 || t === 1 || t === 25 ? 1 : t === 9 ? 0.6 : t === 8 || t === 19 || t === 23 ? 0.64 : t === 33 || t === 16 ? 0.82 : t === 2 || t === 14 || t === 15 || t === 18 || t === 26 || t === 28 ? 0 : 0.9;
 const _wc = [0, 0, 0];
-function wtSnowChunk(ch) {
-  // (painted at half size and drawn doubled: snow is soft, and it keeps the memory and the time down, also on phones)
-  const map = ch.map, W = ch.c.width >> 1, H = ch.c.height >> 1, c = makeCanvas(W, H), x = c.getContext('2d'), img = x.createImageData(W, H), D = img.data;
-  for (let py = 0; py < H; py++) {
-    const sy = ch.oy + py * 2 + 1;
+// The snow lies in its own tiles, straight squares of the picture side by side (WT_TW x WT_TH), so nothing is painted or
+// drawn twice. Painted at half size (it is soft) with a rim of one pixel, so neighbours meet without a line between them.
+const WT_TW = 512, WT_TH = 256;
+// paints tile T, a few milliseconds at a time ('until' the given moment): true when it is done
+function wtSnowTile(map, T, until) {
+  const W = WT_TW / 2 + 2, H = WT_TH / 2 + 2, J = T.J || (T.J = { img: new ImageData(W, H), y: 0, any: false }), D = J.img.data;
+  for (let py = J.y; py < H; py++) {
+    if ((py & 3) === 0 && performance.now() > until) { J.y = py; return false; }
+    const sy = T.oy + py * 2 - 1;
     for (let px = 0; px < W; px++) {
-      const sx = ch.ox + px * 2 + 1, wx = (sx / HW + sy / HH) / 2, wy = (sy / HH - sx / HW) / 2, o = (py * W + px) * 4;
-      if (wx < 0 || wy < 0 || wx >= map.w || wy >= map.h) { D[o + 3] = 0; continue; }
+      const sx = T.ox + px * 2 - 1, wx = (sx / HW + sy / HH) / 2, wy = (sy / HH - sx / HW) / 2;
+      if (wx < 0 || wy < 0 || wx >= map.w || wy >= map.h) continue;
       const u = wx - 0.5, v = wy - 0.5, i = Math.floor(u), j = Math.floor(v);
-      let fu = u - i, fv = v - j; const nn = (ns(NOISE_B, wx * 1.3, wy * 1.3) - 0.5) * 0.6;
-      fu = clamp(fu + nn, 0, 1); fv = clamp(fv + nn, 0, 1); fu = fu * fu * (3 - 2 * fu); fv = fv * fv * (3 - 2 * fv);
-      let a = WT_SNOWY(map.g(i, j)) * (1 - fu) * (1 - fv) + WT_SNOWY(map.g(i + 1, j)) * fu * (1 - fv) + WT_SNOWY(map.g(i, j + 1)) * (1 - fu) * fv + WT_SNOWY(map.g(i + 1, j + 1)) * fu * fv;
-      if (a <= 0.01) { D[o + 3] = 0; continue; }
+      const a00 = WT_SNOWY(map.g(i, j)), a10 = WT_SNOWY(map.g(i + 1, j)), a01 = WT_SNOWY(map.g(i, j + 1)), a11 = WT_SNOWY(map.g(i + 1, j + 1));
+      let a = a00;
+      if (a00 !== a10 || a00 !== a01 || a00 !== a11) {
+        let fu = u - i, fv = v - j; const nn = (ns(NOISE_B, wx * 1.3, wy * 1.3) - 0.5) * 0.6;
+        fu = clamp(fu + nn, 0, 1); fv = clamp(fv + nn, 0, 1); fu = fu * fu * (3 - 2 * fu); fv = fv * fv * (3 - 2 * fv);
+        a = a00 * (1 - fu) * (1 - fv) + a10 * fu * (1 - fv) + a01 * (1 - fu) * fv + a11 * fu * fv;
+      }
+      if (a <= 0.01) continue;
       // drifts and thin places; trodden paths show their stones through in patches
-      const n1 = ns(NOISE_A, wx * 0.35, wy * 0.35), n2 = ns(NOISE_B, wx * 3.1, wy * 3.1);
-      const n3 = ns(NOISE_A, wx * 1.7 + 9.1, wy * 1.7 + 3.3);
+      const n1 = ns(NOISE_A, wx * 0.35, wy * 0.35), n2 = ns(NOISE_B, wx * 3.1, wy * 3.1), n3 = ns(NOISE_A, wx * 1.7 + 9.1, wy * 1.7 + 3.3);
       a *= clamp(0.7 + n1 * 0.5 + (n2 - 0.5) * 0.3 + (n3 - 0.5) * 0.35, 0, 1); if (a < 0.97) a *= clamp((a - 0.22) * 2.4, 0, 1);
+      if (a <= 0.01) continue;
       groundPix(5, wx, wy, _wc);
       // soft drifts: brighter crests, blue-grey hollows, fine grain
-      const sh = 0.84 + n2 * 0.16 + (n1 - 0.5) * 0.18, cold = clamp((0.45 - n3) * 1.6, 0, 0.35);
-      D[o] = (_wc[0] * sh) * (1 - cold) + 150 * cold; D[o + 1] = (_wc[1] * sh) * (1 - cold) + 165 * cold; D[o + 2] = (_wc[2] * sh) * (1 - cold) + 195 * cold; D[o + 3] = Math.round(clamp(a, 0, 1) * 255);
+      const sh = 0.84 + n2 * 0.16 + (n1 - 0.5) * 0.18, cold = clamp((0.45 - n3) * 1.6, 0, 0.35), o = (py * W + px) * 4;
+      D[o] = (_wc[0] * sh) * (1 - cold) + 150 * cold; D[o + 1] = (_wc[1] * sh) * (1 - cold) + 165 * cold; D[o + 2] = (_wc[2] * sh) * (1 - cold) + 195 * cold; a = clamp(a, 0, 1); D[o + 3] = Math.round(a * (2 - a) * 255); // (thick: a second layer over the first)
+      J.any = true;
     }
   }
-  x.putImageData(img, 0, 0); return c;
+  if (J.any) { T.c = makeCanvas(W, H); T.c.getContext('2d').putImageData(J.img, 0, 0); }
+  T.J = null; T.done = performance.now(); return true;
+}
+function wtDrawSnow(map, l, tp, r, b, ms) {
+  if (!WT.tiles || WT.tiles.map !== map) { WT.tiles = new Map(); WT.tiles.map = map; }
+  const now = performance.now(), until = now + ms, x0 = Math.floor(l / WT_TW), x1 = Math.floor(r / WT_TW), y0 = Math.floor(tp / WT_TH), y1 = Math.floor(b / WT_TH), todo = [];
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const k = x + ',' + y; let T = WT.tiles.get(k);
+    if (!T) { T = { ox: x * WT_TW, oy: y * WT_TH, c: null, J: null, done: 0, k }; WT.tiles.set(k, T); }
+    T.last = now;
+    if (!T.done) { todo.push(T); continue; }
+    if (!T.c) continue;
+    ctx.globalAlpha = WT.S * Math.min(1, (now - T.done) / 350); // (a tile that was just painted fades in)
+    ctx.drawImage(T.c, 1, 1, WT_TW / 2, WT_TH / 2, T.ox, T.oy, WT_TW, WT_TH);
+  }
+  ctx.globalAlpha = 1;
+  if (todo.length) { // the middle of the screen first
+    const mx = (l + r - WT_TW) / 2, my = (tp + b - WT_TH) / 2, d = T => Math.abs(T.ox - mx) + Math.abs(T.oy - my) * 2 - (T.J ? 1e6 : 0);
+    todo.sort((a, c) => d(a) - d(c)); for (const T of todo) if (performance.now() > until || !wtSnowTile(map, T, until)) break;
+  }
+  if (WT.tiles.size > 160) for (const [k, T] of WT.tiles) if (now - T.last > 8000) { WT.tiles.delete(k); if (WT.tiles.size <= 120) break; }
 }
 // the winter version of a tile's flat decorations: no flowers or tufts (under the snow), the rest with their snow on
 function wtDecorWinter(d) {
@@ -14187,16 +14280,9 @@ function wtSpots(map) {
   return (WT.spots = { map, pud, men });
 }
 // drawn right after the ground tiles: snow over the ground, the wet streets, puddles, burnt marks where lightning struck
-function wtDrawGround(map, have, l, tp, r, b) {
+function wtDrawGround(map, have, l, tp, r, b, ms) {
   if (!map.hub || !WT.ready) return;
-  if (WT.S > 0) {
-    let budget = 2;
-    for (const ch of have) {
-      if (!ch.sn) { if (budget-- <= 0) continue; ch.sn = wtSnowChunk(ch); }
-      ctx.globalAlpha = WT.S; ctx.drawImage(ch.sn, ch.ox, ch.oy, ch.c.width, ch.c.height);
-    }
-    ctx.globalAlpha = 1;
-  }
+  if (WT.S > 0) wtDrawSnow(map, l, tp, r, b, ms || 4);
   if (WT.Wt > 0.01) {
     ctx.globalAlpha = 0.2 * WT.Wt * (1 - WT.S); ctx.fillStyle = '#06080c'; ctx.fillRect(l - 40, tp - 40, r - l + 80, b - tp + 80); ctx.globalAlpha = 1;
     const a = Math.min(1, WT.Wt * 1.4) * (1 - WT.S);
@@ -19141,6 +19227,14 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 // (Grimpyre 2.0 keeps its own log: only what changed in 2.0, not Grimpyre's history)
 const PATCH_NOTES = [
+  {
+    id: 'g2-2026-12-26', date: '26 December 2026', title: 'Smoother play',
+    items: [
+      'The game runs a good deal smoother at high graphics settings, most of all in Pyrehold when it snows and while you are walking.',
+      'Rain and snow look the same however far you zoom, and everyone sees the same weather at the same time.',
+      'The name of the Delvers\' Descent now stands above its archway, and you can click the archway itself to go down.',
+    ],
+  },
   {
     id: 'g2-2026-12-25-4', date: '25 December 2026', title: 'Winter comes to Pyrehold',
     items: [
