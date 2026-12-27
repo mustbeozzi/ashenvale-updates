@@ -12995,6 +12995,19 @@ function wxLoad() {
   Promise.all([fetch('spr/weather.json?v=1').then(r => r.json()), loadImg('spr/weather.webp?v=1')]).then(([j, im]) => { WX.props = j.props; WX.img = im; WX.ready = true; }).catch(e => console.warn('weather art', e));
   for (const t of ['fog', 'mist', 'cloud', 'sand']) loadImg('spr/wx_' + t + '.webp?v=1').then(im => { WX.tex[t] = im; }).catch(() => { });
 }
+// Snowflakes: the Blender flakes made small and soft, once, in a few sizes. (Drawn at their full size they looked like
+// snowballs hanging in the air.)
+function wxFlakes() {
+  if (WX.flakes) return WX.flakes; const L = WX.props && WX.props.snow; if (!L || !L.length || !WX.img) return null;
+  const out = [], S = 32;
+  for (let i = 0; i < 4; i++) for (const soft of [0, 1]) {
+    const e = L[i % L.length], k = (S * (soft ? 0.5 : 0.62)) / Math.max(e[2], e[3]), w = e[2] * k, h = e[3] * k, one = makeCanvas(S, S), x1 = one.getContext('2d'), c = makeCanvas(S, S), x = c.getContext('2d');
+    x1.imageSmoothingQuality = 'high'; x1.drawImage(WX.img, e[0], e[1], e[2], e[3], (S - w) / 2, (S - h) / 2, w, h);
+    const R = soft ? 5 : 2.5, n = soft ? 24 : 12; x.globalAlpha = soft ? 0.12 : 0.22; for (let j = 0; j < n; j++) { const a = j * 2.4, r = R * Math.sqrt(j / n); x.drawImage(one, Math.cos(a) * r, Math.sin(a) * r); } // (softened by hand: a canvas blur is missing on some phones)
+    out.push(c);
+  }
+  return (WX.flakes = out);
+}
 // a texture recoloured (fog that is violet in the Rift, smoky red in a firestorm): made once, kept
 function wxTinted(t, col) {
   const key = t + col; if (WX.tint[key]) return WX.tint[key]; const im = WX.tex[t]; if (!im) return null;
@@ -13016,7 +13029,7 @@ function wxSpawn(kind, l, tp, r, b, fresh) {
   const P = { kind, x: l + Math.random() * (r - l), y: tp + Math.random() * (b - tp + 200), h: 0, vx: 0, vh: 0, age: 0, life: 99, v: (Math.random() * 4) | 0, s: 0.7 + Math.random() * 0.6, ph: Math.random() * 6.28 };
   const w = WX.v.wind || 0;
   if (kind === 'rain') { P.h = fresh ? Math.random() * 520 : 420 + Math.random() * 160; P.vh = -(850 + Math.random() * 250); P.vx = -60 - 160 * w; P.v = (Math.random() * 3) | 0; }
-  else if (kind === 'snow') { const bz = WX.v.blizz || 0; P.h = fresh ? Math.random() * 420 : 340 + Math.random() * 140; P.vh = -(38 + Math.random() * 34) * (1 + bz * 1.6); P.vx = -(18 + 40 * w + 260 * bz) * (0.7 + Math.random() * 0.6); P.life = 30; }
+  else if (kind === 'snow') { const bz = WX.v.blizz || 0; P.h = fresh ? Math.random() * 420 : 340 + Math.random() * 140; const d = P.d = Math.pow(Math.random(), 1.8); P.vh = -(46 + 52 * d + Math.random() * 14) * (1 + bz * 1.3); P.vx = -(16 + 34 * w + 260 * bz) * (0.6 + 0.5 * d + Math.random() * 0.25); P.life = 30; P.v = (Math.random() * 4) | 0; } // (d: far, small and slow, to near, bigger and faster; most are far)
   else if (kind === 'ash') { P.h = fresh ? Math.random() * 380 : 320 + Math.random() * 120; P.vh = -(22 + Math.random() * 22); P.vx = -(10 + Math.random() * 30); P.life = 30; }
   else if (kind === 'ember') { P.h = Math.random() * 20; P.vh = 35 + Math.random() * 70; P.vx = (Math.random() - 0.5) * 40; P.life = 2.5 + Math.random() * 3.5; P.v = (Math.random() * 2) | 0; }
   else if (kind === 'mote') { P.h = 10 + Math.random() * 160; P.vh = (Math.random() - 0.5) * 16; P.vx = (Math.random() - 0.5) * 24; P.life = 5 + Math.random() * 6; }
@@ -13024,7 +13037,7 @@ function wxSpawn(kind, l, tp, r, b, fresh) {
   if (fresh && P.life < 30) P.age = Math.random() * P.life;
   return P;
 }
-const WX_RATE = { rain: 520, snow: 380, ash: 260, ember: 110, mote: 130, sand: 220 };
+const WX_RATE = { rain: 520, snow: 2000, ash: 260, ember: 110, mote: 130, sand: 220 };
 function drawWeather(map, W, H, t) {
   const now = performance.now(), dt = Math.min(0.1, WX.last ? (now - WX.last) / 1000 : 0.016); WX.last = now;
   if (!wxOutdoor(map)) { WX.parts.length = 0; WX.v = {}; WX.flash = 0; return; }
@@ -13040,7 +13053,7 @@ function drawWeather(map, W, H, t) {
   wxLayer(WX.tex.cloud, (v.cloud || 0) * 0.32, 2.2, -t * 9, -t * 4, W, H);
   // ---- falling things
   const q = Math.max(0.6, GFX.parts / 600), area = (r - l) * (b - tp) / (1400 * 800);   // (q: rain and snow stay plentiful on lower graphics settings too)
-  const want = {}; for (const k in WX_RATE) want[k] = Math.round((v[k] || 0) * WX_RATE[k] * q * Math.min(1.6, area) * (k === 'snow' ? 1 + 1.2 * (v.blizz || 0) : 1)); // (a blizzard: twice the snow)
+  const want = {}; for (const k in WX_RATE) want[k] = Math.round((v[k] || 0) * WX_RATE[k] * q * Math.min(1.6, area) * (k === 'snow' ? 1 - 0.2 * (v.blizz || 0) : 1)); // (a blizzard asks for twice the snow of a snowfall already)
   const have = {}; for (const P of WX.parts) have[P.kind] = (have[P.kind] || 0) + 1;
   for (const k in want) { let n = (have[k] || 0); const fresh = n === 0; let add = Math.min(want[k] - n, fresh ? want[k] : Math.ceil(want[k] * dt * 1.5) + 1); while (add-- > 0) WX.parts.push(wxSpawn(k, l, tp, r, b, fresh)); }
   if (!WX.ready) { WX.parts.length = 0; return; }
@@ -13051,7 +13064,7 @@ function drawWeather(map, W, H, t) {
     count[P.kind] = (count[P.kind] || 0) + 1;
     const over = count[P.kind] > (want[P.kind] === undefined ? 99 : want[P.kind]);
     if (P.kind === 'rain' && P.h <= 0) { if (Math.random() < 0.35 && !over) keep.push({ kind: 'splash', x: P.x, y: P.y, h: 0, vx: 0, vh: 0, age: 0, life: 0.28, v: 0, s: 0.6 + Math.random() * 0.5 }); if (!over) keep.push(wxSpawn('rain', l, tp, r, b, false)); continue; }
-    if ((P.kind === 'snow' || P.kind === 'ash') && P.h <= 0) { if (P.life > 2) { P.life = P.age + 1.2; P.vh = 0; P.vx = 0; P.h = 0; } }
+    if ((P.kind === 'snow' || P.kind === 'ash') && P.h <= 0) { if (!P.down) { P.down = true; P.life = P.age + (P.kind === 'snow' ? 0.3 : 1.2); P.vh = 0; P.vx = 0; P.h = 0; } } // (snow melts into the ground at once)
     if (P.age > P.life || P.x < l - 200 || P.x > r + 260 || P.y < tp - 100 || P.y > b + 300) { if (!over && P.kind !== 'splash') keep.push(wxSpawn(P.kind, l, tp, r, b, false)); continue; }
     if (over && P.kind !== 'splash' && Math.random() < dt * 2) continue;
     keep.push(P);
@@ -13063,7 +13076,11 @@ function drawWeather(map, W, H, t) {
     let e, a = 1, sc = P.s * 0.5 * z, add = false;
     if (P.kind === 'rain') { e = wxSprite('rain', P.v); a = 0.5; sc = 0.5 * z; }
     else if (P.kind === 'splash') { e = wxSprite('splash', Math.min(5, Math.floor(P.age / P.life * 6))); a = 0.55; sc = 0.5 * z * P.s; }
-    else if (P.kind === 'snow') { e = wxSprite('snow', P.v); P.x += Math.sin(P.ph * 1.6 + P.v) * 12 * dt; a = P.h <= 0 ? Math.max(0, 1 - (P.age - (P.life - 1.2)) / 1.2) : 0.95; sc = P.s * 0.42 * z; }
+    else if (P.kind === 'snow') {
+      const F = wxFlakes(), d = P.d || 0; if (!F) continue; if (!P.down) P.x += (Math.sin(P.ph * 1.5 + P.v * 1.7) * 9 + Math.sin(P.ph * 3.1 + P.s * 9) * 4) * dt;
+      const px = 8 + 8.5 * d * P.s; ctx.globalAlpha = (P.down ? Math.max(0, (P.life - P.age) / 0.3) : 1) * (0.78 + 0.2 * d); ctx.globalCompositeOperation = 'source-over';
+      ctx.drawImage(F[P.v * 2 + (d > 0.55 ? 1 : 0)], sx - px / 2, sy - px / 2, px, px); continue;
+    }
     else if (P.kind === 'ash') { e = wxSprite('ash', P.v); P.x += Math.sin(P.ph * 1.1 + P.v) * 10 * dt; a = P.h <= 0 ? Math.max(0, 1 - (P.age - (P.life - 1.2)) / 1.2) : 0.9; sc = P.s * 0.6 * z; }
     else if (P.kind === 'ember') { e = wxSprite('ember', P.v); const k = P.age / P.life; a = Math.sin(Math.PI * Math.min(1, k)) * (0.75 + 0.25 * Math.sin(P.ph * 14)); P.vx += (Math.random() - 0.5) * 60 * dt; sc = P.s * 0.6 * z; add = true; }
     else if (P.kind === 'mote') { e = wxSprite('mote', 0); const k = P.age / P.life; a = Math.sin(Math.PI * Math.min(1, k)) * (0.6 + 0.4 * Math.sin(P.ph * 3)); sc = P.s * 0.6 * z; add = true; }
@@ -18218,6 +18235,12 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 // (Grimpyre 2.0 keeps its own log: only what changed in 2.0, not Grimpyre's history)
 const PATCH_NOTES = [
+  {
+    id: 'g2-2026-12-27-5', date: '27 December 2026', title: 'Better snowfall',
+    items: [
+      'Falling snow looks like snow: many small, soft flakes, instead of a few big lumps hanging in the air.',
+    ],
+  },
   {
     id: 'g2-2026-12-27-4', date: '27 December 2026', title: 'Chat on the phone, Party Finder, Gear Guide',
     items: [
