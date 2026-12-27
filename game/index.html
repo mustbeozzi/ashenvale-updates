@@ -11031,7 +11031,8 @@ function buildZoo(map, reserved) {
 let cv, ctx, lc, lctx, vign;
 const SQ2 = Math.SQRT2;
 // VW/VH: viewport in CSS pixels (all game drawing uses these); RS: render scale (canvas pixels per CSS pixel)
-let VW = 1, VH = 1, RS = 1, LD = 2;
+const TEXT_MIN = 0.85; // (names over heads never get blurrier than this, however low the world's sharpness)
+let VW = 1, VH = 1, RS = 1, LD = 2, ORS = 1; // (ORS: the same for the names and numbers over the world, which stay sharp)
 // graphics quality, derived from Settings → Graphics
 const GFX = { preset: 'high', shadows: true, light: 2, parts: 600 };
 const GFX_PRESETS = {
@@ -11047,11 +11048,11 @@ function applyGfx() {
   GFX.light = P.light;
   GFX.parts = SETTINGS.particles === 'low' ? 120 : SETTINGS.particles === 'medium' ? 320 : SETTINGS.particles === 'high' ? 600 : P.parts;
   const rs = SETTINGS.rscale && SETTINGS.rscale !== 'auto' ? +SETTINGS.rscale : P.rs;
-  RS = clamp(rs || 1, 0.4, 1);
+  const base = clamp(rs || 1, 0.4, 1); RS = clamp(base * (typeof PACE !== 'undefined' ? PACE.scale() : 1), 0.4, 1); ORS = Math.max(base, TEXT_MIN);
   if (cv) resize();
 }
 // WCTX draws the world (WebGL when available), OVX draws text/labels on a transparent canvas on top
-let GLX = null, WCTX = null, OVX = null, ovl = null;
+let GLX = null, WCTX = null, OVX = null, ovl = null, OVT = null; // (OVT: without a graphics card the names get their own layer only while the world is painted less sharp)
 // Is WebGL drawn by the processor instead of a graphics card (old/blocked drivers on many laptops)? Then the plain
 // Canvas renderer is more than twice as fast, so 'Auto' picks it.
 function softwareGL() {
@@ -11074,9 +11075,10 @@ function initRender() {
   if (GFX.renderer === 'webgl') { try { GLX = new GL2D(cv); } catch (e) { GLX = null; console.warn('WebGL unavailable, using Canvas 2D', e); } }
   if (GLX) {
     WCTX = GLX; OVX = ovl.getContext('2d');
+    try { const g = GLX.gl, e = g.getExtension('WEBGL_debug_renderer_info'); GFX.card = String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : '').replace(/^ANGLE \((?:[^,]*, )?/, '').replace(/ Direct3D.*$| \(0x.*$|, D3D.*$|\)$/g, '').slice(0, 60); } catch (e) { }
     cv.addEventListener('webglcontextlost', e => e.preventDefault());
     cv.addEventListener('webglcontextrestored', () => { try { GLX = WCTX = new GL2D(cv); } catch (e) { } });
-  } else { WCTX = OVX = cv.getContext('2d', { alpha: false }); ovl.style.display = 'none'; }
+  } else { WCTX = OVX = cv.getContext('2d', { alpha: false }); OVT = ovl.getContext('2d'); }
   ctx = WCTX;
   lc = makeCanvas(10, 10); lctx = lc.getContext('2d');
   applyGfx(); window.addEventListener('resize', resize);
@@ -11085,7 +11087,8 @@ function resize() {
   VW = window.innerWidth; VH = window.innerHeight;
   cv.width = Math.max(1, Math.round(VW * RS)); cv.height = Math.max(1, Math.round(VH * RS));
   cv.style.width = VW + 'px'; cv.style.height = VH + 'px';
-  if (ovl && GLX) { ovl.width = cv.width; ovl.height = cv.height; ovl.style.width = VW + 'px'; ovl.style.height = VH + 'px'; }
+  if (ovl && !GLX) { const own = RS < TEXT_MIN; OVX = own ? OVT : WCTX; ovl.style.display = own ? '' : 'none'; }
+  if (ovl && OVX !== WCTX) { ovl.width = Math.max(1, Math.round(VW * ORS)); ovl.height = Math.max(1, Math.round(VH * ORS)); ovl.style.width = VW + 'px'; ovl.style.height = VH + 'px'; }
   // the light map is soft, so it is kept small: CSS pixels per light-map pixel (bigger = cheaper)
   LD = (GFX.light === 0 ? 6 : GFX.light === 1 ? 4 : 3) / RS;
   lc.width = Math.ceil(VW / LD); lc.height = Math.ceil(VH / LD);
@@ -11094,7 +11097,7 @@ function resize() {
   const v = vign.getContext('2d'), g = v.createRadialGradient(vw / 2, vh / 2, Math.min(vw, vh) * 0.35, vw / 2, vh / 2, Math.max(vw, vh) * 0.75);
   g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.7)');
   v.fillStyle = g; v.fillRect(0, 0, vw, vh);
-  if (OVX) { OVX.imageSmoothingEnabled = true; OVX.imageSmoothingQuality = GFX.light >= 2 ? 'high' : 'low'; }
+  for (const x of new Set([OVX, GLX ? null : WCTX])) if (x) { x.imageSmoothingEnabled = true; x.imageSmoothingQuality = GFX.light >= 2 ? 'high' : 'low'; }
 }
 function isoEllipse(c, x, y, r, fill, stroke, lw = 2) {
   const s = toScreen(x, y);
@@ -11104,6 +11107,37 @@ function isoEllipse(c, x, y, r, fill, stroke, lw = 2) {
 }
 function w2s(x, y, z = 0) { const s = toScreen(x, y); return { x: s.x * G.zoom - G.cam.x, y: (s.y - z) * G.zoom - G.cam.y }; }
 
+// Without a graphics card the ground is the most expensive part of the picture, and it hardly changes: the painted ground
+// is kept, slides along while you walk, and only the new edge is painted. (Two canvases, turn about: one is copied into the other.)
+const KEPTG = { ok: false, a: null, b: null, x: 0, y: 0, key: '', map: null, had: new Map() };
+function keptGround(map, have, z) {
+  const w = cv.width, h = cv.height, K = KEPTG, gx = Math.round(G.cam.x * RS), gy = Math.round(G.cam.y * RS), key = z + '|' + RS + '|' + w + '|' + h + '|' + ctx.imageSmoothingQuality;
+  if (!K.a || K.a.width !== w || K.a.height !== h) { for (const n of ['a', 'b']) { K[n] = makeCanvas(w, h); K[n]._x = K[n].getContext('2d', { alpha: false }); } K.ok = false; }
+  const at = ch => Math.round(ch.ox) + ',' + Math.round(ch.oy);
+  let all = !K.ok || K.map !== map || K.key !== key; const dx = gx - K.x, dy = gy - K.y;
+  if (Math.abs(dx) > w * 0.6 || Math.abs(dy) > h * 0.6) all = true;
+  if (!all) for (const ch of have) { const o = K.had.get(at(ch)); if (o !== ch.c && (o || !dx && !dy || !K.edge(ch, z, gx, gy, dx, dy, w, h))) { all = true; break; } } // (a piece of ground came in or was repainted)
+  const paint = (x, rx, ry, rw, rh) => { // (one rectangle of it, in dots)
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.beginPath(); x.rect(rx, ry, rw, rh); x.clip(); x.fillStyle = '#050506'; x.fillRect(rx, ry, rw, rh);
+    x.setTransform(z * RS, 0, 0, z * RS, -gx, -gy); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = ctx.imageSmoothingQuality;
+    const k = z * RS; for (const ch of have) { const X = ch.ox * k - gx, Y = ch.oy * k - gy; if (X < rx + rw && Y < ry + rh && X + CHUNK * TW * k > rx && Y + CHUNK * TH * k > ry) x.drawImage(ch.c, ch.ox, ch.oy); }
+    x.restore();
+  };
+  if (all) paint(K.a._x, 0, 0, w, h);
+  else if (dx || dy) {
+    const n = K.b; K.b = K.a; K.a = n; n._x.setTransform(1, 0, 0, 1, 0, 0); n._x.drawImage(K.b, -dx, -dy);
+    if (dx) paint(n._x, dx > 0 ? w - dx : 0, 0, Math.abs(dx), h);
+    if (dy) paint(n._x, 0, dy > 0 ? h - dy : 0, w, Math.abs(dy));
+  }
+  if (all || dx || dy) { K.had.clear(); for (const ch of have) K.had.set(at(ch), ch.c); }
+  K.ok = true; K.map = map; K.key = key; K.x = gx; K.y = gy;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(K.a, 0, 0); ctx.restore();
+}
+// is this piece of ground seen only in the new edge (it just came into view)?
+KEPTG.edge = (ch, z, gx, gy, dx, dy, w, h) => {
+  const k = z * RS, x0 = Math.max(0, ch.ox * k - gx), y0 = Math.max(0, ch.oy * k - gy), x1 = Math.min(w, (ch.ox + CHUNK * TW) * k - gx), y1 = Math.min(h, (ch.oy + CHUNK * TH) * k - gy);
+  return dx > 0 && x0 >= w - dx || dx < 0 && x1 <= -dx || dy > 0 && y0 >= h - dy || dy < 0 && y1 <= -dy;
+};
 const DRAW = [], VISD = [];
 let BAKED_TICK = 0;
 // blurred stand-in for ground tiles that are not painted yet: the map's colours, one pixel per tile, laid out in iso view
@@ -11119,10 +11153,11 @@ function render() {
   ctx = WCTX;
   if (GLX) GLX.begin(5 / 255, 5 / 255, 6 / 255);
   ctx.setTransform(RS, 0, 0, RS, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  ctx.fillStyle = '#050506'; ctx.fillRect(0, 0, W, H);
+  if (!GLX) { ctx.fillStyle = '#050506'; ctx.fillRect(0, 0, W, H); } // (the graphics card starts with it)
   const ps = toScreen(p.x, p.y);
   const csh = G.mode === 'title' && G.camShift ? G.camShift : null;
   G.cam = { x: Math.round(ps.x * z - W / 2 - (csh ? csh.x : 0)), y: Math.round((ps.y - 24) * z - H / 2 - (csh ? csh.y : 0)) };
+  if (!GLX) { G.cam.x = Math.round(G.cam.x * RS) / RS; G.cam.y = Math.round(G.cam.y * RS) / RS; } // (whole dots, so the kept ground below can slide along)
   ctx.setTransform(z * RS, 0, 0, z * RS, -G.cam.x * RS, -G.cam.y * RS);
   const l = G.cam.x / z, tp = G.cam.y / z, r = (G.cam.x + W) / z, b = (G.cam.y + H) / z;
   const cs = [toWorld(l, tp), toWorld(r, tp), toWorld(l, b), toWorld(r, b)];
@@ -11149,13 +11184,14 @@ function render() {
   // the next frames. A big jump (teleport, recall, entering a map) paints everything on screen at once.
   const missOn = pend.filter(e => e[3]);
   if (missOn.length) drawGroundBackdrop(map);   // underneath: painted tiles cover it
-  for (const ch of have) ctx.drawImage(ch.c, ch.ox, ch.oy);
+  const ground = ch => { if (GLX && GTEX) GLX.drawDiamond(ch.c, ch.ox, ch.oy, CHUNK * TW, CHUNK * TH, 5); else ctx.drawImage(ch.c, ch.ox, ch.oy); };
+  if (GLX || missOn.length) { KEPTG.ok = false; for (const ch of have) ground(ch); } else keptGround(map, have, z);
   const jump = first || missOn.length > nVis * 0.5, t0 = performance.now(), msMax = jump ? 1500 : missOn.length ? 5 : 2; // (nothing missing on screen: only a little work ahead per frame)
   const left = () => msMax - (performance.now() - t0);
   for (const [cx, cy, , onScr] of pend) {
     if (left() <= 0 || (!onScr && budget-- <= 0)) continue;
     const ch = getChunk(map, cx, cy, jump && onScr ? true : Math.max(0.5, left())); if (!ch) continue;
-    ctx.drawImage(ch.c, ch.ox, ch.oy); if (ch.d) VISD.push(ch.d); if (onScr) have.push(ch); }
+    ground(ch); if (ch.d) VISD.push(ch.d); if (onScr) have.push(ch); }
   // moving water: glints, swells and foam (07w_water.js)
   drawWaterFx(map, cx0, cx1, cy0, cy1, l, tp, r, b, t);
   wtUpdate(map); wtDrawGround(map, have, l, tp, r, b, jump ? 400 : 4, jump); // (Pyrehold's snow, wet streets, puddles, lightning marks: 07yw_winter.js)
@@ -11164,9 +11200,10 @@ function render() {
   // ground clutter layers, back to front
   VISD.sort((a, b2) => (a.k !== undefined ? a.k : a.oy) - (b2.k !== undefined ? b2.k : b2.oy));
   let wdb = 1; // (snowed-over versions: one new one per frame)
+  const clutter = (d, c, k) => { if (GLX) GLX.drawCells(c, d.ox, d.oy, d[k] || (d[k] = filledCells(c))); else ctx.drawImage(c, d.ox, d.oy); };
   for (const d of VISD) {
-    if (WT.S > 0 && map.hub && d.it && WT.ready) { if (!d.w && (jump || wdb-- > 0)) d.w = wtDecorWinter(d); if (!d.w) { ctx.drawImage(d.c, d.ox, d.oy); continue; } if (WT.S < 1) { ctx.globalAlpha = 1 - WT.S; ctx.drawImage(d.c, d.ox, d.oy); } ctx.globalAlpha = WT.S; ctx.drawImage(d.w, d.ox, d.oy); ctx.globalAlpha = 1; }
-    else ctx.drawImage(d.c, d.ox, d.oy);
+    if (WT.S > 0 && map.hub && d.it && WT.ready) { if (!d.w && (jump || wdb-- > 0)) d.w = wtDecorWinter(d); if (!d.w) { clutter(d, d.c, 'cc'); continue; } if (WT.S < 1) { ctx.globalAlpha = 1 - WT.S; clutter(d, d.c, 'cc'); } ctx.globalAlpha = WT.S; clutter(d, d.w, 'wc'); ctx.globalAlpha = 1; }
+    else clutter(d, d.c, 'cc');
   }
   VISD.length = 0;
   // ---- ground decals
@@ -11275,7 +11312,8 @@ function render() {
   drawWeatherTop(map, W, H, t); // (a lightning flash lights up everything)
   wtDrawGlow(map, W, H); // (windows lit at night: 07yw_winter.js)
   // ---- overlay (text and labels: always Canvas 2D)
-  if (GLX) { GLX.end(); ctx = OVX; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, ovl.width, ovl.height); ctx.setTransform(RS, 0, 0, RS, 0, 0); }
+  if (GLX) GLX.end();
+  if (OVX !== WCTX) { ctx = OVX; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, ovl.width, ovl.height); ctx.setTransform(ORS, 0, 0, ORS, 0, 0); }
   drawOverlay();
   ctx = WCTX;
   if (!jump && !missOn.length) warmPlaces(map); // (nothing left to paint here: the travel places get ready, 07r_ready.js)
@@ -11342,7 +11380,7 @@ function drawProp(pr, pss, p) {
   if (fst) { // Pyrehold's fountain (Blender): the stone, then its running water, 16 frames a second
     ctx.drawImage(fst.c, s.x - fst.ax, s.y - fst.ay);
     const fw = propSprite('fountainfx', Math.floor(G.time * 16) % 16); if (fw) ctx.drawImage(fw.c, s.x - fw.ax, s.y - fw.ay);
-  } else if (!spr.anim) { ctx.drawImage(spr.c, s.x - spr.ax, s.y - spr.ay); wtDrawPropOver(spr, s.x - spr.ax, s.y - spr.ay, alpha); }   // (an animated prop draws its own frame; snow and lit windows: 07yw_winter.js)
+  } else if (!spr.anim) { drawParts(spr.c, s.x - spr.ax, s.y - spr.ay); wtDrawPropOver(spr, s.x - spr.ax, s.y - spr.ay, alpha); }   // (an animated prop draws its own frame; snow and lit windows: 07yw_winter.js)
   if (alpha < 1) ctx.globalAlpha = 1;
   if (pr._owl) drawPerchedOwl(pr, s, spr); // (an owl up in this tree at night: 07z_wildlife.js)
   if (pr.falls) drawTownFalls(pr, s, alpha);
@@ -11761,23 +11799,26 @@ function drawLighting(map, z, W, H, t) {
   if (tintC) { L.fillStyle = `rgba(${tintC[0]},${tintC[1]},${tintC[2]},${tintC[3]})`; L.fillRect(0, 0, lw, lh); }
   if (wl) for (const c of wl.tints) { L.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},${c[3]})`; L.fillRect(0, 0, lw, lh); }
   L.drawImage(vign, 0, 0, lw, lh);
-  if (L === GLX) { GLX.endTarget(); ctx.drawTarget(0, 0, W, H); } else ctx.drawImage(lc, 0, 0, W, H);
-  // your own light: a soft warm glow round your character, added on top (so you always stand in light, in town and in
-  // every dungeon, whatever the graphics settings, and even where the light map cannot cut its holes)
-  { const s = w2s(P_.x, P_.y, 20), rr2 = (dungeon ? 6.5 : 5.5) * HW * z * 0.8;
-    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (dungeon ? 0.17 : 0.1) + 0.06 * nt + (LIGHT_OK ? 0 : 0.08);
-    ctx.drawImage(lightSprite('#ffd9a8'), s.x - rr2, s.y - rr2, rr2 * 2, rr2 * 2);
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
-  // colored glows (medium/high quality)
-  if (GFX.light === 0) return;
-  ctx.globalCompositeOperation = 'lighter';
-  for (const L0 of lights) {
-    const s = w2s(L0.x, L0.y, 16), rr2 = L0.r * HW * z * 0.8;
-    if (s.x < -rr2 || s.y < -rr2 || s.x > W + rr2 || s.y > H + rr2) continue;
-    ctx.globalAlpha = Math.min(0.5, (L0.soft ? 0.05 : (L0.fire ? 0.16 + Math.sin(t * 9 + L0.y) * 0.03 : 0.12)) * (wl ? wl.glow : 1));
-    ctx.drawImage(lightSprite(L0.col), s.x - rr2, s.y - rr2, rr2 * 2, rr2 * 2);
-  }
-  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  wxSoft(L, lw, lh); // (fog, mist and the shadows of clouds lie under the light: 07y_weather.js)
+  const glows = (c, k) => { // (c: what they are drawn on, k: how much smaller that is)
+    c.globalCompositeOperation = 'lighter';
+    // your own light: a soft warm glow round your character, added on top (so you always stand in light, in town and in
+    // every dungeon, whatever the graphics settings, and even where the light map cannot cut its holes)
+    { const s = w2s(P_.x, P_.y, 20), rr2 = (dungeon ? 6.5 : 5.5) * HW * z * 0.8;
+      c.globalAlpha = (dungeon ? 0.17 : 0.1) + 0.06 * nt + (LIGHT_OK ? 0 : 0.08);
+      c.drawImage(lightSprite('#ffd9a8'), (s.x - rr2) / k, (s.y - rr2) / k, rr2 * 2 / k, rr2 * 2 / k); }
+    // colored glows (medium/high quality)
+    if (GFX.light > 0) for (const L0 of lights) {
+      const s = w2s(L0.x, L0.y, 16), rr2 = L0.r * HW * z * 0.8;
+      if (s.x < -rr2 || s.y < -rr2 || s.x > W + rr2 || s.y > H + rr2) continue;
+      c.globalAlpha = Math.min(0.5, (L0.soft ? 0.05 : (L0.fire ? 0.16 + Math.sin(t * 9 + L0.y) * 0.03 : 0.12)) * (wl ? wl.glow : 1));
+      c.drawImage(lightSprite(L0.col), (s.x - rr2) / k, (s.y - rr2) / k, rr2 * 2 / k, rr2 * 2 / k);
+    }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+  };
+  // (on the card the glows go into the small light map too: they are soft, and there they cost a ninth. The 2D canvas cannot
+  // hold added light in a see-through picture, so there they are drawn over the scene)
+  if (L === GLX) { glows(GLX, LD); GLX.endTarget(); ctx.drawTarget(0, 0, W, H); } else { ctx.drawImage(lc, 0, 0, W, H); glows(ctx, 1); }
 }
 function drawOverlay() {
   if (G.mode === 'title') return; // the menu draws its own labels
@@ -12168,21 +12209,27 @@ class GL2D {
     this.gl = gl; this.canvas = canvas;
     this.maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE);
     const NU = this.NU = Math.max(1, Math.min(16, gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS) || 8));
-    const pick = (a, b) => b - a === 1 ? `k=texture2D(s[${a}],vt);` : `if(u<${((a + b) >> 1) - 0.5}){${pick(a, (a + b) >> 1)}}else{${pick((a + b) >> 1, b)}}`;
-    const vs = `attribute vec2 p;attribute vec2 t;attribute vec4 c;attribute float q;uniform vec2 r;varying vec2 vt;varying vec4 vc;varying float vm;
-      void main(){vt=t;vc=c;vm=q;gl_Position=vec4(p.x/r.x*2.0-1.0,1.0-p.y/r.y*2.0,0.0,1.0);}`;
-    const fs = `precision mediump float;varying vec2 vt;varying vec4 vc;varying float vm;uniform sampler2D s[${NU}];
-      void main(){float u=floor(vm+0.5),f=floor(u/16.0);u-=f*16.0;vec4 k;${pick(0, NU)}
-        if(f>1.5){gl_FragColor=k*vc.a;}else{k*=vc;gl_FragColor=vec4(k.rgb*k.a,f>0.5?0.0:k.a);}}`;
+    // One drawing program for one image, one for up to 4 and one for up to 16. (On many laptops a program that can choose
+    // between 16 images reads all 16 of them for every dot it paints. Nearly everything big on the screen (ground, snow, fog,
+    // light, houses) is one image, so it is painted by the small program: the same picture, for a fraction of the work.)
     const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
-    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link');
-    gl.useProgram(pr); this.pr = pr;
-    this.uRes = gl.getUniformLocation(pr, 'r');
-    gl.uniform1iv(gl.getUniformLocation(pr, 's'), Int32Array.from({ length: NU }, (_, k) => k));
+    const vs = sh(gl.VERTEX_SHADER, `attribute vec2 p;attribute vec2 t;attribute vec4 c;attribute float q;uniform vec2 r;varying vec2 vt;varying vec4 vc;varying float vm;
+      void main(){vt=t;vc=c;vm=q;gl_Position=vec4(p.x/r.x*2.0-1.0,1.0-p.y/r.y*2.0,0.0,1.0);}`);
+    const prog = n => {
+      const pick = (a, b) => b - a === 1 ? `k=texture2D(s[${a}],vt);` : `if(u<${((a + b) >> 1) - 0.5}){${pick(a, (a + b) >> 1)}}else{${pick((a + b) >> 1, b)}}`;
+      const fs = `precision mediump float;varying vec2 vt;varying vec4 vc;varying float vm;uniform sampler2D s[${n}];
+      void main(){float u=floor(vm+0.5),f=floor(u/16.0);u-=f*16.0;vec4 k;${pick(0, n)}
+        if(f>1.5){gl_FragColor=k*vc.a;}else{k*=vc;gl_FragColor=vec4(k.rgb*k.a,f>0.5?0.0:k.a);}}`;
+      const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, fs));
+      ['p', 't', 'c', 'q'].forEach((k, i) => gl.bindAttribLocation(pr, i, k)); gl.linkProgram(pr);
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error('link');
+      gl.useProgram(pr); gl.uniform1iv(gl.getUniformLocation(pr, 's'), Int32Array.from({ length: n }, (_, k) => k));
+      return { pr, n, uRes: gl.getUniformLocation(pr, 'r'), w: 0, h: 0 };
+    };
+    this.progs = [1, 4, NU].filter((n, i, L) => n <= NU && L.indexOf(n) === i).sort((a, b) => a - b).map(prog); this.cp = null; this.rw = this.rh = 1;
     this.MAXV = 6 * 24000; this.data = new Float32Array(this.MAXV * 9); this.n = 0;
     this.buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.buf);
-    const ap = gl.getAttribLocation(pr, 'p'), at = gl.getAttribLocation(pr, 't'), ac = gl.getAttribLocation(pr, 'c'), aq = gl.getAttribLocation(pr, 'q');
+    const ap = 0, at = 1, ac = 2, aq = 3;
     gl.enableVertexAttribArray(ap); gl.vertexAttribPointer(ap, 2, gl.FLOAT, false, 36, 0);
     gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 36, 8);
     gl.enableVertexAttribArray(ac); gl.vertexAttribPointer(ac, 4, gl.FLOAT, false, 36, 16);
@@ -12196,7 +12243,7 @@ class GL2D {
     this.texs = new Map(); this.texBytes = 0; this.frameNo = 0;
     this.bound = [];                                       // which image each of the card's places holds now
     for (let k = NU - 1; k >= 0; k--) this.bindAt(k, this.white);
-    this.batches = []; this.bid = 0; this.curTex = null; this.curBlend = 'n'; this.mode = 0; this.add = 0; this.rt = null; this.calls = 0;
+    this.batches = []; this.bid = 0; this.curTex = null; this.curBlend = 'n'; this.mode = 0; this.add = 0; this.sol = false; this.rt = null; this.calls = 0;
     this.newBatch();
     this.colCache = new Map();
     this.mctx = makeCanvas(4, 4).getContext('2d'); // for measureText only
@@ -12214,7 +12261,7 @@ class GL2D {
   begin(r, g, b) {
     const gl = this.gl, c = this.canvas;
     this.frameNo++;
-    gl.viewport(0, 0, c.width, c.height); gl.uniform2f(this.uRes, c.width, c.height);
+    gl.viewport(0, 0, c.width, c.height); this.rw = c.width; this.rh = c.height; this.big = c.width * c.height * 0.012;
     gl.clearColor(r, g, b, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     this.n = 0; this.batches.length = 0; this.curTex = null; this.curBlend = 'n'; this.add = 0; this.calls = 0; this.newBatch();
     this.reset();
@@ -12224,7 +12271,7 @@ class GL2D {
   bindAt(k, t) { const gl = this.gl; if (this.bound[k] === t) return; gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, t); this.bound[k] = t; }
   // a batch: everything that can be drawn in one go (same blending, at most NU images)
   newBatch() { this.bat = { from: this.n, to: this.n, blend: this.curBlend, tex: [] }; this.bid++; this.batches.push(this.bat); }
-  cut() { if (this.n > this.bat.from) { this.bat.to = this.n; this.newBatch(); } else { this.bat.blend = this.curBlend; this.bat.tex.length = 0; this.bid++; } this.curTex = null; }
+  cut() { if (this.n > this.bat.from) { this.bat.to = this.n; this.newBatch(); } else { this.bat.blend = this.curBlend; this.bat.tex.length = 0; this.bat.solo = false; this.bid++; } this.curTex = null; }
   // send all corners collected so far to the card in one upload, and draw the batches
   flush() {
     if (!this.n) return;
@@ -12233,14 +12280,18 @@ class GL2D {
     for (const B of this.batches) {
       if (B.to <= B.from) continue;
       for (let k = 0; k < B.tex.length; k++) this.bindAt(k, B.tex[k]);
+      let P = this.progs[0]; for (const q of this.progs) { P = q; if (q.n >= B.tex.length) break; }   // the smallest program that will do
+      if (this.cp !== P) { gl.useProgram(P.pr); this.cp = P; }
+      if (P.w !== this.rw || P.h !== this.rh) { gl.uniform2f(P.uRes, this.rw, this.rh); P.w = this.rw; P.h = this.rh; }
       if (B.blend === 'destination-out') gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
+      else if (B.blend === 'destination-over') gl.blendFunc(gl.ONE_MINUS_DST_ALPHA, gl.ONE);
       else if (B.blend === 'multiply') gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA);
       else if (B.blend === 'screen') gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);
       else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawArrays(gl.TRIANGLES, B.from, B.to - B.from); this.calls++;
     }
     this.n = 0; this.batches.length = 0; this.newBatch(); this.curTex = null;
-    if (cur) this.setTex(cur);   // (a shape in the middle of being drawn goes on with the same image)
+    if (cur) { this.sol = false; this.setTex(cur); }   // (a shape in the middle of being drawn goes on with the same image)
   }
   // ---- render target: a small picture drawn by the card itself (the light map), then laid over the scene
   beginTarget(w, h) {
@@ -12256,16 +12307,16 @@ class GL2D {
       this.rt = { tex, fb, w, h };
     }
     for (let k = 0; k < this.NU; k++) if (this.bound[k] === this.rt.tex) this.bindAt(k, this.white); // (it may not be read while it is drawn)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.rt.fb); gl.viewport(0, 0, w, h); gl.uniform2f(this.uRes, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.rt.fb); gl.viewport(0, 0, w, h); this.rw = w; this.rh = h;
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
     this.save(); this.m = [1, 0, 0, 1, 0, 0]; this.globalAlpha = 1; this.globalCompositeOperation = 'source-over';
   }
   endTarget() {
     this.flush(); const gl = this.gl, c = this.canvas;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, c.width, c.height); gl.uniform2f(this.uRes, c.width, c.height); this.restore();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, c.width, c.height); this.rw = c.width; this.rh = c.height; this.restore();
   }
   drawTarget(x, y, w, h) {
-    this.setBlend(); this.setTex(this.rt.tex); this.mode = (this.mode & 15) + 32;
+    this.setBlend(); this.sol = true; this.setTex(this.rt.tex); this.mode = (this.mode & 15) + 32;
     const a = this.tx(x, y), b = this.tx(x + w, y + h), al = this.globalAlpha, k = WHITE4;
     this.v(a[0], a[1], 0, 1, k, al); this.v(b[0], a[1], 1, 1, k, al); this.v(a[0], b[1], 0, 0, k, al);
     this.v(b[0], a[1], 1, 1, k, al); this.v(b[0], b[1], 1, 0, k, al); this.v(a[0], b[1], 0, 0, k, al);
@@ -12284,12 +12335,15 @@ class GL2D {
   // ---- blending / textures ----
   setBlend() {
     const op = this.globalCompositeOperation, add = op === 'lighter' ? 16 : 0;
-    const bl = op === 'destination-out' || op === 'multiply' || op === 'screen' ? op : 'n';   // ('lighter' is a corner's own flag, so it needs no new batch)
+    const bl = op === 'destination-out' || op === 'destination-over' || op === 'multiply' || op === 'screen' ? op : 'n';   // ('lighter' is a corner's own flag, so it needs no new batch)
     if (add !== this.add) { this.add = add; this.mode = (this.mode & 15) + add; }
     if (bl !== this.curBlend) { this.curBlend = bl; this.cut(); }
   }
+  // (sol: something big, in a batch of its own with one image, for the small program)
   setTex(t) {
-    if (t === this.curTex) return;
+    const sol = this.sol; this.sol = false;
+    if (t === this.curTex && (!sol || this.bat.solo)) return;
+    if (sol || this.bat.solo) { if (this.n > this.bat.from || this.bat.tex.length) this.cut(); this.bat.solo = sol; }
     if (t._b !== this.bid) {
       if (this.bat.tex.length >= this.NU) this.cut();
       t._b = this.bid; t._u = this.bat.tex.length; this.bat.tex.push(t);
@@ -12356,6 +12410,7 @@ class GL2D {
     if (this.n + 6 >= this.MAXV) this.flush();
     this.setBlend();
     const t = this.texFor(src); if (!t) return;
+    { const m = this.m, dv = Math.abs(m[0] * m[3] - m[1] * m[2]); if (Math.abs(dw * dh) * dv > this.big) this.sol = true; }
     this.setTex(t.tex); const pre = src._pool; if (pre) this.mode = (this.mode & 15) + 32;   // (a pooled canvas keeps its colours multiplied by their alpha)
     const u0 = sx / t.w, v0 = sy / t.h, u1 = (sx + sw) / t.w, v1 = (sy + sh) / t.h;
     const m = this.m, A = m[0], B = m[1], C = m[2], D = m[3], E = m[4], F = m[5];
@@ -12366,13 +12421,34 @@ class GL2D {
     this.v(x0 + ax, y0 + ay, u1, v0, k, al); this.v(x0 + ax + bx, y0 + ay + by, u1, v1, k, al); this.v(x0 + bx, y0 + by, u0, v1, k, al);
     if (pre) this.mode = (this.mode & 15) + this.add;
   }
+  // a piece of ground: a diamond with a small rim, so the empty corners of its picture cost nothing
+  drawDiamond(src, x, y, w, h, rim) {
+    if (this.globalAlpha <= 0) return; if (this.n + 18 >= this.MAXV) this.flush();
+    this.setBlend(); const t = this.texFor(src); if (!t) return; this.sol = true; this.setTex(t.tex); if (src._pool) this.mode = (this.mode & 15) + 32;
+    const m = this.m, k = WHITE4, al = this.globalAlpha, r2 = rim / 2, cx = w / 2, cy = h / 2;
+    const P = [[cx - rim, 0], [cx + rim, 0], [w, cy - r2], [w, cy + r2], [cx + rim, h], [cx - rim, h], [0, cy + r2], [0, cy - r2]].map(([a, b]) => [m[0] * (x + a) + m[2] * (y + b) + m[4], m[1] * (x + a) + m[3] * (y + b) + m[5], a / t.w, b / t.h]);
+    for (let i = 1; i < 7; i++) for (const q of [P[0], P[i], P[i + 1]]) this.v(q[0], q[1], q[2], q[3], k, al);
+    if (src._pool) this.mode = (this.mode & 15) + this.add;
+  }
+  // a picture that is mostly empty: only the parts with something in them (cells: x, y, width, height of each part)
+  drawCells(src, x, y, cells) {
+    if (this.globalAlpha <= 0 || !cells.length) return;
+    this.setBlend(); const t = this.texFor(src); if (!t) return; this.sol = true; this.setTex(t.tex); if (src._pool) this.mode = (this.mode & 15) + 32;
+    const m = this.m, k = WHITE4, al = this.globalAlpha, X = a => m[0] * (x + a) + m[4], Y = b => m[3] * (y + b) + m[5], md = this.mode;
+    for (let i = 0; i < cells.length; i += 4) {
+      if (this.n + 6 >= this.MAXV) { this.flush(); this.mode = md; }
+      const a = cells[i], b = cells[i + 1], c = a + cells[i + 2], d = b + cells[i + 3], x0 = X(a), y0 = Y(b), x1 = X(c), y1 = Y(d), u0 = a / t.w, v0 = b / t.h, u1 = c / t.w, v1 = d / t.h;
+      this.v(x0, y0, u0, v0, k, al); this.v(x1, y0, u1, v0, k, al); this.v(x0, y1, u0, v1, k, al); this.v(x1, y0, u1, v0, k, al); this.v(x1, y1, u1, v1, k, al); this.v(x0, y1, u0, v1, k, al);
+    }
+    if (src._pool) this.mode = (this.mode & 15) + this.add;
+  }
   // textured triangles where the texture repeats (the water surface): pts holds n vertices as x, y, u, v, alpha
   // (x, y in the current transform; the texture must be a power of two in both sides)
   trisRepeat(src, pts, n, stride, uo) {
     if (this.globalAlpha <= 0) return;
     this.setBlend(); const t = this.texFor(src); if (!t) return;
     if (!t.rep) { const gl = this.gl; this.bindAt(0, t.tex); gl.activeTexture(gl.TEXTURE0); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); t.rep = true; }
-    this.setTex(t.tex);
+    this.sol = true; this.setTex(t.tex);
     const m = this.m, k = WHITE4, al = this.globalAlpha;
     for (let i = 0; i < n; i++) { const o = i * stride, x = pts[o], y = pts[o + 1]; this.v(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5], pts[o + uo], pts[o + uo + 1], k, al * pts[o + stride - 1]); }
   }
@@ -12470,6 +12546,71 @@ class GLGrad {
     return S[S.length - 1][1];
   }
 }
+// which parts of a mostly empty picture hold something (in blocks of 48 dots, joined along each row)
+function filledCells(c) {
+  const w = c.width, h = c.height, B = 48, out = [];
+  let D; try { D = new Uint32Array((c._x || c.getContext('2d')).getImageData(0, 0, w, h).data.buffer); } catch (e) { return [0, 0, w, h]; }
+  for (let y = 0; y < h; y += B) {
+    const y1 = Math.min(h, y + B); let run = -1;
+    for (let x = 0; x < w; x += B) {
+      const x1 = Math.min(w, x + B); let any = false;
+      for (let q = Math.max(0, y - 1); q < Math.min(h, y1 + 1) && !any; q++) for (let i = q * w + Math.max(0, x - 1), e = q * w + Math.min(w, x1 + 1); i < e; i++) if (D[i] >>> 24) { any = true; break; } // (one dot over the edge: its soft edge may show in this block)
+      if (any) { if (run < 0) run = x; } else if (run >= 0) { out.push(run, y, x - run, y1 - y); run = -1; }
+    }
+    if (run >= 0) out.push(run, y, w - run, y1 - y);
+  }
+  return out;
+}
+// a standing picture with a lot of empty space round it (houses, trees, their snow and their lit windows): only its filled parts
+const PARTS = new WeakMap(); let PARTS_C = null;
+function drawParts(c, x, y) {
+  if (!GLX || ctx !== GLX || c.width * c.height < 22000 || c._pool) { ctx.drawImage(c, x, y); return; }
+  let L = PARTS.get(c);
+  if (!L) { // (read through a canvas of its own: reading a picture that lives on the card is slow)
+    const w = c.width, h = c.height; if (!PARTS_C) { const k = makeCanvas(8, 8); k._x = k.getContext('2d', { willReadFrequently: true }); PARTS_C = k; }
+    PARTS_C.width = w; PARTS_C.height = h; try { PARTS_C._x.drawImage(c, 0, 0); L = filledCells(PARTS_C); } catch (e) { L = [0, 0, w, h]; } PARTS.set(c, L);
+  }
+  GLX.drawCells(c, x, y, L);
+}
+
+// ===== Slow computers =====
+// Two things happen by themselves on a computer that cannot keep up. Nothing here changes anything on a fast one.
+// 1. The world is painted a little less sharp, one step at a time, until the game runs smoothly (only while Settings →
+//    Graphics → Resolution scale is on Auto; names, numbers and windows stay sharp). Every step is checked: when two steps
+//    bring nothing, something else is slow, and the full sharpness comes back. After a good while it tries a step up again.
+// 2. A computer that does not reach 100 frames a second follows its monitor instead of drawing as many as it can: the
+//    extra frames were never seen, and only made a laptop hot (and a hot laptop slows down).
+const PACE = {
+  STEPS: [1, 0.85, 0.72, 0.6, 0.5], lv: 0, bad: 0, good: 0, hold: 0, was: 0, tries: 0, from: 0, off: false, upAt: 0, noUp: 0, soft: false, slow: 0, softWas: 0, softOff: false, softAt: 0,
+  auto() { return !SETTINGS.rscale || SETTINGS.rscale === 'auto'; },
+  scale() { return this.auto() ? this.STEPS[this.lv] : 1; },
+  load() { try { const n = +localStorage.getItem('grimpyre_pace'); if (n > 0 && n < this.STEPS.length) this.lv = this.from = n; } catch (e) { } },
+  set(n) { this.lv = clamp(n, 0, this.STEPS.length - 1); this.bad = this.good = 0; try { localStorage.setItem('grimpyre_pace', this.lv); } catch (e) { } applyGfx(); },
+  // twice a second, with the frames per second of the last half second
+  tick(fps) {
+    const now = performance.now(); if (!this.t0) { this.t0 = now; this.map = G.map; }
+    if (document.hidden || now - (this.seen || 0) > 1500 || this.map !== G.map) { this.seen = now; this.map = G.map; this.bad = this.good = this.slow = 0; this.hold = now + 5000; return; } // (just arrived somewhere, or back at the game: it settles first)
+    this.seen = now; if (now < this.hold) return;
+    // the frame limit
+    const cap = SETTINGS.fpsCap || '300';
+    if (cap !== 'vsync' && cap !== '60' && !this.softOff) {
+      if (!this.soft) { this.slow = fps < 100 ? this.slow + 1 : 0; if (this.slow >= 6) { this.soft = true; this.softWas = fps; this.softAt = now; this.slow = 0; } }
+      else if (now - this.softAt > 3000 && now - this.softAt < 3600 && fps < Math.min(55, this.softWas * 0.8)) { this.soft = false; this.softOff = true; } // (it was better without)
+    }
+    // the sharpness
+    if (!this.auto() || this.off) return;
+    if (fps < 46) { this.good = 0; this.bad++; } else { this.bad = 0; this.good = fps >= 56 ? this.good + 1 : 0; }
+    if (this.was) { // a step was just made: did it help?
+      if (this.bad + this.good < 3) { if (fps >= 46) { this.was = 0; this.tries = 0; } return; }
+      this.tries = fps > this.was * 1.08 ? 0 : this.tries + 1; this.was = 0;
+      if (this.tries >= 2) { this.off = true; this.set(Math.min(this.from, this.lv)); return; }
+    }
+    if (this.bad >= 4 && this.lv < this.STEPS.length - 1) {
+      if (this.upAt && now - this.upAt < 20000) this.noUp = now + 600000; // (the step up was too much: not again for ten minutes)
+      if (!this.tries) this.from = this.lv; this.was = fps; this.upAt = 0; this.set(this.lv + 1); this.hold = now + 1000;
+    } else if (this.good >= 60 && this.lv > 0 && now > this.noUp) { this.upAt = now; this.set(this.lv - 1); this.hold = now + 1000; }
+  },
+};
 
 // ===== The places you can travel to, kept ready =====
 // The ground of a place used to be painted only once you stood there: a freeze on arrival, then ground, snow and people
@@ -12508,7 +12649,7 @@ function warmPlaces(map) {
   const W = WARM, now = performance.now(), key = [Math.round(G.zoom * 100), VW, VH, P_.ws.length, map.chunkGen | 0].join();
   if (W.map !== map || W.key !== key) { if (W.kt !== key) { W.kt = key; W.t = now; return; } if (now - W.t < 400) return; W.key = key; warmPlan(map); } // (not while you are still zooming)
   if (P_.moving && !UI.open_.ways) return; // (never while you walk: walking stays smooth)
-  const until = now + (UI.open_.ways ? 10 : 3);
+  const until = now + (UI.open_.ways ? 10 : typeof PACE !== 'undefined' && PACE.soft ? 1.5 : 3);
   while (W.q.length && performance.now() < until) {
     const [t, x, y, k] = W.q[0], left = Math.max(0.5, until - performance.now());
     if (t === 'g') {
@@ -13024,6 +13165,21 @@ function wxLayer(im, alpha, scale, dx, dy, W, H, mode) {
   for (let y = oy; y < H; y += S) for (let x = ox; x < W; x += S) ctx.drawImage(im, x, y, S, S);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
+// the soft ones (fog, mist, the shadows of clouds) go into the light map, under the light (drawLighting): it is a ninth of
+// the screen's size, and they are far softer than that, so they look the same for a ninth of the work
+function wxSoftLayer(im, alpha, scale, dx, dy) { if (im && alpha >= 0.01) (WX.soft || (WX.soft = [])).push([im, Math.min(1, alpha), scale, dx, dy]); }
+const WX_Q = new Float32Array(30);
+function wxSoft(L, lw, lh) {
+  const Q = WX.soft; if (!Q || !Q.length) return; const z = G.zoom;
+  L.globalCompositeOperation = 'destination-over'; // (the last one is the top one, so it goes in first)
+  for (let i = Q.length - 1; i >= 0; i--) {
+    const [im, al, scale, dx, dy] = Q[i], S = Math.max(64, 512 * scale * z) / LD, m = v => v - Math.floor(v), u = m((G.cam.x + dx * z) / LD / S), v = m((G.cam.y + dy * z) / LD / S), u1 = u + lw / S, v1 = v + lh / S;
+    L.globalAlpha = al;
+    if (L === GLX) { WX_Q.set([0, 0, u, v, 1, lw, 0, u1, v, 1, 0, lh, u, v1, 1, lw, 0, u1, v, 1, lw, lh, u1, v1, 1, 0, lh, u, v1, 1]); GLX.trisRepeat(im, WX_Q, 6, 5, 2); }
+    else { const p = im._pat || (im._pat = L.createPattern(im, 'repeat')); p.setTransform(new DOMMatrix([S / im.width, 0, 0, S / im.height, -u * S, -v * S])); L.fillStyle = p; L.fillRect(0, 0, lw, lh); }
+  }
+  L.globalAlpha = 1; L.globalCompositeOperation = 'source-over'; Q.length = 0;
+}
 // particles live in ground-screen space (unzoomed): x, y where they would touch the ground, h how high above it
 function wxSpawn(kind, l, tp, r, b, fresh) {
   const P = { kind, x: l + Math.random() * (r - l), y: tp + Math.random() * (b - tp + 200), h: 0, vx: 0, vh: 0, age: 0, life: 99, v: (Math.random() * 4) | 0, s: 0.7 + Math.random() * 0.6, ph: Math.random() * 6.28 };
@@ -13039,7 +13195,7 @@ function wxSpawn(kind, l, tp, r, b, fresh) {
 }
 const WX_RATE = { rain: 520, snow: 2000, ash: 260, ember: 110, mote: 130, sand: 220 };
 function drawWeather(map, W, H, t) {
-  const now = performance.now(), dt = Math.min(0.1, WX.last ? (now - WX.last) / 1000 : 0.016); WX.last = now;
+  const now = performance.now(), dt = Math.min(0.1, WX.last ? (now - WX.last) / 1000 : 0.016); WX.last = now; if (WX.soft) WX.soft.length = 0;
   if (!wxOutdoor(map)) { WX.parts.length = 0; WX.v = {}; WX.flash = 0; return; }
   if (!WX.loading) wxLoad();
   if (!WX.syncing) wxSyncClock();
@@ -13050,7 +13206,7 @@ function drawWeather(map, W, H, t) {
   ctx.setTransform(RS, 0, 0, RS, 0, 0);
   // cloud shadows sliding over the land, and low fog and mist
   const gust = Math.sin(t * 0.13) * 0.5 + 0.5;
-  wxLayer(WX.tex.cloud, (v.cloud || 0) * 0.32, 2.2, -t * 9, -t * 4, W, H);
+  wxSoftLayer(WX.tex.cloud, (v.cloud || 0) * 0.32, 2.2, -t * 9, -t * 4);
   // ---- falling things
   const q = Math.max(0.6, GFX.parts / 600), area = (r - l) * (b - tp) / (1400 * 800);   // (q: rain and snow stay plentiful on lower graphics settings too)
   const want = {}; for (const k in WX_RATE) want[k] = Math.round((v[k] || 0) * WX_RATE[k] * q * Math.min(1.6, area) * (k === 'snow' ? 1 - 0.2 * (v.blizz || 0) : 1)); // (a blizzard asks for twice the snow of a snowfall already)
@@ -13094,10 +13250,10 @@ function drawWeather(map, W, H, t) {
   const reg = WX.region, fogCol = reg === 'void' ? '#9a60ff' : reg === 'hell' ? '#8a4a3a' : reg === 'frost' ? '#e8f0ff' : null;
   const fogIm = fogCol ? wxTinted('fog', fogCol) : WX.tex.fog, mistIm = reg === 'void' ? wxTinted('mist', '#8040d0') : WX.tex.mist;
   const bz = v.blizz || 0;
-  wxLayer(fogIm, (v.fog || 0) * 0.42, 1.6, -t * (6 + 120 * bz), -t * 2, W, H);
-  wxLayer(fogIm, (v.fog || 0) * 0.3, 2.7, t * (4 - 70 * bz), t * 3, W, H);
-  wxLayer(mistIm, (v.mist || 0) * 0.45, 1.8, -t * 5, t * 1.5, W, H);
-  wxLayer(mistIm, (v.mist || 0) * 0.3, 1.1, t * 7, -t * 2, W, H);
+  wxSoftLayer(fogIm, (v.fog || 0) * 0.42, 1.6, -t * (6 + 120 * bz), -t * 2);
+  wxSoftLayer(fogIm, (v.fog || 0) * 0.3, 2.7, t * (4 - 70 * bz), t * 3);
+  wxSoftLayer(mistIm, (v.mist || 0) * 0.45, 1.8, -t * 5, t * 1.5);
+  wxSoftLayer(mistIm, (v.mist || 0) * 0.3, 1.1, t * 7, -t * 2);
   wxLayer(WX.tex.sand, (v.sand || 0) * (0.55 + 0.2 * gust), 1.3, t * 260, t * 12, W, H);
   wxLayer(WX.tex.sand, (v.sand || 0) * 0.4, 2.4, t * 170, -t * 8, W, H);
   // heat haze over the dunes: a faint shimmering brightness rising off the sand
@@ -13410,7 +13566,7 @@ function wtDrawSnowman(m) {
 // a town picture's snow, drawn over it (from drawProp); lit windows are kept to draw after the darkness
 function wtDrawPropOver(spr, sx, sy, alpha) {
   if (!WT.ready || !G.map || !G.map.hub) return;
-  if (WT.S > 0) { const S = wtOver(spr, 'snow'); if (S) { ctx.globalAlpha = alpha * WT.S; ctx.drawImage(S.c, sx + spr.ax - S.ax, sy + spr.ay - S.ay); ctx.globalAlpha = 1; } }
+  if (WT.S > 0) { const S = wtOver(spr, 'snow'); if (S) { ctx.globalAlpha = alpha * WT.S; drawParts(S.c, sx + spr.ax - S.ax, sy + spr.ay - S.ay); ctx.globalAlpha = 1; } }
   const n = WX.nightK || 0; if (n > 0.02) { const L = wtOver(spr, 'glow'); if (L) WT.glowQ.push([L, sx + spr.ax - L.ax, sy + spr.ay - L.ay, alpha]); }
 }
 // after the lighting: windows glowing warm out of the dark (dusk to dawn)
@@ -13418,7 +13574,7 @@ function wtDrawGlow(map, W, H) {
   WX.nightK = wxOutdoor(map) && SETTINGS.daynight !== false ? Math.min(1, wxNight() * 0.95 + wxTwilight() * 0.35) : 0;
   const n = WX.nightK; if (!WT.glowQ.length || n < 0.02) return;
   const z = G.zoom; ctx.setTransform(z * RS, 0, 0, z * RS, -G.cam.x * RS, -G.cam.y * RS); ctx.globalCompositeOperation = 'lighter';
-  for (const [L, x, y, a] of WT.glowQ) { ctx.globalAlpha = n * 0.85 * (a < 1 ? a * 0.5 : 1); ctx.drawImage(L.c, x, y); }
+  for (const [L, x, y, a] of WT.glowQ) { ctx.globalAlpha = n * 0.85 * (a < 1 ? a * 0.5 : 1); drawParts(L.c, x, y); }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setTransform(RS, 0, 0, RS, 0, 0);
 }
 // a lightning strike in town: somewhere on open ground in view (drawWeather calls this for a near bolt)
@@ -14369,14 +14525,14 @@ const UI = {
       h += `<h4>Quality</h4>
         ${choice('gfx', GFX.preset, [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'Graphics quality', 'Low: 60% resolution, simple lighting, fewer particles · Medium: 80% · High: full resolution and lighting')}
         ${tog('shadows', GFX.shadows, 'Shadows', 'Soft shadows under characters, monsters and dropped items')}
-        ${choice('rscale', S.rscale || 'auto', [['auto', 'Auto'], ['0.5', '50%'], ['0.67', '67%'], ['0.8', '80%'], ['1', '100%']], 'Resolution scale', 'Auto follows the quality setting. Lower = faster')}
+        ${choice('rscale', S.rscale || 'auto', [['auto', 'Auto'], ['0.5', '50%'], ['0.67', '67%'], ['0.8', '80%'], ['1', '100%']], 'Resolution scale', 'Auto follows the quality setting, and on a slow computer it lowers itself until the game runs smoothly. Lower = faster')}
         ${choice('particles', S.particles || 'auto', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']], 'Particle effects')}
         <h4>World</h4>
         ${tog('daynight', S.daynight !== false, 'Day and night', 'A day lasts 2 hours: a warm dawn, 80 minutes of daylight, a red dusk and 40 minutes of night. Off: always daytime')}
         ${tog('weather', S.weather !== false, 'Weather', 'Rain and thunderstorms, fog, swamp mist, snow and blizzards, sandstorms, falling ash and embers, drifting void motes. Every land has its own')}
         ${tog('wildlife', S.wildlife !== false, 'Wildlife', 'Deer, rabbits, foxes, hares, frogs, crows, rats and lizards out in the lands, and vultures over the dunes. Only for looks')}
         <h4>Performance</h4>
-        ${choice('renderer', S.renderer || 'auto', [['auto', 'Auto'], ['webgl', 'WebGL'], ['canvas', 'Canvas']], 'Renderer', (GLX ? 'Running on WebGL (graphics card).' : GFX.software ? 'Running on Canvas: this browser draws 3D on the processor instead of the graphics card, and Canvas is about twice as fast there.' : S.renderer === 'canvas' ? '<b style="color:#ff9050">Running on Canvas, which is much slower on this computer: it has a graphics card. Choose Auto or WebGL for full speed.</b>' : 'Running on Canvas — WebGL is not available in this browser.') + ' Auto picks the fastest for this computer. Changing this reloads the game.')}
+        ${choice('renderer', S.renderer || 'auto', [['auto', 'Auto'], ['webgl', 'WebGL'], ['canvas', 'Canvas']], 'Renderer', (GLX ? `Running on WebGL${GFX.card ? ': ' + esc(GFX.card) : ' (graphics card)'}.` : GFX.software ? 'Running on Canvas: this browser draws 3D on the processor instead of the graphics card, and Canvas is about twice as fast there.' : S.renderer === 'canvas' ? '<b style="color:#ff9050">Running on Canvas, which is much slower on this computer: it has a graphics card. Choose Auto or WebGL for full speed.</b>' : 'Running on Canvas — WebGL is not available in this browser.') + ' Auto picks the fastest for this computer. Changing this reloads the game.')}
         ${choice('fpsCap', S.fpsCap || '300', [['vsync', 'VSync'], ['60', '60'], ['144', '144'], ['240', '240'], ['300', '300'], ['unlimited', 'Unlimited']], 'Frame rate limit', 'VSync matches your monitor. Higher limits respond faster but use more power')}
         ${tog('fps', S.fps, 'Show FPS counter')}
         <div class="hint">Current: <b id="setFps">${fpsNow || '—'}</b> · rendering at ${Math.round(RS * 100)}% (${cv.width}×${cv.height}). Your screen can only display as many frames per second as its refresh rate (60/144/240 Hz…); frames above that still make controls feel more responsive.</div>`;
@@ -18235,6 +18391,17 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 // (Grimpyre 2.0 keeps its own log: only what changed in 2.0, not Grimpyre's history)
 const PATCH_NOTES = [
+  {
+    id: 'g2-2026-12-27-6', date: '27 December 2026', title: 'Faster on slow computers',
+    items: [
+      'The world takes far less work to draw, and looks the same. Fog, snow and dungeons gain the most.',
+      'On a slow computer the game now lowers its own sharpness, one step at a time, until it runs smoothly. Names, numbers and windows stay sharp. (Options, Graphics, Resolution scale: Auto.)',
+      'Much faster when the browser does not use a graphics card: the ground is kept between pictures instead of being painted again every time.',
+      'A slow computer no longer tries to draw 300 frames a second, which only made laptops hot.',
+      'When your browser does not use your graphics card, the game now tells you, and how to switch it on. Options, Graphics shows which graphics card is in use.',
+      'The fps counter now shows the real speed below 20 too.',
+    ],
+  },
   {
     id: 'g2-2026-12-27-5', date: '27 December 2026', title: 'Better snowfall',
     items: [
@@ -24780,6 +24947,7 @@ function startGame(i, fresh, swap) {
     if (typeof PHONE !== 'undefined' && PHONE.on) log(`${SETTINGS.phoneStick ? 'Joystick: move' : 'Tap or hold the ground: walk'} · Tap an enemy: target · Tap people and chests to talk or open · Pinch with two fingers: zoom · The round buttons: your abilities · The button at the top right: menu`, '#a8c8e8');
     else log(`${SETTINGS.moveMode === 'wasd' ? 'WASD / arrows: move' : 'Left-click: move'} (change in Options → General) · Click an enemy or Tab: target · Left- or right-click NPCs and chests · Esc: clear target, then menu`, '#a8c8e8');
   } else log(`Welcome back, ${P_.name}.`, '#ffd060');
+  if (GFX.software && !swap && typeof PHONE !== 'undefined' && !PHONE.on) log('Your browser is not using your graphics card, so the game runs slowly. In Chrome: Settings → System → switch on "Use graphics acceleration when available", then restart Chrome.', '#ffb060');
   if (P_._gearMsg) delete P_._gearMsg; // (Grimpyre 2.0: no message about Grimpyre's old gear switch-over)
   if (P_._bagMsg) { const m = P_._bagMsg; delete P_._bagMsg; if (!PLAY.wanted()) log(bagMsg(m), '#e8c470'); }
   if (P_._profMsg) { delete P_._profMsg; if (!PLAY.wanted()) log(PROF_SWITCH_MSG, '#e8c470'); } // (in server play the game server says it)
@@ -24806,13 +24974,13 @@ const LOOP = { ch: null, rafId: 0, next: 0 };
 function fpsCap() { const c = SETTINGS.fpsCap || '300'; return c === 'vsync' ? 0 : c === 'unlimited' ? Infinity : +c || 300; }
 function scheduleFrame() {
   const cap = fpsCap();
-  if (!cap || document.hidden || G.mode !== 'play') { LOOP.rafId = requestAnimationFrame(t => frame(performance.now())); return; }
+  if (!cap || PACE.soft || document.hidden || G.mode !== 'play') { LOOP.rafId = requestAnimationFrame(t => frame(performance.now())); return; }
   if (!LOOP.ch) { LOOP.ch = new MessageChannel(); LOOP.ch.port1.onmessage = loopTick; }
   LOOP.ch.port2.postMessage(0);
 }
 function loopTick() {
   const cap = fpsCap(), now = performance.now();
-  if (!cap || document.hidden || G.mode !== 'play') { scheduleFrame(); return; }
+  if (!cap || PACE.soft || document.hidden || G.mode !== 'play') { scheduleFrame(); return; }
   // waits of more than 6 ms sleep (timers on Windows can wake a few ms late); the last few ms are bridged with quick
   // message hops so high limits (240 / 300) are hit exactly instead of falling short
   if (cap !== Infinity && now < LOOP.next) { const rem = LOOP.next - now; if (rem > 6) setTimeout(loopTick, rem - 4); else LOOP.ch.port2.postMessage(0); return; }
@@ -24836,7 +25004,7 @@ function frameBody(now) {
   render();
   updateHover();
   cpuAcc += performance.now() - c0;
-  hudAcc += dt; mmAcc += dt; saveAcc += dt; fpsAcc += dt; fpsN++;
+  hudAcc += dt; mmAcc += dt; saveAcc += dt; fpsAcc += Math.min(1, real); fpsN++; // (the real time: with the capped step the counter could never show less than 20)
   if (hudAcc > 0.066) { hudAcc = 0; UI.updateHUD(); }
   if (mmAcc > 0.12) { mmAcc = 0; UI.drawMinimap(); }
   if (saveAcc > 8) { saveAcc = 0; saveGame(); }
@@ -24849,6 +25017,7 @@ function frameBody(now) {
     const mmw = $('mmwrap'), fe = $('fps'), L = typeof LAYOUT !== 'undefined' ? LAYOUT : null;
     if (mmw && mmw.offsetParent && !(L && (L.has('fps') || (L.drag && L.drag.el === fe)))) { const r = mmw.getBoundingClientRect(), z = L ? L.zoomOf(fe) : 1; fe.style.left = ''; fe.style.right = Math.round((innerWidth - r.left + 10) / z) + 'px'; fe.style.top = Math.round((r.top + 2) / z) + 'px'; }
     $('fps').innerHTML = SETTINGS.fps ? `<b style="color:${fc}">${f}</b> · ${ms.toFixed(1)} ms` : '';
+    PACE.tick(fpsN / fpsAcc);
     const sf = $('setFps'); if (sf) sf.textContent = `${f} · game work ${ms.toFixed(1)} ms per frame (≈${Math.round(1000 / Math.max(0.3, ms))} fps possible)`;
     fpsAcc = 0; fpsN = 0; cpuAcc = 0;
   }
@@ -24861,7 +25030,7 @@ async function boot() {
   const ld = $('loading');
   await Promise.race([loadAssets(f => { ld.textContent = 'FORGING THE WORLD… ' + Math.round(f * 100) + '%'; }), new Promise(r => setTimeout(r, 25000))]);
   ['mousedown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, audioInit, { capture: true }));
-  initRender();
+  PACE.load(); initRender();
   try { makeCursors(); } catch (e) { }
   flareInit();
   // swap in the painted portraits as their art arrives - on every art load and once a second as well, so a picture that
