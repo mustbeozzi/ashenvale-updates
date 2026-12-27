@@ -3441,22 +3441,23 @@ function chunkJob(map, cx, cy) {
   // Each chunk is painted as its own diamond and a rim of a few pixels more. Ground colour depends only on the world position,
   // so in the rims neighbours paint the very same ground: every spot is solid in at least one of them, and no thin dark
   // lines show between them. (Painting the whole rectangle did every spot twice.)
-  const W = CHUNK * TW, H = CHUNK * TH, W0 = W, H0 = H;
+  // (q 2: every second dot of every second row, a quarter of the work: on a slow computer, while the screen shows less than that, 07c_still.js)
+  const q = typeof STILL !== 'undefined' && STILL.coarse() ? 2 : 1, W0 = CHUNK * TW, H0 = CHUNK * TH, W = W0 / q, H = H0 / q;
   const ox = (x0 - y0 - CHUNK) * HW, oy = (x0 + y0) * HH, ox0 = ox, oy0 = oy;
   const c = poolCanvas(W, H), ctx = c._x;
   const img = poolImage(W, H), D = img.data;
-  return { map, cx, cy, x0, y0, W, H, W0, H0, ox, oy, ox0, oy0, c, ctx, img, D, py: 0, seed: (cx * 7919 + cy * 104729) | 0 };
+  return { q, map, cx, cy, x0, y0, W, H, W0, H0, ox, oy, ox0, oy0, c, ctx, img, D, py: 0, seed: (cx * 7919 + cy * 104729) | 0 };
 }
 let GP_MAP = null; // the map whose ground is being painted (water needs it for its depth)
 function paintChunkRows(J, pyEnd) {
-  const { map, W, ox, oy, D } = J;
+  const { map, W, ox, oy, D, q } = J;
   GP_MAP = map;
   let seed = J.seed;
   for (let py = J.py; py < pyEnd; py++) {
-    const sy = oy + py + 0.5;
+    const sy = oy + (py + 0.5) * q;
     const half = (py < J.H / 2 ? py + 1 : J.H - py) * 2 + 8, pa = Math.max(0, (W >> 1) - half), pb = Math.min(W, (W >> 1) + half); seed = (J.seed + py * 7919) | 0; // (this row's part of the diamond, with its rim)
     for (let px = pa; px < pb; px++) {
-      const sx = ox + px + 0.5;
+      const sx = ox + (px + 0.5) * q;
       const wx = (sx / HW + sy / HH) / 2, wy = (sy / HH - sx / HW) / 2;
       if (wx < 0 || wy < 0 || wx >= map.w || wy >= map.h) { const o = (py * W + px) * 4; D[o] = 5; D[o + 1] = 5; D[o + 2] = 6; D[o + 3] = 255; continue; } // beyond the map: background black
       const u = wx - 0.5, v = wy - 0.5, i = Math.floor(u), j = Math.floor(v);
@@ -3489,6 +3490,7 @@ function stepChunkJob(J, ms) {
   const { map, cx, cy, x0, y0, W0, H0, ox, oy, ox0, oy0, c, ctx, img } = J;
   ctx.putImageData(img, 0, 0); freeImage(img); J.img = J.D = null;
   // small ground details (grass tufts, flowers, pebbles)
+  if (J.q > 1) ctx.scale(1 / J.q, 1 / J.q);
   ctx.translate(-ox, -oy);
   const HC = CHUNK >> 1;
   if (!GTEX) for (let ty = y0 - HC - 1; ty < y0 + CHUNK + HC + 1; ty++) for (let tx = x0 - HC - 1; tx < x0 + CHUNK + HC + 1; tx++) {
@@ -3503,7 +3505,7 @@ function stepChunkJob(J, ms) {
     else if (t === 5 && h < 0.1) { ctx.fillStyle = '#ffffff'; ctx.fillRect(p.x, p.y, 2, 1); }
     else if (t === 10 && h < 0.06) { ctx.strokeStyle = '#d8d0b8'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(p.x - 4, p.y); ctx.lineTo(p.x + 4, p.y + 1); ctx.stroke(); }
   }
-  return { c, ox, oy, map, cx, cy, d: renderDecorLayer(map, cx, cy, ox0, oy0, W0, H0) };
+  return { c, q: J.q, ox, oy, map, cx, cy, d: renderDecorLayer(map, cx, cy, ox0, oy0, W0, H0) };
 }
 // standing things that hide what is behind them (they fade when you walk behind them)
 const TALL_DECOR = new Set(['pillar', 'statue', 'crystal_ice', 'spike', 'spike_void', 'tomb', 'crypt_col', 'cr_col', 'cr_stele', 'cr_skullpillar', 'cr_gibbet', 'cr_bell', 'fr_col', 'fr_lamp', 'fr_encased', 'fr_throne', 'fr_crystal', 'fr_banner', 'fr_well', 'fo_col', 'fo_chainpost', 'fo_tools', 'vo_obelisk', 'vo_gate', 'vo_crystal', 'vo_orb', 'vo_lectern', 'vo_hover', 'vo_mirror', 'vo_prison', 'vo_runestone', 'vo_chains', 'bar_lantern', 'bar_standard', 'bar_dummy', 'bar_pillar', 'tb_col', 'tb_lamp', 'tb_pharaoh', 'tb_scrolls', 'ri_stalag', 'ri_column', 'ri_crystal', 'bar_locker', 'bar_armor', 'bar_target', 'bar_weapbarrel', 'ice_col', 'frozen_statue', 'iron_col', 'chainpost', 'rune_obelisk', 'banner_stand', 'sand_col', 'ice_stalag', 'rime_crystal', 'bone_col', 'totem', 'scarab', 'gravestone', 'os_col', 'os_candelabrum', 'os_cage', 'os_spikes', 'os_chains', 'os_shrine', 'cp_col', 'cp_candelabrum', 'cp_statue', 'cp_shelf', 'cp_armour', 'cp_rack', 'cp_standard', 'cp_harp', 'cp_globe']);
@@ -4438,10 +4440,46 @@ const dArt = D => D.art || D.id; // (Grimpyre 2.0: the old dungeon whose look a 
 function genDungeon(di, seed, lvl) {
   const base = genDungeonBase(di, seed, lvl);
   const map = tidyOverlaps(enlargeDungeon(base, DUNGEONS[di], DSCALE, new RNG(seed ^ 0x5bd1e995)));
+  if (DUNGEONS[di].g2) packSpawns(map, DUNGEONS[di], new RNG((seed ^ 0x2f6e2b1) >>> 0)); // (groups of 2 or 3 with room between them)
   map.seed = seed; // the run's id: a party member with the same seed and level gets the very same dungeon
   map.solo = !!DUNGEONS[di].solo; // (Grimpyre 2.0: a 2.0 dungeon's solo and group runs share a layout)
   if (DUNGEONS[di].g2 && typeof placeDungeonNodes === 'function') placeDungeonNodes(map, DUNGEONS[di], seed); // (Grimpyre 2.0: ore and herbs along the way)
   return map;
+}
+// The monsters of a 2.0 dungeon stand in groups of two or three with open ground between the groups, and a group fights
+// together (aggro, 06_game.js). Before, they stood wherever chance put them: up to sixteen on one heap.
+// Same monsters, same rooms: every group stays as near as it can to where its monsters stood.
+function packSpawns(map, D, rng) {
+  const N = map.w, S = map.spawnPoint, B = map.bossSpawn, all = map.spawns, walk = all.filter(s => s.patrol), rest = all.filter(s => !s.patrol); if (!S) return;
+  // the floor you can walk to, and how far the way is (so a group never ends up in the next room, behind a wall)
+  const far = new Int32Array(N * N).fill(-1), Q = [Math.floor(S.y) * N + Math.floor(S.x)]; far[Q[0]] = 0;
+  for (let h = 0; h < Q.length; h++) { const i = Q[h], X = i % N, Y = (i - X) / N; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = X + dx, b = Y + dy, j = b * N + a; if (a < 0 || b < 0 || a >= N || b >= N || far[j] >= 0 || map.block[j]) continue; far[j] = far[i] + 1; Q.push(j); } }
+  const at = (x, y) => far[Math.floor(y) * N + Math.floor(x)];
+  let id = 1; const out = [], groups = [], mid = [];
+  { const seen = new Map(); for (const s of walk) { if (!seen.has(s.patrol[0].x + ',' + s.patrol[0].y)) seen.set(s.patrol[0].x + ',' + s.patrol[0].y, id++); out.push(Object.assign({}, s, { pack: seen.get(s.patrol[0].x + ',' + s.patrol[0].y) })); } }
+  const left = rest.slice();
+  while (left.length) {
+    const a = left.shift(), g = [a], want = a.elite ? 2 : rng.next() < 0.5 ? 2 : 3;
+    const near = left.filter(o => !(o.elite && a.elite) && Math.hypot(o.x - a.x, o.y - a.y) < 11).sort((p, q) => Math.hypot(p.x - a.x, p.y - a.y) - Math.hypot(q.x - a.x, q.y - a.y));
+    for (const o of near) { if (g.length >= (g.some(q => q.elite) || o.elite ? 2 : want)) break; g.push(o); left.splice(left.indexOf(o), 1); }
+    groups.push(g);
+  }
+  const room = (x, y, gap) => mid.every(q => Math.hypot(q[0] - x, q[1] - y) >= gap) && Math.hypot(x - S.x, y - S.y) >= 12 && (!B || Math.hypot(x - B.x, y - B.y) >= 11);
+  for (const g of groups) {
+    const cx = g.reduce((s, o) => s + o.x, 0) / g.length, cy = g.reduce((s, o) => s + o.y, 0) / g.length, f0 = Math.max(0, at(g[0].x, g[0].y)); let spot = null;
+    for (const gap of [9.5, 8.5, 7.5, 6.8]) {
+      for (let r = 0; r <= 16 && !spot; r += 0.8) { const n = r ? Math.ceil(r * 3.5) : 1, a0 = rng.next() * 6.283; for (let k = 0; k < n && !spot; k++) { const x = cx + Math.cos(a0 + k / n * 6.283) * r, y = cy + Math.sin(a0 + k / n * 6.283) * r; if (x < 2 || y < 2 || x > N - 2 || y > N - 2) continue; const f = at(x, y); if (f < 0 || Math.abs(f - f0) > r * 2.2 + 6 || !map.freeAt(x, y, 0.8) || !room(x, y, gap)) continue; spot = [x, y]; } }
+      if (spot) break;
+    }
+    if (!spot) continue; // (no room left for it: the fewer, the better)
+    if (at(spot[0], spot[1]) < 45 && g.some(o => o.elite)) for (let k = 0; k < g.length; k++) g[k] = Object.assign({}, g[k], { elite: false }); // (no elites on the first stretch behind the way in)
+    mid.push(spot); const pk = id++, a0 = rng.next() * 6.283, R = g.length > 2 ? 1.5 : 1.15;
+    g.forEach((o, k) => {
+      let x = spot[0], y = spot[1]; for (const R2 of [R, R * 0.75, R * 0.5]) { const q = [spot[0] + Math.cos(a0 + k / g.length * 6.283) * R2, spot[1] + Math.sin(a0 + k / g.length * 6.283) * R2]; if (map.freeAt(q[0], q[1], 0.3) && at(q[0], q[1]) >= 0) { [x, y] = q; break; } }
+      out.push(Object.assign({}, o, { x, y, pack: pk }));
+    });
+  }
+  map.spawns = out;
 }
 function enlargeDungeon(m0, D, S, rng) {
   const N0 = m0.w, N = Math.ceil(N0 * S), map = new GameMap(N, N, 'dungeon');
@@ -7541,9 +7579,10 @@ function aggro(m) {
   if (m.state === 'chase' || m.dead) return;
   m.state = 'chase';
   if (['beast', 'golem', 'spider', 'scorpion'].includes(m.def.shape)) sfx('growl', 0.5, m.x, m.y);
-  const pk = m.sp && m.sp.pack;
-  if (pk) for (const o of G.monsters) if (!o.dead && o !== m && o.state === 'idle' && o.sp && o.sp.pack === pk) o.state = 'chase';
-  else if (G.map.kind === 'dungeon' || G.map.kind === 'tower' || G.map.kind === 'fgame') for (const o of G.monsters) if (!o.dead && o !== m && o.state === 'idle' && !o.boss && dist2(o.x, o.y, m.x, m.y) < 9) o.state = 'chase';
+  // its group joins in, on whoever woke it (a group is told by its number; without one: whoever stands close by)
+  const pk = m.sp && m.sp.pack, who = m.threat && m.threat.size ? monTarget(m) : null, join = o => { o.state = 'chase'; if (who) { o.threat = o.threat || new Map(); if (!o.threat.has(who)) o.threat.set(who, 1); } };
+  if (pk) { for (const o of G.monsters) if (!o.dead && o !== m && o.state === 'idle' && o.sp && o.sp.pack === pk) join(o); }
+  else if (G.map.kind === 'dungeon' || G.map.kind === 'tower' || G.map.kind === 'fgame') { for (const o of G.monsters) if (!o.dead && o !== m && o.state === 'idle' && !o.boss && !(o.sp && o.sp.pack) && dist2(o.x, o.y, m.x, m.y) < 9) join(o); }
 }
 
 function moveEnt(e, dx, dy, map) {
@@ -8004,6 +8043,14 @@ function hitMonster(m, mult, o = {}) {
   P_.combatT = 0;
   return h;
 }
+// alone in a dungeon: two groups at once (four to six monsters) are a hard fight, not the end: together they do no more
+// damage than one group. From the seventh on it adds up again, so pulling half a dungeon stays a bad idea. And the very
+// first levels, in starting gear, are gentler.
+const SOLO_CROWD = [0, 1, 2, 3, 2.5, 2.2, 2.4]; // how many monsters' worth of damage 1, 2, 3... of them do together
+function soloEase(src) {
+  let n = 0; for (const m of G.monsters) if (!m.dead && !m.boss && m.state === 'chase' && Math.abs(m.x - P_.x) < 14 && Math.abs(m.y - P_.y) < 14) n++;
+  return (n > 3 ? (SOLO_CROWD[n] || 2.4 + (n - 6) * 0.7) / n : 1) * Math.min(1, 0.35 + 0.13 * Math.max(0, src.lvl - 1));
+}
 function hurtPlayer(amt, src) {
   const p = P_; if (p.dead) return;
   if (p.god) { if (src && !src.dead && src.state !== 'chase') aggro(src); return; }
@@ -8020,6 +8067,7 @@ function hurtPlayer(amt, src) {
   if (src && !sc && p.st.hasShield && p.st.blockR > 0 && Math.random() < blockPct(p.st.blockR, al)) { amt /= 3; ftext(p.x, p.y, 'Blocked', '#c8d0e0', 12, 74); }
   if (sc && p.st.resistR) amt *= 1 - resistPct(p.st.resistR[sc] || 0, al);
   if (src && src.weakT > 0) amt *= 1 - (src.weakPct || 0);
+  if (src && src.sp && src.sp.soft && !src.boss && G.map && G.map.kind === 'dungeon') amt *= soloEase(src);
   let dr = CLASS_PASSIVE[p.cls] ? CLASS_PASSIVE[p.cls].dr || 0 : 0; // class passive (Mage: Arcane Ward)
   for (const b of p.buffs) if (b.mods.dr) dr += b.mods.dr;
   if (src && !src.ranged && !sc) for (const b of p.buffs) if (b.mods.physDr) dr += b.mods.physDr; // melee hits
@@ -8831,6 +8879,7 @@ function dungeonMonsters(di, map) {
     map.spawns.forEach((sp, i) => { const a = Math.hypot(sp.x - S.x, sp.y - S.y), b = Math.hypot(sp.x - B.x, sp.y - B.y), v = Math.abs(a / (a + b || 1) - 0.55); if (b > 14 && a > 14 && v < bv) { bv = v; mi = i; } }); }
   map.spawns.forEach((sp, i) => {
     if (D.solo) sp.soft = true;
+    if (mi >= 0 && i !== mi && sp.pack && sp.pack === map.spawns[mi].pack) return; // (the boss halfway stands alone: its place's group makes room)
     if (i === mi) { const mb = spawnMonster({ type: D.mini.base, lvl: sp.lvl, x: sp.x, y: sp.y, boss: Object.assign({ mini: true }, D.mini), noRespawn: true, soft: !!D.solo }, map); list.push(mb); map.mini = mb; return; }
     list.push(spawnMonster(sp, map));
   });
@@ -11120,7 +11169,7 @@ function keptGround(map, have, z) {
   const paint = (x, rx, ry, rw, rh) => { // (one rectangle of it, in dots)
     x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.beginPath(); x.rect(rx, ry, rw, rh); x.clip(); x.fillStyle = '#050506'; x.fillRect(rx, ry, rw, rh);
     x.setTransform(z * RS, 0, 0, z * RS, -gx, -gy); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = ctx.imageSmoothingQuality;
-    const k = z * RS; for (const ch of have) { const X = ch.ox * k - gx, Y = ch.oy * k - gy; if (X < rx + rw && Y < ry + rh && X + CHUNK * TW * k > rx && Y + CHUNK * TH * k > ry) x.drawImage(ch.c, ch.ox, ch.oy); }
+    const k = z * RS; for (const ch of have) { const X = ch.ox * k - gx, Y = ch.oy * k - gy; if (X < rx + rw && Y < ry + rh && X + CHUNK * TW * k > rx && Y + CHUNK * TH * k > ry) x.drawImage(ch.c, ch.ox, ch.oy, CHUNK * TW, CHUNK * TH); }
     x.restore();
   };
   if (all) paint(K.a._x, 0, 0, w, h);
@@ -11138,7 +11187,7 @@ KEPTG.edge = (ch, z, gx, gy, dx, dy, w, h) => {
   const k = z * RS, x0 = Math.max(0, ch.ox * k - gx), y0 = Math.max(0, ch.oy * k - gy), x1 = Math.min(w, (ch.ox + CHUNK * TW) * k - gx), y1 = Math.min(h, (ch.oy + CHUNK * TH) * k - gy);
   return dx > 0 && x0 >= w - dx || dx < 0 && x1 <= -dx || dy > 0 && y0 >= h - dy || dy < 0 && y1 <= -dy;
 };
-const DRAW = [], VISD = [];
+const DRAW = [], VISD = [], VISP = [];
 let BAKED_TICK = 0;
 // blurred stand-in for ground tiles that are not painted yet: the map's colours, one pixel per tile, laid out in iso view
 function drawGroundBackdrop(map) {
@@ -11157,7 +11206,8 @@ function render() {
   const ps = toScreen(p.x, p.y);
   const csh = G.mode === 'title' && G.camShift ? G.camShift : null;
   G.cam = { x: Math.round(ps.x * z - W / 2 - (csh ? csh.x : 0)), y: Math.round((ps.y - 24) * z - H / 2 - (csh ? csh.y : 0)) };
-  if (!GLX) { G.cam.x = Math.round(G.cam.x * RS) / RS; G.cam.y = Math.round(G.cam.y * RS) / RS; } // (whole dots, so the kept ground below can slide along)
+  const still = STILL.want() && G.mode === 'play' && map === G.map; if (!still && STILL.on) { STILL.clear(); for (const m of new Set([map, G.world])) if (m && [...m.chunks.values()].some(ch => ch.q === 2)) m.chunkGen = (m.chunkGen | 0) + 1; } STILL.on = still; // (back to full detail: the coarse ground is painted again, a little at a time)
+  if (!GLX || still) { G.cam.x = Math.round(G.cam.x * RS) / RS; G.cam.y = Math.round(G.cam.y * RS) / RS; } // (whole dots, so the kept ground below can slide along)
   ctx.setTransform(z * RS, 0, 0, z * RS, -G.cam.x * RS, -G.cam.y * RS);
   const l = G.cam.x / z, tp = G.cam.y / z, r = (G.cam.x + W) / z, b = (G.cam.y + H) / z;
   const cs = [toWorld(l, tp), toWorld(r, tp), toWorld(l, b), toWorld(r, b)];
@@ -11167,8 +11217,9 @@ function render() {
   const first = G.firstFrame; let budget = first ? 999 : 2;
   G.firstFrame = false;
   // ---- ground
-  const pend = [], stale = [], have = []; let nVis = 0;
-  for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
+  const pend = [], stale = [], have = []; let nVis = 0; VISD.length = 0;
+  if (still) { KEPTG.ok = false; if (map.hub) wtUpdate(map); STILL.ground(map, z, first); }
+  if (!still) for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) {
     const x0 = cx * CHUNK, y0 = cy * CHUNK, ox = (x0 - y0 - CHUNK) * HW, oy = (x0 + y0) * HH;
     // (bounds padded so ground clutter from chunks just below/beside the screen still shows)
     if (ox - DECOR_PAD.x > r || ox + CHUNK * TW + DECOR_PAD.x < l || oy - DECOR_PAD.t > b || oy + CHUNK * TH < tp) continue;
@@ -11177,15 +11228,15 @@ function render() {
     if (!ch) pend.push([cx, cy, Math.abs(cx * CHUNK - p.x) + Math.abs(cy * CHUNK - p.y), !(ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp)]);
     else { if (!(ox > r || ox + CHUNK * TW < l || oy > b || oy + CHUNK * TH < tp)) have.push(ch); if (ch.d) VISD.push(ch.d); if ((ch.gen | 0) !== (map.chunkGen | 0)) stale.push([cx, cy]); }
   }
-  map.chunkCap = Math.ceil(nVis * 1.6) + 16;
+  if (!still) map.chunkCap = Math.ceil(nVis * 1.6) + 16;
   pend.sort((a, b2) => a[2] - b2[2]);
   // Ground tiles still to paint. Painting one is slow, so a frame paints only a few milliseconds' worth (zooming out stays
   // smooth); on-screen ground not painted yet shows the blurred map colours underneath instead of black, and fills in over
   // the next frames. A big jump (teleport, recall, entering a map) paints everything on screen at once.
   const missOn = pend.filter(e => e[3]);
   if (missOn.length) drawGroundBackdrop(map);   // underneath: painted tiles cover it
-  const ground = ch => { if (GLX && GTEX) GLX.drawDiamond(ch.c, ch.ox, ch.oy, CHUNK * TW, CHUNK * TH, 5); else ctx.drawImage(ch.c, ch.ox, ch.oy); };
-  if (GLX || missOn.length) { KEPTG.ok = false; for (const ch of have) ground(ch); } else keptGround(map, have, z);
+  const ground = ch => { if (GLX && GTEX && ch.q !== 2) GLX.drawDiamond(ch.c, ch.ox, ch.oy, CHUNK * TW, CHUNK * TH, 5); else ctx.drawImage(ch.c, ch.ox, ch.oy, CHUNK * TW, CHUNK * TH); };
+  if (still) { } else if (GLX || missOn.length) { KEPTG.ok = false; for (const ch of have) ground(ch); } else keptGround(map, have, z);
   const jump = first || missOn.length > nVis * 0.5, t0 = performance.now(), msMax = jump ? 1500 : missOn.length ? 5 : 2; // (nothing missing on screen: only a little work ahead per frame)
   const left = () => msMax - (performance.now() - t0);
   for (const [cx, cy, , onScr] of pend) {
@@ -11193,8 +11244,8 @@ function render() {
     const ch = getChunk(map, cx, cy, jump && onScr ? true : Math.max(0.5, left())); if (!ch) continue;
     ground(ch); if (ch.d) VISD.push(ch.d); if (onScr) have.push(ch); }
   // moving water: glints, swells and foam (07w_water.js)
-  drawWaterFx(map, cx0, cx1, cy0, cy1, l, tp, r, b, t);
-  wtUpdate(map); wtDrawGround(map, have, l, tp, r, b, jump ? 400 : 4, jump); // (Pyrehold's snow, wet streets, puddles, lightning marks: 07yw_winter.js)
+  if (!still) drawWaterFx(map, cx0, cx1, cy0, cy1, l, tp, r, b, t);
+  if (!still) wtUpdate(map); if (!still) wtDrawGround(map, have, l, tp, r, b, jump ? 400 : 4, jump); // (Pyrehold's snow, wet streets, puddles, lightning marks: 07yw_winter.js)
   // tiles painted before a settings change (shadows): repainted a little at a time, the old one stays visible until then
   for (const [cx, cy] of stale) { if (left() <= 0) break; const nc = chunkStep(map, 's' + cx + ',' + cy, cx, cy, Math.max(0.5, left())); if (nc) { freeChunk(map.chunks.get(cx + ',' + cy)); map.chunks.set(cx + ',' + cy, nc); } }
   // ground clutter layers, back to front
@@ -11234,14 +11285,14 @@ function render() {
     ctx.beginPath(); ctx.moveTo(s.x, s.y - 9 - hz); ctx.lineTo(s.x + 6, s.y - 4 - hz); ctx.lineTo(s.x, s.y + 1 - hz); ctx.lineTo(s.x - 6, s.y - 4 - hz); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
   // ---- depth-sorted drawables
-  DRAW.length = 0;
+  DRAW.length = 0; VISP.length = 0;
   const pcx0 = Math.floor(minX / CHUNK) - 1, pcx1 = Math.floor(maxX / CHUNK) + 1, pcy0 = Math.floor(minY / CHUNK) - 1, pcy1 = Math.floor(maxY / CHUNK) + 1;
   for (let cy = pcy0; cy <= pcy1; cy++) for (let cx = pcx0; cx <= pcx1; cx++) {
     const arr = map.propGrid.get(cx + ',' + cy); if (!arr) continue;
     for (const pr of arr) {
       const s = pr._s || (pr._s = toScreen(pr.x, pr.y));
       if (s.x < l - 200 || s.x > r + 200 || s.y < tp - 40 || s.y > b + 260) continue;
-      DRAW.push({ d: pr.x + pr.y, k: 0, o: pr });
+      if (still) VISP.push(pr); else DRAW.push({ d: pr.x + pr.y, k: 0, o: pr });
     }
   }
   for (const o of map.objects) { if (objHidden(o)) continue; const s = toScreen(o.x, o.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 40 || s.y > b + 200) continue; DRAW.push({ d: o.x + o.y, k: 1, o }); }
@@ -11253,9 +11304,9 @@ function render() {
   for (const a of petsHere(map)) { const s = toScreen(a.x, a.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 80 || s.y > b + 120) continue; DRAW.push({ d: a.x + a.y, k: 6, o: a }); } // pets (08za_pets.js)
   if (p.picking && p.picking.station && !p.picking.station.fixed) DRAW.push({ d: p.picking.station.x + p.picking.station.y, k: 5, o: p.picking.station });
   for (const rp of remotePlayersHere()) { const s = toScreen(rp.x, rp.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 40 || s.y > b + 200) continue; DRAW.push({ d: rp.x + rp.y, k: 4, o: rp }); }
-  DRAW.sort((a, b2) => a.d - b2.d);
+  if (!still) DRAW.sort((a, b2) => a.d - b2.d);
   const pss = toScreen(p.x, p.y);
-  for (const e of DRAW) {
+  const one = e => {
     if (e.k === 0) drawProp(e.o, pss, p);
     else if (e.k === 1) drawObject(e.o);
     else if (e.k === 2) drawMonster(e.o);
@@ -11264,9 +11315,10 @@ function render() {
     else if (e.k === 6) drawWild(e.o);
     else if (e.k === 7) wtDrawSnowman(e.o);
     else drawPlayer(p);
-  }
+  };
+  if (still) stillDraw(map, VISP, pss, p, one); else for (const e of DRAW) one(e);
   // ---- Pyrehold: chimney smoke, butterflies, birds (07x_townfx.js)
-  drawTownLife(map, t, l, tp, r, b);
+  if (!still) drawTownLife(map, t, l, tp, r, b);
   // ---- effects
   ctx.globalCompositeOperation = 'lighter';
   for (const e of G.effects) if (e.t >= 0) drawEffect(e, t);
@@ -11304,7 +11356,7 @@ function render() {
   for (const o of map.objects) if ((o.type === 'chest' || o.type === 'wchest') && o.opened && hasLoot(o)) drawLootGlitter(o, o.kind === 'large' ? 1.8 : 1.3, t);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   // ---- the weather: cloud shadows, rain, snow, ash, embers, motes, blown sand, fog and mist (07y_weather.js)
-  drawSkyLife(map, W, H, t); // (flocks of birds by day, owls at night: 07z_wildlife.js)
+  if (!still) drawSkyLife(map, W, H, t); // (flocks of birds by day, owls at night: 07z_wildlife.js)
   drawWeather(map, W, H, t);
   // ---- lighting
   ctx.setTransform(RS, 0, 0, RS, 0, 0);
@@ -11316,7 +11368,7 @@ function render() {
   if (OVX !== WCTX) { ctx = OVX; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, ovl.width, ovl.height); ctx.setTransform(ORS, 0, 0, ORS, 0, 0); }
   drawOverlay();
   ctx = WCTX;
-  if (!jump && !missOn.length) warmPlaces(map); // (nothing left to paint here: the travel places get ready, 07r_ready.js)
+  if (!jump && !missOn.length && (!still || STILL.ready)) warmPlaces(map); // (nothing left to paint here: the travel places get ready, 07r_ready.js)
 }
 
 function lootColor(src) {
@@ -12595,11 +12647,12 @@ function drawParts(c, x, y) {
 //    extra frames were never seen, and only made a laptop hot (and a hot laptop slows down).
 const PACE = {
   STEPS: [1, 0.85, 0.72, 0.6, 0.5], lv: 0, bad: 0, good: 0, hold: 0, was: 0, tries: 0, from: 0, off: false, upAt: 0, noUp: 0, soft: false, slow: 0, softWas: 0, softOff: false, softAt: 0, softTry: 0, wait: 30000,
-  ls: 0, sum: 0, num: 0, leanAt: 0, leanWas: 0, leanOff: false, fast: 0, turns: 0, top: 0,
+  ls: 0, sum: 0, num: 0, leanAt: 0, leanWas: 0, leanOff: false, fast: 0, turns: 0, top: 0, st: 0, quit: 0,
   auto() { return !SETTINGS.rscale || SETTINGS.rscale === 'auto'; },
   scale() { return this.auto() ? this.STEPS[this.lv] : 1; },
   leanSave(on) { try { if (on) localStorage.setItem('grimpyre_lean', '1'); else localStorage.removeItem('grimpyre_lean'); } catch (e) { } },
-  leanLoad() { try { if (GLX && localStorage.getItem('grimpyre_lean') === '1') GLX.lean = true; } catch (e) { } },
+  stillSave(on) { try { if (on) localStorage.setItem('grimpyre_still', '1'); else localStorage.removeItem('grimpyre_still'); } catch (e) { } },
+  leanLoad() { try { STILL.slow = localStorage.getItem('grimpyre_still') === '1'; if (GLX && localStorage.getItem('grimpyre_lean') === '1') GLX.lean = true; } catch (e) { } },
   load() { try { const n = +localStorage.getItem('grimpyre_pace'); if (n > 0 && n < this.STEPS.length) this.lv = this.from = n; } catch (e) { } },
   set(n) { this.lv = clamp(n, 0, this.STEPS.length - 1); this.bad = this.good = 0; try { localStorage.setItem('grimpyre_pace', this.lv); } catch (e) { } applyGfx(); },
   // twice a second, with the frames per second of the last half second
@@ -12608,6 +12661,11 @@ const PACE = {
     if (document.hidden || now - (this.seen || 0) > 1500 || this.map !== G.map) { this.seen = now; this.map = G.map; this.bad = this.good = this.slow = this.ls = this.sum = this.num = this.fast = 0; if (this.leanAt) { GLX.lean = false; this.leanAt = 0; } if (this.softTry) this.softTry = now; this.hold = now + 5000; return; } // (just arrived somewhere, or back at the game: it settles first)
     this.seen = now; if (now < this.hold) return;
     const cap = SETTINGS.fpsCap || '300', free = cap !== 'vsync' && cap !== '60';
+    // the kept world (07c_still.js): on a graphics card that stays under 50 frames a second; without a card it is always on
+    if (GLX && !this.leanAt) {
+      if (!STILL.slow) { this.st = fps < 50 ? this.st + 1 : 0; if (this.st >= 3) { STILL.slow = true; this.st = 0; this.stillSave(true); this.bad = this.good = this.slow = this.ls = this.sum = this.num = this.was = 0; this.hold = now + 2500; return; } }
+      else if (this.quit < 2) { this.st = fps > 130 ? this.st + 1 : 0; if (this.st >= 8) { STILL.slow = false; this.st = 0; this.quit++; this.stillSave(false); } } // (a fast computer that was only busy)
+    }
     // many light orders or a few heavy ones
     if (GLX && !this.leanOff) {
       if (this.leanAt) { // (being tried out)
@@ -12642,6 +12700,147 @@ const PACE = {
     } else if (this.good >= 60 && this.lv > 0 && now > this.noUp) { this.upAt = now; this.set(this.lv - 1); this.hold = now + 1000; }
   },
 };
+
+// ===== The kept world (slow computers) =====
+// Ground, snow, plants, houses, trees and walls stand still, yet every frame used to paint all of them again: hundreds of
+// pictures, and zoomed out many more. On a slow computer the world is cut into square pieces of the screen's own dots
+// instead. A piece is painted once, with everything on it that stands still, and kept; a frame lays the pieces down (a
+// dozen at most) and draws only what moves: people, monsters, flames, effects, weather and light. Where somebody stands
+// behind a wall or a tree, that one is drawn again over them.
+// Used without a graphics card, and on a card that is too slow (07b_pace.js decides). Nothing changes on a fast computer.
+const STILL = {
+  S: 256, on: false, slow: false, map: null, k: 0, tiles: new Map(), old: null, oldK: 0, kT: 0, n: 0, view: [], ready: true, free: [],
+  coarse() { return this.on && G.zoom * RS <= 0.62; },
+  ok(ch) { return !!ch && !(ch.q === 2 && this.k > 0.62); },
+  okS(t) { return !!t && !!t.done && !(t.q === 2 && this.k > 0.62); },
+  want() { return this.off !== true && (!GLX || this.slow); },
+  // one canvas for a piece (used again when a piece is thrown away)
+  canvas() { const c = this.free.pop() || makeCanvas(this.S, this.S); if (!c._x) c._x = c.getContext('2d', GLX ? { alpha: false, willReadFrequently: true } : { alpha: false }); // (on the card: painted here, then sent over once)
+    c._ver = (c._ver | 0) + 1; return c; },
+  drop(T) { if (T.c && this.free.length < 24) this.free.push(T.c); T.c = null; },
+  clear() { for (const T of this.tiles.values()) this.drop(T); this.tiles.clear(); if (this.old) for (const T of this.old.values()) this.drop(T); this.old = null; },
+  // what a finished piece depends on: when this text changes it is painted again
+  base(map, T) { return (map.chunkGen | 0) + '|' + (GFX.shadows ? 1 : 0) + '|' + T.pn + (map.hub && WT.ready ? '|' + Math.round(WT.S * 6) + ',' + Math.round(WT.Wt * 5) + ',' + WT.strikes.length : ''); },
+  // how many of its parts (ground, snow) are there, of T.all
+  parts(map, T) {
+    let n = 0; for (const k of T.ch) if (this.ok(map.chunks.get(k))) n++; T.all = T.ch.length;
+    if (map.hub && WT.ready && WT.S > 0) { T.all += T.sn.length; for (const k of T.sn) { const t = WT.tiles && WT.tiles.map === map ? WT.tiles.get(k) : null; if (this.okS(t)) n++; } }
+    return n;
+  },
+  // is it as it should be? (once whole, a piece needs its parts no more: they may be thrown away)
+  good(map, T) { return T.c && T.full && T.sg === this.base(map, T); },
+  done(map, T, k) { const n = this.parts(map, T); this.paint(map, T, k); T.n = n; T.full = n >= T.all; T.sg = this.base(map, T); },
+  make(tx, ty, map, k) {
+    const S = this.S, l = tx * S / k, tp = ty * S / k, r = l + S / k, b = tp + S / k, T = { tx, ty, l, tp, r, b, c: null, sg: '', at: 0, ch: [], sn: [], pr: [], pn: 0, n: -1, all: 0, full: false };
+    const cs = [toWorld(l, tp - 40), toWorld(r, tp - 40), toWorld(l, b + 40), toWorld(r, b + 40)], xs = cs.map(c => c.x / CHUNK), ys = cs.map(c => c.y / CHUNK), w = Math.ceil(map.w / CHUNK) - 1, h = Math.ceil(map.h / CHUNK) - 1;
+    for (let cy = Math.max(0, Math.floor(Math.min(...ys))); cy <= Math.min(h, Math.floor(Math.max(...ys))); cy++) for (let cx = Math.max(0, Math.floor(Math.min(...xs))); cx <= Math.min(w, Math.floor(Math.max(...xs))); cx++) {
+      const ox = (cx - cy - 1) * CHUNK * HW, oy = (cx + cy) * CHUNK * HH; if (ox - DECOR_PAD.x > r || ox + CHUNK * TW + DECOR_PAD.x < l || oy - DECOR_PAD.t > b || oy + CHUNK * TH < tp) continue; T.ch.push(cx + ',' + cy); }
+    for (let y = Math.floor(tp / WT_TH); y <= Math.floor(b / WT_TH); y++) for (let x = Math.floor(l / WT_TW); x <= Math.floor(r / WT_TW); x++) T.sn.push(x + ',' + y);
+    // the things standing on it (a tall one stands well below the piece it reaches into)
+    const q = [toWorld(l - 260, tp - 60), toWorld(r + 260, tp - 60), toWorld(l - 260, b + 420), toWorld(r + 260, b + 420)], x0 = Math.floor(Math.min(...q.map(c => c.x)) / CHUNK), x1 = Math.floor(Math.max(...q.map(c => c.x)) / CHUNK), y0 = Math.floor(Math.min(...q.map(c => c.y)) / CHUNK), y1 = Math.floor(Math.max(...q.map(c => c.y)) / CHUNK);
+    for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) for (const pr of map.propGrid.get(cx + ',' + cy) || []) { const R = stillRect(pr); if (R && R[0] < r && R[2] > l && R[1] < b && R[3] > tp) T.pr.push(pr); }
+    T.pr.sort((a, c) => a.x + a.y - c.x - c.y); T.pn = T.pr.length;
+    return T;
+  },
+  paint(map, T, k) {
+    const S = this.S, g0 = GLX, c0 = ctx, q0 = WT.glowQ ? WT.glowQ.length : 0, rs = RS; if (!T.c) T.c = this.canvas(); else T.c._ver++;
+    const x = T.c._x; GLX = null; ctx = x;
+    try {
+      x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.fillStyle = '#050506'; x.fillRect(0, 0, S, S); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = k < 0.6 ? 'medium' : 'low';
+      x.setTransform(k, 0, 0, k, -T.tx * S, -T.ty * S);
+      const D = [], miss = T.ch.some(c => !map.chunks.get(c)); if (miss) drawGroundBackdrop(map);
+      for (const c of T.ch) { const ch = map.chunks.get(c); if (!ch) continue; x.drawImage(ch.c, ch.ox, ch.oy, CHUNK * TW, CHUNK * TH); if (ch.d) D.push(ch.d); }
+      if (map.hub && WT.ready && WT.tiles && WT.tiles.map === map) for (const id of T.sn) { const t = WT.tiles.get(id); if (t && t.done) t.done = Math.min(t.done, performance.now() - 1000); } // (kept as it will be, not halfway its fading in)
+      if (map.hub && WT.ready && WT.S > 0 && T.sn.some(id => !this.okS(WT.tiles && WT.tiles.get(id)))) wtDrawLow();
+      if (map.hub && WT.ready) wtDrawGround(map, null, T.l + 0.5, T.tp + 0.5, T.r - 0.5, T.b - 0.5, 0.0001, false);
+      D.sort((a, b2) => (a.k !== undefined ? a.k : a.oy) - (b2.k !== undefined ? b2.k : b2.oy));
+      const wint = map.hub && WT.ready && WT.S > 0;
+      for (const d of D) {
+        if (wint && d.it) { if (!d.w) d.w = wtDecorWinter(d); if (WT.S < 1) { x.globalAlpha = 1 - WT.S; x.drawImage(d.c, d.ox, d.oy); } x.globalAlpha = WT.S; x.drawImage(d.w, d.ox, d.oy); x.globalAlpha = 1; }
+        else x.drawImage(d.c, d.ox, d.oy);
+      }
+      const far = { x: -1e6, y: -1e6 }, me = { x: 1e6, y: 1e6 };
+      for (const pr of T.pr) { const f = pr.fire, o = pr._owl; pr.fire = false; pr._owl = null; try { drawProp(pr, far, me); } finally { pr.fire = f; pr._owl = o; } }
+    } finally { ctx = c0; GLX = g0; if (WT.glowQ) WT.glowQ.length = q0; RS = rs; }
+    T.at = performance.now(); this.n++;
+  },
+  // lay the pieces down; paint what is missing, a little per frame (a big jump paints all of it at once)
+  ground(map, z, first) {
+    const k = z * RS, S = this.S, now = performance.now(), W = cv.width, H = cv.height, gx = Math.round(G.cam.x * RS), gy = Math.round(G.cam.y * RS);
+    if (this.map !== map) { this.clear(); this.map = map; this.k = 0; }
+    if (this.k !== k) { // zoomed, or another sharpness: the old pieces are stretched until the new ones are painted
+      if (this.tiles.size && [...this.tiles.values()].some(T => T.c)) { if (this.old && now - this.kT < 400) { for (const T of this.tiles.values()) this.drop(T); } else { if (this.old) for (const T of this.old.values()) this.drop(T); this.old = this.tiles; this.oldK = this.k; } }
+      this.tiles = new Map(); this.k = k; this.kT = now;
+    }
+    const x0 = Math.floor(gx / S), x1 = Math.floor((gx + W - 1) / S), y0 = Math.floor(gy / S), y1 = Math.floor((gy + H - 1) / S), V = this.view; V.length = 0;
+    const get = (x, y) => { const id = x + ',' + y; let T = this.tiles.get(id); if (!T) this.tiles.set(id, T = this.make(x, y, map, k)); T.last = now; return T; };
+    const mx = (gx + W / 2) / S - 0.5, my = (gy + H / 2) / S - 0.5;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) V.push(get(x, y));
+    V.sort((a, b) => Math.abs(a.tx - mx) + Math.abs(a.ty - my) - Math.abs(b.tx - mx) - Math.abs(b.ty - my));
+    const settled = now - this.kT > 160, jump = first || !this.old && V.filter(T => !T.c).length > V.length * 0.6, until = now + (jump ? 1500 : 5);
+    // the ground and the snow underneath, nearest first
+    const feed = (T, t1) => { for (const c of T.ch) { const [X, Y] = c.split(',').map(Number), ch = getChunk(map, X, Y, false); if (this.ok(ch)) continue; const left = t1 - performance.now(); if (left <= 0) return false; if (!ch) { if (!getChunk(map, X, Y, left)) return false; } else { const nc = chunkStep(map, 's' + c, X, Y, left); if (!nc) return false; freeChunk(ch); map.chunks.set(c, nc); } }
+      if (map.hub && WT.ready && WT.S > 0) { if (!WT.tiles || WT.tiles.map !== map) { WT.tiles = new Map(); WT.tiles.map = map; } for (const id of T.sn) { let t = WT.tiles.get(id); if (!t) { const [a, b] = id.split(',').map(Number); t = { ox: a * WT_TW, oy: b * WT_TH, c: null, J: null, done: 0, k: id }; WT.tiles.set(id, t); } t.last = now; if (t.done && !this.okS(t)) { freeCanvas(t.c); t.c = null; t.done = 0; } if (!t.done && (performance.now() >= t1 || !wtSnowTile(map, t, t1))) return false; } } return true; };
+    map.chunkCap = 60;
+    if (map.hub && WT.ready && WT.S > 0) wtLowSnow(map, jump ? now + 1500 : now + 4);
+    let busy = false, painted = 0, fed = false; const can = () => jump || !painted || performance.now() < now + 9;
+    for (const T of V) {
+      if (this.good(map, T)) continue;
+      busy = true; if (!settled && !jump && this.old && !T.c) continue;
+      if (!fed) fed = !feed(T, until); // (one after the other: what a piece needs is not thrown away for the next)
+      const n = this.parts(map, T), whole = n >= T.all;
+      if (can() && (!T.c || whole || n > T.n && now - T.at > 900)) { this.done(map, T, k); painted++; }
+    }
+    // nothing to do on the screen: the pieces just outside it, on the side you are walking to first
+    if (!busy && settled) {
+      const dx = gx - (this.lx === undefined ? gx : this.lx), dy = gy - (this.ly === undefined ? gy : this.ly), R = [];
+      for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if (x < x0 || x > x1 || y < y0 || y > y1) R.push([x, y, (x < x0 ? dx : x > x1 ? -dx : 0) + (y < y0 ? dy : y > y1 ? -dy : 0)]);
+      R.sort((a, b) => a[2] - b[2]);
+      for (const [x, y] of R) { const T = get(x, y); if (this.good(map, T)) continue; if (feed(T, now + 3)) this.done(map, T, k); break; }
+      if (this.old && V.every(T => T.c)) { for (const T of this.old.values()) this.drop(T); this.old = null; }
+      if (this.tiles.size > 90) { const L = [...this.tiles.entries()].sort((a, b) => a[1].last - b[1].last).slice(0, 30); for (const [id, T] of L) if (T.last < now - 4000) { this.drop(T); this.tiles.delete(id); } }
+    }
+    this.lx = gx; this.ly = gy; this.ready = !busy;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (V.some(T => !T.c)) { ctx.setTransform(k, 0, 0, k, -gx, -gy); drawGroundBackdrop(map); if (map.hub && WT.ready) wtDrawLow(); ctx.setTransform(1, 0, 0, 1, 0, 0); if (this.old) { const q = k / this.oldK, s2 = S * q; for (const T of this.old.values()) { if (!T.c) continue; const X = T.tx * s2 - gx, Y = T.ty * s2 - gy; if (X < W && Y < H && X + s2 > 0 && Y + s2 > 0) ctx.drawImage(T.c, X, Y, s2 + 1, s2 + 1); } } }
+    for (const T of V) if (T.c) ctx.drawImage(T.c, T.tx * S - gx, T.ty * S - gy);
+    ctx.setTransform(k, 0, 0, k, -gx, -gy);
+  },
+};
+// where a standing thing is on the world's picture (left, top, right, bottom), or null for one that moves
+function stillRect(pr) {
+  const sp = pr.spr; if (!sp || !sp.c || pr.vent || pr.fountain || pr.falls || sp.anim) return null;
+  const s = pr.house ? (pr._hs || (pr._hs = houseScreen(pr))) : (pr._s || (pr._s = toScreen(pr.x, pr.y)));
+  return [s.x - sp.ax, s.y - sp.ay, s.x - sp.ax + sp.c.width, s.y - sp.ay + sp.c.height];
+}
+// a standing thing drawn again over somebody behind it (only that spot, and without its shadow: that is there already)
+function stillOver(pr, box, pss, p) {
+  const sp = pr.spr, R = stillRect(pr); if (!R) return;
+  let a = 1; if (pr.tall && pr.x + pr.y > p.x + p.y && pss.x > R[0] + 10 && pss.x < R[2] - 10 && pss.y - 30 > R[1] && pss.y - 20 < R[3] - (pr.house ? 0 : 20)) a = 0.4; // (you behind it: you stay visible)
+  const c = sp.cn || (sp.cn = stripShadow(sp.cs || sp.c)), x0 = Math.max(R[0], box[0]), y0 = Math.max(R[1], box[1]), x1 = Math.min(R[2], box[2]), y1 = Math.min(R[3], box[3]), w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return;
+  ctx.globalAlpha = a; ctx.drawImage(c, x0 - R[0], y0 - R[1], w, h, x0, y0, w, h);
+  if (WT.ready && G.map.hub && WT.S > 0) { const S = wtOver(sp, 'snow'); if (S) { const X = R[0] + sp.ax - S.ax, Y = R[1] + sp.ay - S.ay, a0 = Math.max(X, box[0]), b0 = Math.max(Y, box[1]), a1 = Math.min(X + S.c.width, box[2]), b1 = Math.min(Y + S.c.height, box[3]); if (a1 > a0 && b1 > b0) { ctx.globalAlpha = a * WT.S; ctx.drawImage(S.c, a0 - X, b0 - Y, a1 - a0, b1 - b0, a0, b0, a1 - a0, b1 - b0); } } }
+  ctx.globalAlpha = 1;
+}
+// everything that moves, back to front, with the standing things in front of it (DRAW holds what moves: k > 0, and the standing
+// things that do move a little: k 0)
+function stillDraw(map, all, pss, p, one) {
+  const E = []; for (const e of DRAW) if (e.k) { const o = e.o, s = toScreen(o.x, o.y), f = e.k === 2 ? Math.max(1, (o.sprite && o.sprite.h || 40) / 44) : 1; e.b = [s.x - 38 * f, s.y - 92 * f, s.x + 38 * f, s.y + 16]; E.push(e); }
+  for (const pr of all) {
+    const R = stillRect(pr); if (!R) { DRAW.push({ d: pr.x + pr.y, k: 0, o: pr }); continue; }
+    if (pr.fire) DRAW.push({ d: pr.x + pr.y + 0.001, k: 9, o: pr });
+    let b = null; const d = pr.x + pr.y;
+    for (const e of E) if (e.d < d && e.b[0] < R[2] && e.b[2] > R[0] && e.b[1] < R[3] && e.b[3] > R[1]) b = b ? [Math.min(b[0], e.b[0]), Math.min(b[1], e.b[1]), Math.max(b[2], e.b[2]), Math.max(b[3], e.b[3])] : e.b;
+    if (b) DRAW.push({ d, k: 8, o: pr, b });
+    const n = WX.nightK || 0; if (n > 0.02 && map.hub && WT.ready) { const L = wtOver(pr.spr, 'glow'); if (L) WT.glowQ.push([L, R[0] + pr.spr.ax - L.ax, R[1] + pr.spr.ay - L.ay, 1]); }
+  }
+  DRAW.sort((a, b2) => a.d - b2.d);
+  for (const e of DRAW) {
+    if (e.k === 8) stillOver(e.o, e.b, pss, p);
+    else if (e.k === 9) { const s = stillRect(e.o), pr = e.o; drawFlame(s[0] + pr.spr.ax, s[1] + pr.spr.ay - (pr.fy || 18), 1, (pr.x * 7 + pr.y * 3) % 10, pr.flameCol || (map.kind === 'dungeon' ? DUNGEONS[map.dungeon].torch : '#ff9a30')); }
+    else one(e);
+  }
+}
 
 // ===== The places you can travel to, kept ready =====
 // The ground of a place used to be painted only once you stood there: a freeze on arrival, then ground, snow and people
@@ -13248,7 +13447,7 @@ function drawWeather(map, W, H, t) {
   const gust = Math.sin(t * 0.13) * 0.5 + 0.5;
   wxSoftLayer(WX.tex.cloud, (v.cloud || 0) * 0.32, 2.2, -t * 9, -t * 4);
   // ---- falling things
-  const q = Math.max(0.6, GFX.parts / 600), area = (r - l) * (b - tp) / (1400 * 800);   // (q: rain and snow stay plentiful on lower graphics settings too)
+  const q = STILL.on ? 0.3 : Math.max(0.6, GFX.parts / 600), area = (r - l) * (b - tp) / (1400 * 800);   // (q: rain and snow stay plentiful on lower graphics settings too)
   const want = {}; for (const k in WX_RATE) want[k] = Math.round((v[k] || 0) * WX_RATE[k] * q * Math.min(1.6, area) * (k === 'snow' ? 1 - 0.2 * (v.blizz || 0) : 1)); // (a blizzard asks for twice the snow of a snowfall already)
   const have = {}; for (const P of WX.parts) have[P.kind] = (have[P.kind] || 0) + 1;
   for (const k in want) { let n = (have[k] || 0); const fresh = n === 0; let add = Math.min(want[k] - n, fresh ? want[k] : Math.ceil(want[k] * dt * 1.5) + 1); while (add-- > 0) WX.parts.push(wxSpawn(k, l, tp, r, b, fresh)); }
@@ -13490,38 +13689,49 @@ const _wc = [0, 0, 0];
 // drawn twice. Painted at half size (it is soft) with a rim of one pixel, so neighbours meet without a line between them.
 const WT_TW = 512, WT_TH = 256;
 // paints tile T, a few milliseconds at a time ('until' the given moment): true when it is done
+// one dot of snow, at a place of the world's picture (false: none there)
+function wtSnowDot(map, sx, sy, D, at) {
+  const wx = (sx / HW + sy / HH) / 2, wy = (sy / HH - sx / HW) / 2;
+  if (wx < 0 || wy < 0 || wx >= map.w || wy >= map.h) return false;
+  const u = wx - 0.5, v = wy - 0.5, i = Math.floor(u), j = Math.floor(v);
+  const a00 = WT_SNOWY(map.g(i, j)), a10 = WT_SNOWY(map.g(i + 1, j)), a01 = WT_SNOWY(map.g(i, j + 1)), a11 = WT_SNOWY(map.g(i + 1, j + 1));
+  let a = a00;
+  if (a00 !== a10 || a00 !== a01 || a00 !== a11) {
+    let fu = u - i, fv = v - j; const nn = (ns(NOISE_B, wx * 1.3, wy * 1.3) - 0.5) * 0.6;
+    fu = clamp(fu + nn, 0, 1); fv = clamp(fv + nn, 0, 1); fu = fu * fu * (3 - 2 * fu); fv = fv * fv * (3 - 2 * fv);
+    a = a00 * (1 - fu) * (1 - fv) + a10 * fu * (1 - fv) + a01 * (1 - fu) * fv + a11 * fu * fv;
+  }
+  if (a <= 0.01) return false;
+  // drifts and thin places; trodden paths show their stones through in patches
+  const n1 = ns(NOISE_A, wx * 0.35, wy * 0.35), n2 = ns(NOISE_B, wx * 3.1, wy * 3.1), n3 = ns(NOISE_A, wx * 1.7 + 9.1, wy * 1.7 + 3.3);
+  a *= clamp(0.7 + n1 * 0.5 + (n2 - 0.5) * 0.3 + (n3 - 0.5) * 0.35, 0, 1); if (a < 0.97) a *= clamp((a - 0.22) * 2.4, 0, 1);
+  if (a <= 0.01) return false;
+  groundPix(5, wx, wy, _wc);
+  // soft drifts: brighter crests, blue-grey hollows, fine grain
+  const sh = 0.84 + n2 * 0.16 + (n1 - 0.5) * 0.18, cold = clamp((0.45 - n3) * 1.6, 0, 0.35), o = at;
+  D[o] = (_wc[0] * sh) * (1 - cold) + 150 * cold; D[o + 1] = (_wc[1] * sh) * (1 - cold) + 165 * cold; D[o + 2] = (_wc[2] * sh) * (1 - cold) + 195 * cold; a = clamp(a, 0, 1); D[o + 3] = Math.round(a * (2 - a) * 255); // (thick: a second layer over the first)
+  return true;
+}
+// (T.q 2: half as fine, a quarter of the work, for a slow computer that shows less than that anyway: 07c_still.js)
 function wtSnowTile(map, T, until) {
-  const W = WT_TW / 2 + 2, H = WT_TH / 2 + 2, J = T.J || (T.J = { img: poolImage(W, H), y: 0, any: false }), D = J.img.data;
+  const J = T.J || (T.J = (() => { const q = STILL.coarse() ? 2 : 1; return { q, img: poolImage(WT_TW / 2 / q + 2, WT_TH / 2 / q + 2), y: 0, any: false }; })()), st = 2 * J.q, W = WT_TW / st + 2, H = WT_TH / st + 2, D = J.img.data;
   for (let py = J.y; py < H; py++) {
     if ((py & 3) === 0 && performance.now() > until) { J.y = py; return false; }
-    const sy = T.oy + py * 2 - 1;
-    for (let px = 0; px < W; px++) {
-      const sx = T.ox + px * 2 - 1, wx = (sx / HW + sy / HH) / 2, wy = (sy / HH - sx / HW) / 2;
-      if (wx < 0 || wy < 0 || wx >= map.w || wy >= map.h) continue;
-      const u = wx - 0.5, v = wy - 0.5, i = Math.floor(u), j = Math.floor(v);
-      const a00 = WT_SNOWY(map.g(i, j)), a10 = WT_SNOWY(map.g(i + 1, j)), a01 = WT_SNOWY(map.g(i, j + 1)), a11 = WT_SNOWY(map.g(i + 1, j + 1));
-      let a = a00;
-      if (a00 !== a10 || a00 !== a01 || a00 !== a11) {
-        let fu = u - i, fv = v - j; const nn = (ns(NOISE_B, wx * 1.3, wy * 1.3) - 0.5) * 0.6;
-        fu = clamp(fu + nn, 0, 1); fv = clamp(fv + nn, 0, 1); fu = fu * fu * (3 - 2 * fu); fv = fv * fv * (3 - 2 * fv);
-        a = a00 * (1 - fu) * (1 - fv) + a10 * fu * (1 - fv) + a01 * (1 - fu) * fv + a11 * fu * fv;
-      }
-      if (a <= 0.01) continue;
-      // drifts and thin places; trodden paths show their stones through in patches
-      const n1 = ns(NOISE_A, wx * 0.35, wy * 0.35), n2 = ns(NOISE_B, wx * 3.1, wy * 3.1), n3 = ns(NOISE_A, wx * 1.7 + 9.1, wy * 1.7 + 3.3);
-      a *= clamp(0.7 + n1 * 0.5 + (n2 - 0.5) * 0.3 + (n3 - 0.5) * 0.35, 0, 1); if (a < 0.97) a *= clamp((a - 0.22) * 2.4, 0, 1);
-      if (a <= 0.01) continue;
-      groundPix(5, wx, wy, _wc);
-      // soft drifts: brighter crests, blue-grey hollows, fine grain
-      const sh = 0.84 + n2 * 0.16 + (n1 - 0.5) * 0.18, cold = clamp((0.45 - n3) * 1.6, 0, 0.35), o = (py * W + px) * 4;
-      D[o] = (_wc[0] * sh) * (1 - cold) + 150 * cold; D[o + 1] = (_wc[1] * sh) * (1 - cold) + 165 * cold; D[o + 2] = (_wc[2] * sh) * (1 - cold) + 195 * cold; a = clamp(a, 0, 1); D[o + 3] = Math.round(a * (2 - a) * 255); // (thick: a second layer over the first)
-      J.any = true;
-    }
+    const sy = T.oy + (py - 0.5) * st;
+    for (let px = 0; px < W; px++) if (wtSnowDot(map, T.ox + (px - 0.5) * st, sy, D, (py * W + px) * 4)) J.any = true;
   }
   if (J.any) { T.c = poolCanvas(W, H); T.c._x.putImageData(J.img, 0, 0); }
   freeImage(J.img);
-  T.J = null; T.done = performance.now(); return true;
+  T.q = J.q; T.J = null; T.done = performance.now(); return true;
 }
+// the whole town's snow at once, very rough (a dot for every 16): shown where the real snow is not painted yet
+function wtLowSnow(map, until) {
+  let L = WT.low; const S = 16; if (!L || L.map !== map) { const W = Math.ceil((map.w + map.h) * HW / S), H = Math.ceil((map.w + map.h) * HH / S), c = makeCanvas(W, H); L = WT.low = { map, W, H, c, x: c.getContext('2d'), ox: -map.h * HW, img: null, y: 0, done: false }; L.img = L.x.createImageData(W, H); }
+  if (L.done) return L;
+  const D = L.img.data; for (; L.y < L.H; L.y++) { if ((L.y & 1) === 0 && performance.now() > until) return L; for (let px = 0; px < L.W; px++) wtSnowDot(map, L.ox + (px + 0.5) * S, (L.y + 0.5) * S, D, (L.y * L.W + px) * 4); }
+  L.x.putImageData(L.img, 0, 0); L.img = null; L.c._ver = (L.c._ver | 0) + 1; L.done = true; return L;
+}
+function wtDrawLow() { const L = WT.low; if (L && L.done && WT.S > 0) { ctx.globalAlpha = WT.S; ctx.drawImage(L.c, L.ox, 0, L.W * 16, L.H * 16); ctx.globalAlpha = 1; } }
 function wtDrawSnow(map, l, tp, r, b, ms, jump) {
   if (!WT.tiles || WT.tiles.map !== map) { WT.tiles = new Map(); WT.tiles.map = map; }
   const now = performance.now(), until = now + ms, x0 = Math.floor(l / WT_TW), x1 = Math.floor(r / WT_TW), y0 = Math.floor(tp / WT_TH), y1 = Math.floor(b / WT_TH), todo = [];
@@ -13532,12 +13742,12 @@ function wtDrawSnow(map, l, tp, r, b, ms, jump) {
     if (!T.done) { todo.push(T); continue; }
     if (!T.c) continue;
     ctx.globalAlpha = WT.S * Math.min(1, (now - T.done) / 350); // (a tile that was just painted fades in)
-    ctx.drawImage(T.c, 1, 1, WT_TW / 2, WT_TH / 2, T.ox, T.oy, WT_TW, WT_TH);
+    ctx.drawImage(T.c, 1, 1, WT_TW / 2 / (T.q || 1), WT_TH / 2 / (T.q || 1), T.ox, T.oy, WT_TW, WT_TH);
   }
   ctx.globalAlpha = 1;
   if (todo.length) { // the middle of the screen first
     const mx = (l + r - WT_TW) / 2, my = (tp + b - WT_TH) / 2, d = T => Math.abs(T.ox - mx) + Math.abs(T.oy - my) * 2 - (T.J ? 1e6 : 0);
-    todo.sort((a, c) => d(a) - d(c)); for (const T of todo) if (performance.now() > until || !wtSnowTile(map, T, until)) break; else if (jump && T.c) { T.done -= 1000; ctx.globalAlpha = WT.S; ctx.drawImage(T.c, 1, 1, WT_TW / 2, WT_TH / 2, T.ox, T.oy, WT_TW, WT_TH); ctx.globalAlpha = 1; } // (just arrived: there at once)
+    todo.sort((a, c) => d(a) - d(c)); for (const T of todo) if (performance.now() > until || !wtSnowTile(map, T, until)) break; else if (jump && T.c) { T.done -= 1000; ctx.globalAlpha = WT.S; ctx.drawImage(T.c, 1, 1, WT_TW / 2 / (T.q || 1), WT_TH / 2 / (T.q || 1), T.ox, T.oy, WT_TW, WT_TH); ctx.globalAlpha = 1; } // (just arrived: there at once)
   }
   if (WT.tiles.size > 160 + (WT.warmN | 0)) for (const [k, T] of WT.tiles) if (!T.warm && now - T.last > 8000) { freeCanvas(T.c); if (T.J) freeImage(T.J.img); WT.tiles.delete(k); if (WT.tiles.size <= 120 + (WT.warmN | 0)) break; }
 }
@@ -18431,6 +18641,16 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 // (Grimpyre 2.0 keeps its own log: only what changed in 2.0, not Grimpyre's history)
 const PATCH_NOTES = [
+  {
+    id: 'g2-2026-12-27-8', date: '27 December 2026', title: 'Dungeon fights and slow computers',
+    items: [
+      'Dungeon monsters now stand in small groups of two or three with room between them, instead of up to sixteen on one spot.',
+      'A group fights together: hit one from a distance and the others come too.',
+      'Alone in a dungeon: when two groups are on you at once, each monster hits softer, so it is a hard fight and not the end. Pulling a whole room is still a bad idea.',
+      'The first levels are gentler, and no elites stand right behind the entrance of a dungeon any more.',
+      'Slow computers: everything that stands still is now painted once and kept, so walking around zoomed out is much faster and steadier.',
+    ],
+  },
   {
     id: 'g2-2026-12-27-7', date: '27 December 2026', title: 'Full speed on fast computers again',
     items: [
