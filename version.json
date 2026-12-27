@@ -1,8 +1,8 @@
 {
-"version": 1798409273,
+"version": 1798415154,
 "files": {
 "shell.html": "e5514b0d8c8edf28217dc53b295a5812ae54bf2d00548c50a64783524f19a6d5",
-"index.html": "e5058676f5bd27064256e9a116cfa5f8ba8d86bcc18e10c445e7d16be7e80662",
+"index.html": "50645a7f53ead9739f65ca59785867643c432abb7cece0144bb36c516a6cc2bf",
 "manifest.json": "f484a416aed261a9dbd48e381f3139bf4f82f6b03a2d787cfe182476fb9f2ed1",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
@@ -171,6 +171,7 @@
 "spr/e_skeleton_weak.webp": "ce99bdb0abcd42accb439c9731d19b46d48eda9b3b44a6c783da87a7c6db1738",
 "spr/m_mage_sleeves_alt2.webp": "73593a2f10bf1b4c0340d24d8b69057522b8d68c213d314429d29630377b3edf",
 "spr/e_wyvern.webp": "7c8a1022d8e57f809821bc85ddb5ee4a2b01935450de8af0954d6e5179539a87",
+"spr/puddles.webp": "c625dd4cbf877271c5d013b484a77a42e23d893ddb50fda6aa91521a7b84579c",
 "spr/trees.webp": "573dd1e227c69285d33b62c14d8df1e1293c256e72144eb36caecb71e44e82ba",
 "spr/m_mage_skirt_alt1.webp": "5cdd3840476c2ae88b21107355660ac6a6b506e3fef9bd404021f35303509070",
 "spr/water.json": "2b7154c6313a16d8c002bd60449dcca08bbbc8c8075fb39cdfe94104ddd91b9c",
@@ -253,6 +254,7 @@
 "spr/m_dagger.webp": "f3f3e92b91857d582b7e4c1fbe31b61425241822b8c5cc74e6c31e5f7445eb88",
 "spr/floor_rime.webp": "e18d88ddf4f3508dab6fd7a016e2c0a3ff3b6dcdd0caf7a7c059b1d8da5fc541",
 "spr/m_greatbow.webp": "980d1ee6ba3caabcd2a0c0f70557711644f9593e44f02e1d218451b583d75b3b",
+"spr/puddles.json": "a0b1e5d4587aa29e27f922af7d9ac24b50677f2031500670c0d9e04461c24251",
 "spr/f_mace.webp": "cdc5eb08137d5968854c03d9b98097ba260e1bd0b4502a61511de39171b3be90",
 "spr/m_club.webp": "1da47c86d5109f975209401691874781d9d2a80e455663626198b0b85586b3b5",
 "snd/dawn.mp3": "a4fc20c6db0fae2a2ba8c7c244ee2ffe1a4d90efd1d416d3248bb8258da5680c",

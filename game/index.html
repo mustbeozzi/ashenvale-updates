@@ -2399,17 +2399,27 @@ function face(e, dx, dy) {
   if (Math.abs(dx) + Math.abs(dy) < 1e-4) return;
   e.facing = toScreen(dx, dy).x >= 0 ? 1 : -1; e.dir = flDir(dx, dy);
 }
+// The pictures of people and monsters are fetched and unpacked away from the game's own work (a picture unpacked the usual
+// way stops everything for a tenth of a second on a slow computer, and a market full of people did that all at once): a few
+// at a time, on a slow computer one after the other.
+const FLQ = []; let flBusy = 0;
+function flNext() {
+  if (!FLQ.length || flBusy >= (typeof STILL !== 'undefined' && STILL.slow ? 1 : 4)) return;
+  flBusy++; const name = FLQ.shift(), src = 'spr/' + name + '.webp', im = FL.img[name];
+  const end = b => { if (b) FL.img[name] = Object.assign(b, { _ok: true }); flBusy--; flPing(); flNext(); };
+  const plain = () => { // (a browser that cannot: as an ordinary picture)
+    im.onload = () => { const no = () => { im._ok = true; end(null); }; if (window.createImageBitmap) createImageBitmap(im, { premultiplyAlpha: 'none' }).then(end, no); else no(); };
+    im.onerror = () => { im._bad = true; flBusy--; flNext(); };
+    im.src = src;
+  };
+  if (window.createImageBitmap && window.fetch) fetch(src).then(r => { if (!r.ok) throw new Error('no picture'); return r.blob(); }).then(b => createImageBitmap(b, { premultiplyAlpha: 'none' })).then(end, plain); else plain();
+}
 // image (optionally recolored); null while loading
 function flImg(name, tint) {
   if (!FL.meta || !FL.meta[name]) return null;
   let im = FL.img[name];
   if (!im) {
-    im = FL.img[name] = new Image(); im._ok = false;
-    // decode once into an ImageBitmap: drawing from it never re-decodes the webp (big win for frame time)
-    im.onload = () => { const done = (b) => { if (b) FL.img[name] = Object.assign(b, { _ok: true }); else im._ok = true; flPing(); };
-      if (window.createImageBitmap) createImageBitmap(im, { premultiplyAlpha: 'none' }).then(b => { try { b._ok = true; done(b); } catch (e) { done(null); } }, () => done(null)); else done(null); };
-    im.onerror = () => { im._bad = true; };
-    im.src = 'spr/' + name + '.webp';
+    im = FL.img[name] = new Image(); im._ok = false; FLQ.push(name); flNext();
     return null;
   }
   if (!im._ok) return null;
@@ -3441,8 +3451,8 @@ function chunkJob(map, cx, cy) {
   // Each chunk is painted as its own diamond and a rim of a few pixels more. Ground colour depends only on the world position,
   // so in the rims neighbours paint the very same ground: every spot is solid in at least one of them, and no thin dark
   // lines show between them. (Painting the whole rectangle did every spot twice.)
-  // (q 2: every second dot of every second row, a quarter of the work: on a slow computer, while the screen shows less than that, 07c_still.js)
-  const q = typeof STILL !== 'undefined' && STILL.coarse() ? 2 : 1, W0 = CHUNK * TW, H0 = CHUNK * TH, W = W0 / q, H = H0 / q;
+  // (q 2 or 3: only every second or third dot, on a slow computer: 07c_still.js)
+  const q = typeof STILL !== 'undefined' && STILL.on ? STILL.jobQ : 1, W0 = CHUNK * TW, H0 = CHUNK * TH, W = W0 / q, H = H0 / q;
   const ox = (x0 - y0 - CHUNK) * HW, oy = (x0 + y0) * HH, ox0 = ox, oy0 = oy;
   const c = poolCanvas(W, H), ctx = c._x;
   const img = poolImage(W, H), D = img.data;
@@ -11095,9 +11105,10 @@ function applyGfx() {
   GFX.shadows = SETTINGS.shadows !== false;
   try { if (typeof ART !== 'undefined' && ART.decor) syncBakedShadows(); } catch (e) { }
   GFX.light = P.light;
-  GFX.parts = SETTINGS.particles === 'low' ? 120 : SETTINGS.particles === 'medium' ? 320 : SETTINGS.particles === 'high' ? 600 : P.parts;
+  const slow = typeof STILL !== 'undefined' && STILL.slow; if (slow) GFX.light = 0; // (a computer that cannot keep up: no coloured glows, fewer particles)
+  GFX.parts = slow ? 120 : SETTINGS.particles === 'low' ? 120 : SETTINGS.particles === 'medium' ? 320 : SETTINGS.particles === 'high' ? 600 : P.parts;
   const rs = SETTINGS.rscale && SETTINGS.rscale !== 'auto' ? +SETTINGS.rscale : P.rs;
-  const base = clamp(rs || 1, 0.4, 1); RS = clamp(base * (typeof PACE !== 'undefined' ? PACE.scale() : 1), 0.4, 1); ORS = Math.max(base, TEXT_MIN);
+  const base = clamp(rs || 1, 0.4, 1); RS = clamp(slow && (!SETTINGS.rscale || SETTINGS.rscale === 'auto') ? Math.min(base, 0.6) * (PACE.low ? 0.8 : 1) : base * (typeof PACE !== 'undefined' ? PACE.scale() : 1), 0.4, 1); ORS = Math.max(base, TEXT_MIN);
   if (cv) resize();
 }
 // WCTX draws the world (WebGL when available), OVX draws text/labels on a transparent canvas on top
@@ -11206,7 +11217,7 @@ function render() {
   const ps = toScreen(p.x, p.y);
   const csh = G.mode === 'title' && G.camShift ? G.camShift : null;
   G.cam = { x: Math.round(ps.x * z - W / 2 - (csh ? csh.x : 0)), y: Math.round((ps.y - 24) * z - H / 2 - (csh ? csh.y : 0)) };
-  const still = STILL.want() && G.mode === 'play' && map === G.map; if (!still && STILL.on) { STILL.clear(); for (const m of new Set([map, G.world])) if (m && [...m.chunks.values()].some(ch => ch.q === 2)) m.chunkGen = (m.chunkGen | 0) + 1; } STILL.on = still; // (back to full detail: the coarse ground is painted again, a little at a time)
+  const still = STILL.want() && G.mode === 'play' && map === G.map; if (!still && STILL.on) { STILL.clear(); for (const m of new Set([map, G.world])) if (m && [...m.chunks.values()].some(ch => ch.q > 1)) m.chunkGen = (m.chunkGen | 0) + 1; } STILL.on = still; // (back to full detail: the coarse ground is painted again, a little at a time)
   if (!GLX || still) { G.cam.x = Math.round(G.cam.x * RS) / RS; G.cam.y = Math.round(G.cam.y * RS) / RS; } // (whole dots, so the kept ground below can slide along)
   ctx.setTransform(z * RS, 0, 0, z * RS, -G.cam.x * RS, -G.cam.y * RS);
   const l = G.cam.x / z, tp = G.cam.y / z, r = (G.cam.x + W) / z, b = (G.cam.y + H) / z;
@@ -11235,7 +11246,7 @@ function render() {
   // the next frames. A big jump (teleport, recall, entering a map) paints everything on screen at once.
   const missOn = pend.filter(e => e[3]);
   if (missOn.length) drawGroundBackdrop(map);   // underneath: painted tiles cover it
-  const ground = ch => { if (GLX && GTEX && ch.q !== 2) GLX.drawDiamond(ch.c, ch.ox, ch.oy, CHUNK * TW, CHUNK * TH, 5); else ctx.drawImage(ch.c, ch.ox, ch.oy, CHUNK * TW, CHUNK * TH); };
+  const ground = ch => { if (GLX && GTEX && !(ch.q > 1)) GLX.drawDiamond(ch.c, ch.ox, ch.oy, CHUNK * TW, CHUNK * TH, 5); else ctx.drawImage(ch.c, ch.ox, ch.oy, CHUNK * TW, CHUNK * TH); };
   if (still) { } else if (GLX || missOn.length) { KEPTG.ok = false; for (const ch of have) ground(ch); } else keptGround(map, have, z);
   const jump = first || missOn.length > nVis * 0.5, t0 = performance.now(), msMax = jump ? 1500 : missOn.length ? 5 : 2; // (nothing missing on screen: only a little work ahead per frame)
   const left = () => msMax - (performance.now() - t0);
@@ -12647,12 +12658,12 @@ function drawParts(c, x, y) {
 //    extra frames were never seen, and only made a laptop hot (and a hot laptop slows down).
 const PACE = {
   STEPS: [1, 0.85, 0.72, 0.6, 0.5], lv: 0, bad: 0, good: 0, hold: 0, was: 0, tries: 0, from: 0, off: false, upAt: 0, noUp: 0, soft: false, slow: 0, softWas: 0, softOff: false, softAt: 0, softTry: 0, wait: 30000,
-  ls: 0, sum: 0, num: 0, leanAt: 0, leanWas: 0, leanOff: false, fast: 0, turns: 0, top: 0, st: 0, quit: 0,
+  ls: 0, sum: 0, num: 0, leanAt: 0, leanWas: 0, leanOff: false, fast: 0, turns: 0, top: 0, st: 0, quit: 0, low: false, lows: 0,
   auto() { return !SETTINGS.rscale || SETTINGS.rscale === 'auto'; },
   scale() { return this.auto() ? this.STEPS[this.lv] : 1; },
   leanSave(on) { try { if (on) localStorage.setItem('grimpyre_lean', '1'); else localStorage.removeItem('grimpyre_lean'); } catch (e) { } },
-  stillSave(on) { try { if (on) localStorage.setItem('grimpyre_still', '1'); else localStorage.removeItem('grimpyre_still'); } catch (e) { } },
-  leanLoad() { try { STILL.slow = localStorage.getItem('grimpyre_still') === '1'; if (GLX && localStorage.getItem('grimpyre_lean') === '1') GLX.lean = true; } catch (e) { } },
+  stillSave(on) { try { if (on) localStorage.setItem('grimpyre_still', this.low ? '2' : '1'); else localStorage.removeItem('grimpyre_still'); } catch (e) { } },
+  leanLoad() { try { const v = localStorage.getItem('grimpyre_still'); STILL.slow = v === '1' || v === '2'; this.low = v === '2'; if (STILL.slow) applyGfx(); if (GLX && localStorage.getItem('grimpyre_lean') === '1') GLX.lean = true; } catch (e) { } },
   load() { try { const n = +localStorage.getItem('grimpyre_pace'); if (n > 0 && n < this.STEPS.length) this.lv = this.from = n; } catch (e) { } },
   set(n) { this.lv = clamp(n, 0, this.STEPS.length - 1); this.bad = this.good = 0; try { localStorage.setItem('grimpyre_pace', this.lv); } catch (e) { } applyGfx(); },
   // twice a second, with the frames per second of the last half second
@@ -12661,10 +12672,15 @@ const PACE = {
     if (document.hidden || now - (this.seen || 0) > 1500 || this.map !== G.map) { this.seen = now; this.map = G.map; this.bad = this.good = this.slow = this.ls = this.sum = this.num = this.fast = 0; if (this.leanAt) { GLX.lean = false; this.leanAt = 0; } if (this.softTry) this.softTry = now; this.hold = now + 5000; return; } // (just arrived somewhere, or back at the game: it settles first)
     this.seen = now; if (now < this.hold) return;
     const cap = SETTINGS.fpsCap || '300', free = cap !== 'vsync' && cap !== '60';
-    // the kept world (07c_still.js): on a graphics card that stays under 50 frames a second; without a card it is always on
-    if (GLX && !this.leanAt) {
-      if (!STILL.slow) { this.st = fps < 50 ? this.st + 1 : 0; if (this.st >= 3) { STILL.slow = true; this.st = 0; this.stillSave(true); this.bad = this.good = this.slow = this.ls = this.sum = this.num = this.was = 0; this.hold = now + 2500; return; } }
-      else if (this.quit < 2) { this.st = fps > 130 ? this.st + 1 : 0; if (this.st >= 8) { STILL.slow = false; this.st = 0; this.quit++; this.stillSave(false); } } // (a fast computer that was only busy)
+    // the light mode for a computer that stays under 50 frames a second: the world is kept instead of painted every time
+    // (07c_still.js), at one fixed lower sharpness, without glows. All at once and only once: going down step by step means
+    // painting the whole world again at every step, and that is what made it bounce.
+    if (!this.leanAt) {
+      if (!STILL.slow) { this.st = fps < 50 ? this.st + 1 : 0; if (this.st >= 3 && this.quit < 3) { STILL.slow = true; this.st = 0; this.stillSave(true); this.bad = this.good = this.slow = this.ls = this.sum = this.num = this.was = 0; this.hold = now + 3000; applyGfx(); return; } }
+      else {
+        this.st = fps > 130 ? this.st + 1 : 0; if (this.st >= 8) { STILL.slow = false; this.st = 0; this.quit++; this.low = false; this.stillSave(false); applyGfx(); return; } // (a fast computer that was only busy)
+        if (!this.low && this.auto()) { this.lows = fps < 28 ? (this.lows || 0) + 1 : 0; if (this.lows >= 10) { this.low = true; this.stillSave(true); this.hold = now + 3000; applyGfx(); return; } } // (still slow after five seconds: one step lower, and that is it)
+      }
     }
     // many light orders or a few heavy ones
     if (GLX && !this.leanOff) {
@@ -12686,7 +12702,7 @@ const PACE = {
       else if (now - this.softAt > this.wait && fps >= 52) { this.soft = false; this.softTry = now; this.slow = 0; this.hold = now + 500; return; } // (now and then: could it be a fast computer that was only busy?)
     }
     // the sharpness
-    if (!this.auto() || this.off) return;
+    if (!this.auto() || this.off || STILL.slow) return;
     this.top = fps > 130 ? this.top + 1 : 0; if (this.lv > 0 && this.top >= 6) { this.top = 0; this.was = this.tries = this.upAt = 0; this.set(0); return; } // (a fast computer that was only busy: everything back at once)
     if (fps < 46) { this.good = 0; this.bad++; } else { this.bad = 0; this.good = fps >= 56 ? this.good + 1 : 0; }
     if (this.was) { // a step was just made: did it help?
@@ -12710,9 +12726,11 @@ const PACE = {
 // Used without a graphics card, and on a card that is too slow (07b_pace.js decides). Nothing changes on a fast computer.
 const STILL = {
   S: 256, on: false, slow: false, map: null, k: 0, tiles: new Map(), old: null, oldK: 0, kT: 0, n: 0, view: [], ready: true, free: [],
-  coarse() { return this.on && G.zoom * RS <= 0.62; },
-  ok(ch) { return !!ch && !(ch.q === 2 && this.k > 0.62); },
-  okS(t) { return !!t && !!t.done && !(t.q === 2 && this.k > 0.62); },
+  // the ground is first painted roughly (every second dot, zoomed far out every third), so it keeps up with walking; where
+  // that can be seen it is painted in full detail once you stand still
+  jobQ: 2, ft: 33,
+  ok(ch, fine) { return !!ch && (ch.q || 1) <= (fine ? 1 : this.k > 0.36 ? 2 : 3); },
+  okS(t, fine) { return !!t && !!t.done && !(fine && t.q > 1); },
   want() { return this.off !== true && (!GLX || this.slow); },
   // one canvas for a piece (used again when a piece is thrown away)
   canvas() { const c = this.free.pop() || makeCanvas(this.S, this.S); if (!c._x) c._x = c.getContext('2d', GLX ? { alpha: false, willReadFrequently: true } : { alpha: false }); // (on the card: painted here, then sent over once)
@@ -12720,7 +12738,7 @@ const STILL = {
   drop(T) { if (T.c && this.free.length < 24) this.free.push(T.c); T.c = null; },
   clear() { for (const T of this.tiles.values()) this.drop(T); this.tiles.clear(); if (this.old) for (const T of this.old.values()) this.drop(T); this.old = null; },
   // what a finished piece depends on: when this text changes it is painted again
-  base(map, T) { return (map.chunkGen | 0) + '|' + (GFX.shadows ? 1 : 0) + '|' + T.pn + (map.hub && WT.ready ? '|' + Math.round(WT.S * 6) + ',' + Math.round(WT.Wt * 5) + ',' + WT.strikes.length : ''); },
+  base(map, T) { return (map.chunkGen | 0) + '|' + (GFX.shadows ? 1 : 0) + '|' + T.pn + (map.hub && WT.ready ? '|' + Math.round(WT.S * 6) + ',' + Math.round(WT.Wt * 5) + ',' + WT.strikes.length + (WT.pudJ ? 'p' : '') : ''); },
   // how many of its parts (ground, snow) are there, of T.all
   parts(map, T) {
     let n = 0; for (const k of T.ch) if (this.ok(map.chunks.get(k))) n++; T.all = T.ch.length;
@@ -12729,9 +12747,9 @@ const STILL = {
   },
   // is it as it should be? (once whole, a piece needs its parts no more: they may be thrown away)
   good(map, T) { return T.c && T.full && T.sg === this.base(map, T); },
-  done(map, T, k) { const n = this.parts(map, T); this.paint(map, T, k); T.n = n; T.full = n >= T.all; T.sg = this.base(map, T); },
+  done(map, T, k, fine) { T.fine = !!fine; const n = this.parts(map, T); this.paint(map, T, k); T.n = n; T.full = n >= T.all; T.sg = this.base(map, T); },
   make(tx, ty, map, k) {
-    const S = this.S, l = tx * S / k, tp = ty * S / k, r = l + S / k, b = tp + S / k, T = { tx, ty, l, tp, r, b, c: null, sg: '', at: 0, ch: [], sn: [], pr: [], pn: 0, n: -1, all: 0, full: false };
+    const S = this.S, l = tx * S / k, tp = ty * S / k, r = l + S / k, b = tp + S / k, T = { tx, ty, l, tp, r, b, c: null, sg: '', at: 0, ch: [], sn: [], pr: [], pn: 0, n: -1, all: 0, full: false, fine: false };
     const cs = [toWorld(l, tp - 40), toWorld(r, tp - 40), toWorld(l, b + 40), toWorld(r, b + 40)], xs = cs.map(c => c.x / CHUNK), ys = cs.map(c => c.y / CHUNK), w = Math.ceil(map.w / CHUNK) - 1, h = Math.ceil(map.h / CHUNK) - 1;
     for (let cy = Math.max(0, Math.floor(Math.min(...ys))); cy <= Math.min(h, Math.floor(Math.max(...ys))); cy++) for (let cx = Math.max(0, Math.floor(Math.min(...xs))); cx <= Math.min(w, Math.floor(Math.max(...xs))); cx++) {
       const ox = (cx - cy - 1) * CHUNK * HW, oy = (cx + cy) * CHUNK * HH; if (ox - DECOR_PAD.x > r || ox + CHUNK * TW + DECOR_PAD.x < l || oy - DECOR_PAD.t > b || oy + CHUNK * TH < tp) continue; T.ch.push(cx + ',' + cy); }
@@ -12777,10 +12795,10 @@ const STILL = {
     const mx = (gx + W / 2) / S - 0.5, my = (gy + H / 2) / S - 0.5;
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) V.push(get(x, y));
     V.sort((a, b) => Math.abs(a.tx - mx) + Math.abs(a.ty - my) - Math.abs(b.tx - mx) - Math.abs(b.ty - my));
-    const settled = now - this.kT > 160, jump = first || !this.old && V.filter(T => !T.c).length > V.length * 0.6, until = now + (jump ? 1500 : 5);
+    const settled = now - this.kT > 160, jump = first || !this.old && V.filter(T => !T.c).length > V.length * 0.6, until = now + (jump ? 1500 : clamp(this.ft * 0.25, 5, 14)); this.ft += (clamp(now - (this.t0 || now), 5, 100) - this.ft) * 0.1; this.t0 = now; this.jobQ = k > 0.36 ? 2 : 3;
     // the ground and the snow underneath, nearest first
-    const feed = (T, t1) => { for (const c of T.ch) { const [X, Y] = c.split(',').map(Number), ch = getChunk(map, X, Y, false); if (this.ok(ch)) continue; const left = t1 - performance.now(); if (left <= 0) return false; if (!ch) { if (!getChunk(map, X, Y, left)) return false; } else { const nc = chunkStep(map, 's' + c, X, Y, left); if (!nc) return false; freeChunk(ch); map.chunks.set(c, nc); } }
-      if (map.hub && WT.ready && WT.S > 0) { if (!WT.tiles || WT.tiles.map !== map) { WT.tiles = new Map(); WT.tiles.map = map; } for (const id of T.sn) { let t = WT.tiles.get(id); if (!t) { const [a, b] = id.split(',').map(Number); t = { ox: a * WT_TW, oy: b * WT_TH, c: null, J: null, done: 0, k: id }; WT.tiles.set(id, t); } t.last = now; if (t.done && !this.okS(t)) { freeCanvas(t.c); t.c = null; t.done = 0; } if (!t.done && (performance.now() >= t1 || !wtSnowTile(map, t, t1))) return false; } } return true; };
+    const feed = (T, t1, fine) => { for (const c of T.ch) { const [X, Y] = c.split(',').map(Number), ch = getChunk(map, X, Y, false); if (this.ok(ch, fine)) continue; const left = t1 - performance.now(); if (left <= 0) return false; if (!ch) { if (!getChunk(map, X, Y, left)) return false; } else { const nc = chunkStep(map, 's' + c, X, Y, left); if (!nc) return false; freeChunk(ch); map.chunks.set(c, nc); } }
+      if (map.hub && WT.ready && WT.S > 0) { if (!WT.tiles || WT.tiles.map !== map) { WT.tiles = new Map(); WT.tiles.map = map; } for (const id of T.sn) { let t = WT.tiles.get(id); if (!t) { const [a, b] = id.split(',').map(Number); t = { ox: a * WT_TW, oy: b * WT_TH, c: null, J: null, done: 0, k: id }; WT.tiles.set(id, t); } t.last = now; if (t.done && !this.okS(t, fine)) { freeCanvas(t.c); t.c = null; t.done = 0; } if (!t.done && (performance.now() >= t1 || !wtSnowTile(map, t, t1))) return false; } } return true; };
     map.chunkCap = 60;
     if (map.hub && WT.ready && WT.S > 0) wtLowSnow(map, jump ? now + 1500 : now + 4);
     let busy = false, painted = 0, fed = false; const can = () => jump || !painted || performance.now() < now + 9;
@@ -12792,6 +12810,9 @@ const STILL = {
       if (can() && (!T.c || whole || n > T.n && now - T.at > 900)) { this.done(map, T, k); painted++; }
     }
     // nothing to do on the screen: the pieces just outside it, on the side you are walking to first
+    if (!busy && settled && k > 0.62 && gx === this.lx && gy === this.ly) { // (standing still, close by: full detail)
+      const T = V.find(T => !T.fine); if (T) { this.jobQ = 1; const ok = feed(T, until, true); this.jobQ = 2; if (ok) this.done(map, T, k, true); }
+    }
     if (!busy && settled) {
       const dx = gx - (this.lx === undefined ? gx : this.lx), dy = gy - (this.ly === undefined ? gy : this.ly), R = [];
       for (let y = y0 - 1; y <= y1 + 1; y++) for (let x = x0 - 1; x <= x1 + 1; x++) if (x < x0 || x > x1 || y < y0 || y > y1) R.push([x, y, (x < x0 ? dx : x > x1 ? -dx : 0) + (y < y0 ? dy : y > y1 ? -dy : 0)]);
@@ -13627,6 +13648,7 @@ function wtWinter() {
 function wtLoad() {
   if (WT.loading) return; WT.loading = true;
   Promise.all([fetch('spr/winter.json?v=1').then(r => r.json()), loadImg('spr/winter.webp?v=1')]).then(([j, im]) => { WT.j = j; WT.img = im; WT.ready = true; }).catch(e => console.warn('winter art', e));
+  Promise.all([fetch('spr/puddles.json?v=1').then(r => r.json()), loadImg('spr/puddles.webp?v=1')]).then(([j, im]) => { WT.pudJ = j; WT.pudI = im; WT.spots = null; }).catch(e => console.warn('puddle art', e)); // (art/puddles.py)
 }
 // a piece of the winter sheet as its own canvas (kept)
 function wtCell(group, key, v) {
@@ -13634,6 +13656,12 @@ function wtCell(group, key, v) {
   let out = null; const L = WT.ready && WT.j[group] && WT.j[group][key], e = L && L[v];
   if (e) { const c = makeCanvas(e[2], e[3]); c.getContext('2d').drawImage(WT.img, e[0], e[1], e[2], e[3], 0, 0, e[2], e[3]); out = { c, ax: e[4], ay: e[5] }; }
   WT.snowC.set(id, out); return out;
+}
+// one of the puddles as its own canvas, as it is or mirrored (kept)
+function wtPuddle(v, flip) {
+  const id = 'pud:' + v + (flip ? 'm' : ''); if (WT.snowC.has(id)) return WT.snowC.get(id); const e = WT.pudJ && WT.pudJ[v]; if (!e) return null;
+  const c = makeCanvas(e[2], e[3]), x = c.getContext('2d'); if (flip) { x.translate(e[2], 0); x.scale(-1, 1); } x.drawImage(WT.pudI, e[0], e[1], e[2], e[3], 0, 0, e[2], e[3]);
+  const out = { c, ax: flip ? e[2] - e[4] : e[4], ay: e[5] }; WT.snowC.set(id, out); return out;
 }
 // the snow (or the window light) that belongs to a town picture; a fence piece cuts its own out of its fence's
 function wtOver(spr, group) {   // (kept on the picture itself: this is asked for every piece of town, every frame)
@@ -13714,7 +13742,7 @@ function wtSnowDot(map, sx, sy, D, at) {
 }
 // (T.q 2: half as fine, a quarter of the work, for a slow computer that shows less than that anyway: 07c_still.js)
 function wtSnowTile(map, T, until) {
-  const J = T.J || (T.J = (() => { const q = STILL.coarse() ? 2 : 1; return { q, img: poolImage(WT_TW / 2 / q + 2, WT_TH / 2 / q + 2), y: 0, any: false }; })()), st = 2 * J.q, W = WT_TW / st + 2, H = WT_TH / st + 2, D = J.img.data;
+  const J = T.J || (T.J = (() => { const q = STILL.on && STILL.jobQ > 1 ? 2 : 1; return { q, img: poolImage(WT_TW / 2 / q + 2, WT_TH / 2 / q + 2), y: 0, any: false }; })()), st = 2 * J.q, W = WT_TW / st + 2, H = WT_TH / st + 2, D = J.img.data;
   for (let py = J.y; py < H; py++) {
     if ((py & 3) === 0 && performance.now() > until) { J.y = py; return false; }
     const sy = T.oy + (py - 0.5) * st;
@@ -13767,12 +13795,18 @@ function wtSpots(map) {
   if (WT.spots && WT.spots.map === map) return WT.spots;
   const near = (x, y, d) => { for (let cy = Math.floor((y - d) / CHUNK); cy <= Math.floor((y + d) / CHUNK); cy++) for (let cx = Math.floor((x - d) / CHUNK); cx <= Math.floor((x + d) / CHUNK); cx++) { const A = map.propGrid.get(cx + ',' + cy); if (A && A.some(p => Math.abs(p.x - x) < d && Math.abs(p.y - y) < d)) return true; } return map.objects.some(o => Math.abs(o.x - x) < d && Math.abs(o.y - y) < d); };
   const pud = [], men = [], R = new RNG(77123);
-  const T = TOWN, R0 = 70;
-  for (let k = 0; k < 20000 && pud.length < 160; k++) {
+  const T = TOWN, R0 = 70, J = WT.pudJ, used = J ? J.map(() => 0) : [];
+  // puddles: 14 of them, each its own size and shape, and every one mirrored as well. Well apart (seven tiles at least, big
+  // ones more), and never the same one twice within sight; a big one only where the ground is open all round it
+  if (J) for (let k = 0; k < 40000 && pud.length < 110; k++) {
     const x = T.x + Math.floor(R.range(-R0, R0)), y = T.y + Math.floor(R.range(-R0, R0)); if (!map.inb(x, y)) continue;
-    const g = map.g(x, y); if (!(g === 9 || g === 8) || map.block[map.idx(x, y)] || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => map.block[map.idx(x + a, y + b)])) continue;
-    if (pud.some(p => Math.abs(p.x - x) < 4 && Math.abs(p.y - y) < 4) || near(x + 0.5, y + 0.5, 1.6)) continue;
-    pud.push({ x: x + 0.5, y: y + 0.5, v: pud.length % 4 });
+    const g = map.g(x, y); if (!(g === 9 || g === 8) || map.block[map.idx(x, y)]) continue;
+    const px = x + R.range(0.2, 0.8), py = y + R.range(0.2, 0.8), start = R.int(0, J.length - 1);
+    const fits = r => { if (pud.some(p => Math.hypot(p.x - px, p.y - py) < 6 + r + p.r) || near(px, py, r + 0.9)) return false; const q = Math.ceil(r); for (let dy = -q; dy <= q; dy++) for (let dx = -q; dx <= q; dx++) { const X = x + dx, Y = y + dy, t = map.g(X, Y); if (!map.inb(X, Y) || map.block[map.idx(X, Y)] || !(t === 9 || t === 8)) return false; } return true; };
+    if (!fits(0.45)) continue;
+    // (the one used least that fits here, the biggest first)
+    const L = J.map((_, i) => (i + start) % J.length).filter(v => !pud.some(p => p.v === v && Math.hypot(p.x - px, p.y - py) < 34) && fits(J[v][6])).sort((p, q) => used[p] - used[q] || J[q][6] - J[p][6]);
+    if (L.length) { const v = L[0], r = J[v][6]; used[v]++; pud.push({ x: px, y: py, v, r, flip: R.next() < 0.5, dry: clamp(1.15 - r, 0, 0.6) }); } // (dry: a small one comes later and is gone sooner)
   }
   for (let k = 0; k < 9000 && men.length < 7; k++) {
     const x = T.x + Math.floor(R.range(-R0, R0)), y = T.y + Math.floor(R.range(-R0, R0)); if (!map.inb(x, y)) continue;
@@ -13792,8 +13826,8 @@ function wtDrawGround(map, have, l, tp, r, b, ms, jump) {
     const a = Math.min(1, WT.Wt * 1.4) * (1 - WT.S);
     if (a > 0.02) for (const p of wtSpots(map).pud) {
       const s = toScreen(p.x, p.y); if (s.x < l - 120 || s.x > r + 120 || s.y < tp - 80 || s.y > b + 80) continue;
-      const e = wtCell('props', 'wt_puddle', p.v); if (!e) continue;
-      ctx.globalAlpha = a * (0.75 + 0.25 * hash2(Math.floor(p.x), Math.floor(p.y), 3)); ctx.drawImage(e.c, s.x - e.ax, s.y - e.ay);
+      const e = wtPuddle(p.v, p.flip), al = clamp((a - p.dry) / (1 - p.dry), 0, 1); if (!e || al <= 0) continue;
+      ctx.globalAlpha = al * (0.82 + 0.18 * hash2(Math.floor(p.x), Math.floor(p.y), 3)); ctx.drawImage(e.c, s.x - e.ax, s.y - e.ay);
     }
     ctx.globalAlpha = 1;
   }
@@ -18641,6 +18675,15 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 // (Grimpyre 2.0 keeps its own log: only what changed in 2.0, not Grimpyre's history)
 const PATCH_NOTES = [
+  {
+    id: 'g2-2026-12-28-1', date: '28 December 2026', title: 'Puddles and steadier slow computers',
+    items: [
+      'Rain now leaves fourteen different puddles, small and large, long and bent, some with stones in them. They lie well apart, and small ones dry up first.',
+      'Slow computers: the game now goes to its lightest settings by itself, once, instead of stepping up and down. No more bouncing frame rate.',
+      'Slow computers: the ground ahead of you is ready in time while you walk, and gets its full detail when you stand still.',
+      'Walking up to a group of people no longer makes the game stop for a moment.',
+    ],
+  },
   {
     id: 'g2-2026-12-27-8', date: '27 December 2026', title: 'Dungeon fights and slow computers',
     items: [
