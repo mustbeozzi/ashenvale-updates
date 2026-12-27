@@ -1245,7 +1245,7 @@ SRV.input = function (s, a) {
     case 'do': { // an action (see 08j_actions.js): named, with checked arguments
       const name = String(a[1] || ''), args = Array.isArray(a[2]) ? a[2] : [];
       if (!Object.prototype.hasOwnProperty.call(ACT_ARGS, name) || !actArgsOk(name, args)) break;
-      if (p.dead && name !== 'acceptQuest') break;
+      if (p.dead && name !== 'acceptQuest' && name !== 'mbView') break; // (the Party Finder can be read while dead)
       try { const r = ACT[name].apply(null, args); if (name === 'upgradeByUid' || name === 'socketByUid') s.out.push(['res', name, r === undefined ? null : r]); } catch (e) { console.log('action ' + name + ' failed: ' + (e && e.stack || e)); }
       s.dirty = true; break; }
     case 'lo': { // open the loot of a corpse (mine, next to me)
