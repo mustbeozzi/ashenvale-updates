@@ -1,8 +1,8 @@
 {
-"version": 1798395796,
+"version": 1798400945,
 "files": {
 "shell.html": "e5514b0d8c8edf28217dc53b295a5812ae54bf2d00548c50a64783524f19a6d5",
-"index.html": "3ca72ddd408f1ae31e1d449435def2f500e84e35856f6f5016680348db8798c7",
+"index.html": "90915023cb6749a728c41ef659ccdf72805acf8bc091397e13d69885b8694160",
 "manifest.json": "f484a416aed261a9dbd48e381f3139bf4f82f6b03a2d787cfe182476fb9f2ed1",
 "spr/f_kite_shield.webp": "c1f7baa27d0945030a0f9b1427e2728f21bafcd9fffbc1388e310cd69213f423",
 "spr/f_greatbow.webp": "9a9619a2b10bf959c318ad384a86e0c8b0bb986cbcfbf6f5a2cfff49f9e018c1",
@@ -275,7 +275,7 @@
 "snd/owl_1.mp3": "e4c515b75eabdddb619f94c31abde1d0743c577dc73228ddceec170965443249",
 "snd/owl_2.mp3": "bd164f82e3516ef65e54f3946c245a3bba15b572c691265c71f9a451d98ea5c0",
 "gs/charcheck.js": "237f4aa557ff17d1e4bc8704b2d903990e402100cc5fdd5c2ad2a03a6162723a",
-"gs/core.js": "88d27c3e99e216aacfc3bc886b7ceab35cc9d050c37f2a5bd8f3b335a5d7b795",
+"gs/core.js": "c8c1c536c65c068473c7b21f006335e139655e1b9c132038d5be754023453033",
 "gs/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
 "gs/worker.js": "cd64cbfe5e8ba2d18f1dd4545bea0781220653c7abc10f9e13d6413c2f0235bb",
 "gs/prelude.js": "26e837fa47e10bcb946490d49157237d361be1a857f01d92e171e333155d6439",
@@ -301,7 +301,7 @@
 "srv/node_modules/ws/lib/websocket-server.js": "b2beb104dd570adbf6b93c5d927b6e7c0dd4726008ec4015280b2e0f407a0c1b",
 "srv/node_modules/ws/lib/websocket.js": "cf4c7fffcbd2d1301d02422deb4afcbdcfeeaa9d92b1c54aa5d8da19fffd8f16",
 "srv/gserver/charcheck.js": "237f4aa557ff17d1e4bc8704b2d903990e402100cc5fdd5c2ad2a03a6162723a",
-"srv/gserver/core.js": "88d27c3e99e216aacfc3bc886b7ceab35cc9d050c37f2a5bd8f3b335a5d7b795",
+"srv/gserver/core.js": "c8c1c536c65c068473c7b21f006335e139655e1b9c132038d5be754023453033",
 "srv/gserver/headless.js": "5df64eb9d3452e3f8a9cf99a9ae50c9a904845e3ee42c8c2bbf31d0103f000eb",
 "srv/gserver/gameserver.js": "591c91798d77f6754a1d50b568b519d1047b92e538ca5324c720cfa996488e78",
 "srv/gserver/worker.js": "cd64cbfe5e8ba2d18f1dd4545bea0781220653c7abc10f9e13d6413c2f0235bb",

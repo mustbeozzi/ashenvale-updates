@@ -12243,7 +12243,7 @@ class GL2D {
     this.texs = new Map(); this.texBytes = 0; this.frameNo = 0;
     this.bound = [];                                       // which image each of the card's places holds now
     for (let k = NU - 1; k >= 0; k--) this.bindAt(k, this.white);
-    this.batches = []; this.bid = 0; this.curTex = null; this.curBlend = 'n'; this.mode = 0; this.add = 0; this.sol = false; this.rt = null; this.calls = 0;
+    this.batches = []; this.bid = 0; this.curTex = null; this.curBlend = 'n'; this.mode = 0; this.add = 0; this.sol = false; this.lean = false; this.rt = null; this.calls = 0;
     this.newBatch();
     this.colCache = new Map();
     this.mctx = makeCanvas(4, 4).getContext('2d'); // for measureText only
@@ -12339,9 +12339,11 @@ class GL2D {
     if (add !== this.add) { this.add = add; this.mode = (this.mode & 15) + add; }
     if (bl !== this.curBlend) { this.curBlend = bl; this.cut(); }
   }
-  // (sol: something big, in a batch of its own with one image, for the small program)
+  // (sol: something big, in a batch of its own with one image, for the small program. Only with `lean`: that means many
+  // more draw orders, which a slow graphics card gladly takes for its lighter dots, but which hold a fast computer back.
+  // 07b_pace.js switches it on where it helps.)
   setTex(t) {
-    const sol = this.sol; this.sol = false;
+    const sol = this.sol && this.lean; this.sol = false;
     if (t === this.curTex && (!sol || this.bat.solo)) return;
     if (sol || this.bat.solo) { if (this.n > this.bat.from || this.bat.tex.length) this.cut(); this.bat.solo = sol; }
     if (t._b !== this.bid) {
@@ -12449,8 +12451,16 @@ class GL2D {
     this.setBlend(); const t = this.texFor(src); if (!t) return;
     if (!t.rep) { const gl = this.gl; this.bindAt(0, t.tex); gl.activeTexture(gl.TEXTURE0); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); t.rep = true; }
     this.sol = true; this.setTex(t.tex);
-    const m = this.m, k = WHITE4, al = this.globalAlpha;
-    for (let i = 0; i < n; i++) { const o = i * stride, x = pts[o], y = pts[o + 1]; this.v(m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5], pts[o + uo], pts[o + uo + 1], k, al * pts[o + stride - 1]); }
+    // (thousands of corners: written straight into the list)
+    const m = this.m, al = this.globalAlpha, A = m[0], B = m[1], C = m[2], D = m[3], E = m[4], F = m[5], ow = uo + 1, oa = stride - 1, d = this.data, md = this.mode;
+    for (let i = 0, o = 0; i < n;) {
+      if (this.n + 3 > this.MAXV) { this.flush(); this.mode = md; }
+      const e = Math.min(n, i + Math.floor((this.MAXV - this.n) / 3) * 3); let q = this.n * 9; this.n += e - i; // (whole triangles)
+      for (; i < e; i++, o += stride, q += 9) {
+        const x = pts[o], y = pts[o + 1];
+        d[q] = A * x + C * y + E; d[q + 1] = B * x + D * y + F; d[q + 2] = pts[o + uo]; d[q + 3] = pts[o + ow]; d[q + 4] = d[q + 5] = d[q + 6] = 1; d[q + 7] = al * pts[o + oa]; d[q + 8] = md;
+      }
+    }
   }
   // ---- shapes ----
   solid() { this.setBlend(); this.setTex(this.white); }
@@ -12574,31 +12584,52 @@ function drawParts(c, x, y) {
 }
 
 // ===== Slow computers =====
-// Two things happen by themselves on a computer that cannot keep up. Nothing here changes anything on a fast one.
+// Three things happen by themselves on a computer that cannot keep up. Nothing here changes anything on a fast one, and a
+// fast one that was busy for a moment (loading, another program) gets everything back.
+// 0. The world is sent to the graphics card in many light orders instead of a few heavy ones (GL2D.lean, 07a_gl.js). It is
+//    tried out first and only kept when it is really faster.
 // 1. The world is painted a little less sharp, one step at a time, until the game runs smoothly (only while Settings →
 //    Graphics → Resolution scale is on Auto; names, numbers and windows stay sharp). Every step is checked: when two steps
 //    bring nothing, something else is slow, and the full sharpness comes back. After a good while it tries a step up again.
 // 2. A computer that does not reach 100 frames a second follows its monitor instead of drawing as many as it can: the
 //    extra frames were never seen, and only made a laptop hot (and a hot laptop slows down).
 const PACE = {
-  STEPS: [1, 0.85, 0.72, 0.6, 0.5], lv: 0, bad: 0, good: 0, hold: 0, was: 0, tries: 0, from: 0, off: false, upAt: 0, noUp: 0, soft: false, slow: 0, softWas: 0, softOff: false, softAt: 0,
+  STEPS: [1, 0.85, 0.72, 0.6, 0.5], lv: 0, bad: 0, good: 0, hold: 0, was: 0, tries: 0, from: 0, off: false, upAt: 0, noUp: 0, soft: false, slow: 0, softWas: 0, softOff: false, softAt: 0, softTry: 0, wait: 30000,
+  ls: 0, sum: 0, num: 0, leanAt: 0, leanWas: 0, leanOff: false, fast: 0, turns: 0, top: 0,
   auto() { return !SETTINGS.rscale || SETTINGS.rscale === 'auto'; },
   scale() { return this.auto() ? this.STEPS[this.lv] : 1; },
+  leanSave(on) { try { if (on) localStorage.setItem('grimpyre_lean', '1'); else localStorage.removeItem('grimpyre_lean'); } catch (e) { } },
+  leanLoad() { try { if (GLX && localStorage.getItem('grimpyre_lean') === '1') GLX.lean = true; } catch (e) { } },
   load() { try { const n = +localStorage.getItem('grimpyre_pace'); if (n > 0 && n < this.STEPS.length) this.lv = this.from = n; } catch (e) { } },
   set(n) { this.lv = clamp(n, 0, this.STEPS.length - 1); this.bad = this.good = 0; try { localStorage.setItem('grimpyre_pace', this.lv); } catch (e) { } applyGfx(); },
   // twice a second, with the frames per second of the last half second
   tick(fps) {
     const now = performance.now(); if (!this.t0) { this.t0 = now; this.map = G.map; }
-    if (document.hidden || now - (this.seen || 0) > 1500 || this.map !== G.map) { this.seen = now; this.map = G.map; this.bad = this.good = this.slow = 0; this.hold = now + 5000; return; } // (just arrived somewhere, or back at the game: it settles first)
+    if (document.hidden || now - (this.seen || 0) > 1500 || this.map !== G.map) { this.seen = now; this.map = G.map; this.bad = this.good = this.slow = this.ls = this.sum = this.num = this.fast = 0; if (this.leanAt) { GLX.lean = false; this.leanAt = 0; } if (this.softTry) this.softTry = now; this.hold = now + 5000; return; } // (just arrived somewhere, or back at the game: it settles first)
     this.seen = now; if (now < this.hold) return;
+    const cap = SETTINGS.fpsCap || '300', free = cap !== 'vsync' && cap !== '60';
+    // many light orders or a few heavy ones
+    if (GLX && !this.leanOff) {
+      if (this.leanAt) { // (being tried out)
+        if (now - this.leanAt > 700) { this.sum += fps; this.num++; }
+        if (this.num < 4) return;
+        const gain = this.sum / this.num > this.leanWas * 1.04; this.leanAt = this.sum = this.num = this.ls = 0; this.bad = this.good = this.slow = 0;
+        if (!gain) { GLX.lean = false; this.leanOff = true; } this.leanSave(gain); return;
+      }
+      if (!GLX.lean) {
+        if (fps < (free && !this.soft ? 100 : 52)) { this.ls++; this.sum += fps; } else this.ls = this.sum = 0;
+        if (this.ls >= 4) { this.leanWas = this.sum / this.ls; GLX.lean = true; this.leanAt = now; this.sum = this.num = 0; return; }
+      } else if (this.turns < 2) { this.fast = fps > 130 ? this.fast + 1 : 0; if (this.fast >= 6) { GLX.lean = false; this.fast = 0; this.ls = this.sum = 0; this.turns++; this.leanSave(false); } } // (a fast computer after all)
+    }
     // the frame limit
-    const cap = SETTINGS.fpsCap || '300';
-    if (cap !== 'vsync' && cap !== '60' && !this.softOff) {
-      if (!this.soft) { this.slow = fps < 100 ? this.slow + 1 : 0; if (this.slow >= 6) { this.soft = true; this.softWas = fps; this.softAt = now; this.slow = 0; } }
+    if (free && !this.softOff) {
+      if (!this.soft) { this.slow = fps < 100 ? this.slow + 1 : 0; if (this.slow >= 6) { this.soft = true; this.softWas = fps; this.softAt = now; this.slow = 0; if (this.softTry) { this.softTry = 0; this.wait = Math.min(600000, this.wait * 2); } } }
       else if (now - this.softAt > 3000 && now - this.softAt < 3600 && fps < Math.min(55, this.softWas * 0.8)) { this.soft = false; this.softOff = true; } // (it was better without)
+      else if (now - this.softAt > this.wait && fps >= 52) { this.soft = false; this.softTry = now; this.slow = 0; this.hold = now + 500; return; } // (now and then: could it be a fast computer that was only busy?)
     }
     // the sharpness
     if (!this.auto() || this.off) return;
+    this.top = fps > 130 ? this.top + 1 : 0; if (this.lv > 0 && this.top >= 6) { this.top = 0; this.was = this.tries = this.upAt = 0; this.set(0); return; } // (a fast computer that was only busy: everything back at once)
     if (fps < 46) { this.good = 0; this.bad++; } else { this.bad = 0; this.good = fps >= 56 ? this.good + 1 : 0; }
     if (this.was) { // a step was just made: did it help?
       if (this.bad + this.good < 3) { if (fps >= 46) { this.was = 0; this.tries = 0; } return; }
@@ -12782,12 +12813,21 @@ function waterSurfChunk(map, cx, cy) {
   const dw = (x, y) => { if (x < 0 || y < 0 || x >= N || y >= H) return 0; const v = d[y * N + x]; return v ? (v === 1 ? 0.4 : v === 2 ? 0.8 : 1) : 0; };
   const cw = (x, y) => { const m = (dw(x - 1, y - 1) + dw(x, y - 1) + dw(x - 1, y) + dw(x, y)) / 4; return m * m; };   // per corner, so it fades smoothly
   const mod = (a, m) => ((a % m) + m) % m;
-  for (let y = cy * CHUNK; y < Math.min(H, cy * CHUNK + CHUNK); y++) for (let x = cx * CHUNK; x < Math.min(N, cx * CHUNK + CHUNK); x++) {
-    if (!d[y * N + x]) continue;
+  const X1 = Math.min(N, cx * CHUNK + CHUNK), Y1 = Math.min(H, cy * CHUNK + CHUNK), took = new Set(), kind = (x, y) => WSURF_KIND[map.ground[y * N + x]] || 1;
+  const open = (x, y, k0) => d[y * N + x] && !took.has(y * N + x) && kind(x, y) === k0 && cw(x, y) === 1 && cw(x + 1, y) === 1 && cw(x + 1, y + 1) === 1 && cw(x, y + 1) === 1;
+  for (let y = cy * CHUNK; y < Y1; y++) for (let x = cx * CHUNK; x < X1; x++) {
+    if (!d[y * N + x] || took.has(y * N + x)) continue;
+    // open water, equally strong everywhere: one big piece instead of tile by tile (the picture repeats, so it is the same)
+    let w = 1, h = 1; const k0 = kind(x, y);
+    if (open(x, y, k0)) {
+      while (x + w < X1 && open(x + w, y, k0)) w++;
+      grow: while (y + h < Y1) { for (let i = 0; i < w; i++) if (!open(x + i, y + h, k0)) break grow; h++; }
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) took.add((y + j) * N + x + i);
+    }
     const kk = WSURF_KIND[map.ground[y * N + x]] || 1;
     const sx = (x - y) * HW, sy = (x + y) * HH, ua = mod(sx, 256) / 256, va = mod(sy, 128) / 128, ub = mod(-sx, 448) / 448 + 0.37, vb = mod(sy, 224) / 224 + 0.21;
     // corners: top, right, bottom, left (screen offsets from the top corner)
-    const C = [[0, 0, cw(x, y)], [HW, HH, cw(x + 1, y)], [0, TH, cw(x + 1, y + 1)], [-HW, HH, cw(x, y + 1)]];
+    const C = [[0, 0, cw(x, y)], [w * HW, w * HH, cw(x + w, y)], [(w - h) * HW, (w + h) * HH, cw(x + w, y + h)], [-h * HW, h * HH, cw(x, y + h)]];
     for (const i of [0, 1, 2, 0, 2, 3]) { const [ox, oy, a] = C[i]; out.push(sx + ox, sy + oy, ua + ox / 256, va + oy / 128, ub - ox / 448, vb + oy / 224, a * kk); }
   }
   const r = out.length ? new Float32Array(out) : null;
@@ -18391,6 +18431,15 @@ const LAYOUT = {
 // once by itself after an update. Only changes players can see or use go here — nothing about staff tools.
 // (Grimpyre 2.0 keeps its own log: only what changed in 2.0, not Grimpyre's history)
 const PATCH_NOTES = [
+  {
+    id: 'g2-2026-12-27-7', date: '27 December 2026', title: 'Full speed on fast computers again',
+    items: [
+      'The last update made fast computers slower. That is fixed: the game now measures which way of drawing is fastest on your computer, and uses that one.',
+      'A fast computer that was busy for a moment gets its full sharpness and frame rate back by itself.',
+      'The sea takes much less work to draw.',
+      'Dungeons: the game server and your screen now use exactly the same map. No more bumping into nothing or being pulled back in the Watchhouse, the Whitevault, the Ashen Anvil and others.',
+    ],
+  },
   {
     id: 'g2-2026-12-27-6', date: '27 December 2026', title: 'Faster on slow computers',
     items: [
@@ -25030,7 +25079,7 @@ async function boot() {
   const ld = $('loading');
   await Promise.race([loadAssets(f => { ld.textContent = 'FORGING THE WORLD… ' + Math.round(f * 100) + '%'; }), new Promise(r => setTimeout(r, 25000))]);
   ['mousedown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, audioInit, { capture: true }));
-  PACE.load(); initRender();
+  PACE.load(); initRender(); PACE.leanLoad();
   try { makeCursors(); } catch (e) { }
   flareInit();
   // swap in the painted portraits as their art arrives - on every art load and once a second as well, so a picture that

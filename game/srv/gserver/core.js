@@ -46,6 +46,22 @@ const SERVER_ART = `
   buildHouse = buildKeep = buildChest = buildChestP = buildWaystone = buildPortalFrame = buildWallBlock = buildBigGate = buildGate = trimSprite = treeCanopy = lightSprite = dropSprite = function () { return __STUB; };
 `;
 
+// Every art list the page loads, in the page's own order (read from its code), so a map made here is the very same as the
+// one on the player's screen: which objects stand where, and which tiles they block, depends on their sizes.
+function addArtLists(world, code, dir) {
+  const a = code.indexOf("fetch('spr/world.json"), b = code.indexOf('function propSprite(', a); if (a < 0 || b < 0) return;
+  for (const m of code.slice(a, b).matchAll(/fetch\('spr\/(\w+)\.json/g)) {
+    if (m[1] === 'world') continue;
+    let j; try { j = JSON.parse(fs.readFileSync(path.join(dir, m[1] + '.json'), 'utf8')); } catch (e) { continue; }
+    if (!j || !j.props || Array.isArray(j.props)) continue;
+    for (const k in j.props) {
+      const v = j.props[k];
+      if (Array.isArray(v)) world.props[k] = v;
+      else { const old = world.props[k] ? world.props[k].slice() : []; for (const i in v) old[+i] = v[i]; world.props[k] = old; } // (a few pictures swapped in an older list)
+    }
+  }
+}
+
 function loadCore(opts) {
   const world = JSON.parse(fs.readFileSync(opts.worldJson, 'utf8'));
   let code;
@@ -58,6 +74,7 @@ function loadCore(opts) {
     const srcDir = opts.srcDir, files = fs.readdirSync(srcDir).filter(f => /^\d.*\.js$/.test(f)).sort();
     code = files.map(f => fs.readFileSync(path.join(srcDir, f), 'utf8')).join('\n;\n');
   }
+  addArtLists(world, code, path.dirname(opts.worldJson));
   const env = browserEnv();
   const names = Object.keys(env);
   // run(src) evaluates server code inside the game's scope (to read and replace its functions and state)
