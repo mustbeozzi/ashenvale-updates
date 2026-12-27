@@ -2173,7 +2173,7 @@ SRV.tpMarket = function () { // per good: [lowest sell price, amount for sale, h
     if (o.t === 's') { if (!e[0] || o.p < e[0]) e[0] = o.p; e[1] += r; } else { if (o.p > e[2]) e[2] = o.p; e[3] += r; }
   }
   for (const gk of Object.keys(SRV.tp.hist)) { const g = SRV.tpGuide(gk); if (g) (m[gk] || (m[gk] = [0, 0, 0, 0, 0]))[4] = g; }
-  for (const gk of Object.keys(m)) if (!tpGood(gk)) delete m[gk];
+  for (const gk of Object.keys(m)) if (!tpTraded(gk)) delete m[gk];
   return m;
 };
 SRV.tpDepth = function (gk) { // one good: the cheapest sell prices, the best buy prices (amounts at each), the last sales
@@ -2267,7 +2267,7 @@ SRV.tpSlotsFull = function (s) { return SRV.tpMine(SRV.tpCk(s)).length >= TP_SLO
   ACT.tpView = function (what, f) { const s = SRV.ses, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); s.out.push(['tp', { w: 'no', why: e }]); return; } SRV.tpSend(s, what, f); };
   ACT.tpSell = function (gk, qty, price) {
     const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
-    if (!tpGood(gk)) return;
+    if (!tpTraded(gk)) return;
     if (!(qty >= 1) || !(price >= 1)) { log('Choose an amount and a price of at least 1.', '#ff8060'); return; }
     if (qty * price > TP_MAX_TOTAL) { log('That order is worth too much gold at once.', '#ff8060'); return; }
     if (SRV.tpSlotsFull(s)) { log('You already have ' + TP_SLOTS + ' orders and listings on the Trading Post.', '#ff8060'); return; }
@@ -2283,7 +2283,7 @@ SRV.tpSlotsFull = function (s) { return SRV.tpMine(SRV.tpCk(s)).length >= TP_SLO
   };
   ACT.tpBuy = function (gk, qty, price) {
     const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
-    if (!tpGood(gk)) return;
+    if (!tpTraded(gk)) return;
     if (!(qty >= 1) || !(price >= 1)) { log('Choose an amount and a price of at least 1.', '#ff8060'); return; }
     const total = qty * price;
     if (total > TP_MAX_TOTAL) { log('That order is worth too much gold at once.', '#ff8060'); return; }
@@ -2618,7 +2618,7 @@ if (typeof achScan === 'function') {
 if (SRV.hasTp) {
   ACT.tpBuyNow = function (gk, qty, maxEach) {
     const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
-    if (!tpGood(gk) || !(qty >= 1) || !(maxEach >= 1)) return;
+    if (!tpTraded(gk) || !(qty >= 1) || !(maxEach >= 1)) return;
     const total = qty * maxEach, name = tpGoodName(gk);
     if (total > TP_MAX_TOTAL) { log('That is worth too much gold at once.', '#ff8060'); return; }
     if (!(p.gold >= total)) { log('You do not have enough gold for that (' + fmt(total) + ').', '#ff8060'); return; }
@@ -2634,7 +2634,7 @@ if (SRV.hasTp) {
   };
   ACT.tpSellNow = function (gk, qty, minEach) {
     const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
-    if (!tpGood(gk) || !(qty >= 1) || !(minEach >= 1)) return;
+    if (!tpTraded(gk) || !(qty >= 1) || !(minEach >= 1)) return;
     const name = tpGoodName(gk);
     if (qty * minEach > TP_MAX_TOTAL) { log('That is worth too much gold at once.', '#ff8060'); return; }
     let have = 0; for (const it of p.bag) if (it && stackKey(it) === gk && !it.bound && !it.lk) have += it.qty; // (locked items are never sold)

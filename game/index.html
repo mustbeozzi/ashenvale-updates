@@ -1204,12 +1204,12 @@ body.phone #p_muster{width:calc(100vw - 12px)!important;height:auto}
 #p_ascend .pb{display:flex;flex-direction:column;flex:1;min-height:0;padding:10px 12px;overflow:hidden}
 .aschead{border-bottom:1px solid #3a2e22;padding-bottom:8px;margin-bottom:8px}.aschead b{font:600 15px var(--serif);color:#f0dca0;letter-spacing:.5px}.aschead p{margin:3px 0 0;color:#a89878;font-size:12.5px}
 .ascwrap{flex:1;min-height:0;display:flex;gap:10px}
-.asccol{width:210px;flex:none;display:flex;flex-direction:column;gap:6px}
+.asccol{width:238px;flex:none;display:flex;flex-direction:column;gap:6px}
 .ascpath{display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid #3a2e22;background:rgba(0,0,0,.3);cursor:pointer;position:relative}
 .ascpath:hover{border-color:#6a5230}.ascpath.sel{border-color:var(--pc);background:rgba(0,0,0,.45);box-shadow:inset 3px 0 0 var(--pc)}
 .ascpath img{width:36px;height:36px;flex:none;border:1px solid #2a2018}.ascpath:not(.un) img{filter:grayscale(.6) brightness(.8)}
 .ascpath b{display:block;font:600 13.5px var(--serif);color:#f0e4c0}.ascpath small{display:block;color:#8a7a60;font-size:11px}
-.asctag{position:absolute;right:6px;top:5px;font-size:10px;color:#a89878;border:1px solid #3a2e22;padding:1px 5px}.ascpath.un .asctag{color:#c8e090;border-color:#4a5a30}
+.ascpath>div{flex:1;min-width:0}.asctag{flex:none;align-self:flex-start;margin:-2px -2px 0 0;font-size:10px;white-space:nowrap;color:#a89878;border:1px solid #3a2e22;padding:1px 5px}.ascpath.un .asctag{color:#c8e090;border-color:#4a5a30}
 .ascmain{flex:1;min-width:0;overflow-y:auto;padding-right:4px;display:flex;flex-direction:column;gap:5px}
 .ascdesc{border:1px solid #3a2e22;border-left:3px solid var(--pc);padding:8px 10px;background:rgba(0,0,0,.25)}.ascdesc b{font:600 16px var(--serif);color:var(--pc)}.ascdesc small{color:#8a7a60;font-size:11.5px;margin-left:4px}.ascdesc p{margin:4px 0 0;color:#c8b890;font-size:12.5px;line-height:1.4}
 .ascab{display:flex;gap:8px;align-items:flex-start;padding:5px 6px;border:1px solid #2e2418;background:rgba(0,0,0,.2)}.ascab img{width:36px;height:36px;flex:none;border:1px solid #2a2018}
@@ -10209,11 +10209,13 @@ function tpCatalog() {
   for (const id of Object.keys(MATS)) add(2, { kind: 'mat', id });
   for (const gem of GEM_KEYS) for (let tier = 0; tier < GEM_TIERS.length; tier++) add(3, { kind: 'gem', gem, tier });
   for (const id of ['hp', 'mp']) add(5, { kind: 'potion', id });
-  for (const id of Object.keys(KEYS)) add(6, { kind: 'key', id });
-  TP_CAT = L; TP_CATK = new Map(L.map(e => [e.k, e]));
+  // (the old solo dungeons' keys are not traded any more; they are still known here, so an order made before can be read and cancelled)
+  const old = Object.keys(KEYS).map(id => ({ k: stackKey({ kind: 'key', id }), grp: 6, it: { kind: 'key', id }, old: true }));
+  TP_CAT = L; TP_CATK = new Map(L.concat(old).map(e => [e.k, e]));
   return L;
 }
 function tpGood(k) { tpCatalog(); return TP_CATK.get(k) || null; }
+function tpTraded(k) { const e = tpGood(k); return !!e && !e.old; }   // may be put on the Trading Post today
 function tpGoodName(k) { const e = tpGood(k); return e ? itemName(e.it) : '?'; }
 function tpMakeItem(k, qty) { const e = tpGood(k); return e ? Object.assign({ uid: uid() }, e.it, { qty }) : null; }
 // may this item be put on the Trading Post?
@@ -10223,7 +10225,7 @@ const TP_ARMOR_SLOTS = ['head', 'chest', 'hands', 'feet', 'belt'];
 function tpGearLine(it) { const d = it && it.gid && GEAR[it.gid]; return d ? (d.line || (TP_ARMOR_SLOTS.includes(it.slot) ? LINE_OF_STAT[d.stat] : '') || '') : ''; }
 function tpGearKind(it) { const d = it && it.gid && GEAR[it.gid], b = (d && d.base) || it.base; if (d && d.wk) return d.wk; if (b === 'mace' && d && d.stat === 'int') return 'sceptre'; if (b === 'shield' && d && d.stat === 'int') return 'ward'; if (b === 'orb') return 'tome'; return b || ''; }
 function tpIsPet(it) { return !!it && it.kind === 'prof' && typeof PET_DEF !== 'undefined' && !!PET_DEF[it.id]; } // (pets never stack: listed one by one, like gear)
-function tpCanSell(it) { return !!it && !it.bound && !it.trial && (it.kind === 'gear' || tpIsPet(it) || (stackKey(it) !== null && !!tpGood(stackKey(it)))); }
+function tpCanSell(it) { return !!it && !it.bound && !it.trial && (it.kind === 'gear' || tpIsPet(it) || (stackKey(it) !== null && tpTraded(stackKey(it)))); }
 // ----- the Trade Clerk's stall in Pyrehold (built after the rest of the town) -----
 function buildTradePost(map) {
   const sx = TOWN.x + TP_SITE.dx, sy = TOWN.y + TP_SITE.dy;
@@ -18246,6 +18248,13 @@ const LAYOUT = {
 // (Grimpyre 2.0 keeps its own log: only what changed in 2.0, not Grimpyre's history)
 const PATCH_NOTES = [
   {
+    id: 'g2-2026-12-27-1', date: '27 December 2026', title: 'Trading Post tidied',
+    items: [
+      'The four keys of old dungeons that no longer exist are gone from the Trading Post. An order you still had for one can be cancelled as usual, and your gold comes back.',
+      'The names of the Ascension paths no longer run into their labels.',
+    ],
+  },
+  {
     id: 'g2-2026-12-26-5', date: '26 December 2026', title: 'New ability pictures',
     items: [
       'Every ability of every class has a new, detailed picture: on the action bar, in the spell book and on buffs.',
@@ -19760,7 +19769,7 @@ UI.openTradePost = function (o, refresh) {
 function tpMarketHtml() {
   const S = G.tpS, M = G.tpD.mk || {}, cat = tpCatalog();
   let h = `<div class="qrow tpf" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><select id="tpGrp"><option value="-1">All goods</option>${TP_GROUPS.map((g, i) => g ? `<option value="${i}" ${S.grp === i ? 'selected' : ''}>${g}</option>` : '').join('')}</select><input id="tpQ" placeholder="Search" value="${esc(S.q)}" style="width:150px"><label style="display:flex;align-items:center;gap:4px;font-size:12px;color:#c8b890"><input type="checkbox" id="tpOnly" ${S.onlyOrders ? 'checked' : ''}>Only goods with orders</label></div>`;
-  if (S.k && tpGood(S.k)) h += tpGoodHtml(S.k);
+  if (S.k && tpTraded(S.k)) h += tpGoodHtml(S.k);
   const q = S.q.trim().toLowerCase();
   const L = cat.filter(e => (S.grp < 0 || e.grp === S.grp) && (!q || itemName(e.it).toLowerCase().includes(q)) && (!S.onlyOrders || (M[e.k] && (M[e.k][1] || M[e.k][3]))));
   if (!G.tpD.mk) h += `<div class="qrow"><small>Loading…</small></div>`;
@@ -19968,7 +19977,6 @@ const TP_MK_TREE = [
   { k: 'craft', n: 'Crafted goods', f: e => e.grp === 1 },
   { k: 'ench', n: 'Enchanting', f: e => e.grp === 4 },
   { k: 'cons', n: 'Consumables', kids: [{ k: 'cons.pot', n: 'Potions', f: e => e.grp === 5 }, { k: 'cons.draft', n: "Master's Drafts", f: e => e.grp === 9 }] },
-  { k: 'key', n: 'Keys', f: e => e.grp === 6 },
   { k: 'bag', n: 'Bags', f: e => e.grp === 10 },
 ];
 for (const N of TP_MK_TREE) if (N.kids) N.f = e => N.kids.some(c => c.f(e));
@@ -20020,7 +20028,7 @@ function tpMkHtml2() {
   return side + main + tpGoodPanel();
 }
 function tpGoodPanel() {
-  const S = G.tpS, k = S.k, e = k && tpGood(k);
+  const S = G.tpS, k = S.k, e = k && tpTraded(k) && tpGood(k);
   if (!e) return `<section class="tpdet2 empty"><div class="tpempty">Pick a good to see who sells and buys it, its recent prices, and to buy or sell.</div></section>`;
   const D = G.tpD.gd && G.tpD.gd.k === k ? G.tpD.gd : null, p = P_, [hb, hs] = tpHave(k), M = (G.tpD.mk || {})[k] || [0, 0, 0, 0, 0];
   const low = (D && D.s[0] && D.s[0][0]) || 0, best = (D && D.b[0] && D.b[0][0]) || 0, usual = D ? D.g : M[4];
