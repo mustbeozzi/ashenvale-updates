@@ -1727,10 +1727,11 @@ const MAX_LEVEL = 110;
 const OW_ZONES = 8, VZ = 8;
 const STAT_KEYS = ['str', 'agi', 'int', 'wil', 'vit'];
 const STAT_NAMES = { str: 'Strength', agi: 'Agility', int: 'Intelligence', wil: 'Willpower', vit: 'Courage' };
-// EXP needed for the next level. Raised so level 100 is a real achievement: about 2.4x the old curve at level 10,
-// 4x at level 50 and 5.6x at level 90 (roughly 30 / 80 / 110 same-level kills per level instead of 12 / 20 / 20).
-// Only levelling is slower: monsters give the same EXP as before, so spendable EXP for attributes is unchanged.
-const xpToNext = L => Math.floor((40 * Math.pow(L, 1.5) + 60) * 2 * (1 + L / 50));
+// EXP needed for the next level. Up to level 50 it goes quickly (some 7 hours of dungeons in all); from there on it grows
+// into a long climb: about half an hour for a level at 50, some three hours for the last one, 109 to 110.
+const XP_CURVE = [[1, 0.62], [40, 0.62], [50, 1.1], [60, 1.7], [80, 2.4], [109, 3.3]];
+function xpMulAt(L) { let i = 1; while (i < XP_CURVE.length - 1 && L > XP_CURVE[i][0]) i++; const [a, x] = XP_CURVE[i - 1], [b, y] = XP_CURVE[i]; return x + (y - x) * Math.max(0, Math.min(1, (L - a) / (b - a))); }
+const xpToNext = L => Math.floor((40 * Math.pow(L, 1.5) + 60) * 2 * (1 + L / 50) * xpMulAt(L));
 
 // Ability types: strike, bolt, nova, ground, heal, buff, dash, multi
 const CLASSES = {
@@ -2023,7 +2024,7 @@ const G2_DUNGEONS = [
 ];
 for (const d of G2_DUNGEONS) for (const solo of [true, false]) DUNGEONS.push(Object.assign({}, d, { g2: true, solo, lvl: d.range[0], boss: Object.assign({}, d.boss), mini: Object.assign({}, d.mini) }));
 // EXP from kills in the 2.0 dungeons: they are packed far closer than monsters ever were out in the world, so each kill
-// gives 40% (one clear: about one and a half to two levels inside its range; levels 1-20 in some 8-10 clears)
+// gives 40% (see XP_CURVE for how many clears a level takes)
 const G2_XP = 0.4;
 function g2XpMul(map) { return map && map.kind === 'dungeon' && DUNGEONS[map.dungeon] && DUNGEONS[map.dungeon].g2 ? G2_XP : 1; }
 // a 2.0 dungeon's index for solo or group
@@ -4593,12 +4594,14 @@ function openChestSpace(map) {
 function genDungeonBase(di, seed, lvl) {
   const D = DUNGEONS[di];
   if (D.gen) return (D.gen === 'tomb' ? genTomb : D.gen === 'cave' ? genCave : D.gen === 'maze' ? genMaze : genBarracks)(di, seed, lvl || D.range[0]); // (Grimpyre 2.0: by layout type, so a group run of a 2.0 dungeon has its solo layout too)
+  // the run's level: your own level inside the dungeon's range (the party's run: the level it was opened at)
+  const DL = D.g2 ? clamp(Math.round(lvl || D.range[0]), D.range[0], D.range[1]) : D.lvl, LV = d => D.g2 ? clamp(DL + d, D.range[0], D.range[1]) : DL + d;
   for (let attempt = 0; attempt < 50; attempt++) {
     const rng = new RNG(seed + attempt * 977);
     // a remade dungeon has its own, roomier plan (DUN_LAYOUT); the others keep the old one exactly
     const LY = DUN_LAYOUT[dArt(D)], cw0 = LY ? LY.cor : 3;
     const N = LY ? LY.N : 130, map = new GameMap(N, N, 'dungeon'); map.deferWalls = true;
-    map.theme = D.floor; map.dungeon = di; map.spawns = []; map.waystones = []; map.lvl = D.lvl; if (D.vd) map.vdDun = true;
+    map.theme = D.floor; map.dungeon = di; map.spawns = []; map.waystones = []; map.lvl = DL; if (D.vd) map.vdDun = true;
     const rooms = [{ x: 4, y: 48, w: 10, h: 10 }];
     const corridors = [];
     const overlaps = (r) => rooms.some(o => r.x < o.x + o.w + 2 && r.x + r.w + 2 > o.x && r.y < o.y + o.h + 2 && r.y + r.h + 2 > o.y);
@@ -4636,7 +4639,7 @@ function genDungeonBase(di, seed, lvl) {
     const vault = place(rooms[NR - 1], 8, 8, ['E', 'N', 'S']);
     if (!vault) continue;
     rooms.push(vault.r); corridors.push(vault.cor);
-    const K = soloKit(map, D, rng, D.lvl), { carve, carveDisk, deco, furn } = K;
+    const K = soloKit(map, D, rng, DL), { carve, carveDisk, deco, furn } = K;
     const carveR = r => carve(r.x, r.y, r.w, r.h);
     // a remade dungeon's rooms come in shapes: some round (a passage runs on in to the middle, so it always joins up),
     // some cross-shaped, the rest boxes with cut corners (below)
@@ -4851,7 +4854,7 @@ function genDungeonBase(di, seed, lvl) {
     // corridors: the dungeon's own debris
     corridors.forEach(c2 => { if (rng.next() < 0.6) deco(DS.debris, c2.x + 1, c2.y + 1, rng.int(0, 5), false); });
     // monsters
-    const mlvl = D.lvl;
+    const mlvl = DL;
     for (let ri = 1; ri < NR - 1; ri++) {
       const r = rooms[ri], packs = Math.round((rng.int(2, 3) + (ri > 5 ? 1 : 0)) * (LY ? r.w * r.h / 196 : 1) * (dArt(D) === 'palace' ? 0.975 : 1));   // (the palace's rooms: as thickly held as before it was rebuilt)
       for (let p = 0; p < packs; p++) {
@@ -4861,7 +4864,7 @@ function genDungeonBase(di, seed, lvl) {
         for (let k = 0; k < n; k++) {
           const x = cx + rng.range(-1.3, 1.3), y = cy + rng.range(-1.3, 1.3);
           if (map.blocked(x, y)) continue;
-          map.spawns.push({ type: k === 0 ? type : rng.pick(D.mons), lvl: mlvl + rng.int(0, 2), x, y, elite: elitePack && k === 0, noRespawn: true });
+          map.spawns.push({ type: k === 0 ? type : rng.pick(D.mons), lvl: LV(rng.int(0, 2)), x, y, elite: elitePack && k === 0, noRespawn: true });
         }
       }
     }
@@ -4873,15 +4876,15 @@ function genDungeonBase(di, seed, lvl) {
       let x, y, t = 0;
       do { x = r.x + 1 + rng.int(0, r.w - 3); y = r.y + 1 + rng.int(0, r.h - 3); } while ((map.block[y * N + x] || !roomy(x, y)) && t++ < (LY ? 200 : 30));   // (the palace's chests keep their distance from its furniture too)
       map.block[y * N + x] = 1;
-      map.objects.push({ type: 'chest', kind: 'small', x: x + 0.5, y: y + 0.5, name: D.g2 ? D.chestName : 'Dread Chest', r: 1.8, lvl: Math.min(100, mlvl + 2), lockReq: D.g2 ? D.range[0] : Math.min(100, mlvl + 2) }); // (Grimpyre 2.0: small chests at the bottom of the run's level range)
+      map.objects.push({ type: 'chest', kind: 'small', x: x + 0.5, y: y + 0.5, name: D.g2 ? D.chestName : 'Dread Chest', r: 1.8, lvl: D.g2 ? LV(2) : Math.min(100, mlvl + 2), lockReq: D.g2 ? D.range[0] : Math.min(100, mlvl + 2) }); // (Grimpyre 2.0: small chests at the bottom of the run's level range)
     }
     // boss
     const br = rooms[NR - 1];
-    map.bossSpawn = { x: br.x + br.w / 2, y: br.y + br.h / 2, lvl: mlvl + 3 };
+    map.bossSpawn = { x: br.x + br.w / 2, y: br.y + br.h / 2, lvl: LV(3) };
     map.leaveSpot = { x: br.x + 2.5, y: br.y + br.h - 2.5 }; // exit portal opens in a corner, away from the boss's loot
     // vault chest
     const vr = rooms[NR];
-    map.objects.push({ type: 'chest', kind: 'large', x: vr.x + vr.w / 2, y: vr.y + vr.h / 2, name: 'Hoard of ' + D.boss.name, r: 2, lvl: Math.min(100, mlvl + 4), lockReq: Math.min(100, mlvl + 4) });
+    map.objects.push({ type: 'chest', kind: 'large', x: vr.x + vr.w / 2, y: vr.y + vr.h / 2, name: 'Hoard of ' + D.boss.name, r: 2, lvl: D.g2 ? LV(4) : Math.min(100, mlvl + 4), lockReq: Math.min(100, D.lvl + 4) });
     map.block[Math.floor(vr.y + vr.h / 2) * N + Math.floor(vr.x + vr.w / 2)] = 1;
     map.lights.push({ x: vr.x + vr.w / 2, y: vr.y + vr.h / 2, r: 4, col: '#ffc040' });
     // exit portal
@@ -14523,7 +14526,7 @@ const UI = {
       UI.refreshTargetDebuffs(t);
     }
     const xn = xpToNext(p.level);
-    $('xpfill').style.width = (p.level >= MAX_LEVEL ? 100 : p.xp / xn * 100) + '%';
+    $('xpfill').style.width = (p.level >= MAX_LEVEL ? 100 : Math.min(100, p.xp / xn * 100)) + '%';
     $('xptext').textContent = p.level >= MAX_LEVEL ? 'Max Level' : `Level ${p.level} · ${fmt(p.xp)} / ${fmt(xn)} XP`;
     const C = CLASSES[p.cls];
     document.querySelectorAll('#actionbar .aslot[data-i]').forEach(el => {
@@ -18248,6 +18251,18 @@ const LAYOUT = {
 // (Grimpyre 2.0 keeps its own log: only what changed in 2.0, not Grimpyre's history)
 const PATCH_NOTES = [
   {
+    id: 'g2-2026-12-27-2', date: '27 December 2026', title: 'The road to level 110',
+    items: [
+      'Monsters now match your level in every dungeon, all the way through its level range. Before, many dungeons stayed at their lowest level and stopped giving EXP near the end.',
+      'Levelling from 1 to 50 is quicker. From 50 on, every level takes longer than the last: reaching 110 is a real achievement.',
+      'The daily first clear pays a quarter of a level of EXP at your level inside that dungeon\'s range, so the dungeons of your own level are worth the most.',
+      'Starting a dungeon over now uses the level you have at that moment.',
+      'Skinning works all the way to 375 again: every dungeon with beasts has some you can skin and learn from.',
+      'Ore veins and herbs in dungeons always grow where you can reach them.',
+      'A few people in town spoke of places that no longer exist. They have caught up.',
+    ],
+  },
+  {
     id: 'g2-2026-12-27-1', date: '27 December 2026', title: 'Trading Post tidied',
     items: [
       'The four keys of old dungeons that no longer exist are gone from the Trading Post. An order you still had for one can be cancelled as usual, and your gold comes back.',
@@ -18832,7 +18847,7 @@ function buyBack(k) {
 function sellBagItem(i) {
   const p = P_, it = p.bag[i]; if (!it) return;
   if (!nearMerchant(SELLERS)) { log('You need to be at a merchant to sell.', '#ff6040'); return; }
-  if (it.trial) { log('Trial Tower rewards cannot be sold.', '#ff8060'); return; }
+  if (it.trial) { log('Rewards of the Delving cannot be sold.', '#ff8060'); return; }
   if (it.lk) { log(lockedMsg(), '#ff8060'); return; }
   if (isPetItem(it)) { log('Merchants do not buy pets. Trade it to another player instead.', '#ff8060'); return; }
   const v = sellValue(it);
@@ -19312,7 +19327,7 @@ UI.openWardrobe = function () {
   G.faireNpc = null; G.towerNpc = null; $('p_dialog').style.width = '460px'; $('dlgBody').style.maxHeight = 'calc(100vh - 240px)'; $('dlgBody').style.overflowY = 'auto';
   const opt = (slot, id, name, col, cur) => `<button class="btn small" data-fw="${slot}|${id}" style="margin:2px;${cur ? 'border-color:var(--gold);color:#fff' : ''}${col ? `;color:${col}` : ''}" ${on ? '' : 'disabled'}>${esc(name)}</button>`;
   let h = on ? '' : `<div class="qrow"><small>Your wardrobe is kept on the game server.</small></div>`;
-  h += `<div class="qrow"><b>Title</b><small>Shown under your name.</small>` + opt('title', '', tr ? `Trial Tower: ${towerTitle(tr)}` : 'Trial Tower title (none yet)', tr ? TOWER_TITLE_COL[tr - 1] : '', F.title === '') + opt('title', 'none', 'No title', '', F.title === 'none')
+  h += `<div class="qrow"><b>Title</b><small>Shown under your name.</small>` + opt('title', '', tr ? `The Delving: ${towerTitle(tr)}` : 'Delving title (none yet)', tr ? TOWER_TITLE_COL[tr - 1] : '', F.title === '') + opt('title', 'none', 'No title', '', F.title === 'none')
     + F.own.filter(id => FAIRE_TITLES[id]).map(id => opt('title', id, FAIRE_TITLES[id].name, FAIRE_TITLES[id].col, F.title === id)).join('') + `</div>`;
   h += `<div class="qrow"><b>Lantern</b>` + opt('lantern', '', 'None', '', !F.lantern) + F.own.filter(id => FAIRE_LANTERNS[id]).map(id => opt('lantern', id, FAIRE_LANTERNS[id].name, FAIRE_LANTERNS[id].col, F.lantern === id)).join('') + `</div>`;
   h += `<div class="qrow"><b>Trail</b>` + opt('trail', '', 'None', '', !F.trail) + F.own.filter(id => FAIRE_TRAILS[id]).map(id => opt('trail', id, FAIRE_TRAILS[id].name, FAIRE_TRAILS[id].col, F.trail === id)).join('') + `</div>`;
@@ -19823,7 +19838,7 @@ function tpGearHtml() {
 // ----- Sell gear: list a piece from your bags -----
 function tpSellHtml() {
   const S = G.tpS, p = P_, my = G.tpD.my, full = my && my.my.length >= TP_SLOTS;
-  let h = `<div class="qrow"><b>Your gear</b><small>Click a piece to set its price. Trial Tower rewards cannot be traded.</small><div style="display:grid;grid-template-columns:repeat(10,40px);gap:3px;margin-top:6px">${p.bag.map((it, i) => { const ok = it && it.kind === 'gear' && tpCanSell(it);
+  let h = `<div class="qrow"><b>Your gear</b><small>Click a piece to set its price. Rewards of the Delving cannot be traded.</small><div style="display:grid;grid-template-columns:repeat(10,40px);gap:3px;margin-top:6px">${p.bag.map((it, i) => { const ok = it && it.kind === 'gear' && tpCanSell(it);
     return `<div ${ok ? `data-tpsel="${i}"` : (it ? `data-tptip="${i}"` : '')} style="width:40px;height:40px;border:1px solid ${S.sel === i ? 'var(--gold)' : '#3a3028'};background:#100c08;display:flex;align-items:center;justify-content:center;${ok ? 'cursor:pointer' : ''};${it && !ok ? 'opacity:.3' : ''}">${it ? tpIcon(it, 34) : ''}</div>`; }).join('')}</div></div>`;
   const it = S.sel >= 0 ? p.bag[S.sel] : null;
   if (it && it.kind === 'gear' && tpCanSell(it)) {
@@ -20835,10 +20850,16 @@ const CLOTH_TYPES = ['wolf', 'cutthroat', 'archer', 'lurker', 'hag', 'raider', '
   'barracks_footman', 'barracks_bowman', 'barracks_chaplain', 'barracks_brute', 'tomb_mummy', 'tomb_guard', 'tomb_priest', 'rime_troll', 'rime_ghoul',
   'cinder_skel', 'cinder_brute', 'crypt_skel', 'crypt_ghoul', 'crypt_mage', 'vd_reaver', 'vd_bowman', 'vd_hewer', 'vd_warchief', 'vd_barrow'];
 const SKIN_LIFE = 25, SKIN_CAST = 2.0, SKIN_RANGE = 2.6, CLOTH_CHANCE = 0.28;
-function skinReq(m) { return m.lvl > 100 ? Math.min(PROF_MAX - 5, 300 + (m.lvl - 101) * 8) : clamp(Math.round((m.lvl - 1) * 3), 1, PROF_MAX); } // (Verdrath, 101-110: skill 300-370, so Skinning can reach 375)
-// skill-up bands: there is a beast of almost every level, so (unlike a vein) there is always one right at your skill:
-// never orange, yellow for 2 points, then green — about 850 skins from 1 to 300
-function skinBands(req) { return [req, req, req + 2, req + 20]; }
+function skinReqAt(lvl) { return lvl > 100 ? Math.min(PROF_MAX - 5, 300 + (lvl - 101) * 8) : clamp(Math.round((lvl - 1) * 3), 1, PROF_MAX); } // (Verdrath, 101-110: skill 300-370, so Skinning can reach 375)
+// what this beast asks of you. A dungeon's monsters follow your own level, so there it asks for your skill, never less
+// than the dungeon's first level does and never more than its own level: whoever may enter with that skill can skin there
+function skinReq(m, p) {
+  const r = skinReqAt(m.lvl), D = G.map && G.map.kind === 'dungeon' ? DUNGEONS[G.map.dungeon] : null; p = p || P_;
+  return D && D.g2 && p ? Math.min(r, Math.max(skinReqAt(D.range[0]), profSkill(p, 'skinning'))) : r;
+}
+// skill-up bands: never orange, yellow for 2 points, then green for 40 — long enough to reach the next dungeon with beasts
+// (the Unlit Sanctum has none: from the Drowned Court, 267 at most, to Wyrmgrave Deep, 297)
+function skinBands(req) { return [req, req, req + 2, req + 40]; }
 // the truth (offline and on the server): this corpse can still be skinned by someone
 function skinWait(m) {
   return !!(m && m.dead && SKIN_TYPES.includes(m.type) && !m.skinned && !m.boss && !(m.def && m.def.arena) && !m.mirror && (m.deathT || 0) < SKIN_LIFE
@@ -21144,8 +21165,8 @@ ACT.unequipBag = unequipBag; unequipBag = makeRemote('unequipBag');
 const PROF_ICON_ITEM = { mining: 'ore1', herbalism: 'herb1', skinning: 'pelt1', fishing: 'fish0', alchemy: 'elixir2', blacksmithing: 'ingot2', leatherworking: 'leather2', tailoring: 'woven2', cooking: 'meal1', enchanting: 'dust2' };
 function profIconURL(id) { return itemIcon({ kind: 'prof', id: PROF_ICON_ITEM[id] || 'ore1', qty: 1 }); }
 const MASTER_TEXT = {
-  mining: '"Every zone has its veins, tier by tier — Ruddite near Pyrehold, Voidsteel out in the Hellscape and the Voidscar. Bring your ore to the forge here and smelt it into ingots: the smiths, the leatherworkers and the enchanters all need them."',
-  herbalism: '"Herbs grow in every zone. Sunleaf by the roads, Voidpetal where few dare to walk. Alchemists will buy all you can carry."',
+  mining: '"Every dungeon has its veins: Ruddite up in the old barrows, Voidsteel down where the forges burn, Crownsilver under the last wyrm. Bring your ore to the forge here and smelt it into ingots: the smiths, the leatherworkers and the enchanters all need them."',
+  herbalism: '"Herbs take root in every dungeon. Sunleaf in the shallow ones, Voidpetal where few dare to go down. Alchemists will buy all you can carry."',
   skinning: '"Kill a beast, loot it, then take your blade to it — leather, now and then a whole pelt, and from drakes a scale if you are lucky. Corra sells the blades."',
   fishing: '"Where the water bubbles, the fish are biting. Patience, and keep your bags empty. Bramble will turn your catch into a meal."',
   alchemy: '"Herbs, a phial and a steady hand: draughts, elixirs, flasks, the stains the armourers need — and if you know the trick, better herbs and ore from plain ones."',
@@ -23759,7 +23780,7 @@ UI.openKeeper = function (o) {
         + `<button class="btn" data-kp="${gi}" ${locked || !party ? 'disabled' : ''} title="${party ? 'Your party members join your run when they pick this dungeon with their party too.' : 'Form a party first: invite players, or use the Party Finder.'}">Enter with party</button></div></div>`;
     }
   }
-  h += `<div class="hint">Alone: softer monsters and solo loot. With your party: monsters at full strength, set for the party's size, and better loot — party members who pick the same dungeon join your run. Monsters match your level inside the dungeon's range. The first clear of each dungeon every day (Amsterdam time) pays a bonus. Leave through the portal by the last boss, or the way you came in.</div>`;
+  h += `<div class="hint">Alone: softer monsters and solo loot. With your party: monsters at full strength, set for the party's size, and better loot — party members who pick the same dungeon join your run. Monsters match your level inside the dungeon's range. The first clear of each dungeon every day (Amsterdam time) pays a bonus: a quarter of a level of EXP, at your level inside its range. Leave through the portal by the last boss, or the way you came in.</div>`;
   $('dlgTitle').textContent = o && o.name && o.type === 'npc' ? o.name : 'Keeper Oswin'; $('dlgBody').innerHTML = h; $('dlgBody').scrollTop = 0;
   $('dlgBody').querySelectorAll('[data-kp]').forEach(el => el.onclick = () => { const di = +el.dataset.kp; UI.close('dialog'); keeperEnterNow(di); });
   UI.open('dialog');
@@ -23776,7 +23797,10 @@ function placeDungeonNodes(map, D, seed) {
   const N = map.w, rng = new RNG((seed ^ 0x6e0de5) >>> 0), cold = D.art === 'rime';
   const mid = (D.range[0] + D.range[1]) / 2, tierFor = () => D.range[1] <= 10 ? 1 : D.range[1] <= 20 ? (D.range[0] >= 15 ? 2 : (rng.next() < 0.5 ? 1 : 2)) : D.range[0] >= 100 ? 5 : Math.min(4, 1 + Math.floor(mid / 25)); // (tier 1 to 4 as the levels go up: 3 from 50, 4 from 75)
   const S = map.spawnPoint, B = map.bossSpawn, placed = [];
-  const free = (x, y) => { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (map.blocked(x + dx, y + dy)) return false; return true; };
+  // only where you can walk to from the entrance, with the vault still shut
+  const seen = new Uint8Array(N * N), at0 = S ? Math.floor(S.y) * N + Math.floor(S.x) : 0, todo = [at0]; seen[at0] = 1;
+  while (todo.length) { const i = todo.pop(), X = i % N, Y = (i - X) / N; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = X + dx, b = Y + dy, j = b * N + a; if (a < 0 || b < 0 || a >= N || b >= N || seen[j] || map.block[j]) continue; seen[j] = 1; todo.push(j); } }
+  const free = (x, y) => { if (!seen[y * N + x]) return false; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (map.blocked(x + dx, y + dy)) return false; return true; };
   for (const prof of ['mining', 'herbalism']) {
     let n = 0;
     for (let t = 0; t < 6000 && n < (D.range[0] >= 100 ? 4 : 3); t++) {
@@ -23794,7 +23818,8 @@ function placeDungeonNodes(map, D, seed) {
 }
 
 // ----- the daily first clear: the first time each day (Amsterdam time) you bring down a dungeon's last boss, the
-// Keeper pays a bonus: a quarter of a level's EXP and the gold of a boss chest twice over. Every dungeon once a day.
+// Keeper pays a bonus: a quarter of a level's EXP (your level inside the dungeon's range: a dungeon you have outgrown pays
+// for its own highest level) and the gold of a boss chest twice over. Every dungeon once a day.
 let _dayFmt = null;   // (one clock kept: they are heavy to make)
 function g2DayKey(ms) {
   const P = {}; ms = ms || Date.now();
@@ -23808,7 +23833,7 @@ function g2DailyClear(D) {
   const k = g2DayKey(); if (!p.g2d || p.g2d.day !== k) p.g2d = { day: k, done: [] };
   if (p.g2d.done.includes(D.id)) return;
   p.g2d.done.push(D.id);
-  const L = clamp(p.level, D.range[0], D.range[1]), xp = Math.round(xpToNext(p.level) * 0.25), gold = Math.round(chestGold(L) * 5 * bonusMul('gold'));
+  const L = clamp(p.level, D.range[0], D.range[1]), xp = Math.round(xpToNext(L) * 0.25), gold = Math.round(chestGold(L) * 5 * bonusMul('gold'));
   p.gold += gold; gainXp(xp);
   banner('Daily First Clear', `${D.name}: +${xp.toLocaleString('en-US')} EXP, +${gold.toLocaleString('en-US')} gold`, '#ffd060');
   log(`Daily first clear of ${D.name}: +${xp.toLocaleString('en-US')} EXP and +${gold.toLocaleString('en-US')} gold. Every dungeon pays this once a day.`, '#ffd060');

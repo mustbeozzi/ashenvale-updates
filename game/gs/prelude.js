@@ -386,7 +386,7 @@ SRV.gatesFor = function (s) { const out = []; for (const g of SRV.gates.values()
 // a group run starts over (everyone in it goes to the new run's entrance)
 SRV.resetRun = function (s) {
   const I = s.inst; if (!I || I.dungeon === undefined || (DUNGEONS[I.dungeon].solo && !DUNGEONS[I.dungeon].g2)) return; // (Grimpyre 2.0: no keys, so a solo run can start over too)
-  const N = SRV.newRun(I.dungeon, Math.floor(Math.random() * 1e9), I.lvl);
+  const N = SRV.newRun(I.dungeon, Math.floor(Math.random() * 1e9), dungeonLvl(I.dungeon, s.p.level)); // (at the level you are now, not the one you first came in at)
   for (const q of I.players.slice()) { const o = q._ses; const back = o.returnPos; SRV.joinInst(o, N, N.map.spawnPoint.x, N.map.spawnPoint.y); o.returnPos = back; o.out.push(['log', 'The dungeon stirs anew...', '#ff9060']); }
 };
 // every party member near a kill gets their own EXP, loot and quest credit (as in the browser's co-op)
