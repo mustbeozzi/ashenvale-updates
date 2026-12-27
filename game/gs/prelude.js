@@ -265,7 +265,7 @@ SRV.giveGifts = function (s, list) {
   try {
     for (const e of list || []) {
       const by = e.by ? ' from ' + e.by : '';
-      if (e.gold > 0) { s.p.gold += Math.floor(e.gold); log('You received ' + fmt(Math.floor(e.gold)) + ' gold' + by + '.', '#ffd060'); }
+      if (e.gold > 0) { s.p.gold += Math.floor(e.gold); log('You received ' + goldN(Math.floor(e.gold)) + ' gold' + by + '.', '#ffd060'); }
       if (e.item && typeof e.item === 'object') { const it = Object.assign({}, e.item, { uid: uid() }), name = itemName(it) + (it.qty > 1 ? ' x' + it.qty : ''); if (addToContainer(s.p.bag, it)) log('You received [' + name + ']' + by + '.', itemColor(it)); else if (addToContainer(s.save.stash, it)) log('You received [' + name + ']' + by + ' (your bags were full: it is in your stash).', itemColor(it)); }
     }
     s.dirty = true;
@@ -473,7 +473,7 @@ SRV.towerCleared = function (s, f) {
   const t = run ? G.time - run.t0 : 0;
   banner('Floor ' + f + ' cleared', f >= TOWER_FLOORS ? 'The Trial Tower is conquered!' : run && run.fresh ? 'Climb time ' + towerTime(t) : 'The way up is open', f >= TOWER_FLOORS ? '#ffd060' : '#c0a0ff');
   sfx('levelup', 0.6);
-  if (f > T.best) { const g = towerGold(f); p.gold += g; T.best = f; log('First clear of floor ' + f + ': +' + fmt(g) + ' gold.', '#ffd060'); }
+  if (f > T.best) { const g = towerGold(f); p.gold += g; T.best = f; log('First clear of floor ' + f + ': +' + goldN(g) + ' gold.', '#ffd060'); }
   if (f % TOWER_CP === 0 && f > T.cp) { T.cp = f; if (f < TOWER_FLOORS) log('Checkpoint: you can start your next climb from floor ' + (f + 1) + '.', '#c0a0ff'); }
   const mi = TOWER_MILES.indexOf(f);
   if (mi >= 0 && !T.got.includes(f)) {
@@ -709,7 +709,7 @@ ACT.faireSpin = function () {
   const lab = FAIRE_WHEEL[idx].label; let text = '';
   const give = items => { const bag = p.bag.map(x => x && Object.assign({}, x)); for (const x of items) if (!addToContainer(bag, x)) return false; for (let i = 0; i < bag.length; i++) p.bag[i] = bag[i]; return true; };
   if (/tokens/.test(lab)) { const n = parseInt(lab, 10); const g = SRV.faireEarn(s, n, 'the Wheel of Fortune'); text = g ? 'You win ' + g + ' tokens!' : 'Tokens! (but you have reached today\'s limit)'; }
-  else if (lab === 'Gold') { const g = Math.round(chestGold(p.level) * 3); p.gold += g; text = 'You win ' + fmt(g) + ' gold!'; }
+  else if (lab === 'Gold') { const g = Math.round(chestGold(p.level) * 3); p.gold += g; text = 'You win ' + goldN(g) + ' gold!'; }
   else {
     const items = lab === 'Draughts' ? [{ uid: uid(), kind: 'potion', id: 'hp', qty: 3 }, { uid: uid(), kind: 'potion', id: 'mp', qty: 3 }] : lab === 'Gem' ? [{ uid: uid(), kind: 'gem', gem: pick(GEM_KEYS), tier: 1, qty: 1 }] : [genItem(p.level, { cls: p.cls, rarity: 1 })]; // 'Tier gear': a Radiant tier item for your class at your level
     if (give(items)) text = 'You win ' + items.map(x => itemName(x) + (x.qty > 1 ? ' x' + x.qty : '')).join(' and ') + '!';
@@ -884,7 +884,7 @@ SRV.wevEnd = function () {
       try {
         s.p.gold += gold; const got = [];
         for (const it of items) { if (addToContainer(s.p.bag, it) || addToContainer(s.save.stash, it)) got.push(itemName(it)); }
-        log((i < 3 ? (i + 1) + ['st', 'nd', 'rd'][i] + ' place in the ' : 'Your share of the ') + WEV_KINDS[E.kind].name + ': ' + fmt(gold) + ' gold' + (got.length ? ', ' + got.join(', ') : '') + '.', '#ffd060');
+        log((i < 3 ? (i + 1) + ['st', 'nd', 'rd'][i] + ' place in the ' : 'Your share of the ') + WEV_KINDS[E.kind].name + ': ' + goldN(gold) + ' gold' + (got.length ? ', ' + got.join(', ') : '') + '.', '#ffd060');
         if (i === 0) { const F = faireOf(s.p); F.wevWins = (F.wevWins | 0) + 1; if (F.wevWins >= WEV_HERO_WINS && !F.own.includes('hero')) { F.own.push('hero'); banner('Hero of the Realm', 'A new title is yours', '#ff5a30'); log('Ten world events won: you earned the title Hero of the Realm (choose it in the Wardrobe, Esc menu).', '#ff5a30'); } else log('World events won: ' + F.wevWins + ' of ' + WEV_HERO_WINS + ' for the title Hero of the Realm.', '#ffb070'); }
         s.dirty = true;
       } finally { SRV.enterSes(was); }
@@ -988,7 +988,7 @@ SRV.goalGiveOwed = function (s, o) {
       for (let i = 0; i < bag.length; i++) p.bag[i] = bag[i]; if (st) for (let i = 0; i < st.length; i++) s.save.stash[i] = st[i];
     }
     const gold = Math.round(chestGold(p.level) * 8) + (Math.random() < 0.5 ? ORB_GOLD[2] : 0); p.gold += gold; o.gifts--;
-    got.push(fmt(gold) + ' gold' + (items.length ? ' and a ' + itemName(items[0]) : ''));
+    got.push(goldN(gold) + ' gold' + (items.length ? ' and a ' + itemName(items[0]) : ''));
   }
   if (got.length) { s.out.push(['banner', 'Community Goal', 'Thank you for your help!', '#e8c470']); s.out.push(['log', 'Community goal (' + (o.why || []).join(', ') + '): you receive ' + got.join(', ') + '.', '#e8c470']); }
   if (!(o.gifts > 0) && !o.title) delete SRV.goal.owed[p.name.toLowerCase()];
@@ -1338,7 +1338,7 @@ SRV.arenaGiveOwed = function (s, o) {
   for (const t of (o.titles || []).splice(0)) if (FAIRE_TITLES[t] && !F.own.includes(t)) { F.own.push(t); got.push('the title ' + FAIRE_TITLES[t].name); }
   if (o.marks > 0) { F.am = arenaMarks(p) + o.marks; got.push(o.marks + ' Arena Marks'); o.marks = 0; }
   o.gold = (o.gold || 0) + SRV.legacyOut(o);
-  if (o.gold > 0) { p.gold += o.gold; got.push(fmt(o.gold) + ' gold'); o.gold = 0; }
+  if (o.gold > 0) { p.gold += o.gold; got.push(goldN(o.gold) + ' gold'); o.gold = 0; }
   const left = [];
   for (const x of o.items || []) {
     const it = Object.assign({ uid: uid() }, x), bag = p.bag.map(y => y && Object.assign({}, y)), st = s.save && s.save.stash ? s.save.stash.map(y => y && Object.assign({}, y)) : null;
@@ -1714,7 +1714,7 @@ SRV.gLoad = function (d) {
   if (d.arch1) SRV.gdb.arch1 = d.arch1; if (d.w1) SRV.gdb.w1 = d.w1;
   for (const G of Object.values(SRV.gdb.g)) { G.mem = obj(G.mem); G.gone = Array.isArray(G.gone) ? G.gone : []; G.inv = obj(G.inv); SRV.gHall(G); }
   // fixed gear: the Guild Stash's old gear becomes the new items; upgrade orbs in it become gold in the hall's fund
-  for (const G of Object.values(SRV.gdb.g)) { const h = G.h, g = convertBox(h.stash, null); if (g) { h.fund.gold = (h.fund.gold || 0) + g; h.slog.push([Date.now(), 'Pyrehold', 'put', fmt(g) + ' gold (for the old upgrade orbs)']); SRV.gdbDirty = true; } }
+  for (const G of Object.values(SRV.gdb.g)) { const h = G.h, g = convertBox(h.stash, null); if (g) { h.fund.gold = (h.fund.gold || 0) + g; h.slog.push([Date.now(), 'Pyrehold', 'put', goldN(g) + ' gold (for the old upgrade orbs)']); SRV.gdbDirty = true; } }
   // once (December 2026): every guild is removed. Each guild's Guild Stash and the gold put toward its hall go to its leader
   // (handed over as bag space allows, like a guild reward); the members are told on their next login. A copy of every
   // guild is kept in arch1, so this can be undone.
@@ -1922,7 +1922,7 @@ if (SRV.hasHall) {
     const h = SRV.gHall(G), need = ghCost(h.lvl + 1); if (!need) return;
     const n = Math.min(Math.floor(+amt || 0), p.gold, need.gold - (h.fund.gold || 0)); if (!(n > 0)) { log(p.gold > 0 ? 'The hall needs no more gold for its next level.' : 'You have no gold.', '#ff8060'); return; }
     p.gold -= n; h.fund.gold = (h.fund.gold || 0) + n; const k = SRV.gk(p.name); h.by[k] = (h.by[k] || 0) + Math.ceil(n / 100); SRV.gdbDirty = true; s.dirty = true;
-    log('You deposit ' + fmt(n) + ' gold for <' + G.name + '>.', '#e8c470'); sfx('coin'); s.out.push(['gh', SRV.ghView(s)]);
+    log('You deposit ' + goldN(n) + ' gold for <' + G.name + '>.', '#e8c470'); sfx('coin'); s.out.push(['gh', SRV.ghView(s)]);
   };
   ACT.ghBuild = function () {
     const s = SRV.ses, G = SRV.gOf(s); if (!G) return;
@@ -2052,7 +2052,7 @@ SRV.legacyOut = function (o) { let g = 0; o.items = (o.items || []).filter(x => 
 SRV.ghGiveOwed = function (s, o) {
   const p = s.p, got = [], left = [];
   o.gold = (o.gold || 0) + SRV.legacyOut(o);
-  if (o.gold > 0) { p.gold += o.gold; got.push(fmt(o.gold) + ' gold'); o.gold = 0; }
+  if (o.gold > 0) { p.gold += o.gold; got.push(goldN(o.gold) + ' gold'); o.gold = 0; }
   for (const x of o.items || []) {
     const it = Object.assign({ uid: uid() }, x), bag = p.bag.map(y => y && Object.assign({}, y));
     if (addToContainer(bag, it)) { for (let i = 0; i < bag.length; i++) p.bag[i] = bag[i]; got.push(itemName(it)); } else left.push(x);
@@ -2243,7 +2243,7 @@ SRV.tpFill = function (B, S, n, price) {
   const H = SRV.tpOwn(SRV.tp.hist, B.gk) || (SRV.tp.hist[B.gk] = []); H.push([Date.now(), price, n]); if (H.length > 60) H.splice(0, H.length - 60);
   SRV.tp.log.push([Date.now(), B.n, S.n, name, n, price]); if (SRV.tp.log.length > 3000) SRV.tp.log.splice(0, SRV.tp.log.length - 3000);
   console.log('[tradepost] ' + S.n + ' sold ' + n + ' ' + name + ' to ' + B.n + ' at ' + price + 'g each (' + tax + 'g tax)');
-  SRV.tpTell(S.ck, 'Trading Post: you sold ' + fmt(n) + ' ' + name + ' for ' + fmt(total - tax) + ' gold. Collect it at the Trade Clerk.');
+  SRV.tpTell(S.ck, 'Trading Post: you sold ' + fmt(n) + ' ' + name + ' for ' + goldN(total - tax) + ' gold. Collect it at the Trade Clerk.');
   SRV.tpTell(B.ck, 'Trading Post: you bought ' + fmt(n) + ' ' + name + '. Collect it at the Trade Clerk.');
   SRV.tpDirty = true;
 };
@@ -2306,7 +2306,7 @@ SRV.tpSlotsFull = function (s) { return SRV.tpMine(SRV.tpCk(s)).length >= TP_SLO
     if (SRV.tpSlotsFull(s)) { log('You already have ' + TP_SLOTS + ' orders and listings on the Trading Post.', '#ff8060'); return; }
     p.bag[i] = null;
     SRV.tpNew(s, 'g', { it, p: price, q: 1 });
-    SRV.tpDone(s, itemName(it) + ' is listed for ' + fmt(price) + ' gold.'); sfx('click');
+    SRV.tpDone(s, itemName(it) + ' is listed for ' + goldN(price) + ' gold.'); sfx('click');
   };
   ACT.tpBuyGear = function (id, priceSeen) {
     const s = SRV.ses, p = P_, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
@@ -2321,8 +2321,8 @@ SRV.tpSlotsFull = function (s) { return SRV.tpMine(SRV.tpCk(s)).length >= TP_SLO
     const sb = SRV.tpBox(o.ck, o.n); sb.g += o.p - tax;
     SRV.tp.log.push([Date.now(), p.name, o.n, itemName(it), 1, o.p]); if (SRV.tp.log.length > 3000) SRV.tp.log.splice(0, SRV.tp.log.length - 3000);
     console.log('[tradepost] ' + o.n + ' sold ' + itemName(it) + ' to ' + p.name + ' for ' + o.p + 'g (' + tax + 'g tax)');
-    SRV.tpTell(o.ck, 'Trading Post: ' + itemName(it) + ' sold for ' + fmt(o.p - tax) + ' gold. Collect it at the Trade Clerk.');
-    SRV.tpDone(s, 'You bought ' + itemName(it) + ' for ' + fmt(o.p) + ' gold.'); sfx('coin');
+    SRV.tpTell(o.ck, 'Trading Post: ' + itemName(it) + ' sold for ' + goldN(o.p - tax) + ' gold. Collect it at the Trade Clerk.');
+    SRV.tpDone(s, 'You bought ' + itemName(it) + ' for ' + goldN(o.p) + ' gold.'); sfx('coin');
   };
   ACT.tpCancel = function (id) {
     const s = SRV.ses, e = SRV.tpGate(s); if (e) { SRV.tpErr(s, e); return; }
@@ -2347,7 +2347,7 @@ SRV.tpSlotsFull = function (s) { return SRV.tpMine(SRV.tpCk(s)).length >= TP_SLO
     }
     b.it = keep;
     if (!b.it.length && !(b.g > 0)) delete SRV.tp.box[ck];
-    SRV.tpDone(s, (g > 0 ? 'You collect ' + fmt(g) + ' gold' + (n ? ' and your items' : '') : n ? 'You collect your items' : 'Nothing to collect') + (keep.length ? '. Your bags are full: the rest stays in your collection box.' : '.'));
+    SRV.tpDone(s, (g > 0 ? 'You collect ' + goldN(g) + ' gold' + (n ? ' and your items' : '') : n ? 'You collect your items' : 'Nothing to collect') + (keep.length ? '. Your bags are full: the rest stays in your collection box.' : '.'));
     if (g > 0) sfx('coin');
   };
 }
@@ -2364,7 +2364,7 @@ SRV.tpTick = function () {
 // logging in: a word if something is waiting in the collection box
 { const ap0 = SRV.addPlayer; SRV.addPlayer = function () {
   const s = ap0.apply(this, arguments);
-  try { if (SRV.hasTp && s && s.p) { const b = SRV.tpOwn(SRV.tp.box, SRV.tpCk(s)); if (b && (b.g > 0 || b.it.length)) s.out.push(['log', 'You have ' + (b.g > 0 ? fmt(Math.floor(b.g)) + ' gold' + (b.it.length ? ' and items' : '') : 'items') + ' waiting at the Trade Clerk in Pyrehold.', '#e8c470']); } } catch (e) { console.log('[tradepost] login: ' + e.message); }
+  try { if (SRV.hasTp && s && s.p) { const b = SRV.tpOwn(SRV.tp.box, SRV.tpCk(s)); if (b && (b.g > 0 || b.it.length)) s.out.push(['log', 'You have ' + (b.g > 0 ? goldN(Math.floor(b.g)) + ' gold' + (b.it.length ? ' and items' : '') : 'items') + ' waiting at the Trade Clerk in Pyrehold.', '#e8c470']); } } catch (e) { console.log('[tradepost] login: ' + e.message); }
   return s;
 }; }
 // ===== Transmog: the bank is looked through once for looks to unlock (the bags and what is worn: 08q_transmog.js) =====
@@ -2508,7 +2508,7 @@ SRV.tpNoteFlush = function () {
     const lines = [];
     for (const e of q.o.values()) {
       const O = e.O, done = (O.f | 0) >= (O.q | 0), of = O.q > e.n ? fmt(e.n) + ' of your ' + fmt(O.q) : 'your ' + fmt(e.n);
-      lines.push(e.sell ? 'Trading Post: ' + of + ' ' + e.name + ' sold for ' + fmt(e.g) + ' gold' + (done && O.q > e.n ? ', and that order is done' : '') + '. It waits in your collection box.'
+      lines.push(e.sell ? 'Trading Post: ' + of + ' ' + e.name + ' sold for ' + goldN(e.g) + ' gold' + (done && O.q > e.n ? ', and that order is done' : '') + '. It waits in your collection box.'
         : 'Trading Post: your buy order got ' + (O.q > e.n ? fmt(e.n) + ' of ' + fmt(O.q) : fmt(e.n)) + ' ' + e.name + (done && O.q > e.n ? ', and it is done' : '') + '. They wait in your collection box.');
     }
     for (const l of q.l) lines.push(l.replace('Collect it at the Trade Clerk.', 'It waits in your collection box.'));
@@ -2649,7 +2649,7 @@ if (SRV.hasTp) {
     if (!sold) { SRV.tpDone(s, 'Nobody buys at that price any more: look again. Your goods are back in your bags.', '#ff8060'); SRV.tpSend(s, 'gd', { k: gk }); return; }
     const box = SRV.tpOwn(SRV.tp.box, SRV.tpCk(s)), g = Math.floor((box ? box.g : 0) - g0); // (this sale's gold, after the fee)
     const quiet = SRV.tpDone; SRV.tpDone = function () {}; try { ACT.tpCollect(); } finally { SRV.tpDone = quiet; }
-    SRV.tpDone(s, 'Sold ' + fmt(sold) + ' ' + name + ' for ' + fmt(g) + ' gold' + (back ? ' (only ' + fmt(sold) + ' were wanted at that price: the rest is back in your bags)' : '') + '.');
+    SRV.tpDone(s, 'Sold ' + fmt(sold) + ' ' + name + ' for ' + goldN(g) + ' gold' + (back ? ' (only ' + fmt(sold) + ' were wanted at that price: the rest is back in your bags)' : '') + '.');
     SRV.tpSend(s, 'gd', { k: gk }); sfx('coin');
   };
 }

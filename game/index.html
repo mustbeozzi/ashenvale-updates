@@ -1077,7 +1077,7 @@ body.phone.phwin:not(.chatting) #chat{visibility:hidden}
 .tpdet2.empty{justify-content:center}
 .tpback{display:none}
 .tpdh{display:flex;gap:10px;align-items:flex-start;position:relative;padding-right:30px}.tpdA,.tpdB{display:flex;flex-direction:column;gap:8px}.tpfr{display:none}
-.tpdh b{font:600 15px var(--serif);display:block;margin-bottom:2px}.tpdh small{display:block;color:#a89878;font-size:11.5px}
+.tpdh b{font:600 15px var(--serif);display:block;margin-bottom:2px}.tpdh small{display:block;color:#a89878;font-size:11.5px}.tpdh small b{font:inherit;font-weight:700;display:inline;margin:0}
 .tpdh .tpdx{position:absolute;right:0;top:0}
 .tpspark svg{width:100%;height:46px;display:block;background:rgba(0,0,0,.3);border:1px solid #2e2620}.tpspark span{font-size:11px;color:#8a7a60}.tpspark.none{font-size:11.5px;color:#6a5e4c;padding:8px;border:1px dashed #2e2620;text-align:center}
 .tpbook{display:flex;gap:10px}.tpbook>div{flex:1}
@@ -1400,6 +1400,10 @@ function fmt(n) {
   if (n >= 1e4) return (n / 1e3).toFixed(1) + 'k';
   return String(n);
 }
+// an amount of gold, in full: "23,480" (the same in every language: "23,480 gold")
+function goldN(n) { return String(Math.max(0, Math.floor(n || 0))).replace(/\B(?=(\d{3})+$)/g, ','); }
+// an amount of gold with its g: "9,400g", "184,250g", "1.25M g" (never "184.3kg")
+function goldG(n) { n = Math.max(0, Math.floor(n || 0)); return n >= 1e6 ? (n / 1e6).toFixed(2) + 'M g' : goldN(n) + 'g'; }
 function makeCanvas(w, h) { const c = document.createElement('canvas'); c.width = Math.ceil(w); c.height = Math.ceil(h); return c; }
 function rgb(c, m = 1, a = 1) {
   return `rgba(${clamp(c[0] * m | 0, 0, 255)},${clamp(c[1] * m | 0, 0, 255)},${clamp(c[2] * m | 0, 0, 255)},${a})`;
@@ -2824,8 +2828,8 @@ function loadImg(src) { return new Promise((res, rej) => { const im = new Image(
 async function loadAssets(progress) {
   const steps = 6; let n = 0; const tick = () => progress && progress(++n / steps);
   try {
-    const [world, abil] = await Promise.all([fetch('spr/world.json?v=10').then(r => r.json()), fetch('spr/abil.json?v=7').then(r => r.json())]); tick();
-    const [props, ground, icons, abilImg] = await Promise.all(['props', 'ground', 'icons', 'abil'].map(n => loadImg('spr/' + n + '.webp' + (n === 'icons' ? '?v=10' : n === 'abil' ? '?v=7' : '?v=10')).then(im => { tick(); return im; })));
+    const [world, abil] = await Promise.all([fetch('spr/world.json?v=10').then(r => r.json()), fetch('spr/abil.json?v=8').then(r => r.json())]); tick();
+    const [props, ground, icons, abilImg] = await Promise.all(['props', 'ground', 'icons', 'abil'].map(n => loadImg('spr/' + n + '.webp' + (n === 'icons' ? '?v=10' : n === 'abil' ? '?v=8' : '?v=10')).then(im => { tick(); return im; })));
     WA.props = world.props; WA.propImg = props; WA.icons = icons; WA.abil = abilImg;
     // Verdrath's own ground and props (their own files: the rest of the world art stays as it is)
     try {
@@ -2984,6 +2988,19 @@ function texPix(t, wx, wy, out, T = GTEX[t]) {
   out[0] = T.d[o] * f; out[1] = T.d[o + 1] * f; out[2] = T.d[o + 2] * f;
 }
 // prop sprite from the atlas
+// props whose shadow reaches past the right edge of their picture: it fades out over the last pixels instead of stopping
+// in a straight line (how many pixels, per prop)
+const SOFT_SHADOW = { h2_board: 26, h2_well: 30, h2_delve: 46, dk_lantern: 14, zoo_sign: 18 };
+function softShadowEdge(c, n) {
+  try {
+    const g = c.getContext('2d'), w = c.width, h = c.height, x0 = Math.max(0, w - n), im = g.getImageData(x0, 0, w - x0, h), d = im.data, W = w - x0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4; if (d[i + 3] === 0 || d[i + 3] > 235 || d[i] + d[i + 1] + d[i + 2] > 48) continue; // (only the shadow: dark and see-through)
+      const k = (W - 1 - x) / W; d[i + 3] = d[i + 3] * k * k * (3 - 2 * k);
+    }
+    g.putImageData(im, x0, 0);
+  } catch (e) { }
+}
 function propSprite(type, variant) {
   if (!WA.ready) return null;
   const list = WA.props[type]; if (!list || !list.length) return null;
@@ -2992,6 +3009,7 @@ function propSprite(type, variant) {
   const [x, y, w, h, ox, oy, at] = list[Math.abs(variant | 0) % list.length], img = at === 1 ? WA.propImg2 : at === 2 ? WA.propImg3 : at === 3 ? WA.propImg4 : at === 4 ? WA.propImg5 : at === 5 ? WA.propImg6 : at === 6 ? WA.propImg7 : at === 7 ? WA.propImg8 : at === 8 ? WA.propImg9 : at === 9 ? WA.propImg10 : at === 10 ? WA.propImg11 : at === 11 ? WA.propImg12 : at === 13 ? WA.propImg14 : at === 14 ? WA.propImg15 : at === 15 ? WA.propImg16 : at === 16 ? WA.propImg17 : at === 17 ? WA.propImg18 : WA.propImg;
   if (!img) return null;
   const c = makeCanvas(w, h); c.getContext('2d').drawImage(img, x, y, w, h, 0, 0, w, h);
+  if (SOFT_SHADOW[type]) softShadowEdge(c, SOFT_SHADOW[type]);
   return (ART.decor[key] = { c, ax: ox, ay: oy, fp: PROP_FOOT[type], t: type, v: Math.abs(variant | 0) % list.length });
 }
 // a piece of fence cut from the fence sprites so pieces join up: along x (variant 1, its post at the +x end) or along y
@@ -3094,11 +3112,10 @@ function dropSprite(it) {
   }
   return (DROP_SPR[key] = c || null);
 }
-function faAbilIcon(id) {
-  { const pc = /^[aho]swing$/.test(id) && itemPic(id); if (pc) return pc; }
+function faAbilIcon(id) { // (spr/abil.webp: 8 in a row, made in Blender: art/abil.py)
   if (!WA.ready || WA.abilIdx[id] === undefined) return null;
-  const i = WA.abilIdx[id], c = makeCanvas(64, 64);
-  c.getContext('2d').drawImage(WA.abil, (i % 8) * 64, Math.floor(i / 8) * 64, 64, 64, 0, 0, 64, 64);
+  const i = WA.abilIdx[id], S = WA.abil.width / 8, c = makeCanvas(S, S);
+  c.getContext('2d').drawImage(WA.abil, (i % 8) * S, Math.floor(i / 8) * S, S, S, 0, 0, S, S);
   return c;
 }
 
@@ -3403,16 +3420,31 @@ function groundPix(t, wx, wy, out) {
 const _c2 = [0, 0, 0];
 // Painting a ground tile is slow (every pixel is worked out), so it can be done a few rows at a time over several frames:
 // chunkJob() starts one, stepChunkJob() paints rows for up to `ms` milliseconds and returns the finished chunk when done.
+// The ground's pictures are big, and walking needs new ones all the time. Making and throwing them away made the browser stop
+// for a moment now and then to clean up, so they are kept and used again: a canvas by its size, and the pixel buffers.
+const CPOOL = new Map(), IPOOL = []; let CPOOL_N = 0;
+function poolCanvas(w, h) {   // (its size is rounded up; it comes empty)
+  w = Math.max(1, Math.ceil(w / 64) * 64); h = Math.max(1, Math.ceil(h / 64) * 64);
+  const L = CPOOL.get(w * 65536 + h);
+  if (L && L.length) { const c = L.pop(), x = c._x; CPOOL_N--; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, w, h); c._ver = (c._ver | 0) + 1; c._free = false; return c; }
+  const c = document.createElement('canvas'); c.width = w; c.height = h; c._x = c.getContext('2d', typeof GLX !== 'undefined' && GLX ? { willReadFrequently: true } : undefined); c._ver = 1; c._pool = true; return c;
+}
+function freeCanvas(c) { if (!c || !c._pool || c._free || CPOOL_N >= 48) return; const k = c.width * 65536 + c.height; let L = CPOOL.get(k); if (!L) CPOOL.set(k, L = []); c._free = true; L.push(c); CPOOL_N++; }
+function freeChunk(ch) { if (!ch) return; freeCanvas(ch.c); if (ch.d) { freeCanvas(ch.d.c); freeCanvas(ch.d.w); } }
+function poolImage(w, h) { for (let i = 0; i < IPOOL.length; i++) if (IPOOL[i].width === w && IPOOL[i].height === h) { const m = IPOOL.splice(i, 1)[0]; m.data.fill(0); return m; } return new ImageData(w, h); }
+function freeImage(m) { if (m && IPOOL.length < 10) IPOOL.push(m); }
+let CH_MAP = null;   // the map being drawn: when it changes, a left dungeon's ground pictures are used again too
+function chunkMapNow(map) { if (map === CH_MAP) return; const o = CH_MAP; CH_MAP = map; if (o && o !== G.world && o.chunks) { for (const ch of o.chunks.values()) freeChunk(ch); o.chunks.clear(); if (o.jobs) { for (const J of o.jobs.values()) { freeCanvas(J.c); freeImage(J.img); } o.jobs.clear(); } } }
 function renderChunk(map, cx, cy) { const J = chunkJob(map, cx, cy); return stepChunkJob(J, Infinity); }
 function chunkJob(map, cx, cy) {
   const x0 = cx * CHUNK, y0 = cy * CHUNK;
-  // Each chunk is painted as a full, solid rectangle (not just its own diamond). Ground colour depends only on the world
-  // position, so where neighbouring rectangles overlap they paint the very same ground. This removes the thin dark lines
-  // (a big square grid) that showed where the soft, see-through diamond edges of two chunks met over the black background.
+  // Each chunk is painted as its own diamond and a rim of a few pixels more. Ground colour depends only on the world position,
+  // so in the rims neighbours paint the very same ground: every spot is solid in at least one of them, and no thin dark
+  // lines show between them. (Painting the whole rectangle did every spot twice.)
   const W = CHUNK * TW, H = CHUNK * TH, W0 = W, H0 = H;
   const ox = (x0 - y0 - CHUNK) * HW, oy = (x0 + y0) * HH, ox0 = ox, oy0 = oy;
-  const c = makeCanvas(W, H), ctx = c.getContext('2d');
-  const img = ctx.createImageData(W, H), D = img.data;
+  const c = poolCanvas(W, H), ctx = c._x;
+  const img = poolImage(W, H), D = img.data;
   return { map, cx, cy, x0, y0, W, H, W0, H0, ox, oy, ox0, oy0, c, ctx, img, D, py: 0, seed: (cx * 7919 + cy * 104729) | 0 };
 }
 let GP_MAP = null; // the map whose ground is being painted (water needs it for its depth)
@@ -3422,7 +3454,8 @@ function paintChunkRows(J, pyEnd) {
   let seed = J.seed;
   for (let py = J.py; py < pyEnd; py++) {
     const sy = oy + py + 0.5;
-    for (let px = 0; px < W; px++) {
+    const half = (py < J.H / 2 ? py + 1 : J.H - py) * 2 + 8, pa = Math.max(0, (W >> 1) - half), pb = Math.min(W, (W >> 1) + half); seed = (J.seed + py * 7919) | 0; // (this row's part of the diamond, with its rim)
+    for (let px = pa; px < pb; px++) {
       const sx = ox + px + 0.5;
       const wx = (sx / HW + sy / HH) / 2, wy = (sy / HH - sx / HW) / 2;
       if (wx < 0 || wy < 0 || wx >= map.w || wy >= map.h) { const o = (py * W + px) * 4; D[o] = 5; D[o + 1] = 5; D[o + 2] = 6; D[o + 3] = 255; continue; } // beyond the map: background black
@@ -3447,14 +3480,14 @@ function paintChunkRows(J, pyEnd) {
       D[o] = r + gr; D[o + 1] = g + gr; D[o + 2] = b + gr; D[o + 3] = 255;
     }
   }
-  J.seed = seed; J.py = pyEnd;
+  J.py = pyEnd;
 }
 function stepChunkJob(J, ms) {
   const t0 = performance.now();
-  while (J.py < J.H) { paintChunkRows(J, Math.min(J.H, J.py + 16)); if (performance.now() - t0 > ms) break; }
-  if (J.py < J.H) return null;
+  while (J.py < J.H) { paintChunkRows(J, Math.min(J.H, J.py + 4)); if (performance.now() - t0 > ms) break; }
+  if (J.py < J.H || (ms !== Infinity && !J.rest && (J.rest = performance.now() - t0 > 1.2))) return null; // (finishing it takes a moment too: next frame, when this one has been busy)
   const { map, cx, cy, x0, y0, W0, H0, ox, oy, ox0, oy0, c, ctx, img } = J;
-  ctx.putImageData(img, 0, 0);
+  ctx.putImageData(img, 0, 0); freeImage(img); J.img = J.D = null;
   // small ground details (grass tufts, flowers, pebbles)
   ctx.translate(-ox, -oy);
   const HC = CHUNK >> 1;
@@ -3487,7 +3520,7 @@ function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
   }
   if (!items.length) return null;
   x0 = Math.floor(x0); y0 = Math.floor(y0);
-  const c = makeCanvas(Math.max(1, Math.ceil(x1 - x0)), Math.max(1, Math.ceil(y1 - y0))), x = c.getContext('2d');
+  const c = poolCanvas(Math.ceil(x1 - x0), Math.ceil(y1 - y0)), x = c._x;
   for (const [im, dx, dy] of items) x.drawImage(im, dx - x0, dy - y0);
   return { c, ox: x0, oy: y0, k: oy - DECOR_PAD.t, it: items }; // (k: drawn in the same order as before, by the ground tile's place; it: for the snowed-over version, 07yw_winter.js)
 }
@@ -3495,11 +3528,12 @@ function renderDecorLayer(map, cx, cy, ox, oy, W, H) {
 function chunkStep(map, key, cx, cy, ms) {
   const jobs = map.jobs || (map.jobs = new Map()), gen = map.chunkGen | 0;
   let J = jobs.get(key);
-  if (!J || J.gen !== gen) { J = chunkJob(map, cx, cy); J.gen = gen; jobs.set(key, J); while (jobs.size > 8) jobs.delete(jobs.keys().next().value); }
+  if (!J || J.gen !== gen) { J = chunkJob(map, cx, cy); J.gen = gen; if (jobs.has(key)) { const O = jobs.get(key); freeCanvas(O.c); freeImage(O.img); jobs.delete(key); } jobs.set(key, J); while (jobs.size > 8) { const k0 = jobs.keys().next().value, O = jobs.get(k0); freeCanvas(O.c); freeImage(O.img); jobs.delete(k0); } }
   const ch = stepChunkJob(J, ms); if (!ch) return null;
   jobs.delete(key); ch.gen = gen; return ch;
 }
 function getChunk(map, cx, cy, allowBuild) {
+  if (map !== CH_MAP) chunkMapNow(map);
   const k = cx + ',' + cy;
   let ch = map.chunks.get(k);
   if (ch) { map.chunks.delete(k); map.chunks.set(k, ch); return ch; }
@@ -3508,7 +3542,7 @@ function getChunk(map, cx, cy, allowBuild) {
   ch = chunkStep(map, k, cx, cy, allowBuild === true ? Infinity : allowBuild); if (!ch) return null;
   map.chunks.set(k, ch);
   // keep every chunk that is on screen (big / zoomed-out screens need far more than 56) so ground is never rebuilt every frame
-  while (map.chunks.size > Math.max(56, map.chunkCap || 0)) map.chunks.delete(map.chunks.keys().next().value);
+  while (map.chunks.size > Math.max(56, map.chunkCap || 0)) { const k0 = map.chunks.keys().next().value; freeChunk(map.chunks.get(k0)); map.chunks.delete(k0); }
   return ch;
 }
 
@@ -6764,7 +6798,7 @@ const TOWER_WORD = { 25: "Initiate's", 50: "Adept's", 75: "Master's", 100: "Conq
     if (m === 25 || m === 100) { const W = (m === 25 ? GEAR_OFFHANDS : GEAR_WEAPONS).find(x => x.k === TOWER_GEAR[c][m === 25 ? 'off' : 'wep']); d = { base: W.base, stat: W.stat, wk: W.k, piece: W.nm || BASES[W.base].name[Math.min(3, Math.floor(il / 26))] }; }
     else if (m === 50) d = { base: 'amulet', stat: Ln.stat, piece: 'Amulet' };
     else d = { base: 'chest', stat: Ln.stat, piece: Ln.pieces.chest };
-    GEAR[id] = { id, rar: 4, tower: m, cls: c, line: ln, il, req: Math.max(1, il - 3), mul: 0.95, ex: m === 100 ? Ln.ex : m === 75 ? Ln.ex : m === 50 ? Ln.ex : (c === 'vanguard' ? 'sskill' : c === 'hunter' ? 'rcrit' : 'med'), base: d.base, stat: d.stat, wk: d.wk, name: `${TOWER_WORD[m]} ${d.piece} of the Trial` };
+    GEAR[id] = { id, rar: 4, tower: m, cls: c, line: ln, il, req: Math.max(1, il - 3), mul: 0.95, ex: m === 100 ? Ln.ex : m === 75 ? Ln.ex : m === 50 ? Ln.ex : (c === 'vanguard' ? 'sskill' : c === 'hunter' ? 'rcrit' : 'med'), base: d.base, stat: d.stat, wk: d.wk, name: `${TOWER_WORD[m]} ${d.piece} of the Delving` };
   }
 })();
 // starting gear: a plain weapon and shirt (not dropped anywhere)
@@ -6907,7 +6941,7 @@ function gearLabel(it) {
 // what a player is told once, after the switch-over
 function gearSwitchMsg(was, gold) {
   return (was ? 'Gear is simpler now: every item is always the same, and your stats grow by themselves with each level. Your old gear has become the new items of the same kind, quality and level, with its gems' : 'Your stash had old items')
-    + (gold > 0 ? `, and you received ${fmt(gold)} gold for upgrade orbs and + levels.` : '.') + (was ? ' The Gear Guide (Esc menu) shows every tier and what every boss drops.' : '');
+    + (gold > 0 ? `, and you received ${goldN(gold)} gold for upgrade orbs and + levels.` : '.') + (was ? ' The Gear Guide (Esc menu) shows every tier and what every boss drops.' : '');
 }
 
 // ===== Sound effects (synthesized with WebAudio, no files needed) =====
@@ -8414,7 +8448,7 @@ function completeQuest(id) {
   p.quests.active.splice(i, 1); p.quests.done.push(id);
   if (QUESTS[p.quests.main] && QUESTS[p.quests.main].id === id) p.quests.main++;
   const qg = Math.round(rw.gold * bonusMul('gold')); p.gold += qg;
-  log(`Quest completed: ${q.name}. +${fmt(qg)} gold`, '#ffd060'); sfx('quest');
+  log(`Quest completed: ${q.name}. +${goldN(qg)} gold`, '#ffd060'); sfx('quest');
   gainXp(rw.xp);
   UI.refreshAll(); saveGame();
 }
@@ -11120,7 +11154,7 @@ function render() {
   drawWaterFx(map, cx0, cx1, cy0, cy1, l, tp, r, b, t);
   wtUpdate(map); wtDrawGround(map, have, l, tp, r, b, jump ? 60 : 4); // (Pyrehold's snow, wet streets, puddles, lightning marks: 07yw_winter.js)
   // tiles painted before a settings change (shadows): repainted a little at a time, the old one stays visible until then
-  for (const [cx, cy] of stale) { if (left() <= 0) break; const nc = chunkStep(map, 's' + cx + ',' + cy, cx, cy, Math.max(0.5, left())); if (nc) map.chunks.set(cx + ',' + cy, nc); }
+  for (const [cx, cy] of stale) { if (left() <= 0) break; const nc = chunkStep(map, 's' + cx + ',' + cy, cx, cy, Math.max(0.5, left())); if (nc) { freeChunk(map.chunks.get(cx + ',' + cy)); map.chunks.set(cx + ',' + cy, nc); } }
   // ground clutter layers, back to front
   VISD.sort((a, b2) => (a.k !== undefined ? a.k : a.oy) - (b2.k !== undefined ? b2.k : b2.oy));
   let wdb = 1; // (snowed-over versions: one new one per frame)
@@ -12265,7 +12299,8 @@ class GL2D {
     if (!e) { e = { tex: gl.createTexture(), w, h, ver, last: this.frameNo, bytes: w * h * 4 }; this.texs.set(src, e); this.texBytes += e.bytes; }
     e.ver = ver; e.last = this.frameNo;
     this.bindAt(0, e.tex); gl.activeTexture(gl.TEXTURE0);
-    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); } catch (err) { return null; }
+    if (src._pool) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    try { if (e.up && e.w === w && e.h === h) { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, src); return e; } gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); e.up = true; } catch (err) { return null; } finally { if (src._pool) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); }
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return e;
@@ -12314,7 +12349,7 @@ class GL2D {
     if (this.n + 6 >= this.MAXV) this.flush();
     this.setBlend();
     const t = this.texFor(src); if (!t) return;
-    this.setTex(t.tex);
+    this.setTex(t.tex); const pre = src._pool; if (pre) this.mode = (this.mode & 15) + 32;   // (a pooled canvas keeps its colours multiplied by their alpha)
     const u0 = sx / t.w, v0 = sy / t.h, u1 = (sx + sw) / t.w, v1 = (sy + sh) / t.h;
     const m = this.m, A = m[0], B = m[1], C = m[2], D = m[3], E = m[4], F = m[5];
     const x0 = A * dx + C * dy + E, y0 = B * dx + D * dy + F;
@@ -12322,6 +12357,7 @@ class GL2D {
     const k = WHITE4, al = this.globalAlpha;
     this.v(x0, y0, u0, v0, k, al); this.v(x0 + ax, y0 + ay, u1, v0, k, al); this.v(x0 + bx, y0 + by, u0, v1, k, al);
     this.v(x0 + ax, y0 + ay, u1, v0, k, al); this.v(x0 + ax + bx, y0 + ay + by, u1, v1, k, al); this.v(x0 + bx, y0 + by, u0, v1, k, al);
+    if (pre) this.mode = (this.mode & 15) + this.add;
   }
   // textured triangles where the texture repeats (the water surface): pts holds n vertices as x, y, u, v, alpha
   // (x, y in the current transform; the texture must be a power of two in both sides)
@@ -13111,8 +13147,9 @@ const WT_WINTER_MONTHS = [11, 0, 1];
 const WX_VALE_WINTER = [['snow', 34], ['blizzard', 10], ['cloudy', 22], ['clear', 20], ['fog', 8], ['rain', 6]];
 function wtWinter() {
   if (WX.force && WX.force.winter !== undefined) return !!WX.force.winter; // (testing only)
-  let m; try { m = +new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Amsterdam', month: 'numeric' }).format(new Date(wxSec() * 1000)) - 1; } catch (e) { m = new Date(wxSec() * 1000).getUTCMonth(); }
-  return WT_WINTER_MONTHS.includes(m);
+  const now = wxSec(), h = Math.floor(now / 3600); if (WT.wh === h) return WT.wm;   // (asked many times a frame: worked out once an hour, as a clock like this is heavy to make)
+  let m; try { m = +new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Amsterdam', month: 'numeric' }).format(new Date(now * 1000)) - 1; } catch (e) { m = new Date(now * 1000).getUTCMonth(); }
+  WT.wh = h; WT.wm = WT_WINTER_MONTHS.includes(m); return WT.wm;
 }
 function wtLoad() {
   if (WT.loading) return; WT.loading = true;
@@ -13179,7 +13216,7 @@ const _wc = [0, 0, 0];
 const WT_TW = 512, WT_TH = 256;
 // paints tile T, a few milliseconds at a time ('until' the given moment): true when it is done
 function wtSnowTile(map, T, until) {
-  const W = WT_TW / 2 + 2, H = WT_TH / 2 + 2, J = T.J || (T.J = { img: new ImageData(W, H), y: 0, any: false }), D = J.img.data;
+  const W = WT_TW / 2 + 2, H = WT_TH / 2 + 2, J = T.J || (T.J = { img: poolImage(W, H), y: 0, any: false }), D = J.img.data;
   for (let py = J.y; py < H; py++) {
     if ((py & 3) === 0 && performance.now() > until) { J.y = py; return false; }
     const sy = T.oy + py * 2 - 1;
@@ -13206,7 +13243,8 @@ function wtSnowTile(map, T, until) {
       J.any = true;
     }
   }
-  if (J.any) { T.c = makeCanvas(W, H); T.c.getContext('2d').putImageData(J.img, 0, 0); }
+  if (J.any) { T.c = poolCanvas(W, H); T.c._x.putImageData(J.img, 0, 0); }
+  freeImage(J.img);
   T.J = null; T.done = performance.now(); return true;
 }
 function wtDrawSnow(map, l, tp, r, b, ms) {
@@ -13226,11 +13264,11 @@ function wtDrawSnow(map, l, tp, r, b, ms) {
     const mx = (l + r - WT_TW) / 2, my = (tp + b - WT_TH) / 2, d = T => Math.abs(T.ox - mx) + Math.abs(T.oy - my) * 2 - (T.J ? 1e6 : 0);
     todo.sort((a, c) => d(a) - d(c)); for (const T of todo) if (performance.now() > until || !wtSnowTile(map, T, until)) break;
   }
-  if (WT.tiles.size > 160) for (const [k, T] of WT.tiles) if (now - T.last > 8000) { WT.tiles.delete(k); if (WT.tiles.size <= 120) break; }
+  if (WT.tiles.size > 160) for (const [k, T] of WT.tiles) if (now - T.last > 8000) { freeCanvas(T.c); if (T.J) freeImage(T.J.img); WT.tiles.delete(k); if (WT.tiles.size <= 120) break; }
 }
 // the winter version of a tile's flat decorations: no flowers or tufts (under the snow), the rest with their snow on
 function wtDecorWinter(d) {
-  const x0 = d.ox, y0 = d.oy, c = makeCanvas(d.c.width, d.c.height), x = c.getContext('2d');
+  const x0 = d.ox, y0 = d.oy, c = poolCanvas(d.c.width, d.c.height), x = c._x;
   for (const [im, dx, dy, spr] of d.it) {
     if (!spr || !spr.t || WT_BURIED.has(spr.t)) continue;
     x.drawImage(im, dx - x0, dy - y0);
@@ -13758,7 +13796,7 @@ const UI = {
     if ((it.sockets || []).length) h += `<div class="tt-sock">Gem sockets</div>`;
     for (const g of it.sockets || []) h += g ? `<div class="tt-gem" style="color:${GEMS[g.gem].color}">◆ ${gemName(g)}: <span>${gemStatText(g.gem, g.tier)}</span></div>` : `<div class="tt-gem empty">◇ Empty Slot</div>`;
     if (gd && gd.line && it.slot !== 'weapon' && it.slot !== 'offhand') h += `<div class="tt-subt">Best for: ${CLASS_IDS.filter(c => CLASSES[c].main === GEAR_LINES[gd.line].stat).map(c => CLASSES[c].name).join(' and ') || GEAR_LINES[gd.line].cls}</div>`;
-    if (gd) { const S = gd.boss && BOSS_SRC[gd.boss]; h += `<div class="tt-subt" style="color:#c8b890">${S ? `Drops from ${esc(S.name)} (${esc(S.where)})` : gd.tower ? `Won at depth ${gd.tower} of the Delving` : gd.novice ? 'Starting gear' : `${(() => { const Z = ZONES[GEAR_TIERS[gd.tier].z].name, cp = typeof craftProfOfGid === 'function' ? craftProfOfGid(gd.id) : null; return ['Drops from monsters in ' + Z + ' · town merchants', 'Drops from monsters in ' + Z + (cp ? ' · made by ' + cp : ''), 'Drops from monsters in ' + Z + ' (more often from elites and chests)' + (cp ? ' · sometimes crafted by ' + cp : ''), 'Dungeons and world bosses' + (cp && gd.tier >= 4 ? ` · ${cp} with a Master's Draft` : ' only')][clamp(it.rarity | 0, 0, 3)]; })()}`}</div>`; }
+    if (gd) { const S = gd.boss && BOSS_SRC[gd.boss]; h += `<div class="tt-subt" style="color:#c8b890">${S ? `Drops from ${esc(S.name)} (${esc(S.where)})` : gd.tower ? `Won at depth ${gd.tower} of the Delving` : gd.novice ? 'Starting gear' : `${(() => { const Z = ggTierWhere(gd.tier), cp = typeof craftProfOfGid === 'function' ? craftProfOfGid(gd.id) : null; return ['Drops in ' + Z + ' · town merchants', 'Drops in ' + Z + (cp ? ' · made by ' + cp : ''), 'Drops in ' + Z + ' (more often from elites and chests)' + (cp ? ' · sometimes crafted by ' + cp : ''), 'Drops in ' + Z + (cp && gd.tier >= 4 ? ` · ${cp} with a Master's Draft` : '')][clamp(it.rarity | 0, 0, 3)]; })()}`}</div>`; }
     if (it.flavor) h += `<div class="tt-flavor">"${it.flavor}"</div>`;
     if (it.trial) h += `<div class="tt-subt" style="color:#d0a0ff">Delving reward · cannot be traded or sold</div>`;
     const uc = usableClasses(it);
@@ -13777,7 +13815,7 @@ const UI = {
           + (up || down ? line('Your damage', cmp.dmgPct, 1).replace('</b>', '%</b>') : '') + line('Health', d.hp) + line('Mana', d.mp) + line('Armor', d.armor);
       }
     }
-    h += `<div class="tt-val">Sell: ${fmt(Math.round(itemValue(it) * (1 + barterBonus(p))))}g</div>`;
+    h += `<div class="tt-val">Sell: ${goldG(Math.round(itemValue(it) * (1 + barterBonus(p))))}</div>`;
     if (where === 'bag') h += `<div class="tt-hint">Click: equip · Right-click: sell / stash · Shift+click: destroy</div>`;
     return h;
   },
@@ -13887,7 +13925,7 @@ const UI = {
         });
       }
     }
-    $('bagGold').innerHTML = `<span class="coin"></span>${p.gold.toLocaleString()} gold`;
+    $('bagGold').innerHTML = `<span class="coin"></span>${goldN(p.gold)} gold`;
     { const used = p.bag.filter(Boolean).length, nb = (p.bags || []).filter(Boolean).length;
       $('bagCount').textContent = `${used} / ${p.bag.length}`; $('bagFill').style.width = (used / Math.max(1, p.bag.length) * 100) + '%';
       $('bagSub').textContent = `${p.bag.length} slots · ${nb} of 4 bags worn`;
@@ -14044,7 +14082,7 @@ const UI = {
     if (!UI.open_.vendor) return;
     const p = P_, v = G.vendor; if (!v) return;
     $('vendorTitle').textContent = `${v.name} — ${v.title}`;
-    const price = n => `<span class="coin"></span>${fmt(n)}`;
+    const price = n => `<span class="coin"></span>${goldN(n)}`;
     let h = '';
     const bb = Array.isArray(p.bb) ? p.bb : [], tab = UI.vTab === 'bb' ? 'bb' : 'sale';
     const tabs = `<div class="wk-tabs vtabs"><button class="wk-tab ${tab === 'sale' ? 'on' : ''}" data-vt="sale">For sale</button><button class="wk-tab ${tab === 'bb' ? 'on' : ''}" data-vt="bb">Buy back (${bb.length})</button></div>`;
@@ -14066,7 +14104,7 @@ const UI = {
       h += v.stock.map((it, i) => (i < pg * SHOP_PER_PAGE || i >= (pg + 1) * SHOP_PER_PAGE) ? '' : it ? `<div class="vrow" data-si="${i}"><img src="${itemIcon(it)}" style="border-color:${itemColor(it)}"><div><b style="color:${itemColor(it)}">${esc(it.name)}</b>${canUse(p, it) ? '' : '<em class="vno">unusable</em>'}<small>${RARITY[it.rarity].name} · ${gearLabel(it)} · Lv ${it.req}</small></div><button class="btn small vbuy" data-bi="${i}">${price(buyPrice(it))}</button></div>` : '').join('') || '<div class="qnote">Nothing for sale here yet.</div>';
       h += `</div>`;
     }
-    h += `<div class="wk-bar vbar"><span class="wk-gold"><span class="coin"></span>${p.gold.toLocaleString()} gold</span><span class="vbtns"><button class="btn small" id="sellJunk" title="Sells every Normal and Radiant gear piece below your tier">Sell old gear</button><button class="btn small" id="sellMats">Sell materials</button></span></div>
+    h += `<div class="wk-bar vbar"><span class="wk-gold"><span class="coin"></span>${goldN(p.gold)} gold</span><span class="vbtns"><button class="btn small" id="sellJunk" title="Sells every Normal and Radiant gear piece below your tier">Sell old gear</button><button class="btn small" id="sellMats">Sell materials</button></span></div>
       <div class="wk-foot">Right-click an item in your bag to sell it. Every merchant buys anything. "Sell old gear" sells your Normal and Radiant gear below your tier.</div>`;
     $('vendorBody').innerHTML = h;
     $('vendorBody').querySelectorAll('[data-vt]').forEach(b => b.onclick = () => { UI.vTab = b.dataset.vt; sfx('click', 0.4); UI.refreshVendor(); });
@@ -14132,8 +14170,8 @@ const UI = {
         + (o.role === 'crier' ? (() => { const c = repairAllCost(P_); let worst = null; for (const s of SLOTS) { const it = P_.equip[s]; if (it && (!worst || durOf(it) / maxDur(it) < durOf(worst) / maxDur(worst))) worst = it; }
           return `<div class="crierbox"><h4 class="sub">Repair your gear</h4>
           <p class="hint">"Dents, cracks and frayed straps — the town smiths fix it all, for a fair price."</p>
-          <div class="hint">${c ? `Repairs everything you wear and carry · Cost: <b style="color:#f0d060">${fmt(c)} gold</b>` : 'All your gear is in perfect condition.'}${worst ? ` · Most worn: ${esc(itemName(worst))} ${durOf(worst)}/${maxDur(worst)}` : ''}</div>
-          <button class="btn" id="repairAll" ${c ? '' : 'disabled'}>Repair all${c ? ` (${fmt(c)} gold)` : ''}</button></div>`; })() : '');
+          <div class="hint">${c ? `Repairs everything you wear and carry · Cost: <b style="color:#f0d060">${goldN(c)} gold</b>` : 'All your gear is in perfect condition.'}${worst ? ` · Most worn: ${esc(itemName(worst))} ${durOf(worst)}/${maxDur(worst)}` : ''}</div>
+          <button class="btn" id="repairAll" ${c ? '' : 'disabled'}>Repair all${c ? ` (${goldN(c)} gold)` : ''}</button></div>`; })() : '');
       if (o.role === 'inn') $('restBtn').onclick = () => { restAtInn(); UI.close('dialog'); };
       if (o.role === 'crier') $('repairAll').onclick = () => { repairGear(); UI.openNpc(o); };
       UI.open('dialog'); return;
@@ -14149,7 +14187,7 @@ const UI = {
         if (p.level >= next.req) h += questOffer(next);
         else h += `<div class="qnote">Return to me when you reach level ${next.req}.</div>`;
       }
-      if (!next && !list.length) h += `<div class="qnote">You have done all I could ask. From here on the wilds are your teacher: hunt the monsters of the deeper lands for experience, and seek out the dungeons and world bosses for your gear.</div>`;
+      if (!next && !list.length) h += `<div class="qnote">You have done all I could ask. From here on the dungeons are your teacher: go deeper for experience, and seek out their bosses for your gear.</div>`;
     } else if (o.role === 'dquest') {
       h += `<p class="npctext">"Every dungeon under this island has a story, and most of them end badly. Bring down what waits at the bottom of each one — alone or with friends, I do not mind — and come tell me about it. I will make it worth your while."</p>`;
       const list = DUNGEON_QUESTS.filter(q => p.quests.active.some(a => a.id === q.id));
@@ -15038,7 +15076,7 @@ function questRewardsHTML(q, a) {
   const cells = items.map(it => { const key = q.id + '_' + (it.kind === 'gear' ? 'g' : it.id); UI._qrw[key] = it;
     const col = it.kind === 'gear' ? RARITY[it.rarity].color : '#c8c0b0', nm = it.kind === 'gear' ? itemName(it) : itemName(it);
     return `<div class="qrw-item" data-qrw="${key}"><div class="qrw-ico" style="border-color:${col}"><img src="${itemIcon(it)}" draggable="false">${it.qty > 1 ? `<i>${it.qty}</i>` : ''}</div><span style="color:${col}">${esc(nm)}</span></div>`; }).join('');
-  return `<div class="qrw"><div class="qrw-h">Rewards</div><div class="qrw-items">${cells}</div><div class="qrw-cur"><span class="qrw-gold"><span class="coin big"></span>${fmt(rw.gold)} gold</span><span class="qrw-xp"><span class="xpgem"></span>${fmt(rw.xp)} EXP</span></div></div>`;
+  return `<div class="qrw"><div class="qrw-h">Rewards</div><div class="qrw-items">${cells}</div><div class="qrw-cur"><span class="qrw-gold"><span class="coin big"></span>${goldN(rw.gold)} gold</span><span class="qrw-xp"><span class="xpgem"></span>${fmt(rw.xp)} EXP</span></div></div>`;
 }
 function bindQuestRewardTips(root) {
   root.querySelectorAll('[data-qrw]').forEach(el => { el.onmouseenter = e => { const it = UI._qrw[el.dataset.qrw]; if (it) UI.tip(UI.itemTip(it, 'quest'), e); }; el.onmouseleave = () => UI.tip(null); });
@@ -15623,7 +15661,7 @@ function staffEditChar(i, v) {
   c.alloc = v.alloc; c.skills = v.skills; c.bought = v.bought; c.statPts = 0;
   if (online) { calcStats(P_); P_.hp = P_.st.maxHp; P_.mp = P_.st.maxMp; UI.refreshAll(); sfx('levelup', 0.5); }
   else G.save.chars[i] = c;
-  log(`${c.name} updated: level ${c.level}, ${fmt(c.expBank)} unspent EXP, ${fmt(c.gold)} gold, ${STAT_KEYS.reduce((a, k) => a + c.alloc[k], 0)} attribute points, ${Object.values(c.skills).reduce((a, b) => a + b, 0)} skill points.`, '#f0c040');
+  log(`${c.name} updated: level ${c.level}, ${fmt(c.expBank)} unspent EXP, ${goldN(c.gold)} gold, ${STAT_KEYS.reduce((a, k) => a + c.alloc[k], 0)} attribute points, ${Object.values(c.skills).reduce((a, b) => a + b, 0)} skill points.`, '#f0c040');
   persistSave(); if (UI.open_.staff) UI.refreshStaff();
 }
 // Set any character's level: XP starts fresh at that level and attribute points match 3 per level gained
@@ -15887,7 +15925,7 @@ function lootCard(C, L, title, extra = '') {
     ${C.champ ? `<div class="drrow"><span>And a <b style="color:${RARITY[2].color}">Blessed</b> piece every kill</span><b><span style="color:${RARITY[3].color}">Holy</span> instead 10%</b></div>` : ''}
     ${O ? `<div class="drrow"><span>A <b style="color:${RARITY[3].color}">Holy</b> tier item</span><b>${O[0] >= 1 ? 'every kill' : pct(O[0])}</b></div><div class="drrow"><span>One of its <b style="color:${RARITY[4].color}">Godly</b> items</span><b>${pct(O[1])}</b></div>` : ''}
     <div class="drrow"><span>Gems</span><b>${gemTxt}</b></div>${C.gem ? `<div class="drq">${gChips(gemOdds(L, gemBonus(C)))}</div>` : ''}
-    ${C.gold !== undefined ? `<div class="drrow"><span>Gold</span><b>${pct(C.gold)} · ${Math.round((2 + L * 1.6) * C.goldMul)}–${Math.round(2.2 * (2 + L * 1.6) * C.goldMul)}g</b></div>` : C.goldK ? `<div class="drrow"><span>Gold</span><b>about ${fmt(Math.round(chestGold(L) * C.goldK))}g</b></div>` : ''}
+    ${C.gold !== undefined ? `<div class="drrow"><span>Gold</span><b>${pct(C.gold)} · ${Math.round((2 + L * 1.6) * C.goldMul)}–${Math.round(2.2 * (2 + L * 1.6) * C.goldMul)}g</b></div>` : C.goldK ? `<div class="drrow"><span>Gold</span><b>about ${goldG(Math.round(chestGold(L) * C.goldK))}</b></div>` : ''}
     ${['mob', 'elite', 'named', 'dmob', 'delite'].includes(C.q) ? Object.keys(KEYS).map(id => { const ch = keyChance(id, { lvl: L, elite: C.q === 'elite' || C.q === 'delite', named: C.q === 'named' }); return ch ? `<div class="drrow"><span>${KEYS[id].name}</span><b>${pct(ch)}</b></div>` : ''; }).join('') : ''}
     ${C.potion ? `<div class="drrow"><span>Potions</span><b>${pct(C.potion)}</b></div>` : ''}${C.mat ? `<div class="drrow"><span>Materials</span><b>${pct(C.mat)} (55% when a quest needs them)</b></div>` : ''}</div>`;
 }
@@ -15928,9 +15966,9 @@ function drDetail(key, C, L, title, sub) {
   if (C.gem) { const g = gemOdds(L, gemBonus(C)); h += sec('Gems', `<div class="dr2-big"><b>${C.gemN > 1 ? C.gemN + ' × ' : ''}${pct(C.gem)}</b><small>chance of a gem</small></div>${drSplit(g.map((x, i) => [GEM_TIERS[i] || 'Regular', x, ['#8a8478', '#b8b0a0', '#d8d0c0', '#e8d890', '#f0b860', '#ff9050'][i] || '#d0c8b8']))}`); }
   // gold and the rest
   let o = '';
-  if (C.chestT !== undefined) o += row('Gold', `about ${fmt(Math.round(wchestGold(L, C.chestT)))}g`);
+  if (C.chestT !== undefined) o += row('Gold', `about ${goldG(Math.round(wchestGold(L, C.chestT)))}`);
   else if (C.gold !== undefined) o += row('Gold', `${pct(C.gold)} · ${Math.round((2 + L * 1.6) * C.goldMul)}–${Math.round(2.2 * (2 + L * 1.6) * C.goldMul)}g`);
-  else if (C.goldK) o += row('Gold', `about ${fmt(Math.round(chestGold(L) * C.goldK))}g`);
+  else if (C.goldK) o += row('Gold', `about ${goldG(Math.round(chestGold(L) * C.goldK))}`);
   if (['mob', 'elite', 'named', 'dmob', 'delite'].includes(C.q)) for (const id of Object.keys(KEYS)) { const ch = keyChance(id, { lvl: L, elite: C.q === 'elite' || C.q === 'delite', named: C.q === 'named' }); if (ch) o += row(KEYS[id].name, pct(ch)); }
   if (C.potion) o += row('Potions', pct(C.potion));
   if (C.mat) o += row('Materials', `${pct(C.mat)} <small>(55% when a quest needs them)</small>`);
@@ -16056,7 +16094,7 @@ function claimInbox() {
     INBOX_BUSY = false; if (!r || !r.ok || !r.items || !r.items.length || !P_) return;
     for (const e of r.items) {
       const by = e.by ? ` from ${e.by}` : '';
-      if (e.gold > 0) { P_.gold += Math.floor(e.gold); log(`You received ${fmt(Math.floor(e.gold))} gold${by}.`, '#ffd060'); }
+      if (e.gold > 0) { P_.gold += Math.floor(e.gold); log(`You received ${goldN(Math.floor(e.gold))} gold${by}.`, '#ffd060'); }
       if (e.item && typeof e.item === 'object') {
         const it = Object.assign({}, e.item, { uid: uid() }), name = itemName(it) + (it.qty > 1 ? ' x' + it.qty : '');
         if (addToContainer(P_.bag, it)) log(`You received [${name}]${by}.`, itemColor(it));
@@ -16548,7 +16586,7 @@ const NET = {
       const it = sanitizeItem(raw); if (!it) continue;
       if (!addToContainer(p.bag, it)) dropAt(p.x, p.y, { item: it }); got++;
     }
-    log(`Trade with ${NET.nameOf(t.with)} complete: you gave ${mine.length} item${mine.length === 1 ? '' : 's'}${t.gold ? ' and ' + fmt(t.gold) + 'g' : ''}, and received ${got} item${got === 1 ? '' : 's'}${o.gd ? ' and ' + fmt(o.gd | 0) + 'g' : ''}.`, '#f0d060');
+    log(`Trade with ${NET.nameOf(t.with)} complete: you gave ${mine.length} item${mine.length === 1 ? '' : 's'}${t.gold ? ' and ' + goldG(t.gold) : ''}, and received ${got} item${got === 1 ? '' : 's'}${o.gd ? ' and ' + goldG(o.gd | 0) : ''}.`, '#f0d060');
     sfx('coin', 0.8); NET.trade = null; UI.close('trade'); UI.refreshBag(); saveGame(); NET.push(true);
   },
   // ---------- guild ----------
@@ -16864,7 +16902,7 @@ UI.updatePartyBars = function () {
     if (hf) { hf.style.width = hp + '%'; d.querySelector('.bar.hp b').textContent = hp + '%'; d.querySelector('.bar.hp span').textContent = r.dead ? 'Dead' : (r.m !== NET.mapKey() ? 'Elsewhere' : ''); }
     if (mf) { mf.style.width = mp + '%'; d.querySelector('.bar.mp b').textContent = mp + '%'; }
     d.classList.toggle('dead', !!r.dead); d.classList.toggle('sel', G.ftarget === r);
-    const bl = peerBuffs(r); d.querySelectorAll('.pbuffs .buff span').forEach((s, i) => { s.textContent = bl[i] ? fmtDur(bl[i].left, true) : ''; });
+    const bl = peerBuffs(r); d.querySelectorAll('.pbuffs .buff span').forEach((s, i) => { s.textContent = bl[i] ? fmtDur(bl[i].left, true).replace('min', 'm') : ''; });
     const img = d.querySelector('.portrait img'); if (img && !img.dataset.ok) { const u = remotePortrait(r); if (u.ok) { img.src = u.url; img.dataset.ok = 1; } }
   });
 };
@@ -17286,9 +17324,9 @@ const FISH = [['River Perch', '#a8c090', 0.5, 3], ['Brook Trout', '#c8a070', 1, 
   ['Ghostfin', '#c0d0d8', 3, 13], ['Ice Pike', '#a0d8ff', 5, 18], ['Ember Eel', '#ff8040', 5, 20], ['Abyssal Lurefish', '#b080ff', 8, 30],
   ['Drowned Gar', '#7aa890', 8, 32]]; // (zone 8: the lake round Verdrath)
 for (let z = 0; z < FISH.length; z++) {
-  const [nm, col, lo, hi] = FISH[z], t = Math.min(PROF_TIERS, (z >> 1) + 1), zn = ZONES[z] ? ZONES[z].name : '';
-  PROF_ITEMS['fish' + z] = { name: nm, type: 'fish', tier: t, zone: z, col, wt: [lo, hi], value: [5, 12, 26, 46, 80][t - 1], desc: `Tier ${t} fish from ${zn}. Used by Cooking.` };
-  PROF_ITEMS['giant' + z] = { name: 'Giant ' + nm, type: 'trophy', tier: t, zone: z, col, value: [150, 400, 900, 1800, 3200][t - 1], desc: `A rare giant ${nm}, caught in ${zn}. Worth a fortune to a merchant, or to a collector.` };
+  const [nm, col, lo, hi] = FISH[z], t = Math.min(PROF_TIERS, (z >> 1) + 1);
+  PROF_ITEMS['fish' + z] = { name: nm, type: 'fish', tier: t, zone: z, col, wt: [lo, hi], value: [5, 12, 26, 46, 80][t - 1], desc: `A tier ${t} fish, caught at the docks of Pyrehold. Used by Cooking.` };
+  PROF_ITEMS['giant' + z] = { name: 'Giant ' + nm, type: 'trophy', tier: t, zone: z, col, value: [150, 400, 900, 1800, 3200][t - 1], desc: `A rare giant ${nm}, caught at the docks of Pyrehold. Worth a fortune to a merchant, or to a collector.` };
 }
 for (let t = 1; t <= PROF_TIERS; t++) {
   const mp = [4, 6, 8, 10, 12][t - 1], md = [10, 25, 45, 70, 100][t - 1];
@@ -18208,6 +18246,23 @@ const LAYOUT = {
 // (Grimpyre 2.0 keeps its own log: only what changed in 2.0, not Grimpyre's history)
 const PATCH_NOTES = [
   {
+    id: 'g2-2026-12-26-5', date: '26 December 2026', title: 'New ability pictures',
+    items: [
+      'Every ability of every class has a new, detailed picture: on the action bar, in the spell book and on buffs.',
+      'All Ascension abilities, their passives and the commands of the Wildwarden\'s bear have new pictures too.',
+    ],
+  },
+  {
+    id: 'g2-2026-12-26-4', date: '26 December 2026', title: 'Smoother walking',
+    items: [
+      'Walking no longer freezes for a split second every now and then.',
+      'Your character no longer gets tugged back a little while walking, also on a slower connection.',
+      'The ground of town and dungeons loads with less work, so moving around stays smooth.',
+      'Item tips, professions and windows now name the dungeons where things are found.',
+      'Gold is shown in full everywhere, buff timers in the party list are easier to read, and a few cut-off shadows are fixed.',
+    ],
+  },
+  {
     id: 'g2-2026-12-26-3', date: '26 December 2026', title: 'New pictures for items',
     items: [
       'Ores, herbs, ingots, leather, cloth, potions, food, fish, trophies, bags, gems, keys, orbs and tomes all have new, detailed pictures.',
@@ -18326,13 +18381,13 @@ function maybeShowNotes() {
 //  - every server tick brings what is near you: your own state, other players, monsters, shots, effects, sounds;
 //  - your own walking is predicted here (so it feels instant) and corrected from the server's position.
 const PLAY = {
-  on: false, ws: null, queue: [], out: [], q: 0, hist: [], mons: new Map(), peers: new Map(), sendT: 0,
+  on: false, ws: null, queue: [], out: [], q: 0, hist: [], trail: [], ex: 0, ey: 0, placed: false, lost: 0, mons: new Map(), peers: new Map(), sendT: 0,
   sent: { keys: '', tg: undefined, at: undefined, path: null, bar: '', hold: 0 }, buffKey: '', lastErr: '',
   wanted() { try { return window.GRIMPYRE_PLAY === true || /[?&]play=server\b/.test(location.search); } catch (e) { return false; } },
   start(again) {
     if (!again) { PLAY.reconn = 0; PLAY.noReconnect = false; }
     PLAY.stop();
-    PLAY.on = true; PLAY.queue = []; PLAY.out = []; PLAY.q = 0; PLAY.hist = []; PLAY.mons.clear(); PLAY.peers.clear(); PLAY.rigs = new Map(); PLAY.socSent = null; // (friends and guild: sent again on this connection)
+    PLAY.on = true; PLAY.queue = []; PLAY.out = []; PLAY.q = 0; PLAY.hist = []; PLAY.trail = []; PLAY.ex = PLAY.ey = 0; PLAY.placed = false; PLAY.lost = 0; PLAY.mons.clear(); PLAY.peers.clear(); PLAY.rigs = new Map(); PLAY.socSent = null; // (friends and guild: sent again on this connection)
     PLAY.sent = { keys: '', tg: undefined, at: undefined, path: null, bar: '', hold: 0 };
     G.monsters = []; G.projs = []; G.teles = []; G.zonesFx = []; G.effects = []; G.parts = []; G.texts = [];
     const url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/play';
@@ -18377,7 +18432,7 @@ const PLAY = {
   flush() {
     const ws = PLAY.ws; if (!ws || ws.readyState !== 1) return;
     const q = ++PLAY.q; ws.send(JSON.stringify({ t: 'in', q, a: PLAY.out.splice(0) }));
-    PLAY.hist.push({ q, x: P_.x, y: P_.y }); if (PLAY.hist.length > 60) PLAY.hist.shift();
+    PLAY.hist.push({ q, t: performance.now(), x: P_.x + PLAY.ex, y: P_.y + PLAY.ey }); if (PLAY.hist.length > 60) PLAY.hist.shift();
   },
   // ---------- requests (called instead of doing it here) ----------
   useAbility(i) { PLAY.send(['ab', i, +G.mouse.wx.toFixed(2), +G.mouse.wy.toFixed(2)]); },
@@ -18435,6 +18490,41 @@ const PLAY = {
     if (o.act) { o.act.t += dt; if (o.act.t >= o.act.dur) o.act = null; }
     if (o.dead && o.deathT !== undefined) o.deathT += dt;
   },
+  // ---------- my position against the server's ----------
+  // The server answers with where it has me and the last message of mine it had seen. Both of us walk the same way, only
+  // not at quite the same moment (the connection wobbles), so what counts is how far its spot lies from the way I
+  // walked around that moment. What is really off is put right little by little, a bit each frame, never in one step.
+  setRight(p, me) {
+    const H = PLAY.hist; let h = H.find(e => e.q === me.q);
+    // just arrived here, or dead: I stand where the server says. An answer to something from before that is let pass
+    // (the list must not be emptied for it, or the next answer would find nothing either, and so on for ever).
+    if (p.dead || me.dead || (!h && (!PLAY.placed || ++PLAY.lost > 40))) {
+      p.x = me.x; p.y = me.y; PLAY.ex = PLAY.ey = 0; PLAY.trail.length = 0; for (const o of H) { o.x = me.x; o.y = me.y; } PLAY.placed = !p.dead && !me.dead; PLAY.lost = 0; return;
+    }
+    if (!h) return; PLAY.lost = 0;
+    H.splice(0, H.indexOf(h)); // (this one is kept: the server may answer it more than once)
+    h.n = (h.n || 0) + 1;
+    const T = PLAY.trail, te = h.t + h.n * 50 - 25; let bx = h.x, by = h.y, bd = Math.hypot(me.x - h.x, me.y - h.y), wx = h.x, wy = h.y, wt = 1e9;
+    for (let i = 0; i < T.length; i++) {
+      const a = T[i]; if (a.t < te - 150 || a.t > te + 150) continue;
+      const w = Math.abs(a.t - te); if (w < wt) { wt = w; wx = a.x; wy = a.y; } // where I was at that moment
+      const b = T[i + 1] || a, dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, k = l > 1e-9 ? Math.max(0, Math.min(1, ((me.x - a.x) * dx + (me.y - a.y) * dy) / l)) : 0;
+      const cx = a.x + dx * k, cy = a.y + dy * k, d = Math.hypot(me.x - cx, me.y - cy); if (d < bd) { bd = d; bx = cx; by = cy; } // the nearest spot of my way
+    }
+    if (bd > 2) { // too far off (a wall, a knock-back, a teleport): jump
+      p.x = me.x; p.y = me.y; PLAY.ex = PLAY.ey = 0; T.length = 0; for (const o of H) { o.x = me.x; o.y = me.y; } return;
+    }
+    let ex = me.x - bx, ey = me.y - by; if (bd < 0.02) ex = ey = 0; // off my way: put right
+    ex = ex * 0.25 + (bx - wx) * 0.06; ey = ey * 0.25 + (by - wy) * 0.06; // ahead of it or behind on it: only a gentle pull
+    if (Math.hypot(ex, ey) < 0.002) return;
+    PLAY.ex += ex; PLAY.ey += ey; for (const o of H) { o.x += ex; o.y += ey; } for (const o of T) { o.x += ex; o.y += ey; }
+  },
+  // (each frame: a part of what is still to be put right, and where I am now is written down)
+  ease(dt) {
+    const p = P_, T = PLAY.trail; if (!p || !G.map) return;
+    if (PLAY.ex || PLAY.ey) { const k = Math.hypot(PLAY.ex, PLAY.ey) < 0.004 ? 1 : 1 - Math.exp(-dt * 10); p.x += PLAY.ex * k; p.y += PLAY.ey * k; PLAY.ex -= PLAY.ex * k; PLAY.ey -= PLAY.ey * k; }
+    const now = performance.now(); T.push({ t: now, x: p.x + PLAY.ex, y: p.y + PLAY.ey }); let n = 0; while (n < T.length && T[n].t < now - 1500) n++; if (n > 40) T.splice(0, n);
+  },
   // your own walking, as the server will do it (keys or a path), so it shows at once
   predict(dt) {
     const p = P_, map = G.map; if (p.dead || !map) return;
@@ -18482,7 +18572,7 @@ const PLAY = {
       else if (s.vd) G.map = vdMap(); // Verdrath, the Sunken Crown
       else if (s.fg) { try { G.map = genFaireGame(s.fg[0], s.fg[1]); } catch (e) { log('Could not build that game here.', '#ff6040'); } } // a Gala game
       else if (s.dn) { try { G.map = genDungeon(s.dn[0], s.dn[1], s.dn[2]); } catch (e) { log('Could not build that dungeon here.', '#ff6040'); } } else G.map = G.world;
-      G.monsters = []; G.curZone = -99; PLAY.hist.length = 0; UI.closeAll(); UI.buildMinimapImage();
+      G.monsters = []; G.curZone = -99; PLAY.hist.length = 0; PLAY.trail.length = 0; PLAY.ex = PLAY.ey = 0; PLAY.placed = false; UI.closeAll(); UI.buildMinimapImage();
     }
     // a dungeon's boss has fallen: the sealed gate opens and the way out appears
     if (s.dg && G.map.kind === 'dungeon' && s.dg[0] && !G.map.bossDead) {
@@ -18507,15 +18597,7 @@ const PLAY = {
     // things on the ground that are mine (a full bag): shown here, picked up by the server when I walk over them
     if (s.dr) G.drops = s.dr.map(e => ({ id: e[0], x: e[1], y: e[2], fx: e[1], fy: e[2], t: 1, gold: e[3] || undefined, item: e[4] || undefined }));
     if (me) {
-      // position: compare with where I was when I sent the input the server has just handled, and correct the difference
-      const h = PLAY.hist.find(e => e.q === me.q);
-      if (!h || p.dead || me.dead) { p.x = me.x; p.y = me.y; PLAY.hist.length = 0; }
-      else {
-        const ex = me.x - h.x, ey = me.y - h.y, e = Math.hypot(ex, ey);
-        if (e > 2) { p.x = me.x; p.y = me.y; PLAY.hist.length = 0; } // too far off (a wall, a knock-back, a teleport): jump
-        else if (e > 0.02) { const k = 0.25; p.x += ex * k; p.y += ey * k; for (const o of PLAY.hist) { o.x += ex * k; o.y += ey * k; } }
-        PLAY.hist = PLAY.hist.filter(o => o.q > me.q);
-      }
+      PLAY.setRight(p, me);
       const wasDead = p.dead;
       p.hp = me.hp; p.mp = me.mp; p.dead = me.dead; p.level = me.lv; p.xp = me.xp; p.expBank = me.eb; p.gold = me.gold; p.gcd = me.gcd; p.cds = me.cd || {}; if (me.pc !== undefined) p.potCd = me.pc; // (the potion cooldown, shown on the action bar)
       if (!!me.god !== !!p.god || !!me.ohk !== !!p.ohk) { p.god = !!me.god; p.ohk = !!me.ohk; updateStaffTags(); } // (the Owner's god mode / one-hit kill, as the server has them)
@@ -18736,7 +18818,7 @@ function buyBack(k) {
   if (!nearMerchant(['shop', 'provisioner'])) { log('You need to be at a merchant to buy back.', '#ff6040'); return; }
   if (p.gold < e.g) { log(`Not enough gold (${fmt(e.g)} needed).`, '#ff6040'); return; }
   if (!addToContainer(p.bag, e.it)) { log('Your bags are full.', '#ff6040'); return; }
-  p.gold -= e.g; L.splice(k, 1); log(`Bought back ${itemName(e.it)}${e.it.qty > 1 ? ' x' + e.it.qty : ''} for ${fmt(e.g)} gold.`, '#f0d060'); sfx('coin'); UI.refreshBag(); if (UI.open_.vendor) UI.refreshVendor(); saveGame();
+  p.gold -= e.g; L.splice(k, 1); log(`Bought back ${itemName(e.it)}${e.it.qty > 1 ? ' x' + e.it.qty : ''} for ${goldN(e.g)} gold.`, '#f0d060'); sfx('coin'); UI.refreshBag(); if (UI.open_.vendor) UI.refreshVendor(); saveGame();
 }
 function sellBagItem(i) {
   const p = P_, it = p.bag[i]; if (!it) return;
@@ -18799,8 +18881,8 @@ function moveItem(from, fi, to, ti) {
 function repairGear() {
   const p = P_; if (!nearMerchant(['crier'])) return;
   const c = repairAllCost(p); if (!c) return;
-  if (p.gold < c) { log(`You need ${fmt(c)} gold to repair your gear (you have ${fmt(p.gold)}).`, '#ff6040'); return; }
-  p.gold -= c; repairAll(p); sfx('anvil' in SOUNDS ? 'anvil' : 'coin'); log(`Your gear has been repaired for ${fmt(c)} gold.`, '#f0d060');
+  if (p.gold < c) { log(`You need ${goldN(c)} gold to repair your gear (you have ${fmt(p.gold)}).`, '#ff6040'); return; }
+  p.gold -= c; repairAll(p); sfx('anvil' in SOUNDS ? 'anvil' : 'coin'); log(`Your gear has been repaired for ${goldN(c)} gold.`, '#f0d060');
   UI.refreshBag(); UI.refreshChar(); UI.updateHUD(); saveGame();
 }
 function restAtInn() {
@@ -18840,7 +18922,7 @@ function resetTrainingPaid() {
   return; // (nothing is bought with EXP any more, so there is nothing to reset)
   const p = P_; if (!nearMerchant(['crier'])) return;
   const r = trainingSpent(p), c = resetCost(); if (!r) return;
-  if (p.gold < c) { log(`You need ${fmt(c)} gold to reset your training.`, '#ff6040'); return; }
+  if (p.gold < c) { log(`You need ${goldN(c)} gold to reset your training.`, '#ff6040'); return; }
   resetTraining(c);
 }
 // the jeweler's work needs the jeweler
@@ -19408,7 +19490,7 @@ UI.openArena = function (o, refresh) {
       h += `<small style="color:#8a7a60">· = not enough rated matches or opponents for a prize yet (they are left out when prizes are given).</small>`;
     }
     h += `</div><div class="qrow"><b>Weekly prizes (each ladder)</b>`
-      + ARENA_PRIZES.map((P, i) => `<small>${i + 1}${['st', 'nd', 'rd'][i] || 'th'}: ${P.gems} ${GEM_TIERS[P.gemT]} gem${P.gems > 1 ? 's' : ''} (random kinds), ${fmt(arenaPrizeGold(G.arenaLadB, i + 1) + P.orbs * ORB_GOLD[P.orbT])} gold${i < 3 ? `, the title <span style="color:${FAIRE_TITLES.agladiator.col}">Gladiator</span>` : ''}${i === 0 ? ` and <span style="color:${FAIRE_TITLES.agrand.col}">${FAIRE_TITLES.agrand.name}</span>` : ''}</small>`).join('')
+      + ARENA_PRIZES.map((P, i) => `<small>${i + 1}${['st', 'nd', 'rd'][i] || 'th'}: ${P.gems} ${GEM_TIERS[P.gemT]} gem${P.gems > 1 ? 's' : ''} (random kinds), ${goldN(arenaPrizeGold(G.arenaLadB, i + 1) + P.orbs * ORB_GOLD[P.orbT])} gold${i < 3 ? `, the title <span style="color:${FAIRE_TITLES.agladiator.col}">Gladiator</span>` : ''}${i === 0 ? ` and <span style="color:${FAIRE_TITLES.agrand.col}">${FAIRE_TITLES.agrand.name}</span>` : ''}</small>`).join('')
       + `<small>Top 20: Arena Marks, from ${arenaWeekMarks(1)} for the 1st down to ${arenaWeekMarks(20)} for the 20th.</small></div>`;
     const lt = boardOk && Bd.last && Bd.last.top ? Bd.last.top[arenaLadderKey(G.arenaLadM, G.arenaLadB)] : null;
     if (lt && lt.length) h += `<div class="qrow"><b>Last week's top 5</b>${lt.map(([n, r, w, l], i) => `<div style="display:flex;justify-content:space-between;${i < 3 ? 'color:#e8c470' : ''}"><span>${i + 1}. ${esc(n)}</span><b>${r} (${w}–${l})</b></div>`).join('')}</div>`;
@@ -19583,7 +19665,7 @@ UI.openHall = function (o, refresh) {
   const B = $('dlgBody');
   B.querySelectorAll('[data-htab]').forEach(el => el.onclick = () => { G.hallTab = el.dataset.htab; if (on) GR.ghView(); UI.openHall(o, true); });
   B.querySelectorAll('[data-hgive]').forEach(el => el.onclick = () => GR.ghGive(el.dataset.hgive));
-  if ($('ghGoldBtn')) { $('ghGoldBtn').onclick = () => { const n = Math.floor(+$('ghGoldN').value || 0); if (n > 0) askConfirm(`Deposit <b>${fmt(n)} gold</b> for your Guild Hall? It cannot be taken back.`, () => GR.ghGold(n), 'Deposit'); }; $('ghGoldN').onkeydown = e => e.stopPropagation(); }
+  if ($('ghGoldBtn')) { $('ghGoldBtn').onclick = () => { const n = Math.floor(+$('ghGoldN').value || 0); if (n > 0) askConfirm(`Deposit <b>${goldN(n)} gold</b> for your Guild Hall? It cannot be taken back.`, () => GR.ghGold(n), 'Deposit'); }; $('ghGoldN').onkeydown = e => e.stopPropagation(); }
   if ($('ghBuildBtn')) $('ghBuildBtn').onclick = () => askConfirm(`Build <b>${GH_LEVELS[(V.lvl | 0) + 1].name}</b> (level ${(V.lvl | 0) + 1}) now? It uses what the guild deposited.`, () => GR.ghBuild(), 'Build');
   if ($('ghGoBtn')) $('ghGoBtn').onclick = () => { UI.close('dialog'); GR.ghGo(); };
   B.querySelectorAll('[data-hcol]').forEach(el => el.onclick = () => GR.ghHer(+el.dataset.hcol, (V.her[1] >= 0 ? V.her[1] : -1) + 1));
@@ -19640,7 +19722,7 @@ function tpPing() {
   if (S.tab === 'mk' && S.k) TR.tpView('gd', { k: S.k });
   if (S.tab === 'gear') TR.tpView('gear', S.gearF);
 }
-const tpG = n => fmt(Math.max(0, Math.floor(n))) + 'g';
+const tpG = goldG;
 function tpIcon(it, sz = 30) { return `<img src="${itemIcon(it)}" style="width:${sz}px;height:${sz}px;vertical-align:middle">`; }
 function tpLeftTime(ex) { const s = Math.max(0, (ex - Date.now()) / 1000); return s > 86400 ? Math.floor(s / 86400) + 'd ' + Math.floor(s % 86400 / 3600) + 'h' : s > 3600 ? Math.floor(s / 3600) + 'h ' + Math.floor(s % 3600 / 60) + 'm' : Math.max(1, Math.floor(s / 60)) + 'm'; }
 // a merchant's price for one of these (to warn about selling for less)
@@ -19661,7 +19743,7 @@ UI.openTradePost = function (o, refresh) {
     const tabs = [['mk', 'Market'], ['gear', 'Buy gear'], ['sell', 'Sell gear'], ['my', `My orders (${used}/${TP_SLOTS})${boxN ? ' ●' : ''}`]];
     const tabIc = G._tpIc || (G._tpIc = (() => { const ic = id => { try { return PROF_ITEMS[id] ? itemIcon({ kind: 'prof', id, qty: 1 }) : ''; } catch (e) { return ''; } };
       return { mk: ic('ore3'), gear: ic('ingot4'), sell: ic('akit3'), my: ic('pouch2') }; })());
-    h += `<div class="wk-tabs tptabs">${tabs.map(([k, n]) => `<button class="wk-tab ${S.tab === k ? 'on' : ''}" data-tptab="${k}"><img src="${tabIc[k]}" alt="">${n}</button>`).join('')}<span class="wk-gold tpgold"><span class="coin"></span>${p.gold.toLocaleString()} gold</span></div>`;
+    h += `<div class="wk-tabs tptabs">${tabs.map(([k, n]) => `<button class="wk-tab ${S.tab === k ? 'on' : ''}" data-tptab="${k}"><img src="${tabIc[k]}" alt="">${n}</button>`).join('')}<span class="wk-gold tpgold"><span class="coin"></span>${goldN(p.gold)} gold</span></div>`;
     if (boxN && S.tab !== 'my') h += `<div class="qrow" style="display:flex;align-items:center;gap:8px"><small style="flex:1;margin:0;color:#e8c470">Something is waiting in your collection box.</small><button class="btn small" id="tpCollect2">Collect all</button></div>`;
     if (S.tab === 'mk') h += tpMarketHtml();
     else if (S.tab === 'gear') h += tpGearHtml();
@@ -19867,7 +19949,7 @@ UI.openTradePost = function (o, refresh) {
     const my = D.my, used = my ? my.my.length : 0, boxN = my ? (my.box.g > 0 ? 1 : 0) + my.box.it.length : 0;
     const tabs = [['mk', 'Market'], ['gear', 'Gear & pets'], ['sell', 'Sell'], ['my', `My orders <em>${used}/${TP_SLOTS}</em>`]];
     h = `<div class="tph"><div class="tptabs2">${tabs.map(([k, n]) => `<button class="${S.tab === k ? 'on' : ''}" data-tptab="${k}">${n}</button>`).join('')}</div>
-      <div class="tphr"><span class="tpgold2"><span class="coin"></span>${fmt(p.gold)}</span><button class="tpboxbtn${boxN ? ' has' : ''}" id="tpBoxBtn" title="What you sold and bought waits here">Collection box${boxN ? `<i>${boxN}</i>` : ''}</button></div></div>`;
+      <div class="tphr"><span class="tpgold2"><span class="coin"></span>${goldN(p.gold)}</span><button class="tpboxbtn${boxN ? ' has' : ''}" id="tpBoxBtn" title="What you sold and bought waits here">Collection box${boxN ? `<i>${boxN}</i>` : ''}</button></div></div>`;
     h += `<div class="tpbody2 tp-${S.tab}${S.det ? ' det' : ''}">` + (S.tab === 'mk' ? tpMkHtml2() : S.tab === 'gear' ? tpGearHtml2() : S.tab === 'sell' ? tpSellHtml2() : tpMyHtml2()) + '</div>';
     h += `<div class="tpfoot2">${TP_SLOTS} orders and listings at once · ${Math.round(TP_TAX * 100)}% of each sale goes to the Trading Post · unsold orders come back after ${TP_DAYS} days · what you buy and sell waits in your collection box</div>`;
   }
@@ -20045,7 +20127,7 @@ function tpSellPanel() {
 function tpMyHtml2() {
   const my = G.tpD.my; if (!my) return '<main class="tpmain2"><div class="tpempty">Loading…</div></main>';
   const b = my.box, boxN = (b.g > 0 ? 1 : 0) + b.it.length;
-  let h = `<main class="tpmain2 full" data-keep="my"><div class="tpcoll${boxN ? ' has' : ''}"><h4>Collection box</h4>${boxN ? `<div class="tpcollin">${b.g > 0 ? `<b class="tpcg"><span class="coin"></span>${fmt(b.g)} gold</b>` : ''}${b.it.map((it, i) => `<span class="tpcell" data-tpbx="${i}">${UI.slotHTML(it)}</span>`).join('')}</div><button class="btn" id="tpCollect">Collect all</button>` : '<span class="dim">Empty. What you sell and buy comes here.</span>'}</div>
+  let h = `<main class="tpmain2 full" data-keep="my"><div class="tpcoll${boxN ? ' has' : ''}"><h4>Collection box</h4>${boxN ? `<div class="tpcollin">${b.g > 0 ? `<b class="tpcg"><span class="coin"></span>${goldN(b.g)} gold</b>` : ''}${b.it.map((it, i) => `<span class="tpcell" data-tpbx="${i}">${UI.slotHTML(it)}</span>`).join('')}</div><button class="btn" id="tpCollect">Collect all</button>` : '<span class="dim">Empty. What you sell and buy comes here.</span>'}</div>
     <h4 class="tpmyh">Orders and listings <em>${my.my.length}/${TP_SLOTS}</em></h4>`;
   if (!my.my.length) return h + '<div class="tpempty">None yet. Place orders on the Market, or list gear from the Sell tab.</div></main>';
   h += `<div class="tptable my"><div class="tpthead"><span class="c-k">Order</span><span class="c-it">Item</span><span class="c-pr">Done</span><span class="c-p">Each</span><span class="c-t">Time left</span><span class="c-x"></span></div>` + my.my.map(([id, t, what, pr, q, f, ex]) => {
@@ -20604,8 +20686,8 @@ function learnFormula(i) {
 }
 // can this character make this recipe (formula learned, rod in the bag)?
 function recipeLocked(p, r) {
-  if (r.formula && !(p.formulas || []).includes(r.id)) return 'Learned from a Runic Script found in dungeons and on world bosses';
-  if (r.draft && !(p.formulas || []).includes(r.id)) return "Learned from a Master's Draft found on dungeon and world bosses";
+  if (r.formula && !(p.formulas || []).includes(r.id)) return 'Learned from a Runic Script found in the dungeons';
+  if (r.draft && !(p.formulas || []).includes(r.id)) return "Learned from a Master's Draft found on dungeon bosses";
   if (r.rod && !p.bag.some(x => x && x.kind === 'prof' && PROF_ITEMS[x.id] && PROF_ITEMS[x.id].type === 'tool' && PROF_ITEMS[x.id].tier >= r.rod)) return `Needs a ${PROF_ITEMS['rod' + r.rod].name} (or better) in your bag`;
   return null;
 }
@@ -20625,7 +20707,7 @@ function trainProf(id) {
   const I = profTrainInfo(p, id); if (!I) { log(`You are already an Artisan of ${P.name}.`, '#ff8060'); return false; }
   if (!I.okLvl) { log(`${I.next.name} ${P.name} needs character level ${I.next.lvl}.`, '#ff8060'); return false; }
   if (!I.okSkill) { log(`${I.next.name} ${P.name} needs ${P.name} ${I.next.skill} first.`, '#ff8060'); return false; }
-  if (!I.okGold) { log(`${I.next.name} ${P.name} costs ${fmt(I.next.cost)} gold.`, '#ff8060'); return false; }
+  if (!I.okGold) { log(`${I.next.name} ${P.name} costs ${goldN(I.next.cost)} gold.`, '#ff8060'); return false; }
   p.gold -= I.next.cost; p.profR = p.profR || {}; p.profR[id] = I.rank; if (p._capTold) delete p._capTold[id];
   log(`You are now a ${I.next.name} of ${P.name}: you can learn up to ${I.next.cap}.`, '#a8e070'); sfx('levelup' in SOUNDS ? 'levelup' : 'coin', 0.5);
   UI.refreshBag(); if (UI.open_.dialog && G.trainerNpc) UI.openNpc(G.trainerNpc); if (UI.open_.prof) UI.refreshProf(); saveGame();
@@ -20655,7 +20737,7 @@ UI.refreshEnchanter = function () {
     return `<div class="rrow ${ok ? '' : 'locked'}"><div><b style="color:${RARITY[it.rarity].color}">${esc(itemName(it))}</b> <small class="rq" style="color:${col}">${ok ? `Enchanting ${req}` : `needs Enchanting ${req}`}</small><small>${disenchantHint(it)}${(it.sockets || []).some(Boolean) ? ' · its gems come back' : ''}${it.ench ? ' · its enchant is lost' : ''}</small></div>
       <div class="craftctl"><button class="btn small" data-de="${it.uid}" ${ok ? '' : 'disabled'}>Disenchant</button></div></div>`;
   }).join('') + '</div>' : `<div class="hint">No Radiant or better gear in your bag to disenchant.</div>`;
-  h += `<h4 class="sub">Enchant scrolls</h4><div class="hint">Scrolls are made in the Professions window (Enchanting), here beside me. Anyone can use a scroll: click it in your bag, then click the piece of gear (worn or in the bag) and confirm. Each strength needs its Etched Rod in your bag; Superior enchants are learned from Runic Scripts found in dungeons and on world bosses.</div>`;
+  h += `<h4 class="sub">Enchant scrolls</h4><div class="hint">Scrolls are made in the Professions window (Enchanting), here beside me. Anyone can use a scroll: click it in your bag, then click the piece of gear (worn or in the bag) and confirm. Each strength needs its Etched Rod in your bag; Superior enchants are learned from Runic Scripts found in the dungeons.</div>`;
   h += `<button class="btn" id="enRecipes">Enchanting recipes</button>`;
   const B = $('enchanterBody'); B.innerHTML = h;
   B.querySelectorAll('[data-de]').forEach(b => b.onclick = () => {
@@ -20717,12 +20799,12 @@ const CLOTH_NAMES = ['Hempcloth', 'Mirewool', 'Gravesilk', 'Ashsilk', 'Drownsilk
 const TWINE_NAMES = ['Hemp Twine', 'Mire Twine', 'Grave Twine', 'Ash Twine', 'Drown Twine'];
 const LEATHER_COL = ['#a08060', '#7a6a48', '#a8b8c0', '#b0583a', '#7a8a5a'], CLOTH_COL = ['#c8b890', '#8a9a70', '#9a90a8', '#c07a60', '#7a9a88'];
 for (let t = 1; t <= PROF_TIERS; t++) {
-  const lv = ['tier 1 (levels 1–24)', 'tier 2 (levels 25–49)', 'tier 3 (levels 50–74)', 'tier 4 (levels 75–100)', 'tier 5 (levels 101–110, Verdrath)'][t - 1];
+  const lv = ['tier 1 (levels 1–24)', 'tier 2 (levels 25–49)', 'tier 3 (levels 50–74)', 'tier 4 (levels 75–100)', 'tier 5 (levels 101–110)'][t - 1];
   PROF_ITEMS['ingot' + t] = { name: ORE_NAMES[t - 1] + ' Ingot', type: 'bar', tier: t, col: ORE_COL[t - 1], value: [9, 22, 48, 85, 150][t - 1], desc: `Smelted from 2 ${ORE_NAMES[t - 1]} Ore at the forge (Mining). Used by Blacksmithing, Leatherworking and Enchanting.` };
   PROF_ITEMS['leather' + t] = { name: LEATHER_NAMES[t - 1], type: 'leather', tier: t, col: LEATHER_COL[t - 1], value: [3, 8, 18, 34, 60][t - 1], desc: `Skinned from ${lv} beasts, insects and drakes. Used by Leatherworking (and a little by Blacksmithing and Tailoring).` };
   PROF_ITEMS['pelt' + t] = { name: PELT_NAMES[t - 1], type: 'pelt', tier: t, col: LEATHER_COL[t - 1], value: [10, 24, 50, 90, 160][t - 1], desc: `A whole pelt, now and then skinned from ${lv} beasts. Leatherworkers tan it with Curing Salts.` };
   PROF_ITEMS['tpelt' + t] = { name: 'Tanned ' + PELT_NAMES[t - 1], type: 'tpelt', tier: t, col: LEATHER_COL[t - 1], value: [16, 36, 74, 130, 230][t - 1], desc: 'A tanned pelt, for the better Leatherworking recipes.' };
-  PROF_ITEMS['dscale' + t] = { name: DSCALE_NAMES[t - 1], type: 'scale', tier: t, col: ['#6aa040', '#c8a050', '#90c8e8', '#e07040', '#9ab070'][t - 1], value: [25, 60, 130, 240, 420][t - 1], desc: t === 5 ? 'A plate of bone and scale, now and then skinned from Mossjaw Hewers in Verdrath. Used by the best Leatherworking recipes.' : `A rare scale skinned from ${lv} drakes. Used by the best Leatherworking recipes.` };
+  PROF_ITEMS['dscale' + t] = { name: DSCALE_NAMES[t - 1], type: 'scale', tier: t, col: ['#6aa040', '#c8a050', '#90c8e8', '#e07040', '#9ab070'][t - 1], value: [25, 60, 130, 240, 420][t - 1], desc: `A rare scale skinned from ${lv} drakes. Used by the best Leatherworking recipes.` };
   PROF_ITEMS['cloth' + t] = { name: CLOTH_NAMES[t - 1], type: 'cloth', tier: t, col: CLOTH_COL[t - 1], value: [2, 6, 14, 28, 50][t - 1], desc: `Dropped by ${lv} humanoid and undead monsters. Tailors weave it.` };
   PROF_ITEMS['woven' + t] = { name: 'Woven ' + CLOTH_NAMES[t - 1], type: 'woven', tier: t, col: CLOTH_COL[t - 1], value: [6, 16, 36, 70, 125][t - 1], desc: `Woven from 2 ${CLOTH_NAMES[t - 1]} (Tailoring). Used by Tailoring.` };
   PROF_ITEMS['twine' + t] = { name: TWINE_NAMES[t - 1], type: 'twine', tier: t, col: CLOTH_COL[t - 1], value: [1, 3, 8, 16, 28][t - 1], desc: t <= 2 ? 'Sold by the supplies trader. Used by Tailoring and Leatherworking.' : `Spun from ${CLOTH_NAMES[t - 1]} by tailors. Used by Tailoring and Leatherworking.` };
@@ -21089,7 +21171,7 @@ UI.profRankBox = function (p, id, here) {
   const v = profSkill(p, id), cap = profCap(p, id), rk = PROF_RANKS[profRank(p, id)], I = profTrainInfo(p, id), c = ok => ok ? 'ok' : 'no';
   let h = `<div class="pm-rank"><div class="pm-rline"><b>${rk.name}</b><span>${v} / ${cap}</span></div><div class="pfbar"><i style="width:${v / PROF_MAX * 100}%"></i><b>${v} / ${cap}</b></div>`;
   if (!I) h += `<small>You have mastered every rank.</small>`;
-  else h += `<div class="pm-next"><span>Next: <b>${I.next.name}</b> (up to ${I.next.cap}) — <span class="${c(I.okLvl)}">level ${I.next.lvl}</span> · <span class="${c(I.okSkill)}">${profName(id)} ${I.next.skill}</span> · <span class="${c(I.okGold)}">${fmt(I.next.cost)} gold</span></span>${here ? `<button class="btn small" data-train="${id}" ${I.okLvl && I.okSkill && I.okGold ? '' : 'disabled'}>Train</button>` : ''}</div>`;
+  else h += `<div class="pm-next"><span>Next: <b>${I.next.name}</b> (up to ${I.next.cap}) — <span class="${c(I.okLvl)}">level ${I.next.lvl}</span> · <span class="${c(I.okSkill)}">${profName(id)} ${I.next.skill}</span> · <span class="${c(I.okGold)}">${goldN(I.next.cost)} gold</span></span>${here ? `<button class="btn small" data-train="${id}" ${I.okLvl && I.okSkill && I.okGold ? '' : 'disabled'}>Train</button>` : ''}</div>`;
   return h + '</div>';
 };
 UI.bindRankBox = function (o) {
@@ -21099,8 +21181,8 @@ UI.bindRankBox = function (o) {
 UI.profNextBox = function (p, id) {
   const P = PROFS.find(x => x.id === id), v = profSkill(p, id);
   if (P.kind === 'gather') {
-    const rows = id === 'skinning' ? [[1, 'Levels 1–24', PROF_ITEMS.leather1.name], [75, 'Levels 26–49', PROF_ITEMS.leather2.name], [150, 'Levels 51–74', PROF_ITEMS.leather3.name], [225, 'Levels 76–100', PROF_ITEMS.leather4.name], [300, 'Verdrath (levels 101–110): Mossjaw orcs', PROF_ITEMS.leather5.name]]
-      : [1, 2, 3, 4, 5].map(t => [PROF_TIER_REQ[t - 1], t === 5 ? ZONES[VZ].name : `${ZONES[(t - 1) * 2].name}, ${ZONES[(t - 1) * 2 + 1].name}`, PROF_ITEMS[(id === 'mining' ? 'ore' : id === 'herbalism' ? 'herb' : 'fish') + (id === 'fishing' ? (t - 1) * 2 : t)].name]);
+    const rows = id === 'skinning' ? [[1, 'Levels 1–24', PROF_ITEMS.leather1.name], [75, 'Levels 26–49', PROF_ITEMS.leather2.name], [150, 'Levels 51–74', PROF_ITEMS.leather3.name], [225, 'Levels 76–100', PROF_ITEMS.leather4.name], [300, 'Levels 101–110', PROF_ITEMS.leather5.name]]
+      : [1, 2, 3, 4, 5].map(t => [PROF_TIER_REQ[t - 1], id === 'fishing' ? 'The docks of Pyrehold' : nodeDungeons(t), PROF_ITEMS[(id === 'mining' ? 'ore' : id === 'herbalism' ? 'herb' : 'fish') + (id === 'fishing' ? (t - 1) * 2 : t)].name]);
     return `<h4 class="sub">Where to gather</h4><div class="rlist">` + rows.map(([rq, where, what]) => { const col = v < rq ? '#ff5040' : SKILL_COL[skillColor(v, id === 'skinning' ? skinBands(rq) : rq)];
       return `<div class="rrow"><div><b style="color:${col}">${what}</b> <small class="rq" style="color:${col}">${id === 'skinning' ? 'from Skinning ' : ''}${rq}</small><small>${where}</small></div></div>`; }).join('') + '</div>';
   }
@@ -21141,16 +21223,16 @@ function buySupply(id, n) {
   const p = P_, e = SUPPLIES.find(x => x[0] === id); n = Math.max(1, Math.min(200, n | 0));
   if (!e || !nearSupplies()) return false;
   if (id === 'sblade') n = 1;
-  const cost = e[1] * n; if (p.gold < cost) { log(`That costs ${fmt(cost)} gold.`, '#ff8060'); return false; }
+  const cost = e[1] * n; if (p.gold < cost) { log(`That costs ${goldN(cost)} gold.`, '#ff8060'); return false; }
   const it = profItem(id, n); if (!addToContainer(p.bag, it)) { log('Your bags are full.', '#ff8060'); return false; }
-  p.gold -= cost; log(`You buy ${PROF_ITEMS[id].name}${n > 1 ? ' ×' + n : ''} for ${fmt(cost)} gold.`, '#f0d060'); sfx('coin');
+  p.gold -= cost; log(`You buy ${PROF_ITEMS[id].name}${n > 1 ? ' ×' + n : ''} for ${goldN(cost)} gold.`, '#f0d060'); sfx('coin');
   UI.refreshBag(); saveGame(); return true;
 }
 UI.openSupplies = function (o) {
   G.npcDlg = o; G.vendor = o; $('dlgTitle').textContent = 'Corra — Supplies'; $('p_dialog').style.width = '420px';
   let h = `<p class="npctext">"Blades for the skinners, salts for the tanners, phials for the brewers, twine for anyone with a needle. Fair prices, no haggling."</p><div class="rlist">`;
   for (const [id, price] of SUPPLIES) { const D = PROF_ITEMS[id];
-    h += `<div class="rrow sup"><img src="${itemIcon({ kind: 'prof', id, qty: 1 })}"><div><b style="color:${D.col}">${D.name}</b><small>${D.desc}</small><small><b style="color:#f0d060">${fmt(price)} gold</b>${id === 'sblade' ? '' : ' each'}</small></div>
+    h += `<div class="rrow sup"><img src="${itemIcon({ kind: 'prof', id, qty: 1 })}"><div><b style="color:${D.col}">${D.name}</b><small>${D.desc}</small><small><b style="color:#f0d060">${goldN(price)} gold</b>${id === 'sblade' ? '' : ' each'}</small></div>
       <div class="craftctl">${id === 'sblade' ? '' : `<input type="number" class="cqty" min="1" max="200" step="1" value="${id === 'twine1' || id === 'twine2' ? 10 : 5}" data-sq="${id}">`}<button class="btn small" data-buy="${id}">Buy</button></div></div>`; }
   h += '</div>';
   $('dlgBody').innerHTML = h;
@@ -21218,7 +21300,7 @@ UI.renderProf = function () {
   const Q = p.craftQ, QR = Q && recipeOf(Q.id);
   if (QR) h += `<div class="craftrun"><span>Crafting <b>${esc(recipeName(QR))}</b> — ${Q.done} of ${Q.total} done</span><button class="btn small danger" id="craftStop">Stop</button></div>`;
   h += `<div class="pw-head"><img src="${profIconURL(tab)}"><div class="pw-ht"><b>${P.name}</b><small>${rk.name} · ${MAIN_PROFS.includes(tab) ? 'main profession' : 'everyone\'s profession'}</small></div>
-    <div class="pw-hb"><div class="pfbar"><i style="width:${v / PROF_MAX * 100}%"></i><b>${v} / ${cap}</b></div><small>${I ? `Next rank: <b>${I.next.name}</b> at ${P.name} ${I.next.skill} · level ${I.next.lvl} · ${fmt(I.next.cost)} gold — with Hadrik or the ${P.name} master` : 'Every rank mastered.'}</small></div></div>`;
+    <div class="pw-hb"><div class="pfbar"><i style="width:${v / PROF_MAX * 100}%"></i><b>${v} / ${cap}</b></div><small>${I ? `Next rank: <b>${I.next.name}</b> at ${P.name} ${I.next.skill} · level ${I.next.lvl} · ${goldN(I.next.cost)} gold — with Hadrik or the ${P.name} master` : 'Every rank mastered.'}</small></div></div>`;
   const rs = pwRecipes(p, tab);
   h += `<div class="pw-main"><div class="pw-left">`;
   if (P.kind === 'gather') h += `<div class="pw-gather">${UI.profNextBox(p, tab)}</div>`;
@@ -21276,8 +21358,8 @@ UI.pwDetail = function () {
   if (!r) { // gathering without recipes: a few words; Fishing: the Angler's Log
     if (tab === 'fishing') { const L = p.fish || {};
       el.innerHTML = `<h4 class="sub">Angler's Log</h4><div class="rlist">` + FISH.map(([nm, col], z) => { const e = L['fish' + z], t = Math.min(PROF_TIERS, (z >> 1) + 1);
-        return `<div class="rrow ${e ? '' : 'locked'}" style="padding:3px 6px"><div><b style="color:${e ? col : '#7a7060'}">${e ? nm : '???'}</b> <small class="rq">Tier ${t} · ${ZONES[z].name}</small><small>${e ? `${fmt(e[0])} caught · heaviest ${e[1]} lb${e[2] ? ` · <span style="color:#ffd060">${e[2]} giant${e[2] > 1 ? 's' : ''}</span>` : ''}` : 'Not caught yet.'}</small></div></div>`; }).join('') + '</div><div class="hint">Fishing spots bubble along lakes, rivers and ponds. Click one and you keep fishing until your bags are full; now and then the fish move to another place nearby.</div>';
-    } else el.innerHTML = `<div class="pw-info"><img src="${profIconURL(tab)}"><p>${P.desc}</p><p class="hint">${tab === 'skinning' ? "Kill a beast, an insect or a drake, loot it, then click it again to skin it (2 seconds; moving stops it). Each corpse can be skinned once. Keep a Skinner's Blade in your bags — Corra sells them in Emberwright Hollow." : 'Veins and herbs are marked on your map (M) and mini-map. Left- or right-click one to gather it (2 seconds); it comes back after 2.5 minutes.'}</p></div>`;
+        return `<div class="rrow ${e ? '' : 'locked'}" style="padding:3px 6px"><div><b style="color:${e ? col : '#7a7060'}">${e ? nm : '???'}</b> <small class="rq">Tier ${t}</small><small>${e ? `${fmt(e[0])} caught · heaviest ${e[1]} lb${e[2] ? ` · <span style="color:#ffd060">${e[2]} giant${e[2] > 1 ? 's' : ''}</span>` : ''}` : 'Not caught yet.'}</small></div></div>`; }).join('') + '</div><div class="hint">Fishing spots bubble along the docks of Pyrehold and never run out: the further out, the better the fish. Click one and you keep fishing until your bags are full.</div>';
+    } else el.innerHTML = `<div class="pw-info"><img src="${profIconURL(tab)}"><p>${P.desc}</p><p class="hint">${tab === 'skinning' ? "Kill a beast, an insect or a drake, loot it, then click it again to skin it (2 seconds; moving stops it). Each corpse can be skinned once. Keep a Skinner's Blade in your bags — Corra sells them in Emberwright Hollow." : 'Veins and herbs are marked on your map (M) and mini-map. Left- or right-click one to gather it (2 seconds). They grow in the dungeons, fresh for every new run.'}</p></div>`;
     return;
   }
   const v = profSkill(p, tab), ok = r.req <= v, lk = ok && typeof recipeLocked === 'function' ? recipeLocked(p, r) : null, out = pwOut(r);
@@ -22439,7 +22521,7 @@ UI.toggleMuster = function () { if (UI.open_.muster) UI.close('muster'); else UI
 { const rs0 = UI.refreshSocial; UI.refreshSocial = function () {
   const r = rs0.apply(this, arguments), B = $('socialBody');
   if (B && !B.querySelector('.mbfind')) { const d = document.createElement('div'); d.className = 'mbfind';
-    d.innerHTML = `<button class="btn" id="mbFindBtn">Find a group <small>(${(binds().pfind || [])[0] ? keyLabel(binds().pfind[0], true) : 'Y'})</small></button><span>Post what you are after, or join others: dungeons, world bosses, the Arena.</span>`;
+    d.innerHTML = `<button class="btn" id="mbFindBtn">Find a group <small>(${(binds().pfind || [])[0] ? keyLabel(binds().pfind[0], true) : 'Y'})</small></button><span>Post which dungeon you are after, or join others.</span>`;
     B.prepend(d); $('mbFindBtn').onclick = () => UI.openMuster(null); }
   return r;
 }; }
@@ -23134,11 +23216,11 @@ function bearFire(o, s) {
   }
 }
 
-// ---------- the Ascension icons (made in Blender: art/bear/asc_icons.py): their own atlas ----------
+// ---------- the Ascension icons (made in Blender: art/abil_asc.py, 8 in a row): their own atlas ----------
 const ASCICONS = { idx: null, img: null };
 (async () => {
   try {
-    const [names, img] = await Promise.all([fetch('spr/ascicons.json?v=1').then(r => r.json()), loadImg('spr/ascicons.webp?v=1')]);
+    const [names, img] = await Promise.all([fetch('spr/ascicons.json?v=2').then(r => r.json()), loadImg('spr/ascicons.webp?v=2')]);
     ASCICONS.idx = {}; names.forEach((n, i) => { ASCICONS.idx[n] = i; if (typeof ART !== 'undefined' && ART.iconURL) delete ART.iconURL['ab_' + n]; }); ASCICONS.img = img;
     try { UI.refreshAbilityIcons && UI.refreshAbilityIcons(); UI.refreshBuffs && UI.refreshBuffs(); const bb = $('bearbar'); if (bb) bb.querySelectorAll('[data-bc]').forEach(el => { el.querySelector('img').src = abilityIcon({ id: 'bear_' + BEAR_CMDS[+el.dataset.bc].id, icon: BEAR_CMDS[+el.dataset.bc].icon }); }); } catch (e) { }
   } catch (e) { console.warn('ascension icons failed', e); }
@@ -23147,7 +23229,7 @@ const ASCICONS = { idx: null, img: null };
   const i = ab && ASCICONS.idx ? ASCICONS.idx[ab.id] : undefined;
   if (i === undefined) return ai0.apply(this, arguments);
   const key = 'ab_' + ab.id; if (ART.iconURL[key]) return ART.iconURL[key];
-  const c = makeCanvas(64, 64); c.getContext('2d').drawImage(ASCICONS.img, (i % 8) * 64, Math.floor(i / 8) * 64, 64, 64, 0, 0, 64, 64);
+  const S = ASCICONS.img.width / 8, c = makeCanvas(S, S); c.getContext('2d').drawImage(ASCICONS.img, (i % 8) * S, Math.floor(i / 8) * S, S, S, 0, 0, S, S);
   return (ART.iconURL[key] = c.toDataURL());
 }; }
 // ---------- the Ascension spell effects (made in Blender: art/bear/asc_fx.py): flipbooks drawn at a spot ----------
@@ -23226,7 +23308,7 @@ function ascItemLine(ok, txt) { return `<div class="ascneed ${ok ? 'ok' : ''}"><
 function ascNeedLines(p, need, gold) {
   let h = '';
   for (const [id, n] of need) { const have = countProf(p, id); h += ascItemLine(have >= n, `${PROF_ITEMS[id] ? PROF_ITEMS[id].name : id} <b>${Math.min(have, n)}/${n}</b>`); }
-  h += ascItemLine(p.gold >= gold, `${fmt(gold)} gold`); return h;
+  h += ascItemLine(p.gold >= gold, `${goldN(gold)} gold`); return h;
 }
 UI.openAscend = function (o, refresh) {
   ascMakePanel(); const Bd = $('ascBody'); if (!Bd) return;
@@ -23678,6 +23760,10 @@ UI.openKeeper = function (o) {
 // ----- gathering in the dungeons (Grimpyre 2.0: there is no open world): ore veins and herbs along the way -----
 // Placed when the run's map is made, from its seed, so the game server and every page in the run have the very same
 // ones (in the same order). Once gathered, a node stays empty for the rest of the run.
+// the dungeons whose veins and herbs are of a tier (the rule is tierFor's, below)
+function nodeDungeons(t) {
+  return G2_DUNGEONS.filter(d => { const [a, b] = d.range; return b <= 10 ? t === 1 : b <= 20 ? t === 2 || (a < 15 && t === 1) : a >= 100 ? t === 5 : t === Math.min(4, 1 + Math.floor((a + b) / 50)); }).map(d => d.name).join(', ');
+}
 function placeDungeonNodes(map, D, seed) {
   const N = map.w, rng = new RNG((seed ^ 0x6e0de5) >>> 0), cold = D.art === 'rime';
   const mid = (D.range[0] + D.range[1]) / 2, tierFor = () => D.range[1] <= 10 ? 1 : D.range[1] <= 20 ? (D.range[0] >= 15 ? 2 : (rng.next() < 0.5 ? 1 : 2)) : D.range[0] >= 100 ? 5 : Math.min(4, 1 + Math.floor(mid / 25)); // (tier 1 to 4 as the levels go up: 3 from 50, 4 from 75)
@@ -23701,9 +23787,10 @@ function placeDungeonNodes(map, D, seed) {
 
 // ----- the daily first clear: the first time each day (Amsterdam time) you bring down a dungeon's last boss, the
 // Keeper pays a bonus: a quarter of a level's EXP and the gold of a boss chest twice over. Every dungeon once a day.
+let _dayFmt = null;   // (one clock kept: they are heavy to make)
 function g2DayKey(ms) {
   const P = {}; ms = ms || Date.now();
-  try { for (const x of new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date(ms))) P[x.type] = x.value; }
+  try { _dayFmt = _dayFmt || new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Amsterdam', year: 'numeric', month: 'numeric', day: 'numeric' }); for (const x of _dayFmt.formatToParts(new Date(ms))) P[x.type] = x.value; }
   catch (e) { const d = new Date(ms + 3600e3); P.year = d.getUTCFullYear(); P.month = d.getUTCMonth() + 1; P.day = d.getUTCDate(); }
   return P.year + '-' + String(P.month).padStart(2, '0') + '-' + String(P.day).padStart(2, '0');
 }
@@ -24127,7 +24214,7 @@ function dvGo(depth, n) {
 // a depth is behind you: first-clear gold, checkpoints, gear every 5th depth, the class rewards and titles
 function dvCleared(p, depth, run, ses) {
   const T = towerOf(p), L = dvLvl(depth), say = (m, c) => { if (ses) { ses.out.push(['log', m, c]); ses.dirty = true; } else log(m, c); };
-  if (depth > T.best) { const g = Math.round(chestGold(L) * (depth % 10 === 0 ? 5 : depth % 5 === 0 ? 2.5 : 1.5)); p.gold += g; T.best = depth; say(`First clear of depth ${depth}: +${fmt(g)} gold.`, '#ffd060'); }
+  if (depth > T.best) { const g = Math.round(chestGold(L) * (depth % 10 === 0 ? 5 : depth % 5 === 0 ? 2.5 : 1.5)); p.gold += g; T.best = depth; say(`First clear of depth ${depth}: +${goldN(g)} gold.`, '#ffd060'); }
   if (depth % DELVE_CP === 0) {
     if (depth > T.cp) { T.cp = depth; say(`Checkpoint: your next run can start from depth ${depth + 1}.`, '#a8d8ff'); }
     const rr0 = Math.random(), rar = depth % 10 === 0 ? (rr0 < 0.1 ? 3 : rr0 < 0.45 ? 2 : 1) : (rr0 < 0.15 ? 2 : rr0 < 0.7 ? 1 : 0);
@@ -24643,13 +24730,14 @@ function frame(now) {
   try { frameBody(now); } finally { scheduleFrame(); }
 }
 function frameBody(now) {
-  const dt = Math.min(0.05, Math.max(0, (now - lastT) / 1000)); lastT = now;
+  const real = Math.max(0, (now - lastT) / 1000), dt = Math.min(0.05, real); lastT = now;
   if (G.mode === 'title') { if (G.titleScene && P_ && G.map) { G.time += dt; updateTitleScene(dt); render(); } return; }
   if (G.mode !== 'play') return;
   if (G.mouse.down && !G.mouse.holdMove && now - G.mouse.downT > 220 && !(G.hover && G.hover.kind !== 'drop')) { G.mouse.holdMove = true; P_.path = null; }
   const c0 = performance.now();
   if (PHONE.on && PHONE.stick) { PHONE.frame(); updateHover(); } // (the joystick: a point ahead of the player)
-  if (PLAY.on) PLAY.update(dt); else updateWorld(dt);
+  if (PLAY.on) { PLAY.update(dt); for (let left = Math.min(0.4, real) - dt; left > 0.001; left -= 0.05) PLAY.predict(Math.min(0.05, left)); PLAY.ease(real); } // (after a slow frame my own steps catch up with the clock, as the server's have)
+  else updateWorld(dt);
   NET.tick(dt); if (!PLAY.on) COOP.tick(dt);
   if (G.parts.length > GFX.parts) G.parts.splice(0, G.parts.length - GFX.parts);
   render();
